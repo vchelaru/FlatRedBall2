@@ -1,0 +1,1104 @@
+{
+  "Name": "GameOverGum",
+  "BaseType": "Container",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "BallsClearedLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 232
+        },
+        {
+          "Name": "BallsClearedLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 20
+        },
+        {
+          "Name": "BallsClearedLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 192
+        },
+        {
+          "Name": "BallsClearedLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "BallsClearedRow"
+        },
+        {
+          "Name": "BallsClearedLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 201
+        },
+        {
+          "Name": "BallsClearedLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Balls cleared"
+        },
+        {
+          "Name": "BallsClearedLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BallsClearedLabel.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "BallsClearedLabel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BallsClearedLabel.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "BallsClearedLabel.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "BallsClearedRow.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "BallsClearedRow.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "BallsClearedRow.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BallsClearedRow.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "BallsClearedValue.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "BallsClearedValue.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "BallsClearedValue.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "BallsClearedRow"
+        },
+        {
+          "Name": "BallsClearedValue.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0"
+        },
+        {
+          "Name": "BallsClearedValue.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BallsClearedValue.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "BallsClearedValue.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BallsClearedValue.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "BallsClearedValue.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "BallsClearedValue.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BallsClearedValue.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "BallsClearedValue.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "BestStreakLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 232
+        },
+        {
+          "Name": "BestStreakLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 20
+        },
+        {
+          "Name": "BestStreakLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 192
+        },
+        {
+          "Name": "BestStreakLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "BestStreakRow"
+        },
+        {
+          "Name": "BestStreakLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 201
+        },
+        {
+          "Name": "BestStreakLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Best streak"
+        },
+        {
+          "Name": "BestStreakLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BestStreakLabel.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "BestStreakLabel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BestStreakLabel.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "BestStreakLabel.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "BestStreakRow.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "BestStreakRow.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "BestStreakRow.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BestStreakRow.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "BestStreakValue.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "BestStreakValue.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "BestStreakValue.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "BestStreakRow"
+        },
+        {
+          "Name": "BestStreakValue.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0"
+        },
+        {
+          "Name": "BestStreakValue.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BestStreakValue.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "BestStreakValue.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BestStreakValue.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "BestStreakValue.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "BestStreakValue.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "BestStreakValue.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "BestStreakValue.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "Content.ChildrenLayout",
+          "Type": "ChildrenLayout",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Content.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 28
+        },
+        {
+          "Name": "Content.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "Content.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Panel"
+        },
+        {
+          "Name": "Content.StackSpacing",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 14
+        },
+        {
+          "Name": "Content.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -56
+        },
+        {
+          "Name": "Content.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Content.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Content.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Content.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "Content.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 28
+        },
+        {
+          "Name": "Dim.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 153
+        },
+        {
+          "Name": "Dim.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 24
+        },
+        {
+          "Name": "Dim.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 10
+        },
+        {
+          "Name": "Dim.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 8
+        },
+        {
+          "Name": "Dim.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Dim.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Dim.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Dim.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Dim.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Dim.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Panel.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Panel.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "Panel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 340
+        },
+        {
+          "Name": "Panel.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Panel.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Panel.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "Panel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Panel.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Panel.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "PanelBackground.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 22
+        },
+        {
+          "Name": "PanelBackground.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 92
+        },
+        {
+          "Name": "PanelBackground.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 46
+        },
+        {
+          "Name": "PanelBackground.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 58
+        },
+        {
+          "Name": "PanelBackground.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PanelBackground.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "PanelBackground.IgnoredByParentSize",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "PanelBackground.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "PanelBackground.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Panel"
+        },
+        {
+          "Name": "PanelBackground.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PanelBackground.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PanelBackground.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "PlayAgainButton.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "PlayAgainButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Play again"
+        },
+        {
+          "Name": "PlayAgainButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PlayAgainButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "PlayAgainButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "ScoreLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 232
+        },
+        {
+          "Name": "ScoreLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 20
+        },
+        {
+          "Name": "ScoreLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 192
+        },
+        {
+          "Name": "ScoreLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "ScoreRow"
+        },
+        {
+          "Name": "ScoreLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 201
+        },
+        {
+          "Name": "ScoreLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Score"
+        },
+        {
+          "Name": "ScoreLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreLabel.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreLabel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreLabel.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ScoreLabel.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "ScoreRow.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "ScoreRow.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "ScoreRow.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreRow.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "ScoreValue.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "ScoreValue.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "ScoreValue.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "ScoreRow"
+        },
+        {
+          "Name": "ScoreValue.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0"
+        },
+        {
+          "Name": "ScoreValue.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreValue.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreValue.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreValue.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "ScoreValue.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreValue.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreValue.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ScoreValue.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "State",
+          "Type": "State",
+          "Category": "States and Visibility",
+          "ValueAsString": "Default"
+        },
+        {
+          "Name": "TimeSurvivedLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 232
+        },
+        {
+          "Name": "TimeSurvivedLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 20
+        },
+        {
+          "Name": "TimeSurvivedLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 192
+        },
+        {
+          "Name": "TimeSurvivedLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "TimeSurvivedRow"
+        },
+        {
+          "Name": "TimeSurvivedLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 201
+        },
+        {
+          "Name": "TimeSurvivedLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Time survived"
+        },
+        {
+          "Name": "TimeSurvivedLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TimeSurvivedLabel.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "TimeSurvivedLabel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TimeSurvivedLabel.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeSurvivedLabel.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "TimeSurvivedRow.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "TimeSurvivedRow.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "TimeSurvivedRow.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TimeSurvivedRow.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "TimeSurvivedValue.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "TimeSurvivedValue.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "TimeSurvivedValue.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "TimeSurvivedRow"
+        },
+        {
+          "Name": "TimeSurvivedValue.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0:00"
+        },
+        {
+          "Name": "TimeSurvivedValue.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TimeSurvivedValue.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "TimeSurvivedValue.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TimeSurvivedValue.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "TimeSurvivedValue.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "TimeSurvivedValue.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TimeSurvivedValue.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeSurvivedValue.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "TitleText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 200
+        },
+        {
+          "Name": "TitleText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 36
+        },
+        {
+          "Name": "TitleText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 182
+        },
+        {
+          "Name": "TitleText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "TitleText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 247
+        },
+        {
+          "Name": "TitleText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Game Over"
+        },
+        {
+          "Name": "TitleText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TitleText.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [],
+  "Instances": [
+    {
+      "Name": "Dim",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "Panel",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "PanelBackground",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "Content",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "TitleText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "ScoreRow",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "ScoreLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "ScoreValue",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "BestStreakRow",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "BestStreakLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "BestStreakValue",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "BallsClearedRow",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "BallsClearedLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "BallsClearedValue",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "TimeSurvivedRow",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "TimeSurvivedLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "TimeSurvivedValue",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "PlayAgainButton",
+      "BaseType": "PillButtonGum"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [],
+  "VariablesHiddenFromInstances": []
+}

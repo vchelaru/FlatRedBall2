@@ -45,6 +45,7 @@ Each frame runs in this order:
 ## Key Design Rules
 
 - **Y+ is up** in world space. Camera flips Y for screen rendering.
+- **Vectors are `System.Numerics.Vector2`**, not `Microsoft.Xna.Framework.Vector2` (`Entity.Position`, `HexGrid`, `Cursor.WorldPosition`). `using Microsoft.Xna.Framework;` for `Color` brings the XNA `Vector2` in too and the two don't convert implicitly; alias `Color` instead (`using Color = Microsoft.Xna.Framework.Color;`).
 - **Always use `Factory<T>`** to create entities — never `new MyEntity()`. Factory sets `Engine`, registers with the screen, and enables `GetFactory<T>()`.
 - **No static state** (engine infrastructure only) — only `FlatRedBallService.Default` is static. Everything else is accessed via `Engine` on entities or directly on screens. Game code may use static singletons for global game data (e.g., `GameData.Current` holding a monster roster or player save state) — this rule prohibits engine-layer statics, not application-layer ones.
 - **Shapes default to `IsVisible = false`** — always set `IsVisible = true`.

@@ -1,0 +1,42 @@
+{
+  "SimulationStepSeconds": 0.0166667,
+  "GridWidth": 12,
+  "BallRadius": 20,
+  "BallVisualScale": 0.93,
+  "BreathAmplitude": 0.045,
+  "BreathPeriodSeconds": 2.6,
+  "BreathWavelength": 320,
+  "GlintsPerSecond": 3,
+  "StartRows": 8,
+  "BufferRows": 3,
+  "ColorCount": 5,
+
+  "ShooterRadius": 32,
+  "ShotSpeed": 900,
+  "FireCooldownSeconds": 0.5,
+  "AimClampDegrees": 10,
+  "AimTurnDegreesPerSecond": 110,
+  "AimGuideLength": 420,
+  "AimGuideDotSpacing": 18,
+  "NextBallCount": 2,
+  "NextBallSpacing": 46,
+
+  "ScrollStartSpeed": 5,
+  "ScrollRampPerSecond": 0.08,
+  "ScrollMaxSpeed": 30,
+  "ScrollBoostSpeed": 140,
+  "ScrollBoostAcceleration": 220,
+
+  "BallBaseValue": 10,
+
+  "PopFirstGapSeconds": 0.07,
+  "PopGapShrink": 0.85,
+  "PopMinGapSeconds": 0.012,
+  "PopDurationSeconds": 0.12,
+  "PopGrowScale": 0.35,
+  "PopParticleCount": 7,
+  "PopParticleLifeSeconds": 0.35,
+  "PopParticleSpeed": 140,
+
+  "OverlayInputDelaySeconds": 0.6
+}

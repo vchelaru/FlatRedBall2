@@ -13,8 +13,13 @@ Automation mode lets an external process control a running game via NDJSON (newl
 
 ```csharp
 // Game.Initialize, after base.Initialize():
-FlatRedBallService.Default.EnableAutomationMode();
+var engine = FlatRedBallService.Default;
+engine.Initialize(this);
+engine.EnableAutomationMode();
+engine.Start<GameScreen>();
 ```
+
+**Landmine: call it before the first screen starts.** It swaps in the seeded `Random` at the moment it is called, and `Initialize<TScreen>` has already run that screen's `CustomInitialize`. Anything that first screen draws from `Random` there (a level seed, a starting layout) then comes from the time-seeded instance, so runs don't reproduce. Split the boot into `Initialize` + `EnableAutomationMode` + `Start<TScreen>` as above.
 
 The call itself does nothing unless `--frb-auto` is present in the command-line args. Ship the call unconditionally; the flag controls activation.
 

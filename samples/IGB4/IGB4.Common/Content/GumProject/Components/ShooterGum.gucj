@@ -1,0 +1,2008 @@
+{
+  "Name": "ShooterGum",
+  "BaseType": "Container",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "Base.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 92
+        },
+        {
+          "Name": "Base.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 46
+        },
+        {
+          "Name": "Base.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 58
+        },
+        {
+          "Name": "Base.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 76
+        },
+        {
+          "Name": "Base.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Base.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Base.StrokeBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 170
+        },
+        {
+          "Name": "Base.StrokeGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 100
+        },
+        {
+          "Name": "Base.StrokeRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 120
+        },
+        {
+          "Name": "Base.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 2
+        },
+        {
+          "Name": "Base.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 76
+        },
+        {
+          "Name": "Base.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Base.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Base.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Base.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "Base.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Base.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Base.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 64
+        },
+        {
+          "Name": "Pointer.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 232
+        },
+        {
+          "Name": "Pointer.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 120
+        },
+        {
+          "Name": "Pointer.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 168
+        },
+        {
+          "Name": "Pointer.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 16
+        },
+        {
+          "Name": "Pointer.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Pointer.Rotation",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 45
+        },
+        {
+          "Name": "Pointer.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Pointer.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 16
+        },
+        {
+          "Name": "Pointer.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Pointer.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Pointer.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "Pointer.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 12
+        },
+        {
+          "Name": "Pointer.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Pointer.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot0.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot0.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot0.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot0.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot0.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot0.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot0.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot0.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot0.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "RingDot0.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot0.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot0.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "RingDot0.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot0.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot1.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot1.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot1.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot1.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot1.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot1.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot1.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot1.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot1.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 97.55
+        },
+        {
+          "Name": "RingDot1.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot1.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot1.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 65.45
+        },
+        {
+          "Name": "RingDot1.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot1.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot10.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot10.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot10.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot10.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot10.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot10.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot10.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot10.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot10.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot10.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot10.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot10.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "RingDot10.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot10.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot11.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot11.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot11.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot11.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot11.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot11.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot11.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot11.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot11.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 2.45
+        },
+        {
+          "Name": "RingDot11.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot11.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot11.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 34.55
+        },
+        {
+          "Name": "RingDot11.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot11.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot12.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot12.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot12.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot12.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot12.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot12.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot12.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot12.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot12.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 9.55
+        },
+        {
+          "Name": "RingDot12.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot12.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot12.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 20.61
+        },
+        {
+          "Name": "RingDot12.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot12.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot13.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot13.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot13.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot13.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot13.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot13.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot13.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot13.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot13.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 20.61
+        },
+        {
+          "Name": "RingDot13.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot13.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot13.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 9.55
+        },
+        {
+          "Name": "RingDot13.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot13.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot14.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot14.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot14.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot14.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot14.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot14.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot14.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot14.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot14.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 34.55
+        },
+        {
+          "Name": "RingDot14.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot14.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot14.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 2.45
+        },
+        {
+          "Name": "RingDot14.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot14.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot15.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot15.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot15.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot15.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot15.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot15.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot15.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot15.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot15.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "RingDot15.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot15.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot15.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot15.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot15.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot16.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot16.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot16.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot16.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot16.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot16.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot16.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot16.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot16.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 65.45
+        },
+        {
+          "Name": "RingDot16.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot16.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot16.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 2.45
+        },
+        {
+          "Name": "RingDot16.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot16.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot17.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot17.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot17.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot17.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot17.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot17.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot17.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot17.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot17.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 79.39
+        },
+        {
+          "Name": "RingDot17.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot17.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot17.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 9.55
+        },
+        {
+          "Name": "RingDot17.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot17.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot18.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot18.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot18.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot18.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot18.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot18.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot18.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot18.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot18.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 90.45
+        },
+        {
+          "Name": "RingDot18.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot18.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot18.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 20.61
+        },
+        {
+          "Name": "RingDot18.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot18.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot19.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot19.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot19.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot19.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot19.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot19.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot19.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot19.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot19.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 97.55
+        },
+        {
+          "Name": "RingDot19.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot19.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot19.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 34.55
+        },
+        {
+          "Name": "RingDot19.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot19.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot2.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot2.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot2.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot2.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot2.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot2.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot2.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot2.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot2.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 90.45
+        },
+        {
+          "Name": "RingDot2.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot2.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot2.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 79.39
+        },
+        {
+          "Name": "RingDot2.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot2.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot3.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot3.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot3.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot3.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot3.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot3.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot3.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot3.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot3.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 79.39
+        },
+        {
+          "Name": "RingDot3.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot3.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot3.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 90.45
+        },
+        {
+          "Name": "RingDot3.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot3.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot4.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot4.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot4.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot4.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot4.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot4.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot4.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot4.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot4.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 65.45
+        },
+        {
+          "Name": "RingDot4.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot4.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot4.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 97.55
+        },
+        {
+          "Name": "RingDot4.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot4.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot5.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot5.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot5.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot5.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot5.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot5.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot5.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot5.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot5.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "RingDot5.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot5.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot5.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "RingDot5.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot5.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot6.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot6.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot6.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot6.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot6.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot6.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot6.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot6.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot6.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 34.55
+        },
+        {
+          "Name": "RingDot6.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot6.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot6.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 97.55
+        },
+        {
+          "Name": "RingDot6.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot6.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot7.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot7.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot7.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot7.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot7.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot7.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot7.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot7.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot7.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 20.61
+        },
+        {
+          "Name": "RingDot7.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot7.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot7.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 90.45
+        },
+        {
+          "Name": "RingDot7.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot7.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot8.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot8.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot8.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot8.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot8.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot8.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot8.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot8.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot8.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 9.55
+        },
+        {
+          "Name": "RingDot8.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot8.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot8.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 79.39
+        },
+        {
+          "Name": "RingDot8.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot8.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "RingDot9.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 110
+        },
+        {
+          "Name": "RingDot9.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "RingDot9.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 225
+        },
+        {
+          "Name": "RingDot9.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "RingDot9.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot9.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RingDot9.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RingDot9.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "RingDot9.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 2.45
+        },
+        {
+          "Name": "RingDot9.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot9.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "RingDot9.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 65.45
+        },
+        {
+          "Name": "RingDot9.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RingDot9.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "State",
+          "Type": "State",
+          "Category": "States and Visibility",
+          "ValueAsString": "Default"
+        },
+        {
+          "Name": "Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 64
+        },
+        {
+          "Name": "XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [],
+  "Instances": [
+    {
+      "Name": "Pointer",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "Base",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot0",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot1",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot2",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot3",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot4",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot5",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot6",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot7",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot8",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot9",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot10",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot11",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot12",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot13",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot14",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot15",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot16",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot17",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot18",
+      "BaseType": "Circle"
+    },
+    {
+      "Name": "RingDot19",
+      "BaseType": "Circle"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [],
+  "VariablesHiddenFromInstances": []
+}

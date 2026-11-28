@@ -9,7 +9,7 @@ Usage:
   python scripts/run_tests.py --list CircleTests                # show project and filter, run nothing
   python scripts/run_tests.py --no-build CircleTests            # skip the build (already built)
 
-Candidates are the test projects under tests/ and tools/AnimationEditorAvalonia/tests/. The Windows
+Candidates are the test projects under tests/, tools/AnimationEditorAvalonia/tests/ and each samples/<Sample>/. The Windows
 Sandbox and GoldenImage projects run only when named as Project:Class. A name that is not a test class
 (a namespace, a folder, a typo) is refused: CI runs the broad suites, a local run covers the code under
 work. A class found in several projects runs in each. Each build and test step has a hard time limit; a
@@ -19,7 +19,10 @@ Works from any worktree: paths resolve from this file. Exit code 0 only if every
 import argparse, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEST_ROOTS = ["tests", "tools/AnimationEditorAvalonia/tests"]
+TEST_ROOTS = ["tests", "tools/AnimationEditorAvalonia/tests"] + sorted(
+    # A sample's own test project sits beside its heads, e.g. samples/IGB4/IGB4.Tests.
+    "samples/" + name for name in os.listdir(os.path.join(ROOT, "samples"))
+    if os.path.isdir(os.path.join(ROOT, "samples", name)))
 # Only run when named as Project:Class. Sandbox boots a Windows Sandbox per scenario; GoldenImage needs a display.
 OPT_IN_ONLY = {"AnimationEditor.Sandbox.Tests", "FlatRedBall2.GoldenImage.Tests"}
 # A test that parks on a real dialog never returns; fail it instead of hanging the run.

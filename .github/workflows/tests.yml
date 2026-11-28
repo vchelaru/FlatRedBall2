@@ -103,6 +103,11 @@ jobs:
       - name: Build AnimationChainSample
         run: dotnet build samples/AnimationChainSample/AnimationChainSample.csproj --verbosity minimal
 
+      - name: Test IGB4 and build its desktop head
+        run: |
+          dotnet test samples/IGB4/IGB4.Tests/IGB4.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
+          dotnet build samples/IGB4/IGB4.Desktop/IGB4.Desktop.csproj --verbosity minimal
+
       - name: Test AnimationEditor.Core
         run: dotnet test tools/AnimationEditorAvalonia/tests/AnimationEditor.Core.Tests/AnimationEditor.Core.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
 
