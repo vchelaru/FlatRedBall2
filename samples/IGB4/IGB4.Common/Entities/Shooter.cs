@@ -19,6 +19,7 @@ public class Shooter : Entity
     private Vector2 _lastCursorScreenPosition;
     private float _aimAngle = MathF.PI / 2f;
     private bool _firePressed;
+    private bool _isTouchDevice;
 
     internal ShooterGum Visual { get; private set; } = null!;
 
@@ -45,6 +46,22 @@ public class Shooter : Entity
             _fire = _fire.Or(new GamepadPressableInput(pad, Buttons.A));
         }
         _lastCursorScreenPosition = Engine.Input.Cursor.ScreenPosition;
+        _isTouchDevice = HasTouchPanel();
+    }
+
+    // The engine's cursor reports a touch through the same Primary* members as the mouse and has
+    // no way to say which one it is, so a device with a touch panel is treated as touch-driven.
+    // On a touchscreen laptop that also makes the mouse fire on release.
+    private static bool HasTouchPanel()
+    {
+        try
+        {
+            return Microsoft.Xna.Framework.Input.Touch.TouchPanel.GetCapabilities().IsConnected;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or NotImplementedException)
+        {
+            return false;
+        }
     }
 
     public override void CustomActivity(FrameTime time)
@@ -52,16 +69,23 @@ public class Shooter : Entity
         var cursor = Engine.Input.Cursor;
         float clamp = Tuning.AimClampDegrees * MathF.PI / 180f;
 
-        if (cursor.ScreenPosition != _lastCursorScreenPosition && cursor.IsInWindow)
-            _aimAngle = AimMath.AngleToward(new Vector2(X, Y), cursor.WorldPosition, clamp);
+        var pointer = new PointerFrame(
+            IsTouch: _isTouchDevice,
+            Down: cursor.PrimaryDown,
+            Pressed: cursor.PrimaryPressed,
+            Released: cursor.PrimaryClick,
+            Moved: cursor.ScreenPosition != _lastCursorScreenPosition && cursor.IsInWindow,
+            WorldPosition: cursor.WorldPosition);
         _lastCursorScreenPosition = cursor.ScreenPosition;
+        var intent = PointerAim.Map(pointer, new Vector2(X, Y), clamp);
+        if (intent.AimAngle is float pointerAim) _aimAngle = pointerAim;
 
         // Positive X turns right, which lowers the angle.
         float turnRate = Tuning.AimTurnDegreesPerSecond * MathF.PI / 180f;
         _aimAngle = AimMath.ClampAngle(_aimAngle - _turn.X * turnRate * time.DeltaSeconds, clamp);
 
         // Latched until taken, so a press on a frame with no simulation step is not lost.
-        _firePressed |= _fire.WasJustPressed || cursor.PrimaryPressed;
+        _firePressed |= _fire.WasJustPressed || intent.Fire;
     }
 
     /// <summary>The command for the next simulation step. Consumes a pending fire press.</summary>
