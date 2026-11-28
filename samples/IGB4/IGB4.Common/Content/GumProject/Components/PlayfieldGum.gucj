@@ -33,7 +33,7 @@
           "Name": "Field.Height",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -14
+          "ValueAsFloat": -62
         },
         {
           "Name": "Field.HeightUnits",

@@ -27,19 +27,19 @@
           "Name": "MultiplierPill.FillBlue",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 92
+          "ValueAsInt": 64
         },
         {
           "Name": "MultiplierPill.FillGreen",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 46
+          "ValueAsInt": 29
         },
         {
           "Name": "MultiplierPill.FillRed",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 58
+          "ValueAsInt": 38
         },
         {
           "Name": "MultiplierPill.Height",
@@ -75,7 +75,7 @@
           "Name": "MultiplierPill.X",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -12
+          "ValueAsFloat": -28
         },
         {
           "Name": "MultiplierPill.XOrigin",
@@ -93,7 +93,7 @@
           "Name": "MultiplierPill.Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -10
+          "ValueAsFloat": -9
         },
         {
           "Name": "MultiplierPill.YOrigin",
@@ -195,19 +195,19 @@
           "Name": "ScorePill.FillBlue",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 92
+          "ValueAsInt": 64
         },
         {
           "Name": "ScorePill.FillGreen",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 46
+          "ValueAsInt": 29
         },
         {
           "Name": "ScorePill.FillRed",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 58
+          "ValueAsInt": 38
         },
         {
           "Name": "ScorePill.Height",
@@ -243,13 +243,13 @@
           "Name": "ScorePill.X",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": 12
+          "ValueAsFloat": 28
         },
         {
           "Name": "ScorePill.Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -10
+          "ValueAsFloat": -9
         },
         {
           "Name": "ScorePill.YOrigin",

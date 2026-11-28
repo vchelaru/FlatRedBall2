@@ -23,6 +23,8 @@ public class GameScreen : Screen
     private const float ShooterY = -330f;
     private const float FieldBottomY = -378f;
     private const float FrameThickness = 14f;
+    // Must match PlayfieldGum's Field height offset; the HUD pills sit in this band.
+    private const float BottomFrameThickness = 62f;
 
     private GameTuning _tuning = null!;
     private GameSimulation _sim = null!;
@@ -103,7 +105,7 @@ public class GameScreen : Screen
     {
         float halfField = _tuning.GridWidth * _tuning.BallRadius;
         float top = ViewTop + 20f;
-        float bottom = FieldBottomY - FrameThickness;
+        float bottom = FieldBottomY - BottomFrameThickness;
         var playfield = new Factory<Playfield>(this).Create();
         playfield.Z = -1f;
         playfield.Y = (top + bottom) / 2f;
