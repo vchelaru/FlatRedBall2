@@ -29,9 +29,11 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
-    public RectangleRuntime ScorePill { get; protected set; }
+    public ContainerRuntime ScoreGroup { get; protected set; }
+    public TextRuntime ScoreLabel { get; protected set; }
     public TextRuntime ScoreText { get; protected set; }
-    public RectangleRuntime MultiplierPill { get; protected set; }
+    public ContainerRuntime MultiplierGroup { get; protected set; }
+    public TextRuntime MultiplierLabel { get; protected set; }
     public TextRuntime MultiplierText { get; protected set; }
 
     public HudGum(InteractiveGue visual) : base(visual)
@@ -46,9 +48,11 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        ScorePill = this.Visual?.GetGraphicalUiElementByName("ScorePill") as global::MonoGameGum.GueDeriving.RectangleRuntime;
+        ScoreGroup = this.Visual?.GetGraphicalUiElementByName("ScoreGroup") as global::MonoGameGum.GueDeriving.ContainerRuntime;
+        ScoreLabel = this.Visual?.GetGraphicalUiElementByName("ScoreLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
         ScoreText = this.Visual?.GetGraphicalUiElementByName("ScoreText") as global::MonoGameGum.GueDeriving.TextRuntime;
-        MultiplierPill = this.Visual?.GetGraphicalUiElementByName("MultiplierPill") as global::MonoGameGum.GueDeriving.RectangleRuntime;
+        MultiplierGroup = this.Visual?.GetGraphicalUiElementByName("MultiplierGroup") as global::MonoGameGum.GueDeriving.ContainerRuntime;
+        MultiplierLabel = this.Visual?.GetGraphicalUiElementByName("MultiplierLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
         MultiplierText = this.Visual?.GetGraphicalUiElementByName("MultiplierText") as global::MonoGameGum.GueDeriving.TextRuntime;
         CustomInitialize();
     }

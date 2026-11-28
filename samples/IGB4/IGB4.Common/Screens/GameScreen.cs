@@ -365,7 +365,7 @@ public class GameScreen : Screen
         if (multiplier != _shownMultiplier)
         {
             _shownMultiplier = multiplier;
-            _hud.MultiplierText.Text = $"x{multiplier:0.0}";
+            _hud.MultiplierText.Text = $"×{multiplier:0.0}";
         }
     }
 }
