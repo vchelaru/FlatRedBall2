@@ -444,43 +444,43 @@
               "Name": "Background.FillBlue",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 114
+              "ValueAsInt": 172
             },
             {
               "Name": "Background.FillGreen",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 61
+              "ValueAsInt": 150
             },
             {
               "Name": "Background.FillRed",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 74
+              "ValueAsInt": 226
             },
             {
               "Name": "FocusRing.Visible",
               "Type": "bool",
               "SetsValue": true,
-              "ValueAsBool": false
+              "ValueAsBool": true
             },
             {
               "Name": "TextInstance.Blue",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 250
+              "ValueAsInt": 92
             },
             {
               "Name": "TextInstance.Green",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 230
+              "ValueAsInt": 46
             },
             {
               "Name": "TextInstance.Red",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 235
+              "ValueAsInt": 58
             }
           ],
           "VariableLists": []
@@ -499,19 +499,19 @@
               "Name": "Background.FillBlue",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 200
+              "ValueAsInt": 212
             },
             {
               "Name": "Background.FillGreen",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 182
+              "ValueAsInt": 198
             },
             {
               "Name": "Background.FillRed",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 247
+              "ValueAsInt": 250
             },
             {
               "Name": "FocusRing.Visible",
@@ -603,7 +603,7 @@
               "Type": "int",
               "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsInt": 255
+              "ValueAsInt": 130
             },
             {
               "Name": "Background.FillBlue",
