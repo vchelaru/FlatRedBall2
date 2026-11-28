@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using FlatRedBall2.Input;
 using FlatRedBall2.Rendering;
+using Gum.Wireframe;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
@@ -81,5 +82,35 @@ public class CursorTouchTests
 
         cursor.WorldPosition.X.ShouldBe(100f, tolerance: 1f);
         cursor.WorldPosition.Y.ShouldBe(100f, tolerance: 1f);
+    }
+
+    [Fact]
+    public void LastInputDevice_NoInputYet_IsMouse()
+    {
+        new Cursor().LastInputDevice.ShouldBe(InputDevice.Mouse);
+    }
+
+    [Fact]
+    public void LastInputDevice_TouchPressedAndReleased_IsTouchScreen()
+    {
+        var cursor = new Cursor();
+        cursor.Update(MouseAt(5, 5), Touch(TouchLocationState.Pressed, 300, 200), Sec(0));
+        cursor.LastInputDevice.ShouldBe(InputDevice.TouchScreen);
+
+        // The release frame is where fire-on-release logic runs, so it must still report touch.
+        cursor.Update(MouseAt(5, 5), Touch(TouchLocationState.Released, 300, 200), Sec(0.01));
+        cursor.LastInputDevice.ShouldBe(InputDevice.TouchScreen);
+    }
+
+    [Fact]
+    public void LastInputDevice_MouseMovesAfterTouch_IsMouse()
+    {
+        var cursor = new Cursor();
+        cursor.Update(MouseAt(5, 5), Touch(TouchLocationState.Pressed, 300, 200), Sec(0));
+        cursor.Update(MouseAt(5, 5), Touch(TouchLocationState.Released, 300, 200), Sec(0.01));
+
+        cursor.Update(MouseAt(50, 60), NoTouch, Sec(0.02));
+
+        cursor.LastInputDevice.ShouldBe(InputDevice.Mouse);
     }
 }

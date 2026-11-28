@@ -286,6 +286,12 @@ public class Cursor : ICursor
         : new Vector2(_currentMouse.X, _currentMouse.Y);
 
     /// <inheritdoc/>
+    // Shares the touch-owns-position rule, so the device and ScreenPosition never disagree.
+    public Gum.Wireframe.InputDevice LastInputDevice => _touchOwnsPosition
+        ? Gum.Wireframe.InputDevice.TouchScreen
+        : Gum.Wireframe.InputDevice.Mouse;
+
+    /// <inheritdoc/>
     public bool IsInWindow => _isInWindow;
 
     /// <inheritdoc/>

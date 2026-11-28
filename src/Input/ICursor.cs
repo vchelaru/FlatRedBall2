@@ -44,6 +44,19 @@ public interface ICursor
     /// </summary>
     int ScrollWheelDelta { get; }
 
+    /// <summary>
+    /// Which device last drove the cursor, so a game can treat mouse and touch differently per
+    /// press, for example firing on <see cref="PrimaryPressed"/> for a mouse but on
+    /// <see cref="PrimaryClick"/> for a touch. Becomes <c>TouchScreen</c> when a touch starts and
+    /// stays so through the release frame, until the mouse moves on a frame with no touch held.
+    /// </summary>
+    /// <remarks>
+    /// Reports <c>Mouse</c> before any input arrives, even on a touch-only device, so read it on
+    /// or after the press rather than at startup. Unlike <c>TouchPanel.GetCapabilities()</c> this
+    /// is per input, so it is correct on touchscreen laptops. Same enum Gum's cursor uses.
+    /// </remarks>
+    Gum.Wireframe.InputDevice LastInputDevice { get; }
+
     /// <summary>True every frame the primary button (left mouse / first touch) is held down.</summary>
     bool PrimaryDown { get; }
 
