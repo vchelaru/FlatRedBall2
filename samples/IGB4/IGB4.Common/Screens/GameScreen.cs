@@ -27,7 +27,6 @@ public class GameScreen : Screen
     private GameTuning _tuning = null!;
     private GameSimulation _sim = null!;
     private float _stepAccumulator;
-    private float _visualTime;
     private float _glintTimer;
     private float _lastGridOriginY;
 
@@ -137,10 +136,6 @@ public class GameScreen : Screen
         _pause.ResumeButton.Click += (_, _) => SetPaused(false);
         _pause.RestartButton.Click += (_, _) => RestartScreen();
         Add(_pause, topLayer);
-
-        // Lets a gamepad or keyboard click the focused overlay button.
-        Engine.Gum.UseGamepadDefaults();
-        Engine.Gum.UseKeyboardDefaults();
     }
 
     public override void CustomActivity(FrameTime time)
@@ -232,7 +227,6 @@ public class GameScreen : Screen
 
     private void SyncVisuals(float deltaSeconds)
     {
-        _visualTime += deltaSeconds;
         float scrolled = _lastGridOriginY - _sim.GridOriginY;
         _lastGridOriginY = _sim.GridOriginY;
         foreach (var (cell, ball) in _gridBalls)
@@ -240,9 +234,6 @@ public class GameScreen : Screen
             var position = _sim.ToWorld(cell);
             ball.X = position.X;
             ball.Y = position.Y;
-            // Breathing wave: visual only, the simulation never sees it.
-            float phase = 2f * MathF.PI * (_visualTime / _tuning.BreathPeriodSeconds - (position.X + position.Y) / _tuning.BreathWavelength);
-            ball.Scale = 1f + _tuning.BreathAmplitude * MathF.Sin(phase);
         }
         // Pops ride along with the grid they left.
         foreach (var pop in _popFactory.Instances)
@@ -253,7 +244,6 @@ public class GameScreen : Screen
             var ball = _shotBalls[shot.Id];
             ball.X = shot.Position.X;
             ball.Y = shot.Position.Y;
-            ball.Scale = 1f;
         }
 
         for (int i = 0; i < _sim.Shooters.Count; i++)
@@ -354,9 +344,9 @@ public class GameScreen : Screen
         PauseThisScreen();
         var score = _sim.Shooters[0].Score;
         var survived = TimeSpan.FromSeconds(_sim.Speed.Elapsed);
-        _gameOver.ScoreValue.Text = score.Score.ToString();
+        _gameOver.ScoreValue.Text = score.Score.ToString("N0");
         _gameOver.BestStreakValue.Text = score.BestStreak.ToString();
-        _gameOver.BallsClearedValue.Text = score.BallsCleared.ToString();
+        _gameOver.BallsClearedValue.Text = score.BallsCleared.ToString("N0");
         _gameOver.TimeSurvivedValue.Text = $"{(int)survived.TotalMinutes}:{survived.Seconds:00}";
         OpenOverlay(_gameOver);
     }
@@ -367,7 +357,7 @@ public class GameScreen : Screen
         if (score.Score != _shownScore)
         {
             _shownScore = score.Score;
-            _hud.ScoreText.Text = _shownScore.ToString();
+            _hud.ScoreText.Text = _shownScore.ToString("N0");
         }
         float multiplier = score.StreakMultiplier;
         if (multiplier != _shownMultiplier)

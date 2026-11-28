@@ -9,7 +9,7 @@ public class ScoreKeeperTests
     public void Multiplier_StreakAndExtraBalls_AddTenthsEach()
     {
         // 2 streaks + 2 balls past 3 = 1 + 4/10.
-        ScoreKeeper.Multiplier(streaks: 2, matchedCount: 5).ShouldBe(1.4f, tolerance: 0.0001f);
+        ScoreKeeper.Multiplier(streaks: 2, ballsRemoved: 5).ShouldBe(1.4f, tolerance: 0.0001f);
     }
 
     [Fact]
@@ -17,10 +17,10 @@ public class ScoreKeeperTests
     {
         var keeper = new ScoreKeeper(baseValue: 10);
 
-        // 4 matched (1 past 3) + 2 unconnected, no streak yet: 6 × 10 × 1.1 = 66.
+        // 4 matched + 2 unconnected = 6 removed, 3 past 3, no streak yet: 6 × 10 × 1.3 = 78.
         int points = keeper.ApplyShot(matchedCount: 4, unconnectedCount: 2);
 
-        points.ShouldBe(66);
+        points.ShouldBe(78);
         keeper.BallsCleared.ShouldBe(6);
     }
 

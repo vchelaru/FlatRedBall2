@@ -5,7 +5,7 @@ namespace IGB4.Entities;
 
 /// <summary>
 /// Visual for a ball in the grid, in flight, or waiting in the next-ball line. The simulation owns
-/// where it is; this only draws it, with the visual-only breathing scale and sparkle glints.
+/// where it is; this only draws it, with visual-only sparkle glints.
 /// </summary>
 public class Ball : Entity
 {
@@ -16,9 +16,6 @@ public class Ball : Entity
 
     /// <summary>Drawn radius before <see cref="Scale"/>; smaller than the collision radius so balls don't touch.</summary>
     public float VisualRadius { get; set; } = 18.6f;
-
-    /// <summary>Visual-only scale, such as the breathing wave.</summary>
-    public float Scale { get; set; } = 1f;
 
     /// <summary>Palette index, 0 to 4. Also picks the visual's color state.</summary>
     public int ColorIndex
@@ -42,7 +39,7 @@ public class Ball : Entity
 
     public override void CustomActivity(FrameTime time)
     {
-        float diameter = VisualRadius * 2f * Scale;
+        float diameter = VisualRadius * 2f;
         Visual.Visual.Width = diameter;
         Visual.Visual.Height = diameter;
 

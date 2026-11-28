@@ -21,9 +21,12 @@ public sealed class ScoreKeeper
     /// <summary>The multiplier the next 3-ball match would get: the streak part only.</summary>
     public float StreakMultiplier => Multiplier(Streak, 3);
 
-    /// <summary><c>1 + (streaks + ballsPast3) / 10</c>, where ballsPast3 counts matched balls beyond the third.</summary>
-    public static float Multiplier(int streaks, int matchedCount) =>
-        1f + (streaks + System.Math.Max(0, matchedCount - 3)) / 10f;
+    /// <summary>
+    /// <c>1 + (streaks + ballsPast3) / 10</c>, where ballsPast3 counts every removed ball beyond the
+    /// third: matched balls and the balls the match cut off alike.
+    /// </summary>
+    public static float Multiplier(int streaks, int ballsRemoved) =>
+        1f + (streaks + System.Math.Max(0, ballsRemoved - 3)) / 10f;
 
     /// <summary>Records one landed shot and returns the points it scored.</summary>
     /// <param name="matchedCount">Balls in the 3+ match, or 0 when the shot only attached.</param>
@@ -37,7 +40,7 @@ public sealed class ScoreKeeper
         }
 
         int ballsScored = matchedCount + unconnectedCount;
-        int points = (int)MathF.Round(ballsScored * _baseValue * Multiplier(Streak, matchedCount));
+        int points = (int)MathF.Round(ballsScored * _baseValue * Multiplier(Streak, ballsScored));
         Score += points;
         BallsCleared += ballsScored;
         Streak++;

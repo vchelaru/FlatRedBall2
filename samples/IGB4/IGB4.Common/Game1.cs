@@ -30,6 +30,11 @@ public class Game1 : Game
         // Inactive unless launched with --frb-auto; stripped from Release builds. Called before the
         // first screen starts so the screen's game seed comes from automation's seeded Random.
         engine.EnableAutomationMode();
+        // Lets a gamepad or keyboard click the focused overlay button. Once per app: these add to
+        // Gum's static device lists, and a second call (say, from a restarted screen) makes Gum
+        // throw on the duplicate gamepad.
+        engine.Gum.UseGamepadDefaults();
+        engine.Gum.UseKeyboardDefaults();
         engine.Start<GameScreen>();
     }
 

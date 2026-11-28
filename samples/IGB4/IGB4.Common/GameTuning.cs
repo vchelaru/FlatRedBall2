@@ -20,20 +20,15 @@ public sealed class GameTuning
     /// <summary>Drawn radius as a fraction of <see cref="BallRadius"/>, leaving a gap between balls.</summary>
     public float BallVisualScale { get; set; } = 0.93f;
 
-    public float BreathAmplitude { get; set; } = 0.045f;
-    public float BreathPeriodSeconds { get; set; } = 2.6f;
-
-    /// <summary>World units per full wave across the grid.</summary>
-    public float BreathWavelength { get; set; } = 320f;
-
     public float GlintsPerSecond { get; set; } = 3f;
+
     public int StartRows { get; set; } = 8;
     public int BufferRows { get; set; } = 3;
     public int ColorCount { get; set; } = 5;
 
     public float ShooterRadius { get; set; } = 32f;
     public float ShotSpeed { get; set; } = 900f;
-    public float FireCooldownSeconds { get; set; } = 0.5f;
+    public float FireCooldownSeconds { get; set; } = 0.35f;
     public float AimClampDegrees { get; set; } = 10f;
     public float AimTurnDegreesPerSecond { get; set; } = 110f;
     public float AimGuideLength { get; set; } = 420f;
@@ -41,9 +36,9 @@ public sealed class GameTuning
     public int NextBallCount { get; set; } = 2;
     public float NextBallSpacing { get; set; } = 46f;
 
-    public float ScrollStartSpeed { get; set; } = 5f;
-    public float ScrollRampPerSecond { get; set; } = 0.08f;
-    public float ScrollMaxSpeed { get; set; } = 30f;
+    public float ScrollStartSpeed { get; set; } = 4f;
+    public float ScrollRampPerSecond { get; set; } = 0.065f;
+    public float ScrollMaxSpeed { get; set; } = 25f;
     public float ScrollBoostSpeed { get; set; } = 140f;
     public float ScrollBoostAcceleration { get; set; } = 220f;
 
