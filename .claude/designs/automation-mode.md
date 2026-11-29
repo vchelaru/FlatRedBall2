@@ -134,6 +134,8 @@ A `{"cmd":"screenshot"}` command that returns a base64-encoded PNG of the curren
 
 **Fallback (if A proves inadequate).** If best-effort filtering causes real problems in practice — recurring collisions, or a consumer such as another engine reusing this protocol needing a hard guarantee — escalate to **D**, a dedicated transport (named pipe / localhost socket) that gives the protocol its own channel and leaves stdout entirely to the game. D is the designated escape hatch, not B or C: it dominates both on robustness (no shared stream at all, no `Console.Out` redirect, no reader cooperation). It's cheap to reach for because `AutomationMode` already takes injectable `TextReader`/`TextWriter` (today `Console.In`/`Console.Out`); a pipe's streams drop into the same seam with no change to protocol logic. Not built now because it's a speculative transport with no current consumer (`design/TODOS.md`: no speculative items) — add it when a real need lands.
 
+**Reply file (issue #2235).** KNI writes its factory-registration lines to stdout before any engine code runs, so stdout can never be reply-only. `--frb-auto-out <file>` is the D-style channel that needs no rendezvous: replies go to a file the client names, stdin stays the command channel, and stdout is left to KNI and the game. Stdout remains the default for interactive clients.
+
 **Why not B or C.** B over A buys little for FRB2's own use, where we own both ends, and still taxes every external consumer. C is the most robust single-stream option, but the rug-pull / stderr-as-error surprise isn't worth it while A is adequate.
 
 ---
