@@ -66,8 +66,8 @@ partial class FoundationSlot : global::Gum.Forms.Controls.FrameworkElement
             }
         }
     }
-    public RoundedRectangleRuntime Background { get; protected set; }
-    public RoundedRectangleRuntime Background1 { get; protected set; }
+    public RectangleRuntime Background { get; protected set; }
+    public RectangleRuntime Background1 { get; protected set; }
     public SpriteRuntime SpriteInstance { get; protected set; }
 
     public FoundationSlot(InteractiveGue visual) : base(visual)
@@ -82,8 +82,8 @@ partial class FoundationSlot : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RoundedRectangleRuntime;
-        Background1 = this.Visual?.GetGraphicalUiElementByName("Background1") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RectangleRuntime;
+        Background1 = this.Visual?.GetGraphicalUiElementByName("Background1") as global::Gum.GueDeriving.RectangleRuntime;
         SpriteInstance = this.Visual?.GetGraphicalUiElementByName("SpriteInstance") as global::Gum.GueDeriving.SpriteRuntime;
         CustomInitialize();
     }

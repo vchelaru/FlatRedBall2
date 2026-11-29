@@ -104,7 +104,7 @@ happened, suggested fix, status.
     scratchpad scripts. It's Claude Code's built-in worktree isolation, not a repo hook.
     **Decided:** skip.
 18. **`.claude/skill_change_log.jsonl` is gitignored**, so the skill-change-logging rule's entries
-    vanish in worktrees. **Decided:** delete the skill and its rule (#2239, in progress).
+    vanish in worktrees. **Resolved:** skill and rule deleted (#2239).
 19. **Bash calls over ~180 s auto-background**, which breaks one-shot `gh pr checks --watch
     --fail-fast`. Claude Code behavior. **Decided:** skip for now.
 

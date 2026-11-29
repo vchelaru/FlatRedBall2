@@ -61,14 +61,42 @@
 
   <!--
     The SDK globs wwwroot/** at evaluation, before the copy above runs, so on a fresh build the
-    copied files are not static web assets and 404. Re-glob after the copy. Heads that reference
-    FlatRedBall2.BlazorGL get this from its build targets (FrbRegisterGeneratedWwwrootContent).
+    copied files and content-manifest.json are not static web assets and 404. Re-glob after they
+    are written. Heads that reference FlatRedBall2.BlazorGL get this from its build targets
+    (FrbRegisterGeneratedWwwrootContent).
   -->
   <Target Name="RegisterCopiedWwwrootContent"
-          DependsOnTargets="CopyCommonRawAssetsToWwwroot"
-          BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets;GenerateStaticWebAssetsManifest">
+          DependsOnTargets="CopyCommonRawAssetsToWwwroot;GenerateContentManifest"
+          BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets;GenerateStaticWebAssetsManifest"
+          Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <Content Include="wwwroot\Content\**\*.*" Exclude="@(Content)" />
+      <Content Include="wwwroot\content-manifest.json" Exclude="@(Content)"
+               Condition="Exists('wwwroot\content-manifest.json')" />
     </ItemGroup>
+  </Target>
+
+  <!--
+    Writes wwwroot/content-manifest.json, the list of content files wwwroot/frb-host.js prefetches
+    into the browser HTTP cache at startup. A copy of the engine's FlatRedBall2.BlazorGL target;
+    TemplateHostWiringTests fails if the two drift.
+  -->
+  <Target Name="GenerateContentManifest"
+          BeforeTargets="GenerateStaticWebAssetsManifest"
+          Condition="'$(DesignTimeBuild)' != 'true' AND Exists('$(MSBuildProjectDirectory)\wwwroot\Content')">
+    <ItemGroup>
+      <!-- .gitignore is excluded: it is never deployed, so prefetching it would just 404. -->
+      <_ContentFiles Include="$(MSBuildProjectDirectory)\wwwroot\Content\**\*.*"
+                     Exclude="$(MSBuildProjectDirectory)\wwwroot\Content\**\content-manifest.json;$(MSBuildProjectDirectory)\wwwroot\Content\**\.gitignore" />
+    </ItemGroup>
+    <!-- %(RecursiveDir) is relative to wwwroot/Content, so "Content/" restores wwwroot-relative paths. -->
+    <PropertyGroup>
+      <_ContentManifestJson>@(_ContentFiles -> '&quot;Content/%(RecursiveDir)%(Filename)%(Extension)&quot;', ',')</_ContentManifestJson>
+      <!-- JSON forbids unescaped backslashes; emit browser-style forward slashes. -->
+      <_ContentManifestJson>$(_ContentManifestJson.Replace('\','/'))</_ContentManifestJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\wwwroot\content-manifest.json"
+                     Lines="[$(_ContentManifestJson)]"
+                     Overwrite="true" />
   </Target>
 </Project>

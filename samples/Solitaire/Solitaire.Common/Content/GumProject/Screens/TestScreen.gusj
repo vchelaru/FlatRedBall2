@@ -5,16 +5,22 @@
       "Name": "Default",
       "Variables": [
         {
-          "Name": "ColoredRectangleInstance1.Blue",
+          "Name": "ColoredRectangleInstance1.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 0
         },
         {
-          "Name": "ColoredRectangleInstance1.Green",
+          "Name": "ColoredRectangleInstance1.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 148
+        },
+        {
+          "Name": "ColoredRectangleInstance1.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
         },
         {
           "Name": "ColoredRectangleInstance1.Height",
@@ -23,10 +29,16 @@
           "ValueAsFloat": 101
         },
         {
-          "Name": "ColoredRectangleInstance1.Red",
-          "Type": "int",
+          "Name": "ColoredRectangleInstance1.IsFilled",
+          "Type": "bool",
           "SetsValue": true,
-          "ValueAsInt": 0
+          "ValueAsBool": true
+        },
+        {
+          "Name": "ColoredRectangleInstance1.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "ColoredRectangleInstance1.Width",
@@ -47,7 +59,13 @@
           "ValueAsFloat": 51
         },
         {
-          "Name": "RoundedRectangleInstance.Alpha",
+          "Name": "RoundedRectangleInstance.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 5
+        },
+        {
+          "Name": "RoundedRectangleInstance.FillAlpha",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 176
@@ -57,6 +75,18 @@
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 99
+        },
+        {
+          "Name": "RoundedRectangleInstance.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "RoundedRectangleInstance.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "RoundedRectangleInstance.Width",
@@ -84,11 +114,11 @@
   "Instances": [
     {
       "Name": "ColoredRectangleInstance1",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "RoundedRectangleInstance",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     }
   ],
   "Events": [],

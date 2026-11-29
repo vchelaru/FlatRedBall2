@@ -180,5 +180,48 @@ Test-Case 'cleanup steps: measure-web.ps1 runs its whole finally block through I
     Assert-True ($statements[0].Extent.Text -match '^Invoke-CleanupSteps') 'finally must only call Invoke-CleanupSteps'
 }
 
+Test-Case 'serve command: project runs dotnet on the port, ignoring the launch profile' {
+    $c = Get-ServeCommand -Project 'C:\p\G.BlazorGL.csproj' -Port 5180 -NoBuild $true -ScriptRoot 'C:\t'
+    Assert-Equal 'dotnet' $c.Executable
+    Assert-Equal 'run --project C:\p\G.BlazorGL.csproj --no-build --no-launch-profile -- --urls http://127.0.0.1:5180' ($c.Arguments -join ' ')
+    Assert-True (-not ((Get-ServeCommand -Project 'C:\p\G.csproj' -Port 1 -NoBuild $false).Arguments -contains '--no-build'))
+}
+Test-Case 'serve command: static dir runs serve-static, and exactly one source is required' {
+    $c = Get-ServeCommand -StaticDir 'C:\w' -Port 5180 -ScriptRoot 'C:\t'
+    Assert-Equal 'pwsh' $c.Executable
+    Assert-True ($c.Arguments -contains (Join-Path 'C:\t' 'serve-static.ps1'))
+    Assert-Equal '-Root C:\w -Port 5180' ($c.Arguments[-4..-1] -join ' ')
+    $threw = $false; try { Get-ServeCommand -Port 1 } catch { $threw = $true }
+    Assert-True $threw 'expected a throw with neither source'
+}
+
+# Real runs of serve-web.ps1 against a static folder: nothing may be left listening afterwards.
+function Test-PortFree([int]$Port) { -not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) }
+function Wait-Until([scriptblock]$Condition, [int]$Seconds) {
+    $end = [DateTime]::UtcNow.AddSeconds($Seconds)
+    while ([DateTime]::UtcNow -lt $end) { if (& $Condition) { return $true }; Start-Sleep -Milliseconds 250 }
+    $false
+}
+if ($env:OS -eq 'Windows_NT') {
+    $site = Join-Path ([IO.Path]::GetTempPath()) ("frb-serve-site-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    New-Item -ItemType Directory -Path $site | Out-Null
+    Set-Content (Join-Path $site 'index.html') 'ok'
+    try {
+        Test-Case 'serve-web: run time elapses, server stops, port is free' {
+            & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'serve-web.ps1') -StaticDir $site -Port 5196 -RunSeconds 2 *> $null
+            Assert-Equal 0 $LASTEXITCODE
+            Assert-True (Wait-Until { Test-PortFree 5196 } 5) 'port 5196 still listening'
+        }
+        Test-Case 'serve-web: killing the script outright still stops the server' {
+            $p = Start-Process pwsh -ArgumentList (ConvertTo-QuotedArgument @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'serve-web.ps1'), '-StaticDir', $site, '-Port', '5195')) -PassThru -WindowStyle Hidden
+            try {
+                Assert-True (Wait-Until { -not (Test-PortFree 5195) } 30) 'server never started'
+                Stop-Process -Id $p.Id -Force
+                Assert-True (Wait-Until { Test-PortFree 5195 } 10) 'port 5195 still listening after the script was killed'
+            } finally { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+        }
+    } finally { Remove-Item -LiteralPath $site -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 if ($script:failures) { Write-Host "$script:failures failed"; exit 1 }
 Write-Host 'all passed'

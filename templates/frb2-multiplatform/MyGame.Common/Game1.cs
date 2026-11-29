@@ -23,6 +23,8 @@ public class Game1 : Game
     protected override void Initialize()
     {
         base.Initialize();
+        // Does nothing unless launched with --frb-auto; compiled out of Release builds.
+        FlatRedBallService.Default.EnableAutomationMode();
         FlatRedBallService.Default.Initialize<GameScreen>(this);
     }
 

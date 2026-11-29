@@ -27,7 +27,6 @@ CLAUDE.local.md
 **/settings.local.json
 
 # Engine / tooling scratch
-.claude/skill_change_log.jsonl
 /.claude/worktrees
 /design/edc
 /out

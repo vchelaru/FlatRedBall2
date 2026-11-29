@@ -22,11 +22,28 @@ engine.Initialize<GameScreen>(this);
 
 Apart from content overrides (below), the call does nothing unless `--frb-auto` is present in the command-line args. Ship the call unconditionally; the flag controls activation.
 
+That's the entire required wiring. Entities and their public properties are auto-discovered — no per-property registration.
+
+## Running a Session
+
+Write the commands to a `.jsonl` file, one per line, ending with `quit`, and pipe it into the built exe in one shell call. No driver script is needed: commands run in order, frames advance only on `step`, and every screenshot is written before `quit` exits.
+
 ```
-dotnet run -- --frb-auto
+{"cmd":"step","count":2}
+{"cmd":"input","type":"key","key":"Right","down":true}
+{"cmd":"step","count":20}
+{"cmd":"input","type":"key","key":"Right","down":false}
+{"cmd":"record_next_screenshot","path":"C:/scratch/aimed.png"}
+{"cmd":"step"}
+{"cmd":"query","target":"Player"}
+{"cmd":"quit"}
 ```
 
-That's the entire required wiring. Entities and their public properties are auto-discovered — no per-property registration.
+```
+Game.exe --frb-auto --frb-auto-hide --frb-auto-out replies.jsonl < steps.jsonl
+```
+
+`--frb-auto-out <file>` writes the replies to that file, which then holds only JSON lines. Without it, replies go to stdout behind KNI's own startup lines, which no game setting turns off. Give screenshot paths as absolute paths; relative ones resolve against the game's working directory.
 
 ### Hiding the window (Windows)
 
@@ -137,7 +154,7 @@ Captures queue: arming several, even one per stepped frame, writes every file in
 
 ## Gotchas
 
-- **stdout is the default protocol channel — keep other output off it.** Responses are single-line JSON objects; anything else written to stdout (a stray `Console.WriteLine`) shares the stream, so a strict line reader chokes on it. Have the reader skip lines that don't parse as JSON (responses start with `{`) — best-effort, not framing: a log line that itself begins with `{` still collides. Send diagnostics to `System.Diagnostics.Debug.WriteLine` or stderr (also the code-style rule). For guaranteed isolation, give the protocol its own transport — see the channel decision in `.claude/designs/automation-mode.md`.
+- **stdout carries more than replies.** KNI prints factory-registration lines at startup, and any `Console.WriteLine` in game code lands there too. Use `--frb-auto-out` for a reply-only file; a client reading stdout instead must skip lines that don't start with `{`.
 - **Type names, not lowercase aliases.** `query target:"Player"` works; `query target:"player"` returns `unknown query target` unless you explicitly registered a `"player"` provider.
 - **Screen-scoped providers.** Custom providers registered in `GameScreen.CustomInitialize` don't exist while on `TitleScreen`. Reflection-based entity queries work only for types whose factories have been created — i.e., on the screen that owns them.
 - **`Engine.Gum.Cursor` and `Engine.Gum.Keyboard` are null while automation is active.** Both cast to Gum's concrete types, and automation has installed its own; read `Gum.Forms.FormsUtilities.Cursor`/`Keyboard` instead. Two injected presses within `ICursor.DoubleClickThreshold` of stepped time register as a double press and double click exactly as a real mouse would (a `TextBox` selects all its text on the second push).

@@ -35,18 +35,18 @@ partial class Styles : global::Gum.Forms.Controls.FrameworkElement
         });
     }
     public ContainerRuntime Colors { get; protected set; }
-    public ColoredRectangleRuntime Black { get; protected set; }
-    public ColoredRectangleRuntime DarkGray { get; protected set; }
-    public ColoredRectangleRuntime Gray { get; protected set; }
-    public ColoredRectangleRuntime LightGray { get; protected set; }
-    public ColoredRectangleRuntime White { get; protected set; }
-    public ColoredRectangleRuntime PrimaryDark { get; protected set; }
-    public ColoredRectangleRuntime Primary { get; protected set; }
-    public ColoredRectangleRuntime PrimaryLight { get; protected set; }
-    public ColoredRectangleRuntime Success { get; protected set; }
-    public ColoredRectangleRuntime Warning { get; protected set; }
-    public ColoredRectangleRuntime Danger { get; protected set; }
-    public ColoredRectangleRuntime Accent { get; protected set; }
+    public RectangleRuntime Black { get; protected set; }
+    public RectangleRuntime DarkGray { get; protected set; }
+    public RectangleRuntime Gray { get; protected set; }
+    public RectangleRuntime LightGray { get; protected set; }
+    public RectangleRuntime White { get; protected set; }
+    public RectangleRuntime PrimaryDark { get; protected set; }
+    public RectangleRuntime Primary { get; protected set; }
+    public RectangleRuntime PrimaryLight { get; protected set; }
+    public RectangleRuntime Success { get; protected set; }
+    public RectangleRuntime Warning { get; protected set; }
+    public RectangleRuntime Danger { get; protected set; }
+    public RectangleRuntime Accent { get; protected set; }
     public TextRuntime Tiny { get; protected set; }
     public TextRuntime Small { get; protected set; }
     public TextRuntime Normal { get; protected set; }
@@ -71,18 +71,18 @@ partial class Styles : global::Gum.Forms.Controls.FrameworkElement
     {
         base.ReactToVisualChanged();
         Colors = this.Visual?.GetGraphicalUiElementByName("Colors") as global::Gum.GueDeriving.ContainerRuntime;
-        Black = this.Visual?.GetGraphicalUiElementByName("Black") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        DarkGray = this.Visual?.GetGraphicalUiElementByName("DarkGray") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        Gray = this.Visual?.GetGraphicalUiElementByName("Gray") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        LightGray = this.Visual?.GetGraphicalUiElementByName("LightGray") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        White = this.Visual?.GetGraphicalUiElementByName("White") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        PrimaryDark = this.Visual?.GetGraphicalUiElementByName("PrimaryDark") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        Primary = this.Visual?.GetGraphicalUiElementByName("Primary") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        PrimaryLight = this.Visual?.GetGraphicalUiElementByName("PrimaryLight") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        Success = this.Visual?.GetGraphicalUiElementByName("Success") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        Warning = this.Visual?.GetGraphicalUiElementByName("Warning") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        Danger = this.Visual?.GetGraphicalUiElementByName("Danger") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        Accent = this.Visual?.GetGraphicalUiElementByName("Accent") as global::Gum.GueDeriving.ColoredRectangleRuntime;
+        Black = this.Visual?.GetGraphicalUiElementByName("Black") as global::Gum.GueDeriving.RectangleRuntime;
+        DarkGray = this.Visual?.GetGraphicalUiElementByName("DarkGray") as global::Gum.GueDeriving.RectangleRuntime;
+        Gray = this.Visual?.GetGraphicalUiElementByName("Gray") as global::Gum.GueDeriving.RectangleRuntime;
+        LightGray = this.Visual?.GetGraphicalUiElementByName("LightGray") as global::Gum.GueDeriving.RectangleRuntime;
+        White = this.Visual?.GetGraphicalUiElementByName("White") as global::Gum.GueDeriving.RectangleRuntime;
+        PrimaryDark = this.Visual?.GetGraphicalUiElementByName("PrimaryDark") as global::Gum.GueDeriving.RectangleRuntime;
+        Primary = this.Visual?.GetGraphicalUiElementByName("Primary") as global::Gum.GueDeriving.RectangleRuntime;
+        PrimaryLight = this.Visual?.GetGraphicalUiElementByName("PrimaryLight") as global::Gum.GueDeriving.RectangleRuntime;
+        Success = this.Visual?.GetGraphicalUiElementByName("Success") as global::Gum.GueDeriving.RectangleRuntime;
+        Warning = this.Visual?.GetGraphicalUiElementByName("Warning") as global::Gum.GueDeriving.RectangleRuntime;
+        Danger = this.Visual?.GetGraphicalUiElementByName("Danger") as global::Gum.GueDeriving.RectangleRuntime;
+        Accent = this.Visual?.GetGraphicalUiElementByName("Accent") as global::Gum.GueDeriving.RectangleRuntime;
         Tiny = this.Visual?.GetGraphicalUiElementByName("Tiny") as global::Gum.GueDeriving.TextRuntime;
         Small = this.Visual?.GetGraphicalUiElementByName("Small") as global::Gum.GueDeriving.TextRuntime;
         Normal = this.Visual?.GetGraphicalUiElementByName("Normal") as global::Gum.GueDeriving.TextRuntime;

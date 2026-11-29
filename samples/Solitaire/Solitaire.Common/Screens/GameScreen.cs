@@ -91,7 +91,7 @@ public class GameScreen : Screen
 
         _cardFactory = new Factory<CardEntity>(this);
         _state = new GameState();
-        _state.Deal(new Random());
+        _state.Deal(Engine.Random);
 
         SpawnAllCardEntities();
         RebuildVisuals();
@@ -144,7 +144,7 @@ public class GameScreen : Screen
         _lastClickedEntity = null;
         _visibleWasteCount = 0;
 
-        _state.Deal(new Random());
+        _state.Deal(Engine.Random);
 
         SpawnAllCardEntities();
         RebuildVisuals();

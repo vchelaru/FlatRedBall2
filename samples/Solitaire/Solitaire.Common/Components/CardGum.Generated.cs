@@ -137,14 +137,14 @@ partial class CardGum : global::Gum.Forms.Controls.FrameworkElement
             }
         }
     }
-    public RoundedRectangleRuntime Background { get; protected set; }
-    public RoundedRectangleRuntime Border { get; protected set; }
+    public RectangleRuntime Background { get; protected set; }
+    public RectangleRuntime Border { get; protected set; }
     public TextRuntime RankText1 { get; protected set; }
     public TextRuntime RankText2 { get; protected set; }
     public SpriteRuntime SuitIcon { get; protected set; }
-    public RoundedRectangleRuntime Back { get; protected set; }
-    public RoundedRectangleRuntime BackOuterBorder { get; protected set; }
-    public RoundedRectangleRuntime BackInnerBorder { get; protected set; }
+    public RectangleRuntime Back { get; protected set; }
+    public RectangleRuntime BackOuterBorder { get; protected set; }
+    public RectangleRuntime BackInnerBorder { get; protected set; }
 
     public CardGum(InteractiveGue visual) : base(visual)
     {
@@ -158,14 +158,14 @@ partial class CardGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RoundedRectangleRuntime;
-        Border = this.Visual?.GetGraphicalUiElementByName("Border") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RectangleRuntime;
+        Border = this.Visual?.GetGraphicalUiElementByName("Border") as global::Gum.GueDeriving.RectangleRuntime;
         RankText1 = this.Visual?.GetGraphicalUiElementByName("RankText1") as global::Gum.GueDeriving.TextRuntime;
         RankText2 = this.Visual?.GetGraphicalUiElementByName("RankText2") as global::Gum.GueDeriving.TextRuntime;
         SuitIcon = this.Visual?.GetGraphicalUiElementByName("SuitIcon") as global::Gum.GueDeriving.SpriteRuntime;
-        Back = this.Visual?.GetGraphicalUiElementByName("Back") as global::Gum.GueDeriving.RoundedRectangleRuntime;
-        BackOuterBorder = this.Visual?.GetGraphicalUiElementByName("BackOuterBorder") as global::Gum.GueDeriving.RoundedRectangleRuntime;
-        BackInnerBorder = this.Visual?.GetGraphicalUiElementByName("BackInnerBorder") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        Back = this.Visual?.GetGraphicalUiElementByName("Back") as global::Gum.GueDeriving.RectangleRuntime;
+        BackOuterBorder = this.Visual?.GetGraphicalUiElementByName("BackOuterBorder") as global::Gum.GueDeriving.RectangleRuntime;
+        BackInnerBorder = this.Visual?.GetGraphicalUiElementByName("BackInnerBorder") as global::Gum.GueDeriving.RectangleRuntime;
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

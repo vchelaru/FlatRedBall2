@@ -74,6 +74,30 @@ internal class AutomationMode
         _log = log ?? (static message => Console.Error.WriteLine(message));
     }
 
+    /// <summary>Set when this instance opened <c>_output</c> itself (the <c>--frb-auto-out</c> file) and so closes it on <see cref="Stop"/>.</summary>
+    internal bool OwnsOutput { get; init; }
+
+    internal const string ReplyFileFlag = "--frb-auto-out";
+
+    /// <summary>
+    /// Opens the reply file named after <c>--frb-auto-out</c>, or returns null when the flag is absent
+    /// (replies then go to stdout). Other readers may open the file while the game writes it.
+    /// </summary>
+    internal static System.IO.TextWriter? OpenReplyFile(IReadOnlyList<string> args)
+    {
+        int index = -1;
+        for (int i = 0; i < args.Count; i++)
+            if (args[i] == ReplyFileFlag) { index = i; break; }
+        if (index < 0)
+            return null;
+        if (index + 1 >= args.Count || args[index + 1].StartsWith("--", StringComparison.Ordinal))
+            throw new ArgumentException($"{ReplyFileFlag} needs a file path: {ReplyFileFlag} replies.jsonl");
+
+        var stream = new System.IO.FileStream(args[index + 1], System.IO.FileMode.Create, System.IO.FileAccess.Write,
+            System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete);
+        return new System.IO.StreamWriter(stream);
+    }
+
     internal void Start(System.IO.TextReader? input = null)
     {
         var reader = input ?? CreateStandardInputReader();
@@ -116,6 +140,9 @@ internal class AutomationMode
         _stopSignal.Set();
         ReaderThread?.Join(TimeSpan.FromMilliseconds(EofRetryDelayMs * 8));
         RestoreDisplacedGumInput();
+        if (OwnsOutput)
+            lock (_output)
+                _output.Dispose();
     }
 
     /// <summary>

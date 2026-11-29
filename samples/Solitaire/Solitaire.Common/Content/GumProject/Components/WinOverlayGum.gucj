@@ -48,19 +48,25 @@
           "ValueAsInt": 7
         },
         {
-          "Name": "ColoredRectangleInstance.Alpha",
+          "Name": "ColoredRectangleInstance.FillAlpha",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 200
         },
         {
-          "Name": "ColoredRectangleInstance.Blue",
+          "Name": "ColoredRectangleInstance.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 0
         },
         {
-          "Name": "ColoredRectangleInstance.Green",
+          "Name": "ColoredRectangleInstance.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "ColoredRectangleInstance.FillRed",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 0
@@ -78,10 +84,16 @@
           "ValueAsInt": 2
         },
         {
-          "Name": "ColoredRectangleInstance.Red",
-          "Type": "int",
+          "Name": "ColoredRectangleInstance.IsFilled",
+          "Type": "bool",
           "SetsValue": true,
-          "ValueAsInt": 0
+          "ValueAsBool": true
+        },
+        {
+          "Name": "ColoredRectangleInstance.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "ColoredRectangleInstance.Width",
@@ -265,7 +277,7 @@
   "Instances": [
     {
       "Name": "ColoredRectangleInstance",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "TextInstance",

@@ -6,22 +6,34 @@
       "Name": "Default",
       "Variables": [
         {
-          "Name": "Background.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Background.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
         },
         {
+          "Name": "Background.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
+        },
+        {
           "Name": "Background.Height",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 112
+        },
+        {
+          "Name": "Background.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Background.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Background.Width",
@@ -66,12 +78,6 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Background1.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 124
-        },
-        {
           "Name": "Background1.CornerRadius",
           "Type": "float",
           "SetsValue": true,
@@ -88,6 +94,12 @@
           "Type": "bool",
           "SetsValue": true,
           "ValueAsBool": false
+        },
+        {
+          "Name": "Background1.StrokeAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 124
         },
         {
           "Name": "Background1.StrokeWidth",
@@ -287,11 +299,11 @@
   "Instances": [
     {
       "Name": "Background",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Background1",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "SpriteInstance",

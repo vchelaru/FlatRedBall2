@@ -5,18 +5,6 @@
       "Name": "Default",
       "Variables": [
         {
-          "Name": "Felt.Blue",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 37
-        },
-        {
-          "Name": "Felt.Blue1",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 70
-        },
-        {
           "Name": "Felt.Blue2",
           "Type": "int",
           "SetsValue": true,
@@ -27,6 +15,30 @@
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 0
+        },
+        {
+          "Name": "Felt.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Felt.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 70
+        },
+        {
+          "Name": "Felt.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 118
+        },
+        {
+          "Name": "Felt.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 13
         },
         {
           "Name": "Felt.GradientInnerRadius",
@@ -71,18 +83,6 @@
           "ValueAsInt": 3
         },
         {
-          "Name": "Felt.Green",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 102
-        },
-        {
-          "Name": "Felt.Green1",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 118
-        },
-        {
           "Name": "Felt.Green2",
           "Type": "int",
           "SetsValue": true,
@@ -101,22 +101,22 @@
           "ValueAsInt": 2
         },
         {
-          "Name": "Felt.Red",
-          "Type": "int",
+          "Name": "Felt.IsFilled",
+          "Type": "bool",
           "SetsValue": true,
-          "ValueAsInt": 11
-        },
-        {
-          "Name": "Felt.Red1",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 13
+          "ValueAsBool": true
         },
         {
           "Name": "Felt.Red2",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 12
+        },
+        {
+          "Name": "Felt.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Felt.UseGradient",
@@ -521,16 +521,16 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "StockSlot.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "StockSlot.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "StockSlot.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "StockSlot.Height",
@@ -539,10 +539,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "StockSlot.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "StockSlot.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "StockWasteContainer"
+        },
+        {
+          "Name": "StockSlot.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "StockSlot.Width",
@@ -611,16 +623,16 @@
           "ValueAsFloat": 51
         },
         {
-          "Name": "Tableau0.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Tableau0.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "Tableau0.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "Tableau0.Height",
@@ -629,10 +641,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "Tableau0.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "Tableau0.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "TableauContainer"
+        },
+        {
+          "Name": "Tableau0.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Tableau0.Width",
@@ -677,16 +701,16 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Tableau1.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Tableau1.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "Tableau1.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "Tableau1.Height",
@@ -695,10 +719,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "Tableau1.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "Tableau1.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "TableauContainer"
+        },
+        {
+          "Name": "Tableau1.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Tableau1.Width",
@@ -743,16 +779,16 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Tableau2.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Tableau2.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "Tableau2.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "Tableau2.Height",
@@ -761,10 +797,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "Tableau2.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "Tableau2.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "TableauContainer"
+        },
+        {
+          "Name": "Tableau2.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Tableau2.Width",
@@ -809,16 +857,16 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Tableau3.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Tableau3.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "Tableau3.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "Tableau3.Height",
@@ -827,10 +875,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "Tableau3.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "Tableau3.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "TableauContainer"
+        },
+        {
+          "Name": "Tableau3.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Tableau3.Width",
@@ -875,16 +935,16 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Tableau4.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Tableau4.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "Tableau4.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "Tableau4.Height",
@@ -893,10 +953,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "Tableau4.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "Tableau4.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "TableauContainer"
+        },
+        {
+          "Name": "Tableau4.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Tableau4.Width",
@@ -941,16 +1013,16 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Tableau5.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Tableau5.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "Tableau5.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "Tableau5.Height",
@@ -959,10 +1031,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "Tableau5.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "Tableau5.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "TableauContainer"
+        },
+        {
+          "Name": "Tableau5.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Tableau5.Width",
@@ -1007,16 +1091,16 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Tableau6.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "Tableau6.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "Tableau6.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "Tableau6.Height",
@@ -1025,10 +1109,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "Tableau6.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "Tableau6.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "TableauContainer"
+        },
+        {
+          "Name": "Tableau6.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Tableau6.Width",
@@ -1109,16 +1205,16 @@
           "ValueAsFloat": 192
         },
         {
-          "Name": "WasteSlot.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 40
-        },
-        {
           "Name": "WasteSlot.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
+        },
+        {
+          "Name": "WasteSlot.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
         },
         {
           "Name": "WasteSlot.Height",
@@ -1127,10 +1223,22 @@
           "ValueAsFloat": 112
         },
         {
+          "Name": "WasteSlot.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
           "Name": "WasteSlot.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "StockWasteContainer"
+        },
+        {
+          "Name": "WasteSlot.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "WasteSlot.Width",
@@ -1182,11 +1290,11 @@
   "Instances": [
     {
       "Name": "StockSlot",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "WasteSlot",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Foundation0",
@@ -1206,35 +1314,35 @@
     },
     {
       "Name": "Tableau0",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Tableau1",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Tableau2",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Tableau3",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Tableau4",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Tableau5",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Tableau6",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Felt",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "StockWasteContainer",

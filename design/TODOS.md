@@ -55,7 +55,6 @@ The engine and samples still build with warnings. They hide *real* warnings that
 Known categories:
 - **`CS1573` / `CS1574` — engine XML docs.** 13 on `src/FlatRedBall2.csproj`: missing `<param>` tags on `AudioManager.Play`/`PlayAsync` and `GumInputRouting.Apply`, and unresolved crefs in `Collision/Line.cs` (`IAttachable.X`/`Y`) and `Glue/GlueTileBuilder.cs` (`GlueProject.CreateEntity(EntitySave, Screen, bool)`).
 - **`CA1416` — `src/FlatRedBall2.BlazorGL/LocalStorageApi.cs`** calls browser-only `JSHost`/`JSObject` APIs without a platform guard or `[SupportedOSPlatform("browser")]`.
-- **`CS0618` — Solitaire's Gum project uses the obsolete `ColoredRectangle`/`RoundedRectangle` standard elements**, so its generated code references `ColoredRectangleRuntime`/`RoundedRectangleRuntime` (68 warnings). Fix by migrating those instances to `Rectangle` in the Gum project and regenerating, never by editing generated files.
 - **`CS0649` in `tests/`** — `AutomationWindowParkerTests.FakeStrategy._isActive` is never assigned.
 - **Gum source warnings** (when project-referenced, not packaged). Out of scope here — they only appear during in-place Gum debugging and aren't shipped.
 

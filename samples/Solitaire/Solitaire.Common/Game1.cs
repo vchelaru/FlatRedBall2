@@ -30,6 +30,8 @@ public class Game1 : Game
     protected override void Initialize()
     {
         base.Initialize();
+        // Does nothing unless launched with --frb-auto; compiled out of Release builds.
+        FlatRedBallService.Default.EnableAutomationMode();
         // Path is relative to the Content root; do NOT prepend "Content/".
         // Gum 2026.6 selects loose vs. bundle purely from the extension (no sibling probing),
         // so this must match the deployed artifact. The build defines GUM_BUNDLE when
