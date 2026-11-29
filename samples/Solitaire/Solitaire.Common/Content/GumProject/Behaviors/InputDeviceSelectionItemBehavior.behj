@@ -25,6 +25,5 @@
     }
   ],
   "RequiredInstances": [],
-  "RequiredAnimations": [],
-  "DefaultImplementation": null
+  "RequiredAnimations": []
 }

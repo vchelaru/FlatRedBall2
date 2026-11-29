@@ -38,32 +38,21 @@
     {
       "Behaviors": [
         {
-          "Name": "ScrollBarBehavior",
-          "SourcePath": null,
-          "DefaultImplementationOverride": null
+          "Name": "ScrollBarBehavior"
         }
       ],
       "Name": "VerticalScrollBarInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     },
     {
       "Behaviors": [],
       "Name": "InnerPanelInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     },
     {
       "Behaviors": [],
       "Name": "ClipContainerInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     }
   ],
   "RequiredAnimations": [],

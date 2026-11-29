@@ -53,24 +53,16 @@
     {
       "Behaviors": [
         {
-          "Name": "ListBoxBehavior",
-          "SourcePath": null,
-          "DefaultImplementationOverride": null
+          "Name": "ListBoxBehavior"
         }
       ],
       "Name": "ListBoxInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     },
     {
       "Behaviors": [],
       "Name": "TextInstance",
-      "BaseType": "Text",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": "Text"
     }
   ],
   "RequiredAnimations": [],

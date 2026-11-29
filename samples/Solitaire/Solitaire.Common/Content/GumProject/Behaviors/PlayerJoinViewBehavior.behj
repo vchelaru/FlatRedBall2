@@ -12,10 +12,7 @@
     {
       "Behaviors": [],
       "Name": "InnerPanelInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     }
   ],
   "RequiredAnimations": [],
