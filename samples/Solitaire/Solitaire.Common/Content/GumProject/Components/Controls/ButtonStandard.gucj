@@ -6,10 +6,10 @@
       "Name": "Default",
       "Variables": [
         {
-          "Name": "Background.ColorCategoryState",
-          "Type": "ColorCategory",
+          "Name": "Background.CornerRadius",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsString": "Primary"
+          "ValueAsFloat": 5
         },
         {
           "Name": "Background.Height",
@@ -24,10 +24,16 @@
           "ValueAsInt": 2
         },
         {
-          "Name": "Background.StyleCategoryState",
-          "Type": "StyleCategory",
+          "Name": "Background.IsFilled",
+          "Type": "bool",
           "SetsValue": true,
-          "ValueAsString": "Bordered"
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Background.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Background.Width",
@@ -147,16 +153,16 @@
           "ValueAsInt": 4
         },
         {
-          "Name": "HoverBorder.Alpha",
+          "Name": "HoverBorder.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 5
+        },
+        {
+          "Name": "HoverBorder.FillAlpha",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 82
-        },
-        {
-          "Name": "HoverBorder.ColorCategoryState",
-          "Type": "ColorCategory",
-          "SetsValue": true,
-          "ValueAsString": "Primary"
         },
         {
           "Name": "HoverBorder.Height",
@@ -171,10 +177,16 @@
           "ValueAsInt": 2
         },
         {
-          "Name": "HoverBorder.StyleCategoryState",
-          "Type": "StyleCategory",
+          "Name": "HoverBorder.IsFilled",
+          "Type": "bool",
           "SetsValue": true,
-          "ValueAsString": "Bordered"
+          "ValueAsBool": true
+        },
+        {
+          "Name": "HoverBorder.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "HoverBorder.Width",
@@ -358,10 +370,22 @@
               "ValueAsInt": 255
             },
             {
-              "Name": "Background.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "Background.FillBlue",
+              "Type": "int",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
             },
             {
               "Name": "Background.Green",
@@ -391,10 +415,10 @@
               "ValueAsBool": false
             },
             {
-              "Name": "HoverBorder.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "HoverBorder.FillRed",
+              "Type": "int",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
             },
             {
               "Name": "HoverBorder.Red",
@@ -423,10 +447,25 @@
               "ValueAsInt": 255
             },
             {
-              "Name": "Background.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "Background.FillBlue",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "DarkGray"
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillGreen",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
             },
             {
               "Name": "Background.Green",
@@ -456,10 +495,11 @@
               "ValueAsBool": false
             },
             {
-              "Name": "HoverBorder.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "HoverBorder.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
             },
             {
               "Name": "HoverBorder.Red",
@@ -489,10 +529,25 @@
               "ValueAsInt": 255
             },
             {
-              "Name": "Background.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "Background.FillBlue",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "PrimaryLight"
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillGreen",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
             },
             {
               "Name": "Background.Green",
@@ -522,10 +577,11 @@
               "ValueAsBool": false
             },
             {
-              "Name": "HoverBorder.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "HoverBorder.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
             },
             {
               "Name": "HoverBorder.Red",
@@ -551,19 +607,34 @@
               "Name": "Background.Blue",
               "Type": "int",
               "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillBlue",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
               "ValueAsInt": 210
             },
             {
-              "Name": "Background.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "Background.FillGreen",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "PrimaryDark"
+              "ValueAsInt": 210
+            },
+            {
+              "Name": "Background.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 210
             },
             {
               "Name": "Background.Green",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 210
+              "ValueAsInt": 255
             },
             {
               "Name": "Background.HasEvents",
@@ -575,7 +646,7 @@
               "Name": "Background.Red",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 210
+              "ValueAsInt": 255
             },
             {
               "Name": "FocusedIndicator.Visible",
@@ -584,16 +655,17 @@
               "ValueAsBool": false
             },
             {
-              "Name": "HoverBorder.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "HoverBorder.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 230
             },
             {
               "Name": "HoverBorder.Red",
               "Type": "int",
               "SetsValue": true,
-              "ValueAsInt": 230
+              "ValueAsInt": 255
             },
             {
               "Name": "HoverBorder.Visible",
@@ -616,10 +688,25 @@
               "ValueAsInt": 255
             },
             {
-              "Name": "Background.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "Background.FillBlue",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "PrimaryLight"
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillGreen",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
             },
             {
               "Name": "Background.Green",
@@ -649,10 +736,11 @@
               "ValueAsBool": true
             },
             {
-              "Name": "HoverBorder.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "HoverBorder.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
             },
             {
               "Name": "HoverBorder.Red",
@@ -682,10 +770,25 @@
               "ValueAsInt": 255
             },
             {
-              "Name": "Background.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "Background.FillBlue",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillGreen",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
             },
             {
               "Name": "Background.Green",
@@ -715,10 +818,11 @@
               "ValueAsBool": true
             },
             {
-              "Name": "HoverBorder.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "HoverBorder.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
             },
             {
               "Name": "HoverBorder.Red",
@@ -748,10 +852,25 @@
               "ValueAsInt": 255
             },
             {
-              "Name": "Background.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "Background.FillBlue",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "DarkGray"
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillGreen",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Background.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
+              "SetsValue": true,
+              "ValueAsInt": 255
             },
             {
               "Name": "Background.Green",
@@ -781,10 +900,11 @@
               "ValueAsBool": true
             },
             {
-              "Name": "HoverBorder.ColorCategoryState",
-              "Type": "ColorCategory",
+              "Name": "HoverBorder.FillRed",
+              "Type": "int",
+              "Category": "Rendering",
               "SetsValue": true,
-              "ValueAsString": "Primary"
+              "ValueAsInt": 255
             },
             {
               "Name": "HoverBorder.Red",
@@ -809,11 +929,11 @@
   "Instances": [
     {
       "Name": "HoverBorder",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Background",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "TextInstance",

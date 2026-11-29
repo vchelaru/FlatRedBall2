@@ -70,8 +70,8 @@ partial class ButtonStandard : global::Gum.Forms.Controls.Button
             }
         }
     }
-    public RoundedRectangleRuntime HoverBorder { get; protected set; }
-    public RoundedRectangleRuntime Background { get; protected set; }
+    public RectangleRuntime HoverBorder { get; protected set; }
+    public RectangleRuntime Background { get; protected set; }
     public TextRuntime TextInstance { get; protected set; }
     public NineSliceRuntime FocusedIndicator { get; protected set; }
 
@@ -88,8 +88,8 @@ partial class ButtonStandard : global::Gum.Forms.Controls.Button
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        HoverBorder = this.Visual?.GetGraphicalUiElementByName("HoverBorder") as global::Gum.GueDeriving.RoundedRectangleRuntime;
-        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        HoverBorder = this.Visual?.GetGraphicalUiElementByName("HoverBorder") as global::Gum.GueDeriving.RectangleRuntime;
+        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RectangleRuntime;
         TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
         FocusedIndicator = this.Visual?.GetGraphicalUiElementByName("FocusedIndicator") as global::Gum.GueDeriving.NineSliceRuntime;
         CustomInitialize();

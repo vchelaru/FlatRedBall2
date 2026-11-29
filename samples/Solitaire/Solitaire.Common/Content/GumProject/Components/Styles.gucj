@@ -6,16 +6,34 @@
       "Name": "Default",
       "Variables": [
         {
-          "Name": "Accent.Blue",
+          "Name": "Accent.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 138
         },
         {
-          "Name": "Accent.Green",
+          "Name": "Accent.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 48
+        },
+        {
+          "Name": "Accent.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 140
+        },
+        {
+          "Name": "Accent.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Accent.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "Accent.Parent",
@@ -24,22 +42,46 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "Accent.Red",
-          "Type": "int",
+          "Name": "Accent.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 140
+          "ValueAsFloat": 0
         },
         {
-          "Name": "Black.Blue",
+          "Name": "Accent.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Black.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 0
         },
         {
-          "Name": "Black.Green",
+          "Name": "Black.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 0
+        },
+        {
+          "Name": "Black.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Black.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Black.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "Black.Parent",
@@ -48,10 +90,16 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "Black.Red",
-          "Type": "int",
+          "Name": "Black.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 0
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Black.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
         },
         {
           "Name": "Colors.ChildrenLayout",
@@ -120,16 +168,34 @@
           "ValueAsInt": 1
         },
         {
-          "Name": "Danger.Blue",
+          "Name": "Danger.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 41
         },
         {
-          "Name": "Danger.Green",
+          "Name": "Danger.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 18
+        },
+        {
+          "Name": "Danger.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 212
+        },
+        {
+          "Name": "Danger.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Danger.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "Danger.Parent",
@@ -138,22 +204,46 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "Danger.Red",
-          "Type": "int",
+          "Name": "Danger.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 212
+          "ValueAsFloat": 0
         },
         {
-          "Name": "DarkGray.Blue",
+          "Name": "Danger.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "DarkGray.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 80
         },
         {
-          "Name": "DarkGray.Green",
+          "Name": "DarkGray.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 70
+        },
+        {
+          "Name": "DarkGray.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 70
+        },
+        {
+          "Name": "DarkGray.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "DarkGray.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "DarkGray.Parent",
@@ -162,10 +252,16 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "DarkGray.Red",
-          "Type": "int",
+          "Name": "DarkGray.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 70
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "DarkGray.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
         },
         {
           "Name": "Emphasis.FontSize",
@@ -192,16 +288,34 @@
           "ValueAsString": "Emphasis"
         },
         {
-          "Name": "Gray.Blue",
+          "Name": "Gray.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 130
         },
         {
-          "Name": "Gray.Green",
+          "Name": "Gray.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 130
+        },
+        {
+          "Name": "Gray.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 130
+        },
+        {
+          "Name": "Gray.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Gray.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "Gray.Parent",
@@ -210,10 +324,16 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "Gray.Red",
-          "Type": "int",
+          "Name": "Gray.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 130
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Gray.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
         },
         {
           "Name": "H1.FontSize",
@@ -300,16 +420,34 @@
           "ValueAsInt": 2
         },
         {
-          "Name": "LightGray.Blue",
+          "Name": "LightGray.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 170
         },
         {
-          "Name": "LightGray.Green",
+          "Name": "LightGray.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 170
+        },
+        {
+          "Name": "LightGray.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 170
+        },
+        {
+          "Name": "LightGray.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "LightGray.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "LightGray.Parent",
@@ -318,10 +456,16 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "LightGray.Red",
-          "Type": "int",
+          "Name": "LightGray.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 170
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "LightGray.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
         },
         {
           "Name": "Normal.FontSize",
@@ -342,16 +486,34 @@
           "ValueAsString": "Normal"
         },
         {
-          "Name": "Primary.Blue",
+          "Name": "Primary.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 177
         },
         {
-          "Name": "Primary.Green",
+          "Name": "Primary.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 159
+        },
+        {
+          "Name": "Primary.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "Primary.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Primary.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "Primary.Parent",
@@ -360,22 +522,46 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "Primary.Red",
-          "Type": "int",
+          "Name": "Primary.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 6
+          "ValueAsFloat": 0
         },
         {
-          "Name": "PrimaryDark.Blue",
+          "Name": "Primary.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "PrimaryDark.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 137
         },
         {
-          "Name": "PrimaryDark.Green",
+          "Name": "PrimaryDark.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 120
+        },
+        {
+          "Name": "PrimaryDark.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "PrimaryDark.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "PrimaryDark.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "PrimaryDark.Parent",
@@ -384,22 +570,46 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "PrimaryDark.Red",
-          "Type": "int",
+          "Name": "PrimaryDark.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 4
+          "ValueAsFloat": 0
         },
         {
-          "Name": "PrimaryLight.Blue",
+          "Name": "PrimaryDark.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "PrimaryLight.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 193
         },
         {
-          "Name": "PrimaryLight.Green",
+          "Name": "PrimaryLight.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 180
+        },
+        {
+          "Name": "PrimaryLight.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 74
+        },
+        {
+          "Name": "PrimaryLight.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "PrimaryLight.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "PrimaryLight.Parent",
@@ -408,10 +618,16 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "PrimaryLight.Red",
-          "Type": "int",
+          "Name": "PrimaryLight.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 74
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PrimaryLight.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
         },
         {
           "Name": "Small.FontSize",
@@ -462,16 +678,34 @@
           "ValueAsString": "Strong"
         },
         {
-          "Name": "Success.Blue",
+          "Name": "Success.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 48
         },
         {
-          "Name": "Success.Green",
+          "Name": "Success.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 167
+        },
+        {
+          "Name": "Success.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 62
+        },
+        {
+          "Name": "Success.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Success.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "Success.Parent",
@@ -480,10 +714,16 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "Success.Red",
-          "Type": "int",
+          "Name": "Success.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 62
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Success.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
         },
         {
           "Name": "TextStyles.ChildrenLayout",
@@ -563,16 +803,34 @@
           "ValueAsString": "Title"
         },
         {
-          "Name": "Warning.Blue",
+          "Name": "Warning.FillBlue",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 25
         },
         {
-          "Name": "Warning.Green",
+          "Name": "Warning.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 171
+        },
+        {
+          "Name": "Warning.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 232
+        },
+        {
+          "Name": "Warning.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "Warning.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "Warning.Parent",
@@ -581,16 +839,46 @@
           "ValueAsString": "Colors"
         },
         {
-          "Name": "Warning.Red",
-          "Type": "int",
+          "Name": "Warning.StrokeWidth",
+          "Type": "float",
           "SetsValue": true,
-          "ValueAsInt": 232
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Warning.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "White.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "White.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
         },
         {
           "Name": "White.Parent",
           "Type": "string",
           "SetsValue": true,
           "ValueAsString": "Colors"
+        },
+        {
+          "Name": "White.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "White.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
         },
         {
           "Name": "Width",
@@ -653,51 +941,51 @@
     },
     {
       "Name": "Black",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "DarkGray",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Gray",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "LightGray",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "White",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "PrimaryDark",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Primary",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "PrimaryLight",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Success",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Warning",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Danger",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Accent",
-      "BaseType": "ColoredRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Tiny",

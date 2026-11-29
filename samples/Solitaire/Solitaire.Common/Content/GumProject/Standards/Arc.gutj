@@ -68,6 +68,13 @@
           "ValueAsInt": 0
         },
         {
+          "Name": "DropshadowBlur",
+          "Type": "float",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
           "Name": "DropshadowBlurX",
           "Type": "float",
           "Category": "Dropshadow",
