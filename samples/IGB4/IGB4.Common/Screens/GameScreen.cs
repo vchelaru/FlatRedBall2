@@ -2,6 +2,8 @@ using System.Numerics;
 using FlatRedBall2;
 using FlatRedBall2.Math;
 using FlatRedBall2.Rendering;
+using FlatRedBall2.Tweening;
+using FlatRedBall.Glue.StateInterpolation;
 using Gum.Forms.Controls;
 using IGB4.Components;
 using IGB4.Entities;
@@ -55,8 +57,13 @@ public class GameScreen : Screen
     {
         public required ScorePopupGum Visual { get; init; }
         public required int Slot { get; init; }
+        public required float BaseX { get; init; }
         public required float BaseY { get; init; }
         public float Age { get; set; }
+        public float Scale { get; set; } = 1f;
+        // Full-size text bounds, so scaling can grow from the center instead of the top-left.
+        public float FullWidth { get; set; }
+        public float FullHeight { get; set; }
     }
 
     public override DisplaySettings? PreferredDisplaySettings => new()
@@ -177,10 +184,15 @@ public class GameScreen : Screen
         {
             Visual = visual,
             Slot = PopupSlots.FirstFree(_popups.Select(p => p.Slot)),
+            BaseX = visual.Visual.X,
             BaseY = visual.Visual.Y,
+            FullWidth = visual.AmountText.GetAbsoluteWidth(),
+            FullHeight = visual.AmountText.GetAbsoluteHeight(),
         };
         _popups.Add(popup);
         Add(visual, _hudLayer);
+        this.Tween(v => popup.Scale = v, _tuning.ScorePopupStartScale, 1f,
+            TimeSpan.FromSeconds(_tuning.ScorePopupScaleInSeconds), InterpolationType.Elastic, Easing.Out);
         UpdateScorePopup(popup);
     }
 
@@ -203,10 +215,15 @@ public class GameScreen : Screen
     private void UpdateScorePopup(ScorePopup popup)
     {
         float t = popup.Age / _tuning.ScorePopupSeconds;
-        // Gum Y is down, and the popup is anchored from the bottom, so rising is a more negative Y.
-        popup.Visual.Visual.Y = popup.BaseY - popup.Slot * _tuning.ScorePopupStackSpacing - _tuning.ScorePopupRise * t;
+        // The container is anchored at its left and bottom; shift it so the text grows from its center.
+        float shrink = 1f - popup.Scale;
         var text = popup.Visual.AmountText;
-        text.Alpha = (int)(255 * (1f - t * t));
+        text.FontScale = popup.Scale;
+        popup.Visual.Visual.X = popup.BaseX + shrink * popup.FullWidth / 2f;
+        // Gum Y is down, and the popup is anchored from the bottom, so rising is a more negative Y.
+        popup.Visual.Visual.Y = popup.BaseY - popup.Slot * _tuning.ScorePopupStackSpacing - _tuning.ScorePopupRise * t
+            - shrink * popup.FullHeight / 2f;
+        text.Alpha = (int)(255 * PopupFade.Alpha(popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupFadeSeconds));
     }
 
     private void StepSimulation(float deltaSeconds)
@@ -321,7 +338,7 @@ public class GameScreen : Screen
     private Vector2 QueueSlot(ShooterState shooter, int index)
     {
         if (index == 0) return shooter.Position;
-        float firstX = shooter.Position.X - _tuning.ShooterRadius - _tuning.BallRadius - 10f;
+        float firstX = shooter.Position.X - _tuning.ShooterRadius - _tuning.BallRadius * _tuning.NextBallScale - 10f;
         return new Vector2(firstX - (index - 1) * _tuning.NextBallSpacing, shooter.Position.Y);
     }
 
@@ -335,6 +352,7 @@ public class GameScreen : Screen
             var position = Vector2.Lerp(QueueSlot(shooter, i + 1), QueueSlot(shooter, i), slide);
             queue[i].X = position.X;
             queue[i].Y = position.Y;
+            queue[i].VisualRadius = VisualRadius * NextBallLine.ScaleAt(i, slide, _tuning.NextBallScale);
         }
     }
 

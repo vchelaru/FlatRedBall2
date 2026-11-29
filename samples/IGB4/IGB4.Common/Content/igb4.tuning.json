@@ -17,7 +17,8 @@
   "AimGuideLength": 420,
   "AimGuideDotSpacing": 18,
   "NextBallCount": 2,
-  "NextBallSpacing": 46,
+  "NextBallSpacing": 35,
+  "NextBallScale": 0.75,
 
   "ScrollStartSpeed": 4,
   "ScrollRampPerSecond": 0.065,
@@ -36,7 +37,10 @@
   "PopParticleLifeSeconds": 0.35,
   "PopParticleSpeed": 140,
 
-  "ScorePopupSeconds": 0.8,
+  "ScorePopupSeconds": 1.2,
+  "ScorePopupScaleInSeconds": 0.35,
+  "ScorePopupStartScale": 0.3,
+  "ScorePopupFadeSeconds": 0.4,
   "ScorePopupRise": 40,
   "ScorePopupStackSpacing": 24,
 

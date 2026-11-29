@@ -37,7 +37,10 @@ public sealed class GameTuning
     public float AimGuideLength { get; set; } = 420f;
     public float AimGuideDotSpacing { get; set; } = 18f;
     public int NextBallCount { get; set; } = 2;
-    public float NextBallSpacing { get; set; } = 46f;
+    public float NextBallSpacing { get; set; } = 35f;
+
+    /// <summary>Drawn size of waiting balls relative to a grid ball. The loaded ball grows to full size as it slides in.</summary>
+    public float NextBallScale { get; set; } = 0.75f;
 
     public float ScrollStartSpeed { get; set; } = 4f;
     public float ScrollRampPerSecond { get; set; } = 0.065f;
@@ -56,7 +59,14 @@ public sealed class GameTuning
     public float PopParticleLifeSeconds { get; set; } = 0.35f;
     public float PopParticleSpeed { get; set; } = 140f;
 
-    public float ScorePopupSeconds { get; set; } = 0.8f;
+    public float ScorePopupSeconds { get; set; } = 1.2f;
+
+    /// <summary>The popup scales from <see cref="ScorePopupStartScale"/> to full size with an elastic ease-out over this time.</summary>
+    public float ScorePopupScaleInSeconds { get; set; } = 0.35f;
+    public float ScorePopupStartScale { get; set; } = 0.3f;
+
+    /// <summary>The popup fades out over the last this-many seconds of its life.</summary>
+    public float ScorePopupFadeSeconds { get; set; } = 0.4f;
     public float ScorePopupRise { get; set; } = 40f;
 
     /// <summary>Vertical gap between popups that are on screen at the same time.</summary>
