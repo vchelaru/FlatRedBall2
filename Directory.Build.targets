@@ -7,10 +7,13 @@
     The KernSmith packages still depend on the Gum.KNI and FlatRedBall.GumCommon packages; NuGet
     resolves those to the Gum projects, whose PackageIds match, so one copy of Gum loads.
   -->
+  <!-- A -p:GumSourceRoot on the command line is a global property and can't be reassigned, so the
+       normalized path goes in its own property. -->
   <PropertyGroup Condition="'$(UseGumSource)' == 'true'">
-    <GumSourceRoot Condition="'$(GumSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\Gum\</GumSourceRoot>
-    <GumSourceRoot>$([System.IO.Path]::GetFullPath('$(GumSourceRoot)'))</GumSourceRoot>
-    <GumSourceRoot>$([MSBuild]::EnsureTrailingSlash('$(GumSourceRoot)'))</GumSourceRoot>
+    <FrbGumSourceDir>$(GumSourceRoot)</FrbGumSourceDir>
+    <FrbGumSourceDir Condition="'$(FrbGumSourceDir)' == ''">$(MSBuildThisFileDirectory)..\Gum\</FrbGumSourceDir>
+    <FrbGumSourceDir>$([System.IO.Path]::GetFullPath('$(FrbGumSourceDir)'))</FrbGumSourceDir>
+    <FrbGumSourceDir>$([MSBuild]::EnsureTrailingSlash('$(FrbGumSourceDir)'))</FrbGumSourceDir>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(UseGumSource)' == 'true'">
@@ -18,9 +21,16 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseGumSource)' == 'true' and '$(MSBuildProjectName)' == 'FlatRedBall2'">
-    <ProjectReference Include="$(GumSourceRoot)MonoGameGum\KniGum\KniGum.csproj" />
-    <ProjectReference Include="$(GumSourceRoot)Runtimes\GumShapes\KniGumShapes.csproj" />
+    <ProjectReference Include="$(FrbGumSourceDir)MonoGameGum\KniGum\KniGum.csproj" />
+    <ProjectReference Include="$(FrbGumSourceDir)Runtimes\GumShapes\KniGumShapes.csproj" />
   </ItemGroup>
+
+  <!-- A missing project is otherwise skipped with a warning, and KernSmith's package dependency
+       quietly brings the packaged Gum back. -->
+  <Target Name="FrbCheckGumSourceDir" BeforeTargets="Restore;CollectPackageReferences;ResolveProjectReferences"
+          Condition="'$(UseGumSource)' == 'true' and '$(MSBuildProjectName)' == 'FlatRedBall2' and !Exists('$(FrbGumSourceDir)MonoGameGum\KniGum\KniGum.csproj')">
+    <Error Text="UseGumSource: no Gum checkout at '$(FrbGumSourceDir)' (GumSourceRoot)." />
+  </Target>
 
   <!--
     The KernSmith assemblies were compiled against the packaged Gum version, which is higher than
@@ -30,7 +40,7 @@
   -->
   <Target Name="FrbUseGumSourceVersion" AfterTargets="IncludeTransitiveProjectReferences" Condition="'$(UseGumSource)' == 'true'">
     <ItemGroup>
-      <ProjectReference Condition="$([System.String]::Copy('%(FullPath)').ToLowerInvariant().StartsWith($(GumSourceRoot.ToLowerInvariant())))">
+      <ProjectReference Condition="$([System.String]::Copy('%(FullPath)').ToLowerInvariant().StartsWith($(FrbGumSourceDir.ToLowerInvariant())))">
         <AdditionalProperties>Version=9999.0.0</AdditionalProperties>
       </ProjectReference>
     </ItemGroup>
