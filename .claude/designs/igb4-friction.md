@@ -3,27 +3,31 @@
 Friction hit while building the IGB4 sample, for review after the game ships. Each item: what
 happened, suggested fix, status.
 
+**Review status:** items 1–20 and 22–23 are reviewed (marked Decided, Filed, Fixed or skipped).
+Resume at item 21 (decision pending), then 24 onward.
+
 ## Open — FRB2
 
 1. **Gum gamepad/keyboard UI defaults are undiscoverable and crash when repeated.** Gum Forms focus
    needs `Engine.Gum.UseGamepadDefaults()` / `UseKeyboardDefaults()`; neither FRB2 code nor skills
    mention them (verified by grep). Calling them per screen start crashed on restart (same gamepad
-   registered twice). *Suggest:* FRB2 calls both once at engine startup, opt-out setting.
+   registered twice). **Decided:** Gum makes them idempotent (vchelaru/Gum#8597); no skill change.
 2. **Two `Vector2` types.** `HexGrid`/`Entity` use `System.Numerics.Vector2`; `using
    Microsoft.Xna.Framework;` (needed for `Color`) brings XNA's, and they don't convert. Skill rule
-   added. *Suggest:* fewer XNA types in public signatures, or document the alias pattern in XML docs.
+   added. **Decided:** keep the API and the engine-overview skill rule (alias `Color`). Revisit
+   later: fewer XNA types in public signatures (e.g. `System.Drawing.Color`); count them first.
 3. **Automation seeding runs too late.** `EnableAutomationMode` after `base.Initialize` runs after the
    first screen's `CustomInitialize` already used a time-seeded RNG. Skill + XML doc fixed.
-   *Suggest:* a `seed` on `EngineInitSettings`, or `Initialize<T>` activates automation itself.
+   **Decided:** `EnableAutomationMode` works in any order relative to `Initialize` (#2218, in progress).
 4. **Automation `record_next_screenshot` silently drops captures** armed less than ~7 frames apart (2 of 10
-   written). *Suggest:* queue armed captures or error when one is replaced.
+   written). **Decided:** queue captures and tag replies (#2219, in progress).
 5. **Automation can't inject tuning.** Had to hand-edit tuning JSON in build output.
-   *Suggest:* a `content_override` command or env-var hook.
+   **Decided:** `--frb-content-override path=file` command-line option (#2220, in progress).
 6. **No per-entity opacity for Gum visuals.** `GraphicalUiElement` has no `Alpha`; multi-element
    visuals needed a container, manual Y-flip, and a per-shape fade helper. *Suggest:* entity-level
-   opacity applied at draw time, like `IsVisible`.
+   opacity applied at draw time, like `IsVisible`. **Decided:** leave it. Per-shape alpha overlaps where children stack; a render-target container fixes that but is heavy. Revisit if another game needs it.
 7. **sample-project-setup lacks a Common + head + Tests layout for Gum codegen samples.** Pieced
-   together from multiplatform-conversion and Solitaire. *Suggest:* a short section in that skill.
+   together from multiplatform-conversion and Solitaire. **Decided:** template option for an optional Tests project, skill points at it (#2222, in progress).
 8. **Web frame time ~2× budget** (~33 ms draw for ~1,183 Gum draw entries; GPU flush only 0.4 ms).
    Per stage: submit 14.4 ms (render-state check 5.3 ms on every entry, Apos vertex building
    5.8 ms), orderer 9 ms, layout re-run for moving balls 5.5 ms, PreRender walk 2.3 ms, RT bake
@@ -35,32 +39,34 @@ happened, suggested fix, status.
 
 9. **Text has no letter spacing (tracking).** Filed: vchelaru/Gum#8587 (January 2027).
 10. **gumcli `edit` can't set Polygon points or a dashed stroke**; no filled polygon (triangle
-    pointer faked with a rotated square). *Suggest:* filled polygons + dashed strokes.
+    pointer faked with a rotated square). **Decided:** filled `PolygonRuntime` first (vchelaru/Gum#8598, in progress); gumcli point editing and dashes later.
 11. **gumcli `new` adds 3 demo screens and a sprite sheet** every project must remove.
-    *Suggest:* `--no-demo-screens`.
+    **Filed:** vchelaru/Gum#8599 (problem only; a Gum agent picks the fix).
 12. **gumcli `codegen` prints the syntax-version fallback warning hundreds of times.**
-    *Suggest:* print once.
+    **Filed:** vchelaru/Gum#8600 (print once; fix the cause, Gum or project side).
 13. **Generated classes are `internal`**, so they can't be the type of a public entity property
-    (CS0053). *Suggest:* option to generate public classes, or note in the gumcli skill.
-14. **Restyling a Forms button means rebuilding it**: a component derived from ButtonStandard can't
-    edit the base's state category, so `PillButtonGum` was built from scratch with ButtonBehavior.
-    Partial state sets also caused the "pushed turns purple" bug. *Suggest:* a gumcli template for a
-    styled Forms control skin with all states pre-filled.
+    (CS0053). **Filed:** vchelaru/Gum#8601 (unclear whether/how codegen supports public; needs Gum docs).
+14. **Gum theming/styling wasn't discoverable from FRB2's skills**, so the agent rebuilt a Forms
+    button (`PillButtonGum`) instead of styling one, and missed states caused the pushed-turns-purple
+    bug. **Fixed:** gumcli skill links Gum's styling and themes docs.
 
 15. **New codegen's `StandardElements.Generated.cs` uses `XmlSerializer`**, which is not
     trim/AOT-safe, while FRB2 declares `IsAotCompatible=true`. Unchecked on AOT targets.
-    *Suggest:* JSON source-gen or no serializer in generated code.
+    **Filed:** vchelaru/Gum#8602 (embedded data should match the project's JSON format).
 16. **Solitaire still uses obsolete ColoredRectangle/RoundedRectangle** (68 CS0618 left after the
-    preview.12 regen). Needs a content migration to `Rectangle` plus a visual check (in TODOS).
+    preview.12 regen). **Decided:** migrate to `Rectangle` with a visual check (#2226, in progress).
 
 20. **Web head must switch the Gum file extension in shared `Game1`** (`OperatingSystem.IsBrowser()`
-    → `.gumpkg`). *Suggest:* an `EngineInitSettings` option that picks the bundle on browser.
+    → `.gumpkg`). **Decided:** leave it. Auto-picking assumes a `.gumpkg` exists, so it's error prone.
 21. **Template vendors its web host instead of referencing `FlatRedBall2.BlazorGL`**, so it carries a
-    duplicate copy of the wwwroot-registration target (will drift). *Suggest:* template references
-    the package and gets the targets automatically.
+    duplicate copy of the wwwroot-registration target (will drift). **Open, needs a decision (#2227):**
+    the copy is deliberate (users edit `frb-host.js`/`Index.razor`, commit 9fe29e81) and
+    `FlatRedBall2.BlazorGL` isn't published to NuGet. Options: A) keep the copy plus a CI test that
+    fails when the two targets differ; B) publish `FlatRedBall2.BlazorGL` and reference it for build
+    logic only. Recommendation: A.
 22. **`Cursor.PrimaryPressed` is sampled once per frame**; a press+release inside one slow frame is
-    lost on web. *Suggest:* latch DOM press edges between frames in the Blazor input path.
-23. **`gumcli pack -o` throws if the output directory doesn't exist.** *Suggest:* create it.
+    lost on web. **Decided:** skip for now.
+23. **`gumcli pack -o` throws if the output directory doesn't exist.** **Filed:** vchelaru/Gum#8603.
 24. **CI `tests.yml` doesn't run on PRs into feature branches** (e.g. `igb4-sample`); stacked PRs need
     manual dispatch. *Suggest:* `pull_request` on all branches.
 25. **Stopping `timeout dotnet run` orphans the dev server**, which then serves a stale manifest.
