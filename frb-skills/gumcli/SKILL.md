@@ -51,6 +51,8 @@ Content/GumProject/
 
 Use `GumProject.gumx` as the default name unless the user requests otherwise.
 
+**Restyle controls instead of rebuilding them.** Gum supports themes and per-control styling; see Gum's [styling docs](https://docs.flatredball.com/gum/code/styling) and [themes](https://docs.flatredball.com/gum/code/styling/themes).
+
 **The generated project includes ready-to-use Forms controls** (Button, TextBox, CheckBox, ListBox, etc.) as component and standard files under `Components/` and `Standards/`. These controls are fully functional out of the box — no extra setup needed.
 
 **Important**: When adding Forms controls to a screen, define them as instances in the Gum screen `.gusx` XML file (or a component `.gucx` file), not just in C# code. Defining them in the XML lets the user open the project in the Gum editor and tweak visuals after the fact. Only fall back to pure-code instantiation for controls that are fully dynamic (e.g., a list whose count is data-driven at runtime).
