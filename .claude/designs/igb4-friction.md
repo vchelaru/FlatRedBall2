@@ -93,8 +93,6 @@ Resume at item 21 (decision pending), then 24 onward.
 
 17. **Worktree guard rejects `cd <worktree> && dotnet …`** as "names git"; agents fall back to
     scratchpad scripts. Pattern looks too broad.
-18. **`.claude/skill_change_log.jsonl` is gitignored**, so the skill-change-logging rule's entries
-    vanish in worktrees. Un-ignore it or drop the rule.
 19. **Bash calls over ~180 s auto-background**, which breaks one-shot `gh pr checks --watch
     --fail-fast`. Handoff briefs should say so.
 
@@ -108,3 +106,4 @@ Resume at item 21 (decision pending), then 24 onward.
   locally only) — engine target registers them; all sample heads + template use it (web PR).
 - **Orphaned dev server serving a stale manifest** — skill landmine line (web PR).
 - **`run_tests.py` didn't find sample test projects** — fixed in PR #2202.
+- **Skill change log was gitignored, so its entries vanished in worktrees** — skill and log dropped (#2239).
