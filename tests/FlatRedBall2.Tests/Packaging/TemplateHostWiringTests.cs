@@ -1,4 +1,7 @@
+using System;
 using System.IO;
+using System.Linq;
+using System.Xml.Linq;
 using Shouldly;
 using Xunit;
 
@@ -66,5 +69,43 @@ public class TemplateHostWiringTests
         var csproj = File.ReadAllText(Path.Combine(BlazorGLDir, "MyGame.BlazorGL.csproj"));
 
         csproj.ShouldContain("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>");
+    }
+
+    [Fact]
+    public void Template_RegisterCopiedWwwrootContent_MatchesEngineTarget()
+    {
+        // The template vendors the engine's FrbRegisterGeneratedWwwrootContent target (#2227).
+        // Names and DependsOnTargets legitimately differ; when it runs and what it globs must not.
+        // content-manifest.json is skipped: the template has no manifest generator to register.
+        const string templateFile = "templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj";
+        const string engineFile = "src/FlatRedBall2.BlazorGL/build/FlatRedBall2.BlazorGL.targets";
+        var template = DescribeTarget(templateFile, "RegisterCopiedWwwrootContent");
+        var engine = DescribeTarget(engineFile, "FrbRegisterGeneratedWwwrootContent",
+            skipInclude: @"wwwroot\content-manifest.json");
+
+        template.ShouldBe(engine,
+            $"{templateFile} target RegisterCopiedWwwrootContent drifted from FrbRegisterGeneratedWwwrootContent " +
+            $"in {engineFile}. Update the template copy to match the engine target.");
+    }
+
+    // Reduces a target to what it does: BeforeTargets (order-free), Condition, and its Content items.
+    private static string DescribeTarget(string relativePath, string targetName, string? skipInclude = null)
+    {
+        var target = XDocument.Load(Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath))
+            .Descendants("Target")
+            .Single(element => (string?)element.Attribute("Name") == targetName);
+
+        var beforeTargets = ((string?)target.Attribute("BeforeTargets") ?? "")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Order();
+        var items = target.Descendants("Content")
+            .Where(item => (string?)item.Attribute("Include") != skipInclude)
+            .Select(item => string.Join(" | ", item.Attributes().Select(attribute => $"{attribute.Name}={attribute.Value}")));
+
+        return string.Join(Environment.NewLine, new[]
+        {
+            $"BeforeTargets={string.Join(';', beforeTargets)}",
+            $"Condition={(string?)target.Attribute("Condition")}",
+        }.Concat(items));
     }
 }
