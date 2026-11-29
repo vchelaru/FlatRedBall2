@@ -19,6 +19,8 @@
   "NextBallCount": 2,
   "NextBallSpacing": 35,
   "NextBallScale": 0.75,
+  "NextBallOffsetY": -20,
+  "NextBallGrowSeconds": 0.2,
 
   "ScrollStartSpeed": 4,
   "ScrollRampPerSecond": 0.065,

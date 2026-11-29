@@ -13,6 +13,15 @@ public static class NextBallLine
         float to = index == 0 ? 1f : waitingScale;
         return from + (to - from) * slide;
     }
+
+    /// <summary>Scale multiplier for a ball that just joined the line: 0 at <paramref name="age"/> 0, cubic ease-out to 1.</summary>
+    public static float GrowIn(float age, float growSeconds)
+    {
+        if (growSeconds <= 0f) return 1f;
+        float u = System.Math.Clamp(age / growSeconds, 0f, 1f);
+        float remaining = 1f - u;
+        return 1f - remaining * remaining * remaining;
+    }
 }
 
 /// <summary>Score popup opacity: fully opaque until the last <c>fadeSeconds</c> of its life.</summary>

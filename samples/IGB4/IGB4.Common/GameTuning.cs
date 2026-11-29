@@ -42,6 +42,12 @@ public sealed class GameTuning
     /// <summary>Drawn size of waiting balls relative to a grid ball. The loaded ball grows to full size as it slides in.</summary>
     public float NextBallScale { get; set; } = 0.75f;
 
+    /// <summary>Vertical offset of the waiting balls from the shooter; negative is lower.</summary>
+    public float NextBallOffsetY { get; set; } = -20f;
+
+    /// <summary>A ball joining the back of the line grows from nothing to full size over this time.</summary>
+    public float NextBallGrowSeconds { get; set; } = 0.2f;
+
     public float ScrollStartSpeed { get; set; } = 4f;
     public float ScrollRampPerSecond { get; set; } = 0.065f;
     public float ScrollMaxSpeed { get; set; } = 25f;

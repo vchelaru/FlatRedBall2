@@ -42,6 +42,8 @@ public class GameScreen : Screen
     private readonly Dictionary<HexCoordinate, Ball> _gridBalls = new();
     private readonly Dictionary<int, Ball> _shotBalls = new();
     private readonly List<ShooterCommand> _commands = new();
+    // Seconds since each newly joined next-ball appeared; removed once it has grown in.
+    private readonly Dictionary<Ball, float> _queueGrowAge = new();
 
     private HudGum _hud = null!;
     private GameOverGum _gameOver = null!;
@@ -188,6 +190,8 @@ public class GameScreen : Screen
             BaseY = visual.Visual.Y,
             FullWidth = visual.AmountText.GetAbsoluteWidth(),
             FullHeight = visual.AmountText.GetAbsoluteHeight(),
+            // The tween's first setter call comes a frame later; start small so nothing draws full size first.
+            Scale = _tuning.ScorePopupStartScale,
         };
         _popups.Add(popup);
         Add(visual, _hudLayer);
@@ -255,8 +259,11 @@ public class GameScreen : Screen
             case ShotFired fired:
                 var queue = _queues[fired.Shot.ShooterIndex];
                 _shotBalls[fired.Shot.Id] = queue[0];
+                _queueGrowAge.Remove(queue[0]);
                 queue.RemoveAt(0);
-                queue.Add(CreateBall(_sim.Shooters[fired.Shot.ShooterIndex].Queue[^1]));
+                var joined = CreateBall(_sim.Shooters[fired.Shot.ShooterIndex].Queue[^1]);
+                queue.Add(joined);
+                _queueGrowAge[joined] = 0f;
                 break;
             case ShotLanded landed:
                 var ball = _shotBalls[landed.Shot.Id];
@@ -329,7 +336,7 @@ public class GameScreen : Screen
             _shooters[i].ShowAim(state.AimAngle);
             _aimGuides[i].SetPoints(AimMath.GuidePoints(state.Position, state.AimAngle, _tuning.AimGuideLength,
                 _tuning.AimGuideDotSpacing, _sim.WallMinX, _sim.WallMaxX));
-            PlaceQueue(i, state);
+            PlaceQueue(i, state, deltaSeconds);
         }
 
         SpawnGlints(deltaSeconds);
@@ -339,20 +346,29 @@ public class GameScreen : Screen
     {
         if (index == 0) return shooter.Position;
         float firstX = shooter.Position.X - _tuning.ShooterRadius - _tuning.BallRadius * _tuning.NextBallScale - 10f;
-        return new Vector2(firstX - (index - 1) * _tuning.NextBallSpacing, shooter.Position.Y);
+        return new Vector2(firstX - (index - 1) * _tuning.NextBallSpacing, shooter.Position.Y + _tuning.NextBallOffsetY);
     }
 
-    private void PlaceQueue(int index, ShooterState shooter)
+    private void PlaceQueue(int index, ShooterState shooter, float deltaSeconds)
     {
         // The line slides one slot toward the shooter over the fire cooldown.
         float slide = _tuning.FireCooldownSeconds <= 0f ? 1f : 1f - shooter.Cooldown / _tuning.FireCooldownSeconds;
         var queue = _queues[index];
         for (int i = 0; i < queue.Count; i++)
         {
+            var ball = queue[i];
             var position = Vector2.Lerp(QueueSlot(shooter, i + 1), QueueSlot(shooter, i), slide);
-            queue[i].X = position.X;
-            queue[i].Y = position.Y;
-            queue[i].VisualRadius = VisualRadius * NextBallLine.ScaleAt(i, slide, _tuning.NextBallScale);
+            ball.X = position.X;
+            ball.Y = position.Y;
+            float scale = NextBallLine.ScaleAt(i, slide, _tuning.NextBallScale);
+            if (_queueGrowAge.TryGetValue(ball, out float age))
+            {
+                // Read before advancing, so the frame a ball joins draws it at size 0.
+                scale *= NextBallLine.GrowIn(age, _tuning.NextBallGrowSeconds);
+                if (age >= _tuning.NextBallGrowSeconds) _queueGrowAge.Remove(ball);
+                else _queueGrowAge[ball] = age + deltaSeconds;
+            }
+            ball.VisualRadius = VisualRadius * scale;
         }
     }
 
