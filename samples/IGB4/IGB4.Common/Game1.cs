@@ -24,8 +24,11 @@ public class Game1 : Game
         var engine = FlatRedBallService.Default;
         engine.Initialize(this, new EngineInitSettings
         {
-            // Relative to Content/; Gum roots its file lookups there.
-            GumProjectFile = "GumProject/GumProject.gumj",
+            // Relative to Content/; Gum roots its file lookups there. The web head ships the
+            // project as one .gumpkg (loose .ganj animations can't be listed over HTTP).
+            GumProjectFile = OperatingSystem.IsBrowser()
+                ? "GumProject/GumProject.gumpkg"
+                : "GumProject/GumProject.gumj",
         });
         // Inactive unless launched with --frb-auto; stripped from Release builds. Called before the
         // first screen starts so the screen's game seed comes from automation's seeded Random.

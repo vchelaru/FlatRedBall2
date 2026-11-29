@@ -19,6 +19,25 @@
     <Content Include="$(MSBuildThisFileDirectory)js\streamProcessor2.LICENSE.txt" Link="wwwroot\js\streamProcessor2.LICENSE.txt" />
   </ItemGroup>
 
+  <!--
+    The SDK globs wwwroot/** into @(Content) at evaluation, before any build target runs. A file a
+    target writes into wwwroot (content copied from a Common project, a packed .gumpkg, the
+    content-manifest.json below) is therefore not a static web asset on a fresh build: the dev
+    server and publish 404 it, and it only appears on the next build. This target re-globs after
+    those writers have run. A head lists its own wwwroot-writing targets in
+    FrbWwwrootContentTargets so they are guaranteed to run first.
+  -->
+  <Target Name="FrbRegisterGeneratedWwwrootContent"
+          DependsOnTargets="$(FrbWwwrootContentTargets);GenerateContentManifest"
+          BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets;GenerateStaticWebAssetsManifest"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Content Include="wwwroot\Content\**\*.*" Exclude="@(Content)" />
+      <Content Include="wwwroot\content-manifest.json" Exclude="@(Content)"
+               Condition="Exists('wwwroot\content-manifest.json')" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="GenerateContentManifest"
           BeforeTargets="GenerateStaticWebAssetsManifest"
           Condition="'$(DesignTimeBuild)' != 'true' AND Exists('$(MSBuildProjectDirectory)\wwwroot\Content')">

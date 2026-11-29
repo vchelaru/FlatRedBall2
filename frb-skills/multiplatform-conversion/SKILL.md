@@ -131,7 +131,11 @@ Only a head that builds XNBs needs a `.mgcb`; see `content-and-assets`.
 </Target>
 ```
 
-Same pattern as the `RedirectKniContentToWwwroot` target, which writes XNBs to the physical wwwroot. Gitignore the destination tree (`wwwroot/Content/.gitignore` excluding `*` except itself) so the copies aren't committed.
+Same pattern as the `RedirectKniContentToWwwroot` target, which writes XNBs to the physical wwwroot.
+
+**Landmine: a file a target writes into `wwwroot` is not served on a fresh build.** The SDK globs `wwwroot/**` before any target runs, so the copy 404s until the next build. Set `<FrbWwwrootContentTargets>CopyCommonRawAssetsToWwwroot</FrbWwwrootContentTargets>` (semicolon-list every target that writes into `wwwroot/Content`, such as a `gumcli pack`), and `FrbRegisterGeneratedWwwrootContent` in `FlatRedBall2.BlazorGL.targets` runs them, then registers what they wrote.
+
+Gitignore the destination tree (`wwwroot/Content/.gitignore` excluding `*` except itself) so the copies aren't committed.
 
 ## BlazorGL head — minimum setup
 
@@ -193,6 +197,7 @@ These compile clean, pass every desktop and xunit run, and fail only in the brow
 - **`TickDotNet` runs synchronously inside a `requestAnimationFrame` callback** (`src/FlatRedBall2.BlazorGL/wwwroot/frb-host.js`), and the browser runtime is single-threaded. Never block on an `IJSRuntime` task (`.GetAwaiter().GetResult()`, `.Wait()`) from game code: the JS side can run while the managed wait still fails, so a write lands in storage yet reports failure. Call JS through synchronous `[JSImport]` bindings instead.
 - **`index.html` is never content-hashed, and neither is a plain `wwwroot/*.js` file.** The template's `index.html` references `_framework/blazor.webassembly.js` without the `#[.{fingerprint}]` placeholder, so that file and `dotnet.js` stay unhashed too; the assemblies and runtime are hashed. A cached copy pairs an old script with new code, and the fix appears not to work because the fix is in the stale file. Keep shims and diagnostics in C#, or fingerprint the JS file with a `<StaticWebAssetFingerprintPattern>` item, `<OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>`, and a `name#[.{fingerprint}].js` reference. Otherwise hard-reload before trusting a JS error that contradicts the page.
 - **A console 404 attributed to `XHR.<version>.js` is not that script.** The shim loads fine; the browser names the script that issued the failing request, and KNI's `TitleContainer` makes every content read through it. The usual culprit is Gum's optional `Content/Shader.xnb` probe (`Renderer.Initialize`, which logs a "benign" notice), so check the Network tab for the real URL. Keep the XHR shim in `frb-host.js`: removing it breaks all content loading.
+- **A dev server left running across a rebuild serves the old build's manifest.** The rebuilt `_framework/dotnet.js` has a new fingerprint, so the page fails with "Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of """, and generated content 404s. Stopping a `timeout dotnet run` wrapper can leave the `dotnet` child alive; check which process owns the port before rebuilding.
 - **`dotnet publish` has no `blazor.boot.json` on .NET 10.** The boot resource list is inlined into `_framework/dotnet.js`, so a missing `blazor.boot.json` says nothing about whether AOT ran.
 
 ### `[JSImport]` interop

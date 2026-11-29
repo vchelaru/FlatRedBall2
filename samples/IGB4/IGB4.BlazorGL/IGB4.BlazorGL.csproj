@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>IGB4.BlazorGL</RootNamespace>
+    <AssemblyName>IGB4.BlazorGL</AssemblyName>
+    <KniPlatform>BlazorGL</KniPlatform>
+    <BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
+    <IGB4CommonContentDir>$(MSBuildProjectDirectory)\..\IGB4.Common\Content\</IGB4CommonContentDir>
+    <IGB4WwwContentDir>$(MSBuildProjectDirectory)\wwwroot\Content\</IGB4WwwContentDir>
+    <!-- Run before FlatRedBall2.BlazorGL.targets registers wwwroot/Content as static web assets. -->
+    <FrbWwwrootContentTargets>PackIGB4GumProject;CopyCommonRawAssetsToWwwroot</FrbWwwrootContentTargets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="nkast.Xna.Framework" />
+    <PackageReference Include="nkast.Xna.Framework.Content" />
+    <PackageReference Include="nkast.Xna.Framework.Graphics" />
+    <PackageReference Include="nkast.Xna.Framework.Audio" />
+    <PackageReference Include="nkast.Xna.Framework.Media" />
+    <PackageReference Include="nkast.Xna.Framework.Input" />
+    <PackageReference Include="nkast.Xna.Framework.Game" />
+    <PackageReference Include="nkast.Kni.Platform.Blazor.GL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IGB4.Common\IGB4.Common.csproj" />
+    <ProjectReference Include="..\..\..\src\FlatRedBall2.BlazorGL\FlatRedBall2.BlazorGL.csproj" />
+  </ItemGroup>
+
+  <!-- ProjectReference does not auto-import build/*.targets (NuGet-only), so import the
+       content-manifest generator explicitly. -->
+  <Import Project="..\..\..\src\FlatRedBall2.BlazorGL\build\FlatRedBall2.BlazorGL.targets" />
+
+  <!--
+    Static web assets are served only from the PHYSICAL wwwroot, so Common's content is copied
+    there. The Gum project ships as one .gumpkg (loose .ganj animations can't be enumerated over
+    HTTP); Game1 passes the .gumpkg path when OperatingSystem.IsBrowser(). Desktop stays loose.
+  -->
+  <ItemGroup>
+    <IGB4GumPackInputs Include="$(IGB4CommonContentDir)GumProject\**\*.*" />
+  </ItemGroup>
+
+  <Target Name="PackIGB4GumProject"
+          Inputs="@(IGB4GumPackInputs)"
+          Outputs="$(IGB4WwwContentDir)GumProject\GumProject.gumpkg">
+    <!-- gumcli is pinned once in the repo root's .config/dotnet-tools.json to the Gum NuGet
+         version, so the bundle format matches the runtime. -->
+    <Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <!-- gumcli pack does not create the -o directory. -->
+    <MakeDir Directories="$(IGB4WwwContentDir)GumProject" />
+    <Exec Command="dotnet gumcli pack ../IGB4.Common/Content/GumProject/GumProject.gumj -o wwwroot/Content/GumProject/GumProject.gumpkg"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="CopyCommonRawAssetsToWwwroot">
+    <ItemGroup>
+      <_CommonRawAssets Include="$(IGB4CommonContentDir)**\*.*"
+                        Exclude="$(IGB4CommonContentDir)GumProject\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CommonRawAssets)"
+          DestinationFiles="@(_CommonRawAssets -> '$(IGB4WwwContentDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

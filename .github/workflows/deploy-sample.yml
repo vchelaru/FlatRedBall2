@@ -12,6 +12,7 @@ on:
           - ShmupSpace
           - PlatformKing
           - Solitaire
+          - IGB4
 
 jobs:
   deploy:

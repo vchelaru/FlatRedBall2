@@ -10,7 +10,7 @@
     PID tree, the unique --user-data-dir, or project path + server URL) are ever killed. The user's own
     browser is never touched.
 
-    Build the head first (the script serves with --no-build). After clearing wwwroot/Content, build twice.
+    Build the head first (the script serves with --no-build).
 
 .PARAMETER Project      Web head .csproj to serve with `dotnet run --no-build`. Default: Solitaire.BlazorGL.
 .PARAMETER StaticDir    Serve this folder with tools/serve-static.ps1 instead (publish wwwroot, experiment pages).
