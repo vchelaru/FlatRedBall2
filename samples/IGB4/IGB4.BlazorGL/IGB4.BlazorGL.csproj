@@ -56,8 +56,8 @@
   <Target Name="PackIGB4GumProject"
           Inputs="@(IGB4GumPackInputs)"
           Outputs="$(IGB4WwwContentDir)GumProject\GumProject.gumpkg">
-    <!-- gumcli is pinned in .config/dotnet-tools.json to the Gum NuGet version, so the bundle
-         format matches the runtime. -->
+    <!-- gumcli is pinned once in the repo root's .config/dotnet-tools.json to the Gum NuGet
+         version, so the bundle format matches the runtime. -->
     <Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildProjectDirectory)" />
     <!-- gumcli pack does not create the -o directory. -->
     <MakeDir Directories="$(IGB4WwwContentDir)GumProject" />
