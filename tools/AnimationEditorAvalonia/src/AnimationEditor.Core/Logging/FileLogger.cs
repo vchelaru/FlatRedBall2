@@ -44,7 +44,8 @@ public sealed class FileLogger : ILogger
 
     public string PathFor(DateTimeOffset at) => Path.Combine(Directory, FileNameFor(at));
 
-    public static string FileNameFor(DateTimeOffset at) => $"{FilePrefix}{at:yyyy-MM-dd}{FileExtension}";
+    public static string FileNameFor(DateTimeOffset at) =>
+        FilePrefix + at.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + FileExtension;
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 

@@ -104,6 +104,25 @@ public class FileLoggerTests : IDisposable
         Assert.True(contents.IndexOf("queued", StringComparison.Ordinal) < contents.IndexOf("straight through", StringComparison.Ordinal));
     }
 
+    // Retention parses the name with the invariant calendar; a Buddhist-calendar year would never match.
+    [Fact]
+    public void FileNameFor_UnderANonGregorianCulture_StillParsesForRetention()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");
+
+            var name = FileLogger.FileNameFor(new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero));
+
+            Assert.Equal("log-2026-11-29.txt", name);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     [Fact]
     public void Flush_WritesQueuedEntries()
     {
