@@ -1,24 +1,29 @@
 //Code for GameOverGum (Container)
+using Gum;
 using Gum.Converters;
 using Gum.DataTypes;
+using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
 using IGB4.Components;
-using MonoGameGum;
-using MonoGameGum.GueDeriving;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace IGB4.Components;
+[global::Gum.DataTypes.GumElement("GameOverGum")]
 partial class GameOverGum : global::Gum.Forms.Controls.FrameworkElement
 {
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
     [System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
-            var visual = new global::MonoGameGum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("GameOverGum") ?? throw new System.InvalidOperationException("Could not find an element named GameOverGum - did you forget to load a Gum project?");
+            var visual = new global::Gum.GueDeriving.ContainerRuntime();
+            var element = ObjectFinder.Self.GetRequiredElementSave("GameOverGum");
             element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new GameOverGum(visual);
             return visual;
@@ -61,24 +66,24 @@ partial class GameOverGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        Dim = this.Visual?.GetGraphicalUiElementByName("Dim") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        Panel = this.Visual?.GetGraphicalUiElementByName("Panel") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        PanelBackground = this.Visual?.GetGraphicalUiElementByName("PanelBackground") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        Content = this.Visual?.GetGraphicalUiElementByName("Content") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        TitleText = this.Visual?.GetGraphicalUiElementByName("TitleText") as global::MonoGameGum.GueDeriving.TextRuntime;
-        ScoreRow = this.Visual?.GetGraphicalUiElementByName("ScoreRow") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        ScoreLabel = this.Visual?.GetGraphicalUiElementByName("ScoreLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
-        ScoreValue = this.Visual?.GetGraphicalUiElementByName("ScoreValue") as global::MonoGameGum.GueDeriving.TextRuntime;
-        BestStreakRow = this.Visual?.GetGraphicalUiElementByName("BestStreakRow") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        BestStreakLabel = this.Visual?.GetGraphicalUiElementByName("BestStreakLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
-        BestStreakValue = this.Visual?.GetGraphicalUiElementByName("BestStreakValue") as global::MonoGameGum.GueDeriving.TextRuntime;
-        BallsClearedRow = this.Visual?.GetGraphicalUiElementByName("BallsClearedRow") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        BallsClearedLabel = this.Visual?.GetGraphicalUiElementByName("BallsClearedLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
-        BallsClearedValue = this.Visual?.GetGraphicalUiElementByName("BallsClearedValue") as global::MonoGameGum.GueDeriving.TextRuntime;
-        TimeSurvivedRow = this.Visual?.GetGraphicalUiElementByName("TimeSurvivedRow") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        TimeSurvivedLabel = this.Visual?.GetGraphicalUiElementByName("TimeSurvivedLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
-        TimeSurvivedValue = this.Visual?.GetGraphicalUiElementByName("TimeSurvivedValue") as global::MonoGameGum.GueDeriving.TextRuntime;
-        PlayAgainButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<PillButtonGum>(this.Visual,"PlayAgainButton");
+        Dim = this.Visual?.GetGraphicalUiElementByName("Dim") as global::Gum.GueDeriving.RectangleRuntime;
+        Panel = this.Visual?.GetGraphicalUiElementByName("Panel") as global::Gum.GueDeriving.ContainerRuntime;
+        PanelBackground = this.Visual?.GetGraphicalUiElementByName("PanelBackground") as global::Gum.GueDeriving.RectangleRuntime;
+        Content = this.Visual?.GetGraphicalUiElementByName("Content") as global::Gum.GueDeriving.ContainerRuntime;
+        TitleText = this.Visual?.GetGraphicalUiElementByName("TitleText") as global::Gum.GueDeriving.TextRuntime;
+        ScoreRow = this.Visual?.GetGraphicalUiElementByName("ScoreRow") as global::Gum.GueDeriving.ContainerRuntime;
+        ScoreLabel = this.Visual?.GetGraphicalUiElementByName("ScoreLabel") as global::Gum.GueDeriving.TextRuntime;
+        ScoreValue = this.Visual?.GetGraphicalUiElementByName("ScoreValue") as global::Gum.GueDeriving.TextRuntime;
+        BestStreakRow = this.Visual?.GetGraphicalUiElementByName("BestStreakRow") as global::Gum.GueDeriving.ContainerRuntime;
+        BestStreakLabel = this.Visual?.GetGraphicalUiElementByName("BestStreakLabel") as global::Gum.GueDeriving.TextRuntime;
+        BestStreakValue = this.Visual?.GetGraphicalUiElementByName("BestStreakValue") as global::Gum.GueDeriving.TextRuntime;
+        BallsClearedRow = this.Visual?.GetGraphicalUiElementByName("BallsClearedRow") as global::Gum.GueDeriving.ContainerRuntime;
+        BallsClearedLabel = this.Visual?.GetGraphicalUiElementByName("BallsClearedLabel") as global::Gum.GueDeriving.TextRuntime;
+        BallsClearedValue = this.Visual?.GetGraphicalUiElementByName("BallsClearedValue") as global::Gum.GueDeriving.TextRuntime;
+        TimeSurvivedRow = this.Visual?.GetGraphicalUiElementByName("TimeSurvivedRow") as global::Gum.GueDeriving.ContainerRuntime;
+        TimeSurvivedLabel = this.Visual?.GetGraphicalUiElementByName("TimeSurvivedLabel") as global::Gum.GueDeriving.TextRuntime;
+        TimeSurvivedValue = this.Visual?.GetGraphicalUiElementByName("TimeSurvivedValue") as global::Gum.GueDeriving.TextRuntime;
+        PlayAgainButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PillButtonGum>(this.Visual,"PlayAgainButton");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

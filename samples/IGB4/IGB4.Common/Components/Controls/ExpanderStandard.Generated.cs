@@ -1,24 +1,29 @@
 //Code for Controls/ExpanderStandard (Container)
+using Gum;
 using Gum.Converters;
 using Gum.DataTypes;
+using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
 using IGB4.Components.Elements;
-using MonoGameGum;
-using MonoGameGum.GueDeriving;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace IGB4.Components.Controls;
+[global::Gum.DataTypes.GumElement("Controls/ExpanderStandard", FormsType = typeof(global::Gum.Forms.Controls.Expander))]
 partial class ExpanderStandard : global::Gum.Forms.Controls.Expander
 {
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
     [System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
-            var visual = new global::MonoGameGum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Controls/ExpanderStandard") ?? throw new System.InvalidOperationException("Could not find an element named Controls/ExpanderStandard - did you forget to load a Gum project?");
+            var visual = new global::Gum.GueDeriving.ContainerRuntime();
+            var element = ObjectFinder.Self.GetRequiredElementSave("Controls/ExpanderStandard");
             element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ExpanderStandard(visual);
             return visual;
@@ -69,11 +74,6 @@ partial class ExpanderStandard : global::Gum.Forms.Controls.Expander
     public TextRuntime TextInstance { get; protected set; }
     public ContainerRuntime ContentContainer { get; protected set; }
 
-    public string Header
-    {
-        get => TextInstance.Text;
-        set => TextInstance.Text = value;
-    }
 
     public ExpanderStandard(InteractiveGue visual) : base(visual)
     {
@@ -87,11 +87,11 @@ partial class ExpanderStandard : global::Gum.Forms.Controls.Expander
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        HeaderContainer = this.Visual?.GetGraphicalUiElementByName("HeaderContainer") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        HeaderBackground = this.Visual?.GetGraphicalUiElementByName("HeaderBackground") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        ArrowIndicator = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Icon>(this.Visual,"ArrowIndicator");
-        TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::MonoGameGum.GueDeriving.TextRuntime;
-        ContentContainer = this.Visual?.GetGraphicalUiElementByName("ContentContainer") as global::MonoGameGum.GueDeriving.ContainerRuntime;
+        HeaderContainer = this.Visual?.GetGraphicalUiElementByName("HeaderContainer") as global::Gum.GueDeriving.ContainerRuntime;
+        HeaderBackground = this.Visual?.GetGraphicalUiElementByName("HeaderBackground") as global::Gum.GueDeriving.RectangleRuntime;
+        ArrowIndicator = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"ArrowIndicator");
+        TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
+        ContentContainer = this.Visual?.GetGraphicalUiElementByName("ContentContainer") as global::Gum.GueDeriving.ContainerRuntime;
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

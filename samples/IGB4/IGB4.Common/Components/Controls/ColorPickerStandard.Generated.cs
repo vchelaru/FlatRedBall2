@@ -1,23 +1,28 @@
 //Code for Controls/ColorPickerStandard (Container)
+using Gum;
 using Gum.Converters;
 using Gum.DataTypes;
+using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
-using MonoGameGum;
-using MonoGameGum.GueDeriving;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace IGB4.Components.Controls;
+[global::Gum.DataTypes.GumElement("Controls/ColorPickerStandard", FormsType = typeof(global::Gum.Forms.Controls.ColorPicker))]
 partial class ColorPickerStandard : global::Gum.Forms.Controls.ColorPicker
 {
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
     [System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
-            var visual = new global::MonoGameGum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Controls/ColorPickerStandard") ?? throw new System.InvalidOperationException("Could not find an element named Controls/ColorPickerStandard - did you forget to load a Gum project?");
+            var visual = new global::Gum.GueDeriving.ContainerRuntime();
+            var element = ObjectFinder.Self.GetRequiredElementSave("Controls/ColorPickerStandard");
             element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ColorPickerStandard(visual);
             return visual;
@@ -55,18 +60,18 @@ partial class ColorPickerStandard : global::Gum.Forms.Controls.ColorPicker
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        SaturationValueContainer = this.Visual?.GetGraphicalUiElementByName("SaturationValueContainer") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        SaturationValueDisplay = this.Visual?.GetGraphicalUiElementByName("SaturationValueDisplay") as global::MonoGameGum.GueDeriving.SpriteRuntime;
-        SaturationValueOutline = this.Visual?.GetGraphicalUiElementByName("SaturationValueOutline") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        SaturationValueIndicator = this.Visual?.GetGraphicalUiElementByName("SaturationValueIndicator") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        SaturationValueIndicatorOuter = this.Visual?.GetGraphicalUiElementByName("SaturationValueIndicatorOuter") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        SaturationValueIndicatorInner = this.Visual?.GetGraphicalUiElementByName("SaturationValueIndicatorInner") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        HueContainer = this.Visual?.GetGraphicalUiElementByName("HueContainer") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        HueDisplay = this.Visual?.GetGraphicalUiElementByName("HueDisplay") as global::MonoGameGum.GueDeriving.SpriteRuntime;
-        HueOutline = this.Visual?.GetGraphicalUiElementByName("HueOutline") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        HueIndicator = this.Visual?.GetGraphicalUiElementByName("HueIndicator") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        HueIndicatorOuter = this.Visual?.GetGraphicalUiElementByName("HueIndicatorOuter") as global::MonoGameGum.GueDeriving.RectangleRuntime;
-        HueIndicatorInner = this.Visual?.GetGraphicalUiElementByName("HueIndicatorInner") as global::MonoGameGum.GueDeriving.RectangleRuntime;
+        SaturationValueContainer = this.Visual?.GetGraphicalUiElementByName("SaturationValueContainer") as global::Gum.GueDeriving.ContainerRuntime;
+        SaturationValueDisplay = this.Visual?.GetGraphicalUiElementByName("SaturationValueDisplay") as global::Gum.GueDeriving.SpriteRuntime;
+        SaturationValueOutline = this.Visual?.GetGraphicalUiElementByName("SaturationValueOutline") as global::Gum.GueDeriving.RectangleRuntime;
+        SaturationValueIndicator = this.Visual?.GetGraphicalUiElementByName("SaturationValueIndicator") as global::Gum.GueDeriving.ContainerRuntime;
+        SaturationValueIndicatorOuter = this.Visual?.GetGraphicalUiElementByName("SaturationValueIndicatorOuter") as global::Gum.GueDeriving.RectangleRuntime;
+        SaturationValueIndicatorInner = this.Visual?.GetGraphicalUiElementByName("SaturationValueIndicatorInner") as global::Gum.GueDeriving.RectangleRuntime;
+        HueContainer = this.Visual?.GetGraphicalUiElementByName("HueContainer") as global::Gum.GueDeriving.ContainerRuntime;
+        HueDisplay = this.Visual?.GetGraphicalUiElementByName("HueDisplay") as global::Gum.GueDeriving.SpriteRuntime;
+        HueOutline = this.Visual?.GetGraphicalUiElementByName("HueOutline") as global::Gum.GueDeriving.RectangleRuntime;
+        HueIndicator = this.Visual?.GetGraphicalUiElementByName("HueIndicator") as global::Gum.GueDeriving.ContainerRuntime;
+        HueIndicatorOuter = this.Visual?.GetGraphicalUiElementByName("HueIndicatorOuter") as global::Gum.GueDeriving.RectangleRuntime;
+        HueIndicatorInner = this.Visual?.GetGraphicalUiElementByName("HueIndicatorInner") as global::Gum.GueDeriving.RectangleRuntime;
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

@@ -1,23 +1,28 @@
 //Code for HudGum (Container)
+using Gum;
 using Gum.Converters;
 using Gum.DataTypes;
+using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
-using MonoGameGum;
-using MonoGameGum.GueDeriving;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace IGB4.Components;
+[global::Gum.DataTypes.GumElement("HudGum")]
 partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
 {
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
     [System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
-            var visual = new global::MonoGameGum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("HudGum") ?? throw new System.InvalidOperationException("Could not find an element named HudGum - did you forget to load a Gum project?");
+            var visual = new global::Gum.GueDeriving.ContainerRuntime();
+            var element = ObjectFinder.Self.GetRequiredElementSave("HudGum");
             element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new HudGum(visual);
             return visual;
@@ -48,12 +53,12 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        ScoreGroup = this.Visual?.GetGraphicalUiElementByName("ScoreGroup") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        ScoreLabel = this.Visual?.GetGraphicalUiElementByName("ScoreLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
-        ScoreText = this.Visual?.GetGraphicalUiElementByName("ScoreText") as global::MonoGameGum.GueDeriving.TextRuntime;
-        MultiplierGroup = this.Visual?.GetGraphicalUiElementByName("MultiplierGroup") as global::MonoGameGum.GueDeriving.ContainerRuntime;
-        MultiplierLabel = this.Visual?.GetGraphicalUiElementByName("MultiplierLabel") as global::MonoGameGum.GueDeriving.TextRuntime;
-        MultiplierText = this.Visual?.GetGraphicalUiElementByName("MultiplierText") as global::MonoGameGum.GueDeriving.TextRuntime;
+        ScoreGroup = this.Visual?.GetGraphicalUiElementByName("ScoreGroup") as global::Gum.GueDeriving.ContainerRuntime;
+        ScoreLabel = this.Visual?.GetGraphicalUiElementByName("ScoreLabel") as global::Gum.GueDeriving.TextRuntime;
+        ScoreText = this.Visual?.GetGraphicalUiElementByName("ScoreText") as global::Gum.GueDeriving.TextRuntime;
+        MultiplierGroup = this.Visual?.GetGraphicalUiElementByName("MultiplierGroup") as global::Gum.GueDeriving.ContainerRuntime;
+        MultiplierLabel = this.Visual?.GetGraphicalUiElementByName("MultiplierLabel") as global::Gum.GueDeriving.TextRuntime;
+        MultiplierText = this.Visual?.GetGraphicalUiElementByName("MultiplierText") as global::Gum.GueDeriving.TextRuntime;
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
