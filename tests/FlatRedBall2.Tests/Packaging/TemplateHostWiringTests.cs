@@ -76,30 +76,53 @@ public class TemplateHostWiringTests
     {
         // The template vendors the engine's FrbRegisterGeneratedWwwrootContent target (#2227).
         // Names and DependsOnTargets legitimately differ; when it runs and what it globs must not.
-        // content-manifest.json is skipped: the template has no manifest generator to register.
         const string templateFile = "templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj";
         const string engineFile = "src/FlatRedBall2.BlazorGL/build/FlatRedBall2.BlazorGL.targets";
         var template = DescribeTarget(templateFile, "RegisterCopiedWwwrootContent");
-        var engine = DescribeTarget(engineFile, "FrbRegisterGeneratedWwwrootContent",
-            skipInclude: @"wwwroot\content-manifest.json");
+        var engine = DescribeTarget(engineFile, "FrbRegisterGeneratedWwwrootContent");
 
         template.ShouldBe(engine,
             $"{templateFile} target RegisterCopiedWwwrootContent drifted from FrbRegisterGeneratedWwwrootContent " +
             $"in {engineFile}. Update the template copy to match the engine target.");
     }
 
-    // Reduces a target to what it does: BeforeTargets (order-free), Condition, and its Content items.
-    private static string DescribeTarget(string relativePath, string targetName, string? skipInclude = null)
+    [Fact]
+    public void Template_GenerateContentManifest_MatchesEngineTarget()
     {
-        var target = XDocument.Load(Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath))
+        // Without its own copy the template never writes content-manifest.json, so frb-host.js
+        // prefetches nothing (#2236). Only comments may differ.
+        const string templateFile = "templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj";
+        const string engineFile = "src/FlatRedBall2.BlazorGL/build/FlatRedBall2.BlazorGL.targets";
+
+        var template = WithoutComments(LoadTarget(templateFile, "GenerateContentManifest"));
+        var engine = WithoutComments(LoadTarget(engineFile, "GenerateContentManifest"));
+
+        template.ShouldBe(engine,
+            $"{templateFile} target GenerateContentManifest drifted from the one in {engineFile}. " +
+            "Update the template copy to match the engine target.");
+    }
+
+    private static XElement LoadTarget(string relativePath, string targetName) =>
+        XDocument.Load(Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath))
             .Descendants("Target")
             .Single(element => (string?)element.Attribute("Name") == targetName);
+
+    private static string WithoutComments(XElement target)
+    {
+        var copy = new XElement(target);
+        copy.DescendantNodes().OfType<XComment>().ToList().ForEach(comment => comment.Remove());
+        return copy.ToString(SaveOptions.DisableFormatting);
+    }
+
+    // Reduces a target to what it does: BeforeTargets (order-free), Condition, and its Content items.
+    private static string DescribeTarget(string relativePath, string targetName)
+    {
+        var target = LoadTarget(relativePath, targetName);
 
         var beforeTargets = ((string?)target.Attribute("BeforeTargets") ?? "")
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Order();
         var items = target.Descendants("Content")
-            .Where(item => (string?)item.Attribute("Include") != skipInclude)
             .Select(item => string.Join(" | ", item.Attributes().Select(attribute => $"{attribute.Name}={attribute.Value}")));
 
         return string.Join(Environment.NewLine, new[]
