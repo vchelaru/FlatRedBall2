@@ -3,8 +3,7 @@
 Friction hit while building the IGB4 sample, for review after the game ships. Each item: what
 happened, suggested fix, status.
 
-**Review status:** items 1–20 and 22–23 are reviewed (marked Decided, Filed, Fixed or skipped).
-Resume at item 21 (decision pending), then 24 onward.
+**Review status:** all items reviewed (2026-11-29). Remaining work lives in the linked issues.
 
 ## Open — FRB2
 
@@ -59,44 +58,55 @@ Resume at item 21 (decision pending), then 24 onward.
 20. **Web head must switch the Gum file extension in shared `Game1`** (`OperatingSystem.IsBrowser()`
     → `.gumpkg`). **Decided:** leave it. Auto-picking assumes a `.gumpkg` exists, so it's error prone.
 21. **Template vendors its web host instead of referencing `FlatRedBall2.BlazorGL`**, so it carries a
-    duplicate copy of the wwwroot-registration target (will drift). **Open, needs a decision (#2227):**
-    the copy is deliberate (users edit `frb-host.js`/`Index.razor`, commit 9fe29e81) and
-    `FlatRedBall2.BlazorGL` isn't published to NuGet. Options: A) keep the copy plus a CI test that
-    fails when the two targets differ; B) publish `FlatRedBall2.BlazorGL` and reference it for build
-    logic only. Recommendation: A.
+    duplicate copy of the wwwroot-registration target (will drift). The copy is deliberate (users
+    edit `frb-host.js`/`Index.razor`) and `FlatRedBall2.BlazorGL` isn't published to NuGet.
+    **Decided:** keep the copy, plus a CI test that fails when the two targets differ (#2227, in progress).
 22. **`Cursor.PrimaryPressed` is sampled once per frame**; a press+release inside one slow frame is
     lost on web. **Decided:** skip for now.
 23. **`gumcli pack -o` throws if the output directory doesn't exist.** **Filed:** vchelaru/Gum#8603.
 24. **CI `tests.yml` doesn't run on PRs into feature branches** (e.g. `igb4-sample`); stacked PRs need
-    manual dispatch. *Suggest:* `pull_request` on all branches.
+    manual dispatch. **Decided:** leave it (stacked PRs are rare; the PR into main runs CI).
 25. **Stopping `timeout dotnet run` orphans the dev server**, which then serves a stale manifest.
-    Skill landmine added. *Suggest:* a `tools/serve-web.ps1` that kills the process tree.
+    **Decided:** `tools/serve-web.ps1` that kills the process tree, referenced by the skills (#2231, in progress).
 
 26. **Automation mode isn't wired in most samples** (only IGB4, ShmupSpace, GlueLoaderScratch);
     PlatformKing, Solitaire, GumFormsPopupTest need it added by hand, Beefball has its own
-    screenshot driver. *Suggest:* the sample template/`sample-project-setup` wires
-    `EnableAutomationMode()` by default (it's compiled out of Release).
+    screenshot driver. **Decided:** wire it into every sample and both templates, and seed
+    Solitaire's deal (#2232, in progress).
 
 27. **No shared automation client script**; each agent writes its own driver to send keys, clicks
-    and screenshot requests. *Suggest:* commit a small runner under `scripts/` and point the
-    automation-mode skill at it.
+    and screenshot requests. **Decided:** no client; piping a `.jsonl` file is the standard way,
+    confirmed and fixed in #2235 (in progress).
 28. **KNI startup log lines share stdout with automation replies**, so clients must skip non-JSON
-    lines. *Suggest:* route them to stderr, or note it in the automation-mode skill.
+    lines. **Covered by #2235.**
 29. **Solitaire's one-call `Initialize<GameScreen>` start leaves no slot for `EnableAutomationMode`.**
-    *Suggest:* `--frb-auto` activates automation inside `Initialize` itself (also fixes #3).
+    **Resolved:** the call works before `Initialize` (#2221).
 
 30. **Automation drops screenshots when commands are piped in a batch**, and the
     `record_next_screenshot` reply arrives one step late, so replies don't line up with commands.
-    *Suggest:* replies tagged with the command they answer; note one-command-at-a-time in the skill.
+    **Resolved:** captures are queued and replies tagged (#2223).
+
+31. **`gumcli edit` can't edit a standard element's variable references** (e.g. `Styles.X.Red` →
+    `FillRed` after a Rectangle migration), and `gumcli resave` rewrites ~20 unrelated files, so the
+    Solitaire migration (#2226) hand-edited those strings. Worse, clearing a value that references
+    read silently re-evaluated them to Rectangle's default (255), whitening colors with no error
+    from `gumcli check`. **Filed:** vchelaru/Gum#8606, #8607, #8608.
+32. **Solitaire isn't reproducible under automation**: no `EnableAutomationMode()` call and it deals
+    with `new Random()`, so before/after captures needed a temporary patch. **Covered by #2232.**
+
+33. **Template web builds never generate `content-manifest.json`**, so `frb-host.js` content
+    prefetch does nothing in games made from the template. **Decided:** copy the manifest step into
+    the template and cover it with the drift test (#2236, in progress).
 
 ## Open — agent tooling
 
 17. **Worktree guard rejects `cd <worktree> && dotnet …`** as "names git"; agents fall back to
-    scratchpad scripts. Pattern looks too broad.
+    scratchpad scripts. It's Claude Code's built-in worktree isolation, not a repo hook.
+    **Decided:** skip.
 18. **`.claude/skill_change_log.jsonl` is gitignored**, so the skill-change-logging rule's entries
-    vanish in worktrees. Un-ignore it or drop the rule.
+    vanish in worktrees. **Decided:** delete the skill and its rule (#2239, in progress).
 19. **Bash calls over ~180 s auto-background**, which breaks one-shot `gh pr checks --watch
-    --fail-fast`. Handoff briefs should say so.
+    --fail-fast`. Claude Code behavior. **Decided:** skip for now.
 
 ## Resolved
 
