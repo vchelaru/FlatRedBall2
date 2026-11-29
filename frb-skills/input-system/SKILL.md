@@ -43,6 +43,8 @@ bool overShape  = cursor.IsOver(myCircle);          // hit-test against any ISha
 bool overEntity = cursor.IsOver(this);              // hit-test against an entity's shapes
 ```
 
+**Mouse vs touch per press:** `cursor.LastInputDevice` (Gum's `Gum.Wireframe.InputDevice`) says which device drove this press, e.g. fire on `PrimaryPressed` for `Mouse` but on `PrimaryClick` for `TouchScreen`. Don't use `TouchPanel.GetCapabilities().IsConnected`; it's device-wide and wrong on touchscreen laptops. Reads `Mouse` before any input.
+
 ## IGamepad
 
 ```csharp
