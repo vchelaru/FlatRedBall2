@@ -153,4 +153,27 @@ public class InspectorFieldLayoutScenarioTests
             (width.IsAbsolute && width.Value == SingleValueLabelWidth).ShouldBeTrue($"'{label.Text}' row: 78 label column");
         }
     }
+
+    /// <summary>
+    /// Every number field a design token can set has its token button in the last column of its own cell (#2255). The
+    /// region fields are stored as edges, not as the X / Y / W / H the Inspector shows, and a tileset's owner tile is
+    /// not frame or shape data, so those have none.
+    /// </summary>
+    [AvaloniaFact]
+    public void EveryInspectorNumberField_HasATokenButtonInItsCell()
+    {
+        using AnimationEditorHarness editor = new AnimationEditorHarness();
+        var withoutTokens = new[] { "PropChainPlacedTile", "PropFramePositionX", "PropFramePositionY", "PropFrameSizeW", "PropFrameSizeH" };
+        var inspector = editor.Control<ScrollViewer>("AchxInspector");
+        var fields = inspector.GetLogicalDescendants().OfType<Control>()
+            .Where(c => c is NumericUpDown or FlankerNumericField && c.Name is { } name && !withoutTokens.Contains(name)).ToList();
+        fields.Count.ShouldBeGreaterThan(10);
+        foreach (var field in fields)
+        {
+            var cell = field.Parent.ShouldBeOfType<Grid>($"{field.Name}: sits in a label grid");
+            var button = cell.Children.OfType<AnimationEditor.App.Controls.TokenFieldButton>().SingleOrDefault();
+            button.ShouldNotBeNull($"{field.Name}: has a token button");
+            Grid.GetColumn(button).ShouldBe(cell.ColumnDefinitions.Count - 1, $"{field.Name}: token button in the last column");
+        }
+    }
 }

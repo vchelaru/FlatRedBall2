@@ -43,13 +43,13 @@ public static class TokenFileFinder
         var found = new Dictionary<FilePath, string>();
         void Add(string path)
         {
-            var full = Path.GetFullPath(path);
+            var full = Path.GetFullPath(path); // OS path
             found.TryAdd(new FilePath(full), full);
         }
 
         foreach (var root in recursive.DistinctBy(f => new FilePath(f)))
             foreach (var path in FolderWalk.Files(root))
-                if (IsTokenFile(path) && !BinObjPathFilter.IsExcluded(Path.GetRelativePath(root, path)))
+                if (IsTokenFile(path) && !BinObjPathFilter.IsExcluded(Path.GetRelativePath(root, path))) // OS path
                     Add(path);
         foreach (var folder in flat.DistinctBy(f => new FilePath(f)))
             foreach (var path in ListFiles(folder))

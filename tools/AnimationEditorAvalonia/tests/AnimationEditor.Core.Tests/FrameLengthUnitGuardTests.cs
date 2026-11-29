@@ -37,6 +37,8 @@ public class FrameLengthUnitGuardTests
         "Editing/CheckReport.cs", // only compares the raw value with zero
         "Editing/TsxOpPolicy.cs", // only compares the raw value before and after the ops
         "Core/Tokens/TokenProperties.cs", // a number token is unitless: it sets the stored length in the file's own unit
+        "Core/Tokens/TokenRebakeNotice.cs", // names the field "Length"; the values are listed as stored, in the file's own unit
+        "App/MainWindow.Tokens.cs", // only names the stored property a token binds; the value goes through TokenProperties
     };
 
     /// <summary>Files still treating the raw value as seconds. Empty: every file that touches FrameLength is reviewed.</summary>

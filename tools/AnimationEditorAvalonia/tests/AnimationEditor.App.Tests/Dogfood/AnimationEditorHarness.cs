@@ -404,6 +404,51 @@ internal sealed class AnimationEditorHarness : IDisposable
         Layout();
     }
 
+    /// <summary>The token button beside the Inspector number field named <paramref name="fieldName"/> (#2255).</summary>
+    public TokenFieldButton TokenButton(string fieldName) =>
+        ((Grid)Control<Control>(fieldName).Parent!).Children.OfType<TokenFieldButton>().Single();
+
+    /// <summary>
+    /// Clicks the token button of <paramref name="fieldName"/>, which opens its menu, and picks an item by its label,
+    /// walking submenus for a longer <paramref name="path"/> ("Shubby", "Eye", "SpreadRight").
+    /// </summary>
+    public void PickTokenMenuItem(string fieldName, params string[] path)
+    {
+        TokenFieldButton button = TokenButton(fieldName);
+        Click(button);
+        MenuFlyout flyout = (MenuFlyout)button.Flyout!;
+        IEnumerable<object?> items = flyout.Items;
+        MenuItem? item = null;
+        foreach (string label in path)
+        {
+            item = items.OfType<MenuItem>().FirstOrDefault(candidate => (string?)candidate.Tag == label)
+                ?? throw new InvalidOperationException($"The token menu has no \"{label}\"; it shows [{string.Join(", ", items.OfType<MenuItem>().Select(candidate => candidate.Tag))}].");
+            if (item.Items.Count > 0)
+            {
+                // Submenus open in their own popup, outside the window's coordinates, as a hover would open them.
+                item.IsSubMenuOpen = true;
+                Layout();
+            }
+            items = item.Items;
+        }
+        if (!item!.IsEnabled) throw new InvalidOperationException($"\"{item.Tag}\" is disabled.");
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        flyout.Hide();
+        Layout();
+    }
+
+    /// <summary>The labels of the token menu's top level, opened from <paramref name="fieldName"/>'s button and closed again.</summary>
+    public List<string> TokenMenuLabels(string fieldName)
+    {
+        TokenFieldButton button = TokenButton(fieldName);
+        Click(button);
+        MenuFlyout flyout = (MenuFlyout)button.Flyout!;
+        List<string> labels = flyout.Items.Select(item => item is MenuItem menuItem ? (string)menuItem.Tag! : "---").ToList();
+        flyout.Hide();
+        Layout();
+        return labels;
+    }
+
     /// <summary>A button in the row for <paramref name="data"/> by its tooltip ("Add Frame", "Lock Animation").</summary>
     public Button RowButton(object data, string tooltip)
     {
