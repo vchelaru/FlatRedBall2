@@ -29,6 +29,8 @@ public class Game1 : Game
             GumProjectFile = OperatingSystem.IsBrowser()
                 ? "GumProject/GumProject.gumpkg"
                 : "GumProject/GumProject.gumj",
+            // Shape-only scene: grouped order saves only two draw calls here, and its overlap checks cost ~5 ms a frame on web.
+            GumDrawOrder = GumDrawOrder.Hierarchical,
         });
         // Inactive unless launched with --frb-auto; stripped from Release builds. Called before the
         // first screen starts so the screen's game seed comes from automation's seeded Random.
