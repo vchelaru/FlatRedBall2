@@ -107,7 +107,37 @@ public class ContentDirectoryWatcher : IDisposable
         _source.Changed += MarkChanged;
     }
 
-    private void MarkChanged(string relativePath) => MarkChangedAt(relativePath, DateTime.UtcNow);
+    // Relative paths whose content comes from a --frb-content-override file, keyed with forward
+    // slashes, to the watcher on that file's folder.
+    private readonly Dictionary<string, IDirectoryWatcher> _redirects = new(StringComparer.OrdinalIgnoreCase);
+
+    internal IReadOnlyCollection<string> RedirectedPaths => _redirects.Keys;
+
+    /// <summary>
+    /// Reports <paramref name="relativePath"/> changed when <paramref name="overrideFileName"/>
+    /// changes under <paramref name="overrideSource"/>, and stops watching the source copy of it:
+    /// the game reads the override file, so edits to the original would reload nothing. Redirected
+    /// paths skip the copy step, since the override is read in place.
+    /// </summary>
+    internal void RedirectTo(string relativePath, IDirectoryWatcher overrideSource, string overrideFileName)
+    {
+        string key = relativePath.Replace('\\', '/');
+        _redirects[key] = overrideSource;
+        overrideSource.Changed += changed =>
+        {
+            if (string.Equals(changed, overrideFileName, StringComparison.OrdinalIgnoreCase))
+                MarkChangedAt(key, DateTime.UtcNow);
+        };
+    }
+
+    private bool IsRedirected(string relativePath) =>
+        _redirects.Count > 0 && _redirects.ContainsKey(relativePath.Replace('\\', '/'));
+
+    private void MarkChanged(string relativePath)
+    {
+        if (IsRedirected(relativePath)) return;
+        MarkChangedAt(relativePath, DateTime.UtcNow);
+    }
 
     /// <summary>Test seam: marks a path dirty as if a file event arrived at <paramref name="when"/>.</summary>
     internal void MarkChangedAt(string relativePath, DateTime when)
@@ -153,7 +183,7 @@ public class ContentDirectoryWatcher : IDisposable
             if (IgnoredExtensions.Contains(Path.GetExtension(rel))) continue;
             try
             {
-                if (_copyToDestination(rel))
+                if (IsRedirected(rel) || _copyToDestination(rel))
                 {
                     bool handledInPlace = false;
                     if (AutoReloadAction != null
@@ -188,5 +218,6 @@ public class ContentDirectoryWatcher : IDisposable
         _disposed = true;
         _source.Changed -= MarkChanged;
         _source.Dispose();
+        foreach (var redirect in _redirects.Values) redirect.Dispose();
     }
 }

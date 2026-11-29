@@ -799,6 +799,7 @@ public class Screen : ILifecycleEvents
             registered = true;
 
             EnableGumHotReloadIfProjectUnder(srcAbs, w);
+            RedirectContentOverrides(w, destinationDirectory ?? sourceDirectory);
         }
 
         if (!registered)
@@ -839,6 +840,23 @@ public class Screen : ILifecycleEvents
     }
 
     /// <summary>
+    /// Points <paramref name="watcher"/> at the <c>--frb-content-override</c> file for every
+    /// overridden content path under <paramref name="outputDirectory"/> (relative to the executable
+    /// folder), so editing the override reloads and editing the original does not.
+    /// </summary>
+    private void RedirectContentOverrides(ContentDirectoryWatcher watcher, string outputDirectory)
+    {
+        string prefix = IO.ContentOverrides.Normalize(outputDirectory) + "/";
+        foreach (var (contentPath, overrideFile) in Engine.ContentOverrides.FilesByContentPath)
+        {
+            if (!contentPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            watcher.RedirectTo(contentPath.Substring(prefix.Length),
+                new FileSystemDirectoryWatcher(Path.GetDirectoryName(overrideFile)!),
+                Path.GetFileName(overrideFile));
+        }
+    }
+
+    /// <summary>
     /// Watches the one source root that holds <paramref name="anchorFile"/>, rather than every root
     /// containing the directory.
     /// </summary>
@@ -860,6 +878,7 @@ public class Screen : ILifecycleEvents
                 sourceAbsoluteRoot: srcAbs,
                 destinationAbsoluteRoot: Path.Combine(Engine.OutputContentRoot, sourceDirectory));
             EnableGumHotReloadIfProjectUnder(srcAbs, watcher);
+            RedirectContentOverrides(watcher, sourceDirectory);
             return watcher;
         }
         return null;

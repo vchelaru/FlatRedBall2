@@ -68,6 +68,21 @@ public class WatchContentIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void WatchContentDirectory_ContentPathOverridden_WatchesOverrideFileInstead()
+    {
+        Directory.CreateDirectory(Path.Combine(_srcRoot, "Content"));
+        var overrideFile = Path.Combine(_tempRoot, "test.json");
+        File.WriteAllText(overrideFile, "{}");
+        var engine = MakeEngine();
+        engine.ContentOverrides = FlatRedBall2.IO.ContentOverrides.Parse(new[]
+            { "--frb-content-override", "Content/tuning.json=" + overrideFile });
+
+        var watcher = engine.CurrentScreen.WatchContentDirectory("Content", _ => { });
+
+        watcher!.RedirectedPaths.ShouldBe(new[] { "tuning.json" });
+    }
+
+    [Fact]
     public void WatchContentDirectory_WithGumProjectInTree_AutoEnablesGumHotReload()
     {
         // The engine's content watcher intentionally ignores .gumx/.gusx/.gucx

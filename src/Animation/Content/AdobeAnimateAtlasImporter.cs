@@ -6,7 +6,6 @@ using System.Xml.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using FlatRedBall2.Animation;
-using XnaTitleContainer = Microsoft.Xna.Framework.TitleContainer;
 
 namespace FlatRedBall2.AnimationEditorCommon;
 
@@ -42,10 +41,10 @@ public class AdobeAnimateAtlasSave
     /// tests that work without a <see cref="FlatRedBall2.ContentLoader"/>.
     /// </summary>
     /// <param name="filePath">Path to the atlas XML, relative to the title container.</param>
-    /// <param name="streamProvider">Optional byte source. Defaults to <c>TitleContainer.OpenStream</c>.</param>
+    /// <param name="streamProvider">Optional byte source. Defaults to <see cref="FlatRedBall2.IO.TitleContent.OpenStream(string)"/>.</param>
     public static AdobeAnimateAtlasSave FromFile(string filePath, Func<string, Stream>? streamProvider = null)
     {
-        streamProvider ??= XnaTitleContainer.OpenStream;
+        streamProvider ??= FlatRedBall2.IO.TitleContent.OpenStream;
         using var stream = streamProvider(filePath);
         var doc = XDocument.Load(stream);
         var root = doc.Root!;

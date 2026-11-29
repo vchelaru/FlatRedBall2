@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Microsoft.Xna.Framework.Content;
 
 namespace FlatRedBall2;
@@ -25,6 +26,17 @@ internal class UnloadableContentManager : ContentManager
     public UnloadableContentManager(IServiceProvider serviceProvider, string rootDirectory)
         : base(serviceProvider, rootDirectory)
     {
+    }
+
+    /// <summary>The <c>--frb-content-override</c> redirects consulted for each <c>.xnb</c> read; settable for tests.</summary>
+    internal Func<IO.ContentOverrides> Overrides { get; set; } = () => FlatRedBallService.Default.ContentOverrides;
+
+    protected override Stream OpenStream(string assetName)
+    {
+        string contentPath = Path.Combine(RootDirectory, assetName + ".xnb");
+        return Overrides().TryResolve(contentPath, out var overrideFile)
+            ? File.OpenRead(overrideFile)
+            : base.OpenStream(assetName);
     }
 
     public override T Load<T>(string assetName)
