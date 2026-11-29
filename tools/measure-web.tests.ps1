@@ -162,6 +162,24 @@ Test-Case 'cleanup: lock file and work dir are removed when the run fails' {
     } finally { Remove-Item -LiteralPath $site -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Test-Case 'port in use: measure-web fails before launching the browser, naming the port and -Port' {
+    if (Test-Path -LiteralPath (Join-Path ([IO.Path]::GetTempPath()) 'frb-measure-web.lock')) { Write-Host '     (skipped: another measure-web run holds the lock)'; return }
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 5191)
+    $listener.Start()
+    $site = Join-Path ([IO.Path]::GetTempPath()) ("frb-port-site-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    New-Item -ItemType Directory -Path $site | Out-Null
+    Set-Content (Join-Path $site 'index.html') 'ok'
+    try {
+        # A missing browser would also fail the run; the message must show the port check failed first.
+        $out = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'measure-web.ps1') -StaticDir $site -BrowserPath (Join-Path $site 'no-such-browser') -Port 5191 -TimeoutSeconds 30 *>&1 | Out-String
+        Assert-True ($LASTEXITCODE -ne 0) 'the run should have failed'
+        Assert-True ($out -match 'Port 5191 is already in use' -and $out -match '-Port') "unexpected output: $out"
+    } finally {
+        $listener.Stop()
+        Remove-Item -LiteralPath $site -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Test-Case 'cleanup steps: a throwing step warns and does not skip the steps after it' {
     $ran = [Collections.Generic.List[string]]::new()
     Invoke-CleanupSteps @(

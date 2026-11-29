@@ -8,7 +8,7 @@
     Safe to run on a working machine: one server and one browser at a time, below-normal priority, a
     hard time cap, a lock file against a second copy, and only processes this script started (matched by
     PID tree, the unique --user-data-dir, or project path + server URL) are ever killed. The user's own
-    browser is never touched.
+    browser is never touched. Refuses a port that is already in use.
 
     Build the head first (the script serves with --no-build).
 
@@ -91,6 +91,8 @@ if ($stale) {
     Stop-Owned -RootPids @() -Profile $stale.profileDir -ProjectDir $stale.projectDir
     Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
 }
+# After the stale-lock cleanup, which may free the port by killing an orphaned server.
+Assert-PortFree $Port
 
 if (-not $BrowserPath) {
     $candidates = @(
