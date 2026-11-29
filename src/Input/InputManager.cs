@@ -77,8 +77,11 @@ public class InputManager
     /// to the person at the machine, and on SDL2 the mouse reports global button state even while
     /// the window is unfocused.
     /// </summary>
+    internal bool IsInjectedInputOnly { get; private set; }
+
     internal void UseInjectedInputOnly()
     {
+        IsInjectedInputOnly = true;
         _keyboard.UseInjectedInputOnly();
         _cursor.UseInjectedInputOnly();
         foreach (var gp in _gamepads)
