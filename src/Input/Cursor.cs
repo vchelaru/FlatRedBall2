@@ -65,6 +65,13 @@ public class Cursor : ICursor
     /// <inheritdoc/>
     public TimeSpan DoubleClickThreshold { get; set; } = TimeSpan.FromMilliseconds(250);
 
+    // Set by the engine each frame from the game window. Null (headless) disables the
+    // press-starts-outside-the-window filter.
+    internal (int Width, int Height)? WindowClientSize { get; set; }
+
+    // Set by the engine each frame from Game.IsActive.
+    internal bool IsWindowFocused { get; set; } = true;
+
     internal void SetCameras(IReadOnlyList<Camera> cameras)
     {
         _cameras = cameras;
@@ -121,7 +128,7 @@ public class Cursor : ICursor
             ? new MouseState(_injectedX, _injectedY, _currentMouse.ScrollWheelValue,
                 _injectedPrimary, ButtonState.Released, _injectedSecondary,
                 ButtonState.Released, ButtonState.Released)
-            : hardwareState;
+            : FilterForeignPresses(hardwareState);
 
         // ScrollWheelValue is cumulative since startup, so the first frame has no baseline.
         _scrollWheelDelta = _hasUpdated
@@ -156,6 +163,35 @@ public class Cursor : ICursor
         UpdateClickSuppression();
         UpdateDoubleClicks(realTimeSinceStart);
     }
+
+    private ButtonState _hardwareLeftPrev = ButtonState.Released;
+    private ButtonState _hardwareRightPrev = ButtonState.Released;
+    private bool _leftOwned;
+    private bool _rightOwned;
+
+    // Desktop (SDL2) reports global button state, so presses made outside the window or while
+    // another app has focus show up here too. A press belongs to the game only if it starts
+    // inside the client area while focused; it then stays owned until release, wherever the
+    // mouse goes. Foreign presses read as Released.
+    private MouseState FilterForeignPresses(MouseState hw)
+    {
+        bool startsInside = IsWindowFocused && (WindowClientSize is not { } size ||
+            (hw.X >= 0 && hw.Y >= 0 && hw.X < size.Width && hw.Y < size.Height));
+
+        _leftOwned = Owns(hw.LeftButton, _hardwareLeftPrev, _leftOwned, startsInside);
+        _rightOwned = Owns(hw.RightButton, _hardwareRightPrev, _rightOwned, startsInside);
+        _hardwareLeftPrev = hw.LeftButton;
+        _hardwareRightPrev = hw.RightButton;
+
+        return new MouseState(hw.X, hw.Y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue,
+            hw.RawX, hw.RawY,
+            _leftOwned ? ButtonState.Pressed : ButtonState.Released, hw.MiddleButton,
+            _rightOwned ? ButtonState.Pressed : ButtonState.Released,
+            hw.XButton1, hw.XButton2);
+    }
+
+    private static bool Owns(ButtonState now, ButtonState prev, bool owned, bool startsInside) =>
+        now == ButtonState.Pressed && (prev == ButtonState.Pressed ? owned : startsInside);
 
     // A button/touch held at the moment SuppressHeldReleases() was called (e.g. a screen
     // transition) must not have its eventual release reported as a click — that press belongs

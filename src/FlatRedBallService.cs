@@ -1573,6 +1573,12 @@ public class FlatRedBallService
         Time.Update(gameTime, CurrentScreen.IsPaused);
 
         long tInput = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_game != null)
+        {
+            var client = _game.Window.ClientBounds;
+            Input.InternalCursor.WindowClientSize = (client.Width, client.Height);
+            Input.InternalCursor.IsWindowFocused = _game.IsActive;
+        }
         Input.Update(Time.UnscaledTimeSinceStart);
         _frameProfile.InputMs = ProfileClock.Ms(tInput, System.Diagnostics.Stopwatch.GetTimestamp());
 
