@@ -8,9 +8,11 @@
     resolves those to the Gum projects, whose PackageIds match, so one copy of Gum loads.
   -->
   <PropertyGroup Condition="'$(UseGumSource)' == 'true'">
-    <GumSourceRoot Condition="'$(GumSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\Gum\</GumSourceRoot>
-    <GumSourceRoot>$([System.IO.Path]::GetFullPath('$(GumSourceRoot)'))</GumSourceRoot>
-    <GumSourceRoot>$([MSBuild]::EnsureTrailingSlash('$(GumSourceRoot)'))</GumSourceRoot>
+    <!-- A command-line GumSourceRoot cannot be reassigned, so the normalized path gets its own name. -->
+    <_FrbGumRoot>$(GumSourceRoot)</_FrbGumRoot>
+    <_FrbGumRoot Condition="'$(_FrbGumRoot)' == ''">$(MSBuildThisFileDirectory)..\Gum\</_FrbGumRoot>
+    <_FrbGumRoot>$([System.IO.Path]::GetFullPath('$(_FrbGumRoot)'))</_FrbGumRoot>
+    <_FrbGumRoot>$([MSBuild]::EnsureTrailingSlash('$(_FrbGumRoot)'))</_FrbGumRoot>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(UseGumSource)' == 'true'">
@@ -18,8 +20,8 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseGumSource)' == 'true' and '$(MSBuildProjectName)' == 'FlatRedBall2'">
-    <ProjectReference Include="$(GumSourceRoot)MonoGameGum\KniGum\KniGum.csproj" />
-    <ProjectReference Include="$(GumSourceRoot)Runtimes\GumShapes\KniGumShapes.csproj" />
+    <ProjectReference Include="$(_FrbGumRoot)MonoGameGum\KniGum\KniGum.csproj" />
+    <ProjectReference Include="$(_FrbGumRoot)Runtimes\GumShapes\KniGumShapes.csproj" />
   </ItemGroup>
 
   <!--
@@ -30,7 +32,7 @@
   -->
   <Target Name="FrbUseGumSourceVersion" AfterTargets="IncludeTransitiveProjectReferences" Condition="'$(UseGumSource)' == 'true'">
     <ItemGroup>
-      <ProjectReference Condition="$([System.String]::Copy('%(FullPath)').ToLowerInvariant().StartsWith($(GumSourceRoot.ToLowerInvariant())))">
+      <ProjectReference Condition="$([System.String]::Copy('%(FullPath)').ToLowerInvariant().StartsWith($(_FrbGumRoot.ToLowerInvariant())))">
         <AdditionalProperties>Version=9999.0.0</AdditionalProperties>
       </ProjectReference>
     </ItemGroup>
