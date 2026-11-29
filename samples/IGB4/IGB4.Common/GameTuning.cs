@@ -59,10 +59,10 @@ public sealed class GameTuning
     public float PopParticleLifeSeconds { get; set; } = 0.35f;
     public float PopParticleSpeed { get; set; } = 140f;
 
-    public float ScorePopupSeconds { get; set; } = 1.2f;
+    public float ScorePopupSeconds { get; set; } = 1.8f;
 
     /// <summary>The popup scales from <see cref="ScorePopupStartScale"/> to full size with an elastic ease-out over this time.</summary>
-    public float ScorePopupScaleInSeconds { get; set; } = 0.35f;
+    public float ScorePopupScaleInSeconds { get; set; } = 1.0f;
     public float ScorePopupStartScale { get; set; } = 0.3f;
 
     /// <summary>The popup fades out over the last this-many seconds of its life.</summary>

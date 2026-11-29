@@ -37,8 +37,8 @@
   "PopParticleLifeSeconds": 0.35,
   "PopParticleSpeed": 140,
 
-  "ScorePopupSeconds": 1.2,
-  "ScorePopupScaleInSeconds": 0.35,
+  "ScorePopupSeconds": 1.8,
+  "ScorePopupScaleInSeconds": 1.0,
   "ScorePopupStartScale": 0.3,
   "ScorePopupFadeSeconds": 0.4,
   "ScorePopupRise": 40,
