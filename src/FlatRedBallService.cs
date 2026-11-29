@@ -37,7 +37,7 @@ namespace FlatRedBall2;
 /// matching <c>Game</c> hooks.
 /// </para>
 /// </summary>
-public class FlatRedBallService
+public partial class FlatRedBallService
 {
     /// <summary>The shared engine instance used by every screen, entity, and factory.</summary>
     public static FlatRedBallService Default { get; } = new FlatRedBallService();
@@ -1437,6 +1437,11 @@ public class FlatRedBallService
     /// Adding <c>--frb-auto-hide</c> (Windows only) also parks the game window off-screen at the back
     /// of the z-order and returns focus to the window beneath it. The window still renders.
     /// </para>
+    /// <para>
+    /// Independently of <c>--frb-auto</c>, each <c>--frb-content-override &lt;contentPath&gt;=&lt;file&gt;</c>
+    /// makes loads through <see cref="IO.TitleContent.OpenStream(string)"/> read that file from this
+    /// call on. Throws <see cref="System.IO.FileNotFoundException"/> when the file is missing.
+    /// </para>
     /// </summary>
     /// <param name="seed">
     /// Seed for <see cref="Random"/> when automation activates. Ignored entirely when
@@ -1450,6 +1455,8 @@ public class FlatRedBallService
 
     internal void EnableAutomationMode(int? seed, IReadOnlyList<string> args)
     {
+        // Independent of --frb-auto: this call is only the Debug-only gate.
+        ContentOverrides = IO.ContentOverrides.Parse(args);
         if (args.Contains("--frb-auto"))
         {
             var parker = Automation.AutomationWindowParker.IsHideRequested(args)

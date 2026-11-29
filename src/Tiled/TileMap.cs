@@ -79,7 +79,7 @@ public class TileMap
         var parser = new TiledTmxParser(
             baseDirectory: basePath,
             resourceResolver: path => CachingResolve(path, basePath));
-        using var stream = XnaTitleContainer.OpenStream(tmxPath);
+        using var stream = FlatRedBall2.IO.TitleContent.OpenStream(tmxPath);
         return parser.ParseFromStream(stream, graphicsDevice, basePath);
     }
 
@@ -130,17 +130,17 @@ public class TileMap
     private static System.IO.Stream ResolveTilesetRelativePaths(string path, string mapDirectory)
     {
         if (!path.EndsWith(".tsx", StringComparison.OrdinalIgnoreCase))
-            return XnaTitleContainer.OpenStream(path);
+            return FlatRedBall2.IO.TitleContent.OpenStream(path);
 
         string tilesetDirectory = System.IO.Path.GetDirectoryName(path) ?? string.Empty;
 
         // Same folder as the map: every path already resolves, and rewriting risks changing a
         // working project's behaviour for nothing.
         if (ArePathsEquivalent(tilesetDirectory, mapDirectory))
-            return XnaTitleContainer.OpenStream(path);
+            return FlatRedBall2.IO.TitleContent.OpenStream(path);
 
         string xml;
-        using (var source = XnaTitleContainer.OpenStream(path))
+        using (var source = FlatRedBall2.IO.TitleContent.OpenStream(path))
         using (var reader = new System.IO.StreamReader(source))
         {
             xml = reader.ReadToEnd();

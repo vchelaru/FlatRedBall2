@@ -34,6 +34,26 @@ public class UnloadableContentManagerTests
     }
 
     [Fact]
+    public void Load_XnbOverridden_ReadsOverrideFile()
+    {
+        var overrideFile = Path.Combine(Path.GetTempPath(), "frb2-xnb-override-" + Guid.NewGuid().ToString("N") + ".xnb");
+        File.WriteAllBytes(overrideFile, InMemoryContentManager.BuildXnb("override-ship", null));
+        try
+        {
+            var overrides = FlatRedBall2.IO.ContentOverrides.Parse(new[]
+                { "--frb-content-override", "Content/ship.xnb=" + overrideFile });
+            var manager = new UnloadableContentManager(new GameServiceContainer(), "Content")
+                { Overrides = () => overrides };
+
+            manager.Load<FakeAsset>("ship").Name.ShouldBe("override-ship");
+        }
+        finally
+        {
+            File.Delete(overrideFile);
+        }
+    }
+
+    [Fact]
     public void UnloadAsset_NotLoaded_DoesNothing()
     {
         var manager = new InMemoryContentManager();
@@ -106,7 +126,7 @@ public class UnloadableContentManagerTests
             => new MemoryStream(_assets[assetName.Replace('\\', '/')]);
 
         // Uncompressed XNB v5: header, one type reader, no shared resources, then the object.
-        private static byte[] BuildXnb(string name, string? externalReference)
+        internal static byte[] BuildXnb(string name, string? externalReference)
         {
             using var stream = new MemoryStream();
             using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Xna.Framework;
+using FlatRedBall2.IO;
 
 namespace IGB4;
 
@@ -84,7 +84,7 @@ public sealed class GameTuning
     {
         try
         {
-            using var stream = TitleContainer.OpenStream(ContentPath);
+            using var stream = TitleContent.OpenStream(ContentPath);
             return JsonSerializer.Deserialize(stream, GameTuningJsonContext.Default.GameTuning) ?? new GameTuning();
         }
         catch (Exception exception) when (exception is IOException or JsonException)

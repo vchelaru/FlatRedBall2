@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Media;
 using NVorbis;
-using XnaTitleContainer = Microsoft.Xna.Framework.TitleContainer;
 
 namespace FlatRedBall2.Audio;
 
@@ -166,7 +165,7 @@ public class AudioManager
     /// </summary>
     public void PlayPitchableSong(string oggFilePath, bool loop = true)
     {
-        var stream = XnaTitleContainer.OpenStream(oggFilePath);
+        var stream = FlatRedBall2.IO.TitleContent.OpenStream(oggFilePath);
         var reader = new VorbisReader(stream, true);
         SetMusicBackend(new StreamingOggMusicBackend(reader, loop));
     }

@@ -25,6 +25,40 @@ public class ContentDirectoryWatcherTests
         { Debounce = TimeSpan.FromMilliseconds(150) };
 
     [Fact]
+    public void RedirectTo_OverrideFileChanged_FiresRedirectedPathWithoutCopy()
+    {
+        var src = new FakeDirectoryWatcher();
+        var overrideSource = new FakeDirectoryWatcher();
+        var calls = new List<string>();
+        var copies = new List<string>();
+        var w = Make(src, calls.Add, rel => { copies.Add(rel); return true; });
+        w.Debounce = TimeSpan.Zero;
+        w.RedirectTo("tuning.json", overrideSource, "test.json");
+
+        overrideSource.Fire("other.json");
+        overrideSource.Fire("test.json");
+        w.Tick(DateTime.UtcNow);
+
+        calls.ShouldBe(new[] { "tuning.json" });
+        copies.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void RedirectTo_SourceFileOfRedirectedPathChanged_Ignored()
+    {
+        var src = new FakeDirectoryWatcher();
+        var calls = new List<string>();
+        var w = Make(src, calls.Add);
+        w.Debounce = TimeSpan.Zero;
+        w.RedirectTo("Configs/tuning.json", new FakeDirectoryWatcher(), "test.json");
+
+        src.Fire(@"Configs\tuning.json");
+        w.Tick(DateTime.UtcNow);
+
+        calls.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Tick_BeforeAnyChange_DoesNotInvoke()
     {
         var src = new FakeDirectoryWatcher();

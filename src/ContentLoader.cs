@@ -6,7 +6,6 @@ using FlatRedBall2.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
-using XnaTitleContainer = Microsoft.Xna.Framework.TitleContainer;
 
 namespace FlatRedBall2;
 
@@ -44,11 +43,11 @@ public class ContentLoader
     internal Func<string, Texture2D> TextureLoader { get; set; }
 
     // Single I/O seam for every loader that reads bytes through this service: textures, .achx,
-    // Adobe atlas XML, future .tmx / .gum / etc. Production default is TitleContainer.OpenStream
+    // Adobe atlas XML, future .tmx / .gum / etc. Production default is TitleContent.OpenStream, i.e. TitleContainer plus --frb-content-override
     // (resolves against the title location on every backend — working dir on DesktopGL,
     // HTTP fetch on Blazor). Tests swap in an in-memory provider per service instance, so two
     // tests running in parallel can't trample each other.
-    internal Func<string, Stream> StreamProvider { get; set; } = XnaTitleContainer.OpenStream;
+    internal Func<string, Stream> StreamProvider { get; set; } = IO.TitleContent.OpenStream;
 
     // What is on screen, for a reload that has to reach the sprites using the reloaded content. Null for a loader that
     // belongs to no engine or screen.

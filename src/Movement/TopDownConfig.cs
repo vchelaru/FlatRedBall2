@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using XnaTitleContainer = Microsoft.Xna.Framework.TitleContainer;
 
 namespace FlatRedBall2.Movement;
 
@@ -23,7 +22,7 @@ public class TopDownConfig
     /// case-insensitive.</summary>
     public static TopDownConfig FromJson(string path)
     {
-        using var stream = XnaTitleContainer.OpenStream(path);
+        using var stream = FlatRedBall2.IO.TitleContent.OpenStream(path);
         using var reader = new StreamReader(stream);
         return FromJsonString(reader.ReadToEnd());
     }

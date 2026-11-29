@@ -20,7 +20,7 @@ engine.Initialize<GameScreen>(this);
 
 **Landmine: call it before the first screen starts**, either before or after `Initialize`. It swaps in the seeded `Random` at the moment it is called, so a call after `Initialize<TScreen>` or `Start<TScreen>` is too late: that screen's `CustomInitialize` already drew from the time-seeded instance (a level seed, a starting layout), and runs don't reproduce.
 
-The call itself does nothing unless `--frb-auto` is present in the command-line args. Ship the call unconditionally; the flag controls activation.
+Apart from content overrides (below), the call does nothing unless `--frb-auto` is present in the command-line args. Ship the call unconditionally; the flag controls activation.
 
 ```
 dotnet run -- --frb-auto
@@ -31,6 +31,10 @@ That's the entire required wiring. Entities and their public properties are auto
 ### Hiding the window (Windows)
 
 `dotnet run -- --frb-auto --frb-auto-hide` parks the game window off-screen at the back of the z-order and hands focus back to the window beneath it, so an agent-driven run does not cover the user's work. Pass it whenever you launch the game on a person's machine. The window still renders, so screenshots work, and without the flag the window shows as usual. Focus handback is best-effort (`src/Automation/AutomationWindowParker.cs`); the flag does nothing without `--frb-auto` and is ignored on other platforms.
+
+### Swapping a content file for one run
+
+`--frb-content-override Content/tuning.json=C:\path\test.json` (repeatable; works with or without `--frb-auto`) makes every load of that content path, as the game names it relative to the exe folder, read the given file instead, and hot reload watches that file. Engine loaders honor it; game code must read its own data through `FlatRedBall2.IO.TitleContent.OpenStream`, not `TitleContainer.OpenStream`. It is active from the `EnableAutomationMode()` call on (Debug only) and throws there if an override file is missing. Gum reads its own project files, so those are not redirected. Web builds have no command line, so it does nothing there.
 
 ### Deterministic randomness
 
