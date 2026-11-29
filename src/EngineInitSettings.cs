@@ -15,6 +15,20 @@ public enum MissingGumFontFileBehavior
 }
 
 /// <summary>
+/// The order Gum visuals are drawn in within one batch of Gum draws. See <see cref="EngineInitSettings.GumDrawOrder"/>.
+/// </summary>
+public enum GumDrawOrder
+{
+    /// <summary>
+    /// Reorders draws so same-kind draws (same texture, or all shapes) sit together, without changing
+    /// how any two overlapping visuals stack.
+    /// </summary>
+    GroupedByBatch,
+    /// <summary>Draws each visual's tree depth-first, in the order it was added.</summary>
+    Hierarchical
+}
+
+/// <summary>
 /// Startup configuration passed to <see cref="FlatRedBallService.Initialize(Microsoft.Xna.Framework.Game, EngineInitSettings)"/>.
 /// All properties are read once at initialization time — changes after that call have no effect.
 /// </summary>
@@ -72,6 +86,15 @@ public class EngineInitSettings
     /// it cannot be changed afterwards, because textures and fonts already loaded are not converted.
     /// </summary>
     public bool UsePremultipliedGumAlpha { get; init; } = true;
+
+    /// <summary>
+    /// How Gum orders its draws. <see cref="GumDrawOrder.GroupedByBatch"/> (the default) cuts GPU
+    /// flushes when text, sprites and shapes alternate, but compares the bounds of nearby visuals
+    /// every frame, which costs milliseconds on the web when hundreds of Gum visuals are drawn.
+    /// <see cref="GumDrawOrder.Hierarchical"/> skips that check; prefer it when the frame's draw-call
+    /// count barely changes between the two.
+    /// </summary>
+    public GumDrawOrder GumDrawOrder { get; init; } = GumDrawOrder.GroupedByBatch;
 
     /// <summary>
     /// A stable name for this game's saved data, required to use <see cref="FlatRedBallService.Storage"/>:

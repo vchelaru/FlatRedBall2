@@ -83,3 +83,26 @@ public class GumRenderBatchSyncCursorCameraTests
         gumCamera.ClientHeight.ShouldBe(720);
     }
 }
+
+public class GumDrawOrderTests
+{
+    [Fact]
+    public void ResolveOrderer_GroupedByBatch_ReturnsBatchKeyGroupedOrderer()
+    {
+        GumRenderBatch.ResolveOrderer(GumDrawOrder.GroupedByBatch)
+            .ShouldBeSameAs(RenderingLibrary.Graphics.BatchKeyGroupedOrderer.Instance);
+    }
+
+    [Fact]
+    public void ResolveOrderer_Hierarchical_ReturnsHierarchicalOrderer()
+    {
+        GumRenderBatch.ResolveOrderer(GumDrawOrder.Hierarchical)
+            .ShouldBeSameAs(RenderingLibrary.Graphics.HierarchicalOrderer.Instance);
+    }
+
+    [Fact]
+    public void GumDrawOrder_Default_IsGroupedByBatch()
+    {
+        new EngineInitSettings().GumDrawOrder.ShouldBe(GumDrawOrder.GroupedByBatch);
+    }
+}
