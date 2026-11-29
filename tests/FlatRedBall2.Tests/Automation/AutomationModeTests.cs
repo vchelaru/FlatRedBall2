@@ -708,6 +708,40 @@ public class AutomationModeScreenshotTests
         second.ShouldBeFalse();
     }
 
+    // MonoGame coalesces draws under a fixed timestep, so several stepped Updates can run before one
+    // Draw. Each capture must still be written, from the frame it was armed after.
+    [Fact]
+    public void TryConsumePendingScreenshot_TenCapturesOnConsecutiveFrames_ThreeUpdatesPerDraw_CapturesEachFrameInOrder()
+    {
+        var mode = new AutomationMode(new FlatRedBallService(), new StringWriter());
+        for (var i = 0; i < 10; i++)
+        {
+            mode.ProcessLine($"{{\"cmd\":\"record_next_screenshot\",\"path\":\"shot{i}.png\"}}");
+            mode.ProcessLine("{\"cmd\":\"step\"}");
+        }
+
+        var captured = new List<string>();
+        var capturedFrames = new List<long>();
+        long frame = 0;
+        for (var draw = 0; draw < 100 && captured.Count < 10; draw++)
+        {
+            for (var update = 0; update < 3; update++)
+            {
+                if (mode.TryAdvanceFrame(frame))
+                    frame++;
+            }
+            while (mode.TryConsumePendingScreenshot(out var path))
+            {
+                captured.Add(path!);
+                capturedFrames.Add(frame);
+            }
+        }
+
+        captured.ShouldBe(new[] { "shot0.png", "shot1.png", "shot2.png", "shot3.png", "shot4.png",
+                                  "shot5.png", "shot6.png", "shot7.png", "shot8.png", "shot9.png" });
+        capturedFrames.ShouldBe(new long[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
+    }
+
     // A stepped frame answers even when no draw follows it. MonoGame coalesces draws under a fixed
     // timestep, so three stepped Updates can share one Draw — a caller that counts one response per
     // step then waits forever for the other two.
@@ -755,5 +789,49 @@ public class AutomationModeScreenshotTests
 
         reader.ShouldBeOfType<StreamReader>();
         reader.ShouldNotBeSameAs(Console.In);
+    }
+}
+
+// --- AutomationMode reply tags ---
+
+public class AutomationModeReplyTagTests
+{
+    private static List<string?> Tags(StringWriter output)
+    {
+        var tags = new List<string?>();
+        foreach (var line in output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            tags.Add(JsonDocument.Parse(line).RootElement.GetProperty("tag").GetString());
+        return tags;
+    }
+
+    [Fact]
+    public void ProcessLine_PipedCommands_RepliesCarryRequestIdOrCommandNameAndSequence()
+    {
+        var output = new StringWriter();
+        var mode = new AutomationMode(new FlatRedBallService(), output);
+
+        mode.ProcessLine("{\"cmd\":\"query\",\"target\":\"screen\",\"id\":\"q1\"}");
+        mode.ProcessLine("{\"cmd\":\"step\",\"count\":2}");
+        mode.ProcessLine("{\"cmd\":\"query\",\"target\":\"nope\"}");
+        mode.ProcessLine("{\"cmd\":\"set\",\"entity\":\"Missing\",\"prop\":\"X\",\"value\":1,\"id\":7}");
+        for (long frame = 1; frame <= 3; frame++)
+        {
+            mode.TryAdvanceFrame(frame);
+            mode.FlushStepResponse(frame);
+        }
+
+        Tags(output).ShouldBe(new[] { "q1", "step#2", "step#2", "query#3", "7" });
+    }
+
+    [Fact]
+    public void ProcessLine_InvalidJson_ReplyIsTaggedWithItsSequence()
+    {
+        var output = new StringWriter();
+        var mode = new AutomationMode(new FlatRedBallService(), output);
+
+        mode.ProcessLine("{\"cmd\":\"step\"}");
+        mode.ProcessLine("not json");
+
+        Tags(output).ShouldBe(new[] { "#2" });
     }
 }

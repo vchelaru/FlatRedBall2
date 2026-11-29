@@ -53,7 +53,9 @@ Game code that constructs its own `Random`/`GameRandom` is **not** seeded by the
 
 ## Command Protocol
 
-Each command is a JSON object terminated by `\n`. Each response is a JSON object on its own line, always containing `ok` and `frame`.
+Each command is a JSON object terminated by `\n`. Each response is a JSON object on its own line, always containing `ok`, `frame` and `tag`.
+
+`tag` names the request a reply answers. Add an `"id"` to any command and its replies echo it as `tag` (a numeric id comes back as its string form). Without an `id`, the tag is the command name plus the request's 1-based line number: the second line sent, a `step`, answers with `"tag":"step#2"`. A line that is not valid JSON answers with `#<line>`. Match replies by `tag` rather than by order: a screenshot answers from a later draw than the commands around it.
 
 | Command | JSON |
 |---------|------|
@@ -77,7 +79,7 @@ The game loop gates each frame on pending step commands. Without a `step` the ga
 
 Commands process **in the order they were sent**. A query that follows a step observes the post-step frame. This makes a recorded NDJSON file fully reproducible — replay produces the same responses regardless of how fast the reader pumps lines.
 
-A `step count:N` produces one response per frame (N total), each carrying the resulting frame number.
+A `step count:N` produces one response per frame (N total), each carrying the resulting frame number and the step's tag.
 
 ### Input injection
 
@@ -127,6 +129,9 @@ Providers and setters live on the screen that registered them and disappear on s
 ## Capturing Screenshots
 
 `record_next_screenshot path:"out.png"` doesn't capture anything by itself — it arms a pending request. The back buffer for the frame you want isn't rendered until `Draw()` runs, so capture is deferred to the end of the *next* `Draw()` call. **Follow it with a `step`** to trigger that draw and write the PNG response. An armed capture prevents draw suppression and delays `quit` until capture completes.
+
+Captures queue: arming several, even one per stepped frame, writes every file in order. While a capture waits for its draw, the step gate grants no further frame, so each capture shows the frame it was armed after even when MonoGame runs several Updates per Draw. Captures armed with no step between them share one draw and get the same image.
+
 ## Gotchas
 
 - **stdout is the default protocol channel — keep other output off it.** Responses are single-line JSON objects; anything else written to stdout (a stray `Console.WriteLine`) shares the stream, so a strict line reader chokes on it. Have the reader skip lines that don't parse as JSON (responses start with `{`) — best-effort, not framing: a log line that itself begins with `{` still collides. Send diagnostics to `System.Diagnostics.Debug.WriteLine` or stderr (also the code-style rule). For guaranteed isolation, give the protocol its own transport — see the channel decision in `.claude/designs/automation-mode.md`.

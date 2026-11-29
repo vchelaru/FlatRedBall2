@@ -27,13 +27,21 @@ internal class AutomationMode
     // game thread drains. Keeping all command kinds in one queue is what makes a recorded
     // NDJSON file reproducible: a query sent after a step is guaranteed to observe the
     // post-step frame, regardless of how fast the reader pumps lines from the source.
-    private readonly ConcurrentQueue<JsonElement> _commandQueue = new();
+    private readonly ConcurrentQueue<QueuedCommand> _commandQueue = new();
     private readonly Dictionary<string, Func<object>> _stateProviders = new();
     private readonly Dictionary<string, Action<double>> _valueSetters = new();
+    // 1-based count of lines read, assigned on the reader thread. Gives a request without an "id"
+    // a tag a client can still match: the command name plus this number.
+    private long _lineSequence;
     // Frames remaining for an in-progress step command (count > 1 spreads across frames).
     // Game-thread only — no synchronization needed.
     private int _pendingStepCount;
+    private string _pendingStepTag = "";
     private bool _stepConsumedThisFrame;
+    private string _stepTagThisFrame = "";
+
+    private readonly record struct QueuedCommand(JsonElement Command, string Tag);
+    private readonly record struct PendingScreenshot(string Path, string Tag);
     // The keyboard and cursor handed to Gum Forms so injected keys/text reach the focused control
     // and injected cursor state can hover, push, click and focus controls. Created eagerly with
     // the session (not on first use) so ordering never matters: the install into Gum is
@@ -47,8 +55,9 @@ internal class AutomationMode
 
     // Armed by "record_next_screenshot", consumed by the first Draw() that follows. Screenshots
     // can't be captured inline like query/set — the back buffer for the frame the caller cares
-    // about isn't rendered until Draw() runs, which happens after ProcessCommand returns.
-    private string? _pendingScreenshotPath;
+    // about isn't rendered until Draw() runs, which happens after ProcessCommand returns. A queue,
+    // not a single slot: a second arm before the draw must not replace the first.
+    private readonly Queue<PendingScreenshot> _pendingScreenshots = new();
 
     /// <summary>Set when the game was launched with <c>--frb-auto-hide</c>; ticked every frame by the engine.</summary>
     internal AutomationWindowParker? WindowParker { get; init; }
@@ -124,36 +133,60 @@ internal class AutomationMode
 
     internal void ProcessLine(string line)
     {
+        var sequence = ++_lineSequence;
         try
         {
             var doc = JsonDocument.Parse(line);
             var root = doc.RootElement.Clone();
-            _commandQueue.Enqueue(root);
+            _commandQueue.Enqueue(new QueuedCommand(root, TagFor(root, sequence)));
         }
         catch (JsonException ex)
         {
-            WriteResponse(new { ok = false, error = $"JSON parse error: {ex.Message}" });
+            WriteResponse($"#{sequence}", new { ok = false, error = $"JSON parse error: {ex.Message}" });
         }
+    }
+
+    // The request's own "id" when it sent one, so a client can name its requests; otherwise
+    // "<cmd>#<line number>", which a client can still compute by counting the lines it sent.
+    private static string TagFor(JsonElement root, long sequence)
+    {
+        if (root.ValueKind != JsonValueKind.Object)
+            return $"#{sequence}";
+        if (root.TryGetProperty("id", out var id))
+            return id.ValueKind == JsonValueKind.String ? id.GetString()! : id.GetRawText();
+        var name = root.TryGetProperty("cmd", out var cmd) && cmd.ValueKind == JsonValueKind.String
+            ? cmd.GetString()
+            : "";
+        return $"{name}#{sequence}";
     }
 
     /// <summary>
     /// Drains queued commands at the given frame, processing non-step commands inline and
     /// stopping when a step is encountered. Decrements one step from the in-progress count.
     /// Returns true if a frame should run this tick (a step was available); false if the
-    /// queue is empty and no step is pending — in which case the engine should suppress draw.
+    /// queue is empty and no step is pending, or a capture is still waiting for its draw.
     /// </summary>
+    /// <remarks>
+    /// MonoGame coalesces draws under a fixed timestep, so several Updates can run before one
+    /// Draw. Granting a frame while a capture is armed would let a later frame overwrite the back
+    /// buffer that capture asked for, so the gate holds until the capture's draw has run.
+    /// </remarks>
     internal bool TryAdvanceFrame(long frame)
     {
+        if (HasPendingScreenshot)
+            return false;
+
         if (_pendingStepCount == 0)
         {
-            while (_commandQueue.TryDequeue(out var cmd))
+            while (_commandQueue.TryDequeue(out var queued))
             {
-                if (TryReadStep(cmd, out var count))
+                if (TryReadStep(queued.Command, out var count))
                 {
                     _pendingStepCount = count;
+                    _pendingStepTag = queued.Tag;
                     break;
                 }
-                ProcessCommand(cmd, frame);
+                ProcessCommand(queued.Command, queued.Tag, frame);
             }
         }
 
@@ -161,6 +194,7 @@ internal class AutomationMode
         {
             _pendingStepCount--;
             _stepConsumedThisFrame = true;
+            _stepTagThisFrame = _pendingStepTag;
             return true;
         }
         return false;
@@ -181,7 +215,7 @@ internal class AutomationMode
         if (_stepConsumedThisFrame)
         {
             _stepConsumedThisFrame = false;
-            WriteResponse(new { ok = true, frame });
+            WriteResponse(_stepTagThisFrame, new { ok = true, frame });
         }
     }
 
@@ -281,21 +315,21 @@ internal class AutomationMode
         }
     }
 
-    private void ProcessCommand(JsonElement cmd, long frame)
+    private void ProcessCommand(JsonElement cmd, string tag, long frame)
     {
         if (!cmd.TryGetProperty("cmd", out var cmdProp))
         {
-            WriteResponse(new { ok = false, frame, error = "missing 'cmd' field" });
+            WriteResponse(tag, new { ok = false, frame, error = "missing 'cmd' field" });
             return;
         }
 
         var command = cmdProp.GetString();
         switch (command)
         {
-            case "input":                  ProcessInputCommand(cmd, frame);              break;
-            case "query":                  ProcessQueryCommand(cmd, frame);               break;
-            case "set":                    ProcessSetCommand(cmd, frame);                 break;
-            case "record_next_screenshot": ProcessRecordNextScreenshotCommand(cmd, frame); break;
+            case "input":                  ProcessInputCommand(cmd, tag, frame);              break;
+            case "query":                  ProcessQueryCommand(cmd, tag, frame);               break;
+            case "set":                    ProcessSetCommand(cmd, tag, frame);                 break;
+            case "record_next_screenshot": ProcessRecordNextScreenshotCommand(cmd, tag, frame); break;
             case "quit":
                 // A capture armed but not yet drawn would be lost — the back buffer it wants is
                 // only produced by the draw that has not happened. Exit once it has landed.
@@ -305,16 +339,16 @@ internal class AutomationMode
                     Quit();
                 break;
             default:
-                WriteResponse(new { ok = false, frame, error = $"unknown command: {command}" });
+                WriteResponse(tag, new { ok = false, frame, error = $"unknown command: {command}" });
                 break;
         }
     }
 
-    private void ProcessInputCommand(JsonElement cmd, long frame)
+    private void ProcessInputCommand(JsonElement cmd, string tag, long frame)
     {
         if (!cmd.TryGetProperty("type", out var typeProp))
         {
-            WriteResponse(new { ok = false, frame, error = "input command missing 'type'" });
+            WriteResponse(tag, new { ok = false, frame, error = "input command missing 'type'" });
             return;
         }
 
@@ -328,7 +362,7 @@ internal class AutomationMode
                 if (keyStr != null && Enum.TryParse<Keys>(keyStr, out var key))
                     _engine.Input.InjectKey(key, down);
                 else
-                    WriteResponse(new { ok = false, frame, error = $"unknown key: {keyStr}" });
+                    WriteResponse(tag, new { ok = false, frame, error = $"unknown key: {keyStr}" });
                 break;
             }
             case "gamepad":
@@ -339,7 +373,7 @@ internal class AutomationMode
                 if (buttonStr != null && Enum.TryParse<Buttons>(buttonStr, out var button))
                     _engine.Input.InjectGamepadButton(player, button, down);
                 else
-                    WriteResponse(new { ok = false, frame, error = $"unknown button: {buttonStr}" });
+                    WriteResponse(tag, new { ok = false, frame, error = $"unknown button: {buttonStr}" });
                 break;
             }
             case "axis":
@@ -350,7 +384,7 @@ internal class AutomationMode
                 if (axisStr != null && Enum.TryParse<GamepadAxis>(axisStr, out var axis))
                     _engine.Input.InjectGamepadAxis(player, axis, value);
                 else
-                    WriteResponse(new { ok = false, frame, error = $"unknown axis: {axisStr}" });
+                    WriteResponse(tag, new { ok = false, frame, error = $"unknown axis: {axisStr}" });
                 break;
             }
             case "cursor":
@@ -372,7 +406,7 @@ internal class AutomationMode
                     var camera = _engine.Input.InternalCursor.PrimaryCamera;
                     if (camera == null)
                     {
-                        WriteResponse(new { ok = false, frame, error = "cursor world-space injection requires a registered camera" });
+                        WriteResponse(tag, new { ok = false, frame, error = "cursor world-space injection requires a registered camera" });
                         break;
                     }
                     var screen = _engine.Input.InternalCursor.WorldToScreen(new System.Numerics.Vector2(x, y), camera);
@@ -381,7 +415,7 @@ internal class AutomationMode
                 }
                 else
                 {
-                    WriteResponse(new { ok = false, frame, error = $"unknown cursor space: {space}" });
+                    WriteResponse(tag, new { ok = false, frame, error = $"unknown cursor space: {space}" });
                     break;
                 }
                 _engine.Input.InjectCursor(sx, sy, primary, secondary);
@@ -391,7 +425,7 @@ internal class AutomationMode
             {
                 if (!cmd.TryGetProperty("text", out var textProp) || textProp.ValueKind != JsonValueKind.String)
                 {
-                    WriteResponse(new { ok = false, frame, error = "text input command requires a string 'text'" });
+                    WriteResponse(tag, new { ok = false, frame, error = "text input command requires a string 'text'" });
                     break;
                 }
 
@@ -405,7 +439,7 @@ internal class AutomationMode
                     if (!char.IsControl(text[i]))
                         continue;
                     var codePoint = $"U+{(int)text[i]:X4}";
-                    WriteResponse(new { ok = false, frame, error = $"text contains control character {codePoint} at index {i}; use input type:key for Enter/Tab/Backspace" });
+                    WriteResponse(tag, new { ok = false, frame, error = $"text contains control character {codePoint} at index {i}; use input type:key for Enter/Tab/Backspace" });
                     return;
                 }
 
@@ -413,12 +447,12 @@ internal class AutomationMode
                 break;
             }
             default:
-                WriteResponse(new { ok = false, frame, error = $"unknown input type: {type}" });
+                WriteResponse(tag, new { ok = false, frame, error = $"unknown input type: {type}" });
                 break;
         }
     }
 
-    private void ProcessQueryCommand(JsonElement cmd, long frame)
+    private void ProcessQueryCommand(JsonElement cmd, string tag, long frame)
     {
         var target = cmd.TryGetProperty("target", out var t) ? t.GetString() : null;
 
@@ -429,7 +463,7 @@ internal class AutomationMode
                 string screenName;
                 try { screenName = _engine.CurrentScreen.GetType().Name; }
                 catch { screenName = "unknown"; }
-                WriteResponse(new { ok = true, frame, result = new { screen = screenName } });
+                WriteResponse(tag, new { ok = true, frame, result = new { screen = screenName } });
                 break;
             }
             case "entities":
@@ -442,22 +476,22 @@ internal class AutomationMode
                 // derived state (Score, Lives, etc.) that isn't a plain entity property.
                 foreach (var kvp in _stateProviders)
                     allResults[kvp.Key] = kvp.Value();
-                WriteResponse(new { ok = true, frame, result = allResults });
+                WriteResponse(tag, new { ok = true, frame, result = allResults });
                 break;
             }
             default:
             {
                 if (target != null && _stateProviders.TryGetValue(target, out var provider))
                 {
-                    WriteResponse(new { ok = true, frame, result = provider() });
+                    WriteResponse(tag, new { ok = true, frame, result = provider() });
                 }
                 else if (target != null && TryFindFactoryByTypeName(target, out var factory))
                 {
-                    WriteResponse(new { ok = true, frame, result = SnapshotInstances(factory!.EntityInstances) });
+                    WriteResponse(tag, new { ok = true, frame, result = SnapshotInstances(factory!.EntityInstances) });
                 }
                 else
                 {
-                    WriteResponse(new { ok = false, frame, error = $"unknown query target: {target}" });
+                    WriteResponse(tag, new { ok = false, frame, error = $"unknown query target: {target}" });
                 }
                 break;
             }
@@ -474,7 +508,7 @@ internal class AutomationMode
         return false;
     }
 
-    private void ProcessSetCommand(JsonElement cmd, long frame)
+    private void ProcessSetCommand(JsonElement cmd, string tag, long frame)
     {
         var entity = cmd.TryGetProperty("entity", out var e) ? e.GetString() : null;
         var prop   = cmd.TryGetProperty("prop",   out var p) ? p.GetString() : null;
@@ -491,7 +525,7 @@ internal class AutomationMode
         if (value is double d && _valueSetters.TryGetValue(key, out var setter))
         {
             setter(d);
-            WriteResponse(new { ok = true, frame });
+            WriteResponse(tag, new { ok = true, frame });
             return;
         }
 
@@ -499,11 +533,11 @@ internal class AutomationMode
         string? error = $"no setter registered for {key}";
         if (entity != null && prop != null && TryReflectSet(entity, prop, value, out error))
         {
-            WriteResponse(new { ok = true, frame });
+            WriteResponse(tag, new { ok = true, frame });
         }
         else
         {
-            WriteResponse(new { ok = false, frame, error });
+            WriteResponse(tag, new { ok = false, frame, error });
         }
     }
 
@@ -557,15 +591,15 @@ internal class AutomationMode
 
     // --- Screenshot capture ---
 
-    private void ProcessRecordNextScreenshotCommand(JsonElement cmd, long frame)
+    private void ProcessRecordNextScreenshotCommand(JsonElement cmd, string tag, long frame)
     {
         var path = cmd.TryGetProperty("path", out var p) ? p.GetString() : null;
         if (string.IsNullOrEmpty(path))
         {
-            WriteResponse(new { ok = false, frame, error = "record_next_screenshot requires a non-empty 'path'" });
+            WriteResponse(tag, new { ok = false, frame, error = "record_next_screenshot requires a non-empty 'path'" });
             return;
         }
-        _pendingScreenshotPath = path;
+        _pendingScreenshots.Enqueue(new PendingScreenshot(path, tag));
     }
 
     /// <summary>
@@ -575,7 +609,7 @@ internal class AutomationMode
     /// The engine suppresses drawing on every tick it does not grant a frame for, which would
     /// starve an armed screenshot forever: the back buffer it wants is only produced by a draw.
     /// </remarks>
-    internal bool HasPendingScreenshot => _pendingScreenshotPath != null;
+    internal bool HasPendingScreenshot => _pendingScreenshots.Count > 0;
 
     private bool _quitAfterScreenshot;
 
@@ -586,48 +620,63 @@ internal class AutomationMode
     }
 
     /// <summary>
-    /// Pops the armed screenshot request, if any. Pure state-machine logic — no
+    /// Pops the oldest armed screenshot request, if any. Pure state-machine logic — no
     /// <see cref="GraphicsDevice"/> dependency — kept separate from <see cref="FulfillPendingScreenshot"/>
     /// so it can be unit tested without a real graphics device.
     /// </summary>
     internal bool TryConsumePendingScreenshot(out string? path)
     {
-        path = _pendingScreenshotPath;
-        _pendingScreenshotPath = null;
-        return path != null;
+        var consumed = _pendingScreenshots.TryDequeue(out var capture);
+        path = consumed ? capture.Path : null;
+        return consumed;
     }
 
     /// <summary>
-    /// Captures the just-rendered back buffer to disk as a PNG and responds, if a screenshot is
-    /// pending. Must be called from the end of <see cref="FlatRedBallService.Draw"/> — the back
-    /// buffer only reflects the current frame once Draw has finished writing to it.
+    /// Writes the just-rendered back buffer as a PNG for every armed capture, oldest first, and
+    /// answers each. Must be called from the end of <see cref="FlatRedBallService.Draw"/> — the
+    /// back buffer only reflects the current frame once Draw has finished writing to it.
     /// </summary>
     internal void FulfillPendingScreenshot(GraphicsDevice gd, long frame)
     {
-        if (!TryConsumePendingScreenshot(out var path)) return;
+        if (!HasPendingScreenshot) return;
 
+        Texture2D? texture = null;
         try
         {
-            var pp = gd.PresentationParameters;
-            int width = pp.BackBufferWidth;
-            int height = pp.BackBufferHeight;
-            var backBuffer = new Microsoft.Xna.Framework.Color[width * height];
-            gd.GetBackBufferData(backBuffer);
+            while (_pendingScreenshots.TryDequeue(out var capture))
+            {
+                var tag = capture.Tag;
+                var path = capture.Path;
+                try
+                {
+                    var pp = gd.PresentationParameters;
+                    int width = pp.BackBufferWidth;
+                    int height = pp.BackBufferHeight;
+                    if (texture == null)
+                    {
+                        var backBuffer = new Microsoft.Xna.Framework.Color[width * height];
+                        gd.GetBackBufferData(backBuffer);
+                        texture = new Texture2D(gd, width, height);
+                        texture.SetData(backBuffer);
+                    }
+                    using var stream = System.IO.File.Create(path);
+                    texture.SaveAsPng(stream, width, height);
 
-            using var texture = new Texture2D(gd, width, height);
-            texture.SetData(backBuffer);
-            using var stream = System.IO.File.Create(path!);
-            texture.SaveAsPng(stream, width, height);
-
-            WriteResponse(new { ok = true, frame, result = new { path } });
-
-            if (_quitAfterScreenshot)
-                Quit();
+                    WriteResponse(tag, new { ok = true, frame, result = new { path } });
+                }
+                catch (Exception ex)
+                {
+                    WriteResponse(tag, new { ok = false, frame, error = $"screenshot failed: {ex.Message}" });
+                }
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            WriteResponse(new { ok = false, frame, error = $"screenshot failed: {ex.Message}" });
+            texture?.Dispose();
         }
+
+        if (_quitAfterScreenshot)
+            Quit();
     }
 
     // --- Reflection-based property snapshotting ---
@@ -699,11 +748,15 @@ internal class AutomationMode
         return v;
     }
 
-    private void WriteResponse(object response)
+    // Every reply carries the tag of the request it answers, so a client piping several commands
+    // at once can match replies without relying on their order.
+    private void WriteResponse(string tag, object response)
     {
 #pragma warning disable IL2026, IL3050 // Intentional dynamic JSON; only reachable via EnableAutomationMode, which is compiled out of Release consumer builds and never runs in AOT deployments.
-        var json = JsonSerializer.Serialize(response);
+        var node = JsonSerializer.SerializeToNode(response)!.AsObject();
 #pragma warning restore IL2026, IL3050
+        node["tag"] = tag;
+        var json = node.ToJsonString();
         lock (_output)
         {
             _output.WriteLine(json);
