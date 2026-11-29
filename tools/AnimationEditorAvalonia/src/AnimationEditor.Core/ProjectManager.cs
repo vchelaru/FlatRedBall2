@@ -191,6 +191,7 @@ namespace AnimationEditor.Core
             var textureNames = acls.AnimationChains.SelectMany(chain => chain.Frames)
                 .Select(frame => (Frame: frame, frame.TextureName)).ToList();
             var projectFile = acls.ProjectFile;
+            var tokenFilePaths = acls.TokenFiles.Select(file => (File: file, file.Path)).ToList();
             void Write() { if (IsJsonPath(targetPath)) acls.SaveJson(targetPath); else acls.Save(targetPath); }
 
             try
@@ -198,6 +199,10 @@ namespace AnimationEditor.Core
                 foreach (var (frame, name) in textureNames) frame.TextureName = TexturePathHelper.Rebase(name, from, to);
                 if (projectFile != null && from != to)
                     acls.ProjectFile = TexturePathHelper.NormalizeStoredTextureName(TexturePathHelper.Rebase(projectFile, from, to), achxDirectory);
+                // Token files are relative to the .achx too; one bound while Untitled was stored absolute until now.
+                foreach (var (file, path) in tokenFilePaths)
+                    if (from != to || TexturePathHelper.IsAbsolute(path))
+                        file.Path = TexturePathHelper.NormalizeStoredTextureName(TexturePathHelper.Rebase(path, from, to), achxDirectory);
                 NormalizeFrameTextureNames(acls, achxDirectory);
                 TextureCoordinateConverter.WriteAs(acls, diskFormat, TextureCoordinateConverter.SizesIn(achxDirectory), Write);
             }
@@ -206,6 +211,7 @@ namespace AnimationEditor.Core
                 // The document is still where it was, and a name relative to the target's folder is another file there.
                 foreach (var (frame, name) in textureNames) frame.TextureName = name;
                 acls.ProjectFile = projectFile;
+                foreach (var (file, path) in tokenFilePaths) file.Path = path;
                 throw;
             }
         }

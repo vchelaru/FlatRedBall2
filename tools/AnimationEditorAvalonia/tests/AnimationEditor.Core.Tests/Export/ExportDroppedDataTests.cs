@@ -37,7 +37,8 @@ public class ExportDroppedDataTests
         ],
     };
 
-    private const string EditorState = "AnimationChainSave.IsLocked"; // accepted as lost (#2002)
+    // Accepted as lost: editor state (#2002), and token bindings, whose baked values are exported (#2255).
+    private static readonly string[] AcceptedAsLost = ["AnimationChainSave.IsLocked", "AnimationFrameSave.TokenReferences"];
 
     private static AnimationChainSave OneFrameChain()
     {
@@ -90,7 +91,7 @@ public class ExportDroppedDataTests
         string member = $"{typeName}.{memberName}";
         bool kept = Kept[format].Contains(member);
         (after.Text != before.Text).ShouldBe(kept, $"{member}: Kept must list exactly what the {format} export stores");
-        if (!kept && member != EditorState)
+        if (!kept && !AcceptedAsLost.Contains(member))
             after.Warnings.ShouldNotBe(before.Warnings, $"{member} is lost in a {format} export: report it, or add it to Kept if the file stores it");
     }
 

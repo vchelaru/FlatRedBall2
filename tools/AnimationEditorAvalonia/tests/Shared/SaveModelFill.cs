@@ -50,7 +50,10 @@ public static class SaveModelFill
     {
         var memberType = TypeOf(member);
         if (Get(member, target) is IList list)
-            list.Add(CreateFilled(memberType.GenericTypeArguments[0], ref counter));
+        {
+            var elementType = memberType.GenericTypeArguments[0];
+            list.Add(IsScalar(elementType) ? NonDefaultScalar(elementType, null, ref counter) : CreateFilled(elementType, ref counter));
+        }
         else if (IsScalar(memberType))
             Set(member, target, NonDefaultScalar(memberType, Get(member, target), ref counter));
         else

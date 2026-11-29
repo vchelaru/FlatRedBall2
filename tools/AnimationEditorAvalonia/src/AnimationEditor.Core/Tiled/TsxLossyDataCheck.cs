@@ -7,7 +7,7 @@ namespace AnimationEditor.Core.Tiled;
 /// <summary>
 /// Finds achx-model data a native <c>.tsx</c> save can't store. A Tiled tile animation is a rect
 /// sequence with durations, nothing more, so a frame's flips, sprite offset, color, or collision
-/// shapes, events, or keyframe data, and a chain's <see cref="AnimationChainSave.Loop"/> being off or its PingPong/Reverse on, are dropped by <see
+/// shapes, events, keyframe data or token bindings, and a chain's <see cref="AnimationChainSave.Loop"/> being off or its PingPong/Reverse on, are dropped by <see
 /// cref="MultiTileToTiledAnimationMapper"/> without any other signal. The inspector hides the
 /// controls for most of these in a tsx project, but a frame's context menu, "Duplicate flipped",
 /// the Loop toggle and paste can still produce them, so the save reports what it left behind

@@ -156,6 +156,13 @@ public class AnimationFrameSave
     /// </summary>
     public List<AnimationFrameEvent> Events { get; private set; } = new();
 
+    /// <summary>
+    /// Design-token bindings, Gum-style: each entry is <c>"Property = {Alias:Group.Token}"</c>, naming a field of this
+    /// frame and a token in one of <see cref="AnimationChainListSave.TokenFiles"/>. The field keeps its baked value;
+    /// tooling rewrites it when the token changes, and runtimes read only the baked value. Saved only when non-empty.
+    /// </summary>
+    public List<string> TokenReferences = new();
+
     internal EmptyTextForms EmptyText;
 
     /// <summary>A deep copy of everything the frame holds, modelled or only carried.</summary>
@@ -164,6 +171,7 @@ public class AnimationFrameSave
         var copy = (AnimationFrameSave)MemberwiseClone();
         copy.ShapesSave = ShapesSave?.Clone();
         copy.Events = Events.Select(e => e.Clone()).ToList();
+        copy.TokenReferences = new List<string>(TokenReferences);
         return copy;
     }
 }

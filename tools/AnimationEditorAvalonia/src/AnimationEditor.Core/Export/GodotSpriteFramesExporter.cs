@@ -114,7 +114,8 @@ public static class GodotSpriteFramesExporter
         }
 
         var dropped = ChainData.Dropped(acls.AnimationChains, acls.TimeMeasurementUnit, skipped,
-            ChainDataKind.FrameLength, ChainDataKind.FrameLengthUnderAMillisecond, ChainDataKind.LoopOff);
+            ChainDataKind.FrameLength, ChainDataKind.FrameLengthUnderAMillisecond, ChainDataKind.LoopOff,
+            ChainDataKind.TokenBinding); // an export needs a bound field's baked value, not its binding
         if (dropped.Count > 0)
             warnings.Add(ExportWarning.Dropped(dropped, "a Godot SpriteFrames") +
                          (dropped.Contains(ChainDataKind.Flip) ? " Flip the AnimatedSprite2D (flip_h/flip_v) instead." : ""));

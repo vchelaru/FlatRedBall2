@@ -183,7 +183,7 @@ public class TsxLossyDataCheckTests
         TsxLossyDataCheck.Warnings(WithChain(chain)).ShouldBe(
         [
             "chain \"Walk\": flip, sprite offset, color, collision shape, event, keyframe, frame length under a millisecond, "
-            + "loop off, ping-pong, reverse can't be stored in a .tsx and was not saved.",
+            + "loop off, ping-pong, reverse, token binding can't be stored in a .tsx and was not saved.",
         ]);
     }
 }

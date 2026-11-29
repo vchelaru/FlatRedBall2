@@ -178,10 +178,18 @@ public abstract class ShapeSave : Frb1ShapeData
     /// <summary><c>In</c>, <c>Out</c> or <c>InOut</c> for <see cref="OffsetInterpolation"/>; <c>null</c> means <c>Out</c>.</summary>
     public string? OffsetEasing;
 
+    /// <summary>Design-token bindings of this shape's fields; same form as <see cref="AnimationFrameSave.TokenReferences"/>.</summary>
+    public List<string> TokenReferences = new();
+
     internal EmptyTextForms EmptyText;
 
     /// <summary>Returns a deep copy of every stored field, including the <see cref="Frb1ShapeData"/> ones.</summary>
-    public virtual ShapeSave Clone() => (ShapeSave)MemberwiseClone();
+    public virtual ShapeSave Clone()
+    {
+        var copy = (ShapeSave)MemberwiseClone();
+        copy.TokenReferences = new List<string>(TokenReferences);
+        return copy;
+    }
 }
 
 /// <summary>A shape with a size that can glide between keyframes: <see cref="AARectSave"/> and <see cref="CircleSave"/>.</summary>
