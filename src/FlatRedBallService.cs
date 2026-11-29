@@ -636,8 +636,8 @@ public class FlatRedBallService
             ValidateConfiguredGumFontFiles(settings);
 
         StartupTiming.BeginPhase("Gum render batch init");
-        GumRenderBatch.Instance.Initialize();
-        GumRenderBatch.ScreenSpaceInstance.Initialize();
+        GumRenderBatch.Instance.Initialize(settings?.GumDrawOrder ?? GumDrawOrder.GroupedByBatch);
+        GumRenderBatch.ScreenSpaceInstance.Initialize(settings?.GumDrawOrder ?? GumDrawOrder.GroupedByBatch);
         // Guarded because ShapeRenderer is a Gum-side singleton that throws on a second Initialize,
         // and GumService.Uninitialize does not reset it — so without this, no engine can ever be
         // initialized after another has shut down. Correct while one graphics device serves the

@@ -36,17 +36,21 @@ public class GumRenderBatch : IRenderBatch
     /// Must be called after the engine's <c>GumService</c> has been initialized.
     /// Called automatically by <see cref="FlatRedBallService.Initialize(Microsoft.Xna.Framework.Game, EngineInitSettings)"/>.
     /// </summary>
-    internal void Initialize()
+    internal void Initialize(GumDrawOrder drawOrder = GumDrawOrder.GroupedByBatch)
     {
         _inner = new NativeGumBatch();
 
         // Static, process-wide — set once. Pairs with GumBatchDrawMode.Deferred in Begin() below:
         // Deferred accumulates this cycle's Draw() calls and, at End, Z-sorts them and runs them
-        // through whichever SiblingOrdering is active before submitting once. Without swapping in
-        // the grouped orderer, that submit still walks in Z order (same as HierarchicalOrderer) and
-        // gets none of the same-texture batching Deferred mode exists to enable.
-        NativeRenderer.SiblingOrdering = RenderingLibrary.Graphics.BatchKeyGroupedOrderer.Instance;
+        // through whichever SiblingOrdering is active before submitting once. Without the grouped
+        // orderer, that submit walks in Z order and gets none of the same-texture batching.
+        NativeRenderer.SiblingOrdering = ResolveOrderer(drawOrder);
     }
+
+    internal static RenderingLibrary.Graphics.IRenderableOrderer ResolveOrderer(GumDrawOrder drawOrder) =>
+        drawOrder == GumDrawOrder.Hierarchical
+            ? RenderingLibrary.Graphics.HierarchicalOrderer.Instance
+            : RenderingLibrary.Graphics.BatchKeyGroupedOrderer.Instance;
 
     /// <inheritdoc/>
     public bool FlipsY => false; // Gum renders in screen space; no Y-flip transform applied
