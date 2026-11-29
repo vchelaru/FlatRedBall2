@@ -1414,7 +1414,9 @@ public class FlatRedBallService
 
     /// <summary>
     /// Activates automation mode when the game is launched with --frb-auto. No-op otherwise.
-    /// Call in Game.Initialize after base.Initialize().
+    /// Call it any time before your first screen starts, before or after
+    /// <see cref="Initialize(Microsoft.Xna.Framework.Game, EngineInitSettings)"/>. The simplest wiring is
+    /// this call followed by <c>Initialize&lt;TScreen&gt;</c>.
     /// <para>
     /// This call site is compiled out entirely in Release builds of <b>your</b> project (via
     /// <see cref="System.Diagnostics.ConditionalAttribute"/> on "DEBUG") — it is safe to leave
@@ -1424,9 +1426,8 @@ public class FlatRedBallService
     /// <para>
     /// When automation activates, <see cref="Random"/> is replaced with a deterministic
     /// <see cref="GameRandom"/> so recorded NDJSON runs reproduce exactly. The swap happens at this
-    /// call, so call it before the first screen starts (<see cref="Initialize(Microsoft.Xna.Framework.Game, EngineInitSettings)"/>,
-    /// then this, then <c>Start</c>); after <c>Initialize&lt;TScreen&gt;</c>, that screen's
-    /// <c>CustomInitialize</c> has already drawn from the time-seeded instance.
+    /// call, so a call made after <c>Initialize&lt;TScreen&gt;</c> or <c>Start</c> is too late: that
+    /// screen's <c>CustomInitialize</c> has already drawn from the time-seeded instance.
     /// </para>
     /// <para>
     /// Real keyboard, mouse, touch and gamepad input is ignored for the whole session; only injected
@@ -1445,8 +1446,10 @@ public class FlatRedBallService
     /// </param>
     [System.Diagnostics.Conditional("DEBUG")]
     public void EnableAutomationMode(int? seed = null)
+        => EnableAutomationMode(seed, System.Environment.GetCommandLineArgs());
+
+    internal void EnableAutomationMode(int? seed, IReadOnlyList<string> args)
     {
-        var args = System.Environment.GetCommandLineArgs();
         if (args.Contains("--frb-auto"))
         {
             var parker = Automation.AutomationWindowParker.IsHideRequested(args)
