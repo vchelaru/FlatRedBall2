@@ -32,6 +32,10 @@ public class Game1 : Game
         base.Initialize();
         // Does nothing unless launched with --frb-auto; compiled out of Release builds.
         FlatRedBallService.Default.EnableAutomationMode();
+        // Skip Gum's all-features shape shader warmup on web: ~3 s at startup there. Without it,
+        // the first frame compiles only the shaders it draws with. Must be set before Initialize.
+        if (System.OperatingSystem.IsBrowser())
+            Gum.Renderables.ShapeRenderer.Self.WarmupFeatures = Apos.Shapes.ShapeFeatures.None;
         // Path is relative to the Content root; do NOT prepend "Content/".
         // Gum 2026.6 selects loose vs. bundle purely from the extension (no sibling probing),
         // so this must match the deployed artifact. The build defines GUM_BUNDLE when

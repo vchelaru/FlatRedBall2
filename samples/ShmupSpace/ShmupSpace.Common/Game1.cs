@@ -37,6 +37,10 @@ public class Game1 : Game
     protected override void Initialize()
     {
         base.Initialize();
+        // Skip Gum's all-features shape shader warmup on web: ~3 s at startup there. Without it,
+        // the first frame compiles only the shaders it draws with. Must be set before Initialize.
+        if (System.OperatingSystem.IsBrowser())
+            Gum.Renderables.ShapeRenderer.Self.WarmupFeatures = Apos.Shapes.ShapeFeatures.None;
         FlatRedBallService.Default.Initialize(this);
         FlatRedBallService.Default.EnableAutomationMode();
         FlatRedBallService.Default.Start<TitleScreen>();

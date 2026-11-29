@@ -22,6 +22,10 @@ public class Game1 : Game
     {
         base.Initialize();
         var engine = FlatRedBallService.Default;
+        // Skip Gum's all-features shape shader warmup on web: ~3 s at startup there. Without it,
+        // the first frame compiles only the shaders it draws with. Must be set before Initialize.
+        if (OperatingSystem.IsBrowser())
+            Gum.Renderables.ShapeRenderer.Self.WarmupFeatures = Apos.Shapes.ShapeFeatures.None;
         engine.Initialize(this, new EngineInitSettings
         {
             // Relative to Content/; Gum roots its file lookups there. The web head ships the

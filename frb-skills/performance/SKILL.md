@@ -55,6 +55,7 @@ See `src/Diagnostics/FrameProfile.cs` for the underlying per-frame timing struct
 
 - **A click that "didn't register" is usually a frame that hadn't drawn yet.** Before changing input handling, timestamp the input against the frame: a capture-phase `pointerdown` listener logging `event.timeStamp`, next to a `Console.WriteLine` from game code, shows whether the input arrived during a long frame. Remove the probe before measuring anything else.
 - **Keep temporary probes out of `index.html`.** The browser can serve a stale copy; see the `multiplatform-conversion` skill's WASM runtime landmines.
+- **Gum's `ShapeRenderer.Self.WarmupFeatures` trades startup time for a first-frame stall.** By default the engine's Gum init compiles an all-features shape shader, which costs about 3 s of startup on web. Setting it to `ShapeFeatures.None` before `FlatRedBallService.Initialize` removes that cost; the first frame then compiles only the shaders it draws with, a stall of up to about 0.6 s depending on what the game draws. Measure both on the target and choose; the web samples' `Game1` set it to `None` under `OperatingSystem.IsBrowser()`.
 - **A stall on the first frames after a screen or map load that never recurs is allocation, GC, or warm-up, not a per-frame cost.** Don't chase it with hot-loop optimization. `PerformanceMonitor` does not track allocations; compare `GC.GetTotalAllocatedBytes()` and `GC.CollectionCount(n)` across the transition frame against steady state.
 
 ## Startup timing (boot, not per-frame)
