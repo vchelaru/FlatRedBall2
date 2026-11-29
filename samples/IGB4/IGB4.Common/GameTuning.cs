@@ -31,6 +31,9 @@ public sealed class GameTuning
     public float FireCooldownSeconds { get; set; } = 0.35f;
     public float AimClampDegrees { get; set; } = 10f;
     public float AimTurnDegreesPerSecond { get; set; } = 110f;
+
+    /// <summary>Mouse aim sensitivity while the mouse is held in the window (desktop play).</summary>
+    public float MouseAimDegreesPerPixel { get; set; } = 0.2f;
     public float AimGuideLength { get; set; } = 420f;
     public float AimGuideDotSpacing { get; set; } = 18f;
     public int NextBallCount { get; set; } = 2;

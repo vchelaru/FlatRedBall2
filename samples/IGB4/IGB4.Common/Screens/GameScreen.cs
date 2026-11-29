@@ -109,7 +109,11 @@ public class GameScreen : Screen
 
         CreateUi();
         SyncVisuals(0f);
+        // Hold the mouse during play so aiming doesn't stop at the window edge; menus turn it off.
+        Engine.Input.Cursor.IsRelativeMode = true;
     }
+
+    public override void CustomDestroy() => Engine.Input.Cursor.IsRelativeMode = false;
 
     private void CreatePlayfield()
     {
@@ -358,6 +362,7 @@ public class GameScreen : Screen
 
     private void SetPaused(bool paused)
     {
+        Engine.Input.Cursor.IsRelativeMode = !paused;
         if (paused)
         {
             PauseThisScreen();
@@ -397,6 +402,7 @@ public class GameScreen : Screen
 
     private void ShowGameOver()
     {
+        Engine.Input.Cursor.IsRelativeMode = false;
         PauseThisScreen();
         var score = _sim.Shooters[0].Score;
         var survived = TimeSpan.FromSeconds(_sim.Speed.Elapsed);

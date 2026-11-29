@@ -26,8 +26,35 @@ public interface ICursor
     /// </summary>
     Vector2 GetWorldPosition(Camera camera);
 
-    /// <summary>Cursor position in screen pixels, top-left origin. Use for HUD hit-testing.</summary>
+    /// <summary>
+    /// Cursor position in screen pixels, top-left origin. Use for HUD hit-testing.
+    /// On desktop the mouse keeps reporting while it is outside the game window, so this can be
+    /// negative or beyond the window size (check <see cref="IsInWindow"/>).
+    /// </summary>
     Vector2 ScreenPosition { get; }
+
+    /// <summary>
+    /// How far the mouse moved this frame, in screen pixels (Y+ down). In relative mode this is
+    /// the raw movement even though the mouse is held at the window center; otherwise it is the
+    /// change in <see cref="ScreenPosition"/>. Zero on the frame relative mode engages.
+    /// </summary>
+    Vector2 ScreenPositionDelta { get; }
+
+    /// <summary>
+    /// Requests relative mouse mode: the system mouse is hidden and held at the window center,
+    /// and movement is read from <see cref="ScreenPositionDelta"/>. Use it for aiming or camera
+    /// control that should not stop at the window edge. The mode lets go of the mouse while the
+    /// window is unfocused and takes it back on refocus. Turn it off when menus need a pointer.
+    /// Only desktop supports it; see <see cref="IsRelativeModeActive"/>.
+    /// </summary>
+    bool IsRelativeMode { get; set; }
+
+    /// <summary>
+    /// True on frames where <see cref="IsRelativeMode"/> is in effect: requested, the window is
+    /// focused, and the platform can hold the mouse (desktop). When false, read the mouse
+    /// through <see cref="ScreenPosition"/> as usual.
+    /// </summary>
+    bool IsRelativeModeActive { get; }
 
     /// <summary>
     /// True when the cursor's screen position falls inside any registered camera viewport.

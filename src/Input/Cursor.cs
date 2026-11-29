@@ -65,6 +65,30 @@ public class Cursor : ICursor
     /// <inheritdoc/>
     public TimeSpan DoubleClickThreshold { get; set; } = TimeSpan.FromMilliseconds(250);
 
+    // Set by the engine each frame from the game window. Null (headless) disables the
+    // press-starts-outside-the-window filter.
+    internal (int Width, int Height)? WindowClientSize { get; set; }
+
+    // Set by the engine each frame from Game.IsActive.
+    internal bool IsWindowFocused { get; set; } = true;
+
+    // Null where the mouse can't be held (headless, web), which keeps relative mode disengaged.
+    internal ICursorWindow? Window { get; set; }
+
+    /// <inheritdoc/>
+    public bool IsRelativeMode { get; set; }
+
+    private bool _relativeActive;
+    private bool _visibleBeforeRelative = true;
+    private Vector2 _screenPositionDelta;
+    private Vector2 _previousScreenPosition;
+
+    /// <inheritdoc/>
+    public bool IsRelativeModeActive => _relativeActive;
+
+    /// <inheritdoc/>
+    public Vector2 ScreenPositionDelta => _screenPositionDelta;
+
     internal void SetCameras(IReadOnlyList<Camera> cameras)
     {
         _cameras = cameras;
@@ -121,7 +145,7 @@ public class Cursor : ICursor
             ? new MouseState(_injectedX, _injectedY, _currentMouse.ScrollWheelValue,
                 _injectedPrimary, ButtonState.Released, _injectedSecondary,
                 ButtonState.Released, ButtonState.Released)
-            : hardwareState;
+            : FilterForeignPresses(hardwareState);
 
         // ScrollWheelValue is cumulative since startup, so the first frame has no baseline.
         _scrollWheelDelta = _hasUpdated
@@ -152,10 +176,81 @@ public class Cursor : ICursor
         else if (_currentMouse.X != _previousMouse.X || _currentMouse.Y != _previousMouse.Y)
             _touchOwnsPosition = false;
 
+        UpdateRelativeMode();
         UpdateActiveCamera();
         UpdateClickSuppression();
         UpdateDoubleClicks(realTimeSinceStart);
     }
+
+    // While active, the mouse is warped back to the client center every frame, so this frame's
+    // position minus the center is the movement since last frame.
+    private void UpdateRelativeMode()
+    {
+        bool wasActive = _relativeActive;
+        _relativeActive = IsRelativeMode && IsWindowFocused && !_injectedOnly &&
+            Window != null && WindowClientSize != null;
+
+        var position = ScreenPosition;
+        if (_relativeActive)
+        {
+            var (width, height) = WindowClientSize!.Value;
+            var center = new Vector2(width / 2, height / 2);
+            _screenPositionDelta = wasActive ? position - center : Vector2.Zero;
+            Window!.WarpMouse((int)center.X, (int)center.Y);
+        }
+        else
+        {
+            // Also zero on the frame relative mode lets go, so the jump back to wherever the
+            // mouse was is not reported as movement.
+            _screenPositionDelta = wasActive || !_hasPreviousScreenPosition
+                ? Vector2.Zero
+                : position - _previousScreenPosition;
+        }
+        _previousScreenPosition = position;
+        _hasPreviousScreenPosition = true;
+
+        if (_relativeActive == wasActive || Window == null) return;
+        if (_relativeActive)
+        {
+            _visibleBeforeRelative = Window.IsMouseVisible;
+            Window.IsMouseVisible = false;
+        }
+        else
+        {
+            Window.IsMouseVisible = _visibleBeforeRelative;
+        }
+    }
+
+    private bool _hasPreviousScreenPosition;
+
+    private ButtonState _hardwareLeftPrev = ButtonState.Released;
+    private ButtonState _hardwareRightPrev = ButtonState.Released;
+    private bool _leftOwned;
+    private bool _rightOwned;
+
+    // Desktop (SDL2) reports global button state, so presses made outside the window or while
+    // another app has focus show up here too. A press belongs to the game only if it starts
+    // inside the client area while focused; it then stays owned until release, wherever the
+    // mouse goes. Foreign presses read as Released.
+    private MouseState FilterForeignPresses(MouseState hw)
+    {
+        bool startsInside = IsWindowFocused && (WindowClientSize is not { } size ||
+            (hw.X >= 0 && hw.Y >= 0 && hw.X < size.Width && hw.Y < size.Height));
+
+        _leftOwned = Owns(hw.LeftButton, _hardwareLeftPrev, _leftOwned, startsInside);
+        _rightOwned = Owns(hw.RightButton, _hardwareRightPrev, _rightOwned, startsInside);
+        _hardwareLeftPrev = hw.LeftButton;
+        _hardwareRightPrev = hw.RightButton;
+
+        return new MouseState(hw.X, hw.Y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue,
+            hw.RawX, hw.RawY,
+            _leftOwned ? ButtonState.Pressed : ButtonState.Released, hw.MiddleButton,
+            _rightOwned ? ButtonState.Pressed : ButtonState.Released,
+            hw.XButton1, hw.XButton2);
+    }
+
+    private static bool Owns(ButtonState now, ButtonState prev, bool owned, bool startsInside) =>
+        now == ButtonState.Pressed && (prev == ButtonState.Pressed ? owned : startsInside);
 
     // A button/touch held at the moment SuppressHeldReleases() was called (e.g. a screen
     // transition) must not have its eventual release reported as a click — that press belongs

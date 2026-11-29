@@ -61,4 +61,13 @@ public class PointerAimTests
 
         PointerAim.Map(released, Shooter, Clamp).Fire.ShouldBeFalse();
     }
+
+    [Fact]
+    public void TurnByMouse_MovedRight_TurnsRightAndStaysClamped()
+    {
+        float radiansPerPixel = 0.01f;
+
+        PointerAim.TurnByMouse(MathF.PI / 2f, 10f, radiansPerPixel, Clamp).ShouldBe(MathF.PI / 2f - 0.1f, tolerance: 0.0001f);
+        PointerAim.TurnByMouse(MathF.PI / 2f, 10000f, radiansPerPixel, Clamp).ShouldBe(Clamp, tolerance: 0.0001f);
+    }
 }
