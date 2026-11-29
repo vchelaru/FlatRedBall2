@@ -21,7 +21,7 @@ Run from the project directory that contains the `.gumx`:
 "$GUMCLI" pack Content/GumProject/GumProject.gumx
 ```
 
-Default output is `GumProject.gumpkg` next to the `.gumx`. Override with `-o`:
+Default output is `GumProject.gumpkg` next to the `.gumx`. Override with `-o`, whose directory must already exist (pack throws `DirectoryNotFoundException` rather than creating it; use `<MakeDir>` first in a build target):
 
 ```bash
 "$GUMCLI" pack Content/GumProject/GumProject.gumx -o build/GumProject.gumpkg

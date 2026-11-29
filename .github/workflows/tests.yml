@@ -339,6 +339,15 @@ jobs:
       - name: Build ShmupSpace Desktop head
         run: dotnet build samples/ShmupSpace/ShmupSpace.Desktop/ShmupSpace.Desktop.csproj --verbosity minimal
 
+      # Also packs the Gum project with gumcli and checks the generated wwwroot files are served.
+      - name: Build IGB4 BlazorGL head
+        run: |
+          dotnet build samples/IGB4/IGB4.BlazorGL/IGB4.BlazorGL.csproj --verbosity minimal
+          manifest=samples/IGB4/IGB4.BlazorGL/bin/Debug/net10.0/IGB4.BlazorGL.staticwebassets.runtime.json
+          for f in GumProject.gumpkg igb4.tuning.json content-manifest.json; do
+            grep -q "$f" "$manifest" || { echo "::error::$f is not a static web asset"; exit 1; }
+          done
+
   # Umbrella check that branch protection gates on. Stays named "dotnet test" so the
   # existing required-status-check entry in the main-protection ruleset keeps matching.
   # always() + an explicit result check: with the default success() condition a failed need leaves

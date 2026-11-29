@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "gumcli": {
+      "version": "2026.10.25.5-preview.10",
+      "commands": ["gumcli"]
+    }
+  }
+}

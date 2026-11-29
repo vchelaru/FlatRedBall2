@@ -58,4 +58,17 @@
           DestinationFiles="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
+
+  <!--
+    The SDK globs wwwroot/** at evaluation, before the copy above runs, so on a fresh build the
+    copied files are not static web assets and 404. Re-glob after the copy. Heads that reference
+    FlatRedBall2.BlazorGL get this from its build targets (FrbRegisterGeneratedWwwrootContent).
+  -->
+  <Target Name="RegisterCopiedWwwrootContent"
+          DependsOnTargets="CopyCommonRawAssetsToWwwroot"
+          BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets;GenerateStaticWebAssetsManifest">
+    <ItemGroup>
+      <Content Include="wwwroot\Content\**\*.*" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
 </Project>
