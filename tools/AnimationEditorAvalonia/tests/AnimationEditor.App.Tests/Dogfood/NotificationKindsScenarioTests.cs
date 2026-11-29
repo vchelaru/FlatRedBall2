@@ -72,7 +72,7 @@ public class NotificationKindsScenarioTests
         UnusualProjectScenarioTests.MakeUnwritable(path);
         try
         {
-            editor.TypeNumber("PropPixelX", "8");
+            editor.TypeNumber("PropFramePositionX", "8");
 
             editor.ProblemText.ShouldNotBeNull().ShouldContain("Auto save failed");
             editor.InfoText.ShouldBeNull();

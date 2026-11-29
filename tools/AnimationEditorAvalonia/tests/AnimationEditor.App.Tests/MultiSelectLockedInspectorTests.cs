@@ -101,7 +101,7 @@ public class MultiSelectLockedInspectorTests
             ctx.SelectedState.SelectedNodes = new List<object> { locked, open };
             FlushUi();
 
-            var red = window.FindControl<NumericUpDown>("PropRed")!;
+            var red = window.FindControl<NumericUpDown>("PropFrameColorR")!;
             Assert.Equal(20m, red.Value);
             Assert.NotEqual("(mixed)", red.PlaceholderText);
         }
@@ -333,13 +333,13 @@ public class MultiSelectLockedInspectorTests
                 : new List<object> { open, locked };
             FlushUi();
 
-            window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("PropFlipH")!.IsChecked = true;
+            window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("PropFrameFlipH")!.IsChecked = true;
             FlushUi();
             window.FindControl<NumericUpDown>("PropFrameOffsetX")!.Value = 4m;
             FlushUi();
             // Color channels commit on focus loss.
-            var red = window.FindControl<NumericUpDown>("PropRed")!;
-            var alpha = window.FindControl<NumericUpDown>("PropAlpha")!;
+            var red = window.FindControl<NumericUpDown>("PropFrameColorR")!;
+            var alpha = window.FindControl<NumericUpDown>("PropFrameColorA")!;
             red.Focus();
             FlushUi();
             red.Value = 77m;

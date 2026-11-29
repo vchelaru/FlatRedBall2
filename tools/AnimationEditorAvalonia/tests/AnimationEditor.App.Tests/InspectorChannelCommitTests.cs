@@ -45,7 +45,7 @@ public class InspectorChannelCommitTests
         try
         {
             var frame = SelectFreshFrame(ctx);
-            var alpha = window.FindControl<NumericUpDown>("PropAlpha")!;
+            var alpha = window.FindControl<NumericUpDown>("PropFrameColorA")!;
 
             // Typing "30" churns the value 3 -> 30; nothing commits until focus loss / Enter.
             alpha.Value = 3;
@@ -67,8 +67,8 @@ public class InspectorChannelCommitTests
         try
         {
             var frame = SelectFreshFrame(ctx);
-            var red   = window.FindControl<NumericUpDown>("PropRed")!;
-            var blue  = window.FindControl<NumericUpDown>("PropBlue")!;
+            var red   = window.FindControl<NumericUpDown>("PropFrameColorR")!;
+            var blue  = window.FindControl<NumericUpDown>("PropFrameColorB")!;
 
             red.Focus();
             Dispatcher.UIThread.RunJobs();

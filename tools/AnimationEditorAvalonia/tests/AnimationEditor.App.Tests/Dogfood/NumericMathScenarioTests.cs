@@ -198,7 +198,7 @@ public class NumericMathScenarioTests
         var (editor, first, second) = await OpenTwoMixedColorFrames();
         using (editor)
         {
-            TypeAndLeave(editor, "PropRed", "+ 100", how);
+            TypeAndLeave(editor, "PropFrameColorR", "+ 100", how);
 
             first.Red.ShouldBe(200);
             second.Red.ShouldBe(255, "clamped to the channel maximum");
@@ -206,7 +206,7 @@ public class NumericMathScenarioTests
             second.Green.ShouldBe(20, "an untouched mixed channel survives");
             editor.UndoLabels.Count.ShouldBe(1);
 
-            TypeAndLeave(editor, "PropAlpha", "- 50", how);
+            TypeAndLeave(editor, "PropFrameColorA", "- 50", how);
 
             first.Alpha.ShouldBe(0, "clamped to the channel minimum");
             second.Alpha.ShouldBe(50);
@@ -220,7 +220,7 @@ public class NumericMathScenarioTests
         var (editor, first, second) = await OpenTwoMixedColorFrames();
         using (editor)
         {
-            FocusField(editor, "PropGreen");
+            FocusField(editor, "PropFrameColorG");
             FocusField(editor, "PropFrameOffsetX");
 
             first.Green.ShouldBe(10);

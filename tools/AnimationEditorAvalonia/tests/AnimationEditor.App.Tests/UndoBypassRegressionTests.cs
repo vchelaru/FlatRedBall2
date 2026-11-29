@@ -58,7 +58,7 @@ public class UndoBypassRegressionTests
             var frame = chain.Frames[0];
             ctx.SelectedState.SelectedFrame = frame;
 
-            var flipH = window.FindControl<ToggleButton>("PropFlipH")!;
+            var flipH = window.FindControl<ToggleButton>("PropFrameFlipH")!;
             flipH.IsChecked = true; // user clicks the flip button
 
             Assert.True(frame.FlipHorizontal);
@@ -80,7 +80,7 @@ public class UndoBypassRegressionTests
             var frame = chain.Frames[0];
             ctx.SelectedState.SelectedFrame = frame;
 
-            var flipH = window.FindControl<ToggleButton>("PropFlipH")!;
+            var flipH = window.FindControl<ToggleButton>("PropFrameFlipH")!;
             flipH.IsChecked = true;
 
             ctx.UndoManager.Undo();

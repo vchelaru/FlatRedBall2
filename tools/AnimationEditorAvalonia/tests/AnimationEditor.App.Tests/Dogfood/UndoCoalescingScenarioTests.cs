@@ -32,8 +32,8 @@ public class UndoCoalescingScenarioTests
         using var _ = editor;
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropRed", "10");
-        editor.TypeNumber("PropGreen", "20");
+        editor.TypeNumber("PropFrameColorR", "10");
+        editor.TypeNumber("PropFrameColorG", "20");
         frame.Green.ShouldBe(20);
         editor.UndoManager.Undo();
 
@@ -47,8 +47,8 @@ public class UndoCoalescingScenarioTests
         using var _ = editor;
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropAlpha", "10");
-        editor.TypeNumber("PropAlpha", "20");
+        editor.TypeNumber("PropFrameColorA", "10");
+        editor.TypeNumber("PropFrameColorA", "20");
         editor.UndoManager.Undo();
 
         frame.Alpha.ShouldBe(10);

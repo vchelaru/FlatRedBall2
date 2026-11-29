@@ -1014,13 +1014,12 @@
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
-                                                <Grid ColumnDefinitions="Auto,*">
+                                                <Grid ColumnDefinitions="78,*">
                                                     <TextBlock Text="Placed Tile"
                                                                VerticalAlignment="Center"
-                                                               Margin="0,0,8,0"
                                                                Foreground="{DynamicResource InkMid}"
                                                                FontSize="11" />
-                                                    <NumericUpDown x:Name="PropChainTsxOwnerInput"
+                                                    <NumericUpDown x:Name="PropChainPlacedTile"
                                                                    Grid.Column="1"
                                                                    MinWidth="80"
                                                                    Minimum="0"
@@ -1053,36 +1052,43 @@
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
-                                                <!-- Pixel coord fields — two pair-rows preserving the position/size pairing:
-                                                     a position row (X, Y) then a size row (W, H). Each row is its own responsive
-                                                     WrapPanel of [label][box] units (MinWidth 86) that reflows 2-across → 1-per-row
-                                                     independently as the panel narrows. No overlap at any width. -->
-                                                <StackPanel x:Name="PropPixelSection">
+                                                <!-- Pixel coord fields: a Position group (X, Y) then a Size group (W, H), each a
+                                                     sub-heading and a responsive WrapPanel of [label][box] units (MinWidth 86) that
+                                                     reflows 2-across → 1-per-row as the panel narrows. No overlap at any width. -->
+                                                <StackPanel x:Name="PropPixelSection" Spacing="8">
+                                                    <TextBlock Text="Position"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InkMid}" />
                                                     <WrapPanel>
                                                         <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                             <TextBlock Text="X" VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
-                                                            <NumericUpDown x:Name="PropPixelX" Grid.Column="1" MinWidth="66"
+                                                            <NumericUpDown x:Name="PropFramePositionX" Grid.Column="1" MinWidth="66"
                                                                            Minimum="-1000000" Maximum="1000000" Increment="1" />
                                                         </Grid>
                                                         <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                             <TextBlock Text="Y" VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
-                                                            <NumericUpDown x:Name="PropPixelY" Grid.Column="1" MinWidth="66"
+                                                            <NumericUpDown x:Name="PropFramePositionY" Grid.Column="1" MinWidth="66"
                                                                            Minimum="-1000000" Maximum="1000000" Increment="1" />
                                                         </Grid>
                                                     </WrapPanel>
+                                                    <TextBlock Text="Size"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InkMid}" />
                                                     <WrapPanel>
                                                         <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                             <TextBlock Text="W" VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
-                                                            <NumericUpDown x:Name="PropPixelW" Grid.Column="1" MinWidth="66"
+                                                            <NumericUpDown x:Name="PropFrameSizeW" Grid.Column="1" MinWidth="66"
                                                                            Minimum="1" Maximum="1000000" Increment="1" />
                                                         </Grid>
                                                         <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                             <TextBlock Text="H" VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
-                                                            <NumericUpDown x:Name="PropPixelH" Grid.Column="1" MinWidth="66"
+                                                            <NumericUpDown x:Name="PropFrameSizeH" Grid.Column="1" MinWidth="66"
                                                                            Minimum="1" Maximum="1000000" Increment="1" />
                                                         </Grid>
                                                     </WrapPanel>
@@ -1090,7 +1096,7 @@
                                                 <!-- Read-only (#1182): the Tiled tile id this
                                                      frame's own rect resolves to, independent of
                                                      which tile OWNS the chain's animation (see
-                                                     PropChainTsxOwnerInput above). Native-tsx
+                                                     PropChainPlacedTile above). Native-tsx
                                                      projects only. -->
                                                 <TextBlock x:Name="PropFrameTsxTileText"
                                                            Foreground="{DynamicResource InkMid}"
@@ -1161,7 +1167,7 @@
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
                                                 <StackPanel Orientation="Horizontal" Spacing="4">
-                                                    <ToggleButton x:Name="PropFlipH"
+                                                    <ToggleButton x:Name="PropFrameFlipH"
                                                                   ToolTip.Tip="Flip Horizontal"
                                                                   Width="32" Height="26"
                                                                   HorizontalContentAlignment="Center"
@@ -1171,7 +1177,7 @@
                                                                  CurrentColor="{DynamicResource IconInk}"
                                                                  VerticalAlignment="Center" />
                                                     </ToggleButton>
-                                                    <ToggleButton x:Name="PropFlipV"
+                                                    <ToggleButton x:Name="PropFrameFlipV"
                                                                   ToolTip.Tip="Flip Vertical"
                                                                   Width="32" Height="26"
                                                                   HorizontalContentAlignment="Center"
@@ -1181,7 +1187,7 @@
                                                                  CurrentColor="{DynamicResource IconInk}"
                                                                  VerticalAlignment="Center" />
                                                     </ToggleButton>
-                                                    <ToggleButton x:Name="PropFlipD"
+                                                    <ToggleButton x:Name="PropFrameFlipD"
                                                                   ToolTip.Tip="Flip Diagonal"
                                                                   Width="32" Height="26"
                                                                   HorizontalContentAlignment="Center"
@@ -1244,11 +1250,11 @@
                                                         </Border>
                                                     </Panel>
                                                 </StackPanel>
-                                                <viewsControls:KeyframeControl x:Name="PropColorKeyframe" />
-                                                <Grid ColumnDefinitions="44,*">
+                                                <viewsControls:KeyframeControl x:Name="PropFrameColorKeyframe" />
+                                                <Grid ColumnDefinitions="78,*">
                                                     <TextBlock Text="Mode" VerticalAlignment="Center"
                                                                Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <ComboBox x:Name="PropColorMode" Grid.Column="1"
+                                                    <ComboBox x:Name="PropFrameColorMode" Grid.Column="1"
                                                               HorizontalAlignment="Stretch"
                                                               PlaceholderForeground="{DynamicResource TextControlPlaceholderForeground}"
                                                               ToolTip.Tip="Blank shows the mode inherited from an earlier frame. Pick Inherit (or press Delete) to clear an explicit mode.">
@@ -1270,25 +1276,25 @@
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                         <TextBlock Text="R" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource Accent}" FontSize="11" FontWeight="SemiBold" />
-                                                        <NumericUpDown x:Name="PropRed" Grid.Column="1" MinWidth="66"
+                                                        <NumericUpDown x:Name="PropFrameColorR" Grid.Column="1" MinWidth="66"
                                                                        Minimum="-255" Maximum="255" Increment="1" FormatString="0" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                         <TextBlock Text="G" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource Ok}" FontSize="11" FontWeight="SemiBold" />
-                                                        <NumericUpDown x:Name="PropGreen" Grid.Column="1" MinWidth="66"
+                                                        <NumericUpDown x:Name="PropFrameColorG" Grid.Column="1" MinWidth="66"
                                                                        Minimum="-255" Maximum="255" Increment="1" FormatString="0" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                         <TextBlock Text="B" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource AccentCool}" FontSize="11" FontWeight="SemiBold" />
-                                                        <NumericUpDown x:Name="PropBlue" Grid.Column="1" MinWidth="66"
+                                                        <NumericUpDown x:Name="PropFrameColorB" Grid.Column="1" MinWidth="66"
                                                                        Minimum="-255" Maximum="255" Increment="1" FormatString="0" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                         <TextBlock Text="A" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
-                                                        <NumericUpDown x:Name="PropAlpha" Grid.Column="1" MinWidth="66"
+                                                        <NumericUpDown x:Name="PropFrameColorA" Grid.Column="1" MinWidth="66"
                                                                        Minimum="0" Maximum="255" Increment="1" FormatString="0" />
                                                     </Grid>
                                                 </WrapPanel>
@@ -1384,20 +1390,25 @@
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
                                                 <viewsControls:KeyframeControl x:Name="PropRectSizeKeyframe" />
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="Scale X" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropRectScaleX" Grid.Column="1"
-                                                                   Minimum="0.001" Maximum="10000"
-                                                                   Increment="0.5" FormatString="0.###" />
-                                                </Grid>
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="Scale Y" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropRectScaleY" Grid.Column="1"
-                                                                   Minimum="0.001" Maximum="10000"
-                                                                   Increment="0.5" FormatString="0.###" />
-                                                </Grid>
+                                                <!-- The file's ScaleX / ScaleY: half the width and half the height. -->
+                                                <WrapPanel>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4"
+                                                          ToolTip.Tip="Scale X: half the width">
+                                                        <TextBlock Text="X" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropRectSizeX" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="0.001" Maximum="10000"
+                                                                       Increment="0.5" FormatString="0.###" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4"
+                                                          ToolTip.Tip="Scale Y: half the height">
+                                                        <TextBlock Text="Y" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropRectSizeY" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="0.001" Maximum="10000"
+                                                                       Increment="0.5" FormatString="0.###" />
+                                                    </Grid>
+                                                </WrapPanel>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>

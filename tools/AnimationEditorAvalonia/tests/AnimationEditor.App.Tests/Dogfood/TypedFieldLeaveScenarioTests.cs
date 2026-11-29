@@ -95,7 +95,7 @@ public class TypedFieldLeaveScenarioTests
     [InlineData("mouse back")]
     public async Task LengthAndRed_AreCommitted_OnEveryWayOut(string way)
     {
-        foreach (string field in new[] { "PropFrameLen", "PropRed" })
+        foreach (string field in new[] { "PropFrameLen", "PropFrameColorR" })
         {
             using var editor = new AnimationEditorHarness();
             string hero = WriteFixture(editor);
@@ -105,11 +105,11 @@ public class TypedFieldLeaveScenarioTests
             await editor.OpenAsync(other);
             await editor.OpenAsync(hero);
 
-            Begin(editor, field, field == "PropRed" ? "7" : "0.5");
+            Begin(editor, field, field == "PropFrameColorR" ? "7" : "0.5");
             await Leave(editor, way, hero);
 
             var saved = Saved(hero);
-            if (field == "PropRed") saved[0].Red.ShouldBe(7);
+            if (field == "PropFrameColorR") saved[0].Red.ShouldBe(7);
             else saved[0].FrameLength.ShouldBe(0.5f);
             (Saved(other)[0].FrameLength, Saved(other)[0].Red).ShouldBe((0.1f, 10));
         }
@@ -162,9 +162,9 @@ public class TypedFieldLeaveScenarioTests
     }
 
     [AvaloniaTheory]
-    [InlineData("PropGreen", "7", false, "Set Frame Color")]
-    [InlineData("PropAlpha", "7", false, "Set Frame Alpha")]
-    [InlineData("PropRed", "+ 5", true, "Set Frame Color")]
+    [InlineData("PropFrameColorG", "7", false, "Set Frame Color")]
+    [InlineData("PropFrameColorA", "7", false, "Set Frame Alpha")]
+    [InlineData("PropFrameColorR", "+ 5", true, "Set Frame Color")]
     [InlineData("PropFrameOffsetX", "+ 4", true, "Set Offset")]
     [InlineData("PropFrameLen", "+ 1", true, "Set Length")]
     [InlineData("EventName", "Footstep", false, null)]
@@ -191,9 +191,9 @@ public class TypedFieldLeaveScenarioTests
         var frames = Saved(hero);
         switch (field)
         {
-            case "PropGreen": frames[0].Green.ShouldBe(7); break;
-            case "PropAlpha": frames[0].Alpha.ShouldBe(7); break;
-            case "PropRed": frames.Select(f => f.Red).ShouldBe(new int?[] { 15, 25 }); break;
+            case "PropFrameColorG": frames[0].Green.ShouldBe(7); break;
+            case "PropFrameColorA": frames[0].Alpha.ShouldBe(7); break;
+            case "PropFrameColorR": frames.Select(f => f.Red).ShouldBe(new int?[] { 15, 25 }); break;
             case "PropFrameOffsetX": frames.Select(f => f.RelativeX).ShouldBe(new[] { 5f, 6f }); break;
             case "PropFrameLen": frames.Select(f => f.FrameLength).ShouldBe(new[] { 1.1f, 1.2f }); break;
             case "EventName": frames[0].Events[0].Name.ShouldBe("Footstep"); break;
@@ -203,7 +203,7 @@ public class TypedFieldLeaveScenarioTests
 
     [AvaloniaTheory]
     [InlineData("PropFrameLen")]
-    [InlineData("PropRed")]
+    [InlineData("PropFrameColorR")]
     [InlineData("PropChainName")]
     public async Task DeletingTheOpenFile_WhileAFieldIsTyped_DoesNotBringItBack(string field)
     {
@@ -248,7 +248,7 @@ public class TypedFieldLeaveScenarioTests
 
     [AvaloniaTheory]
     [InlineData("PropFrameLen")]
-    [InlineData("PropRed")]
+    [InlineData("PropFrameColorR")]
     [InlineData("EventName")]
     [InlineData("tree rename")]
     public async Task DuplicatingTheOpenFile_WhileAFieldIsTyped_CopiesTheTypedValue(string field)
@@ -275,7 +275,7 @@ public class TypedFieldLeaveScenarioTests
             string? saved = field switch
             {
                 "PropFrameLen" => chain.Frames[0].FrameLength.ToString(),
-                "PropRed" => chain.Frames[0].Red.ToString(),
+                "PropFrameColorR" => chain.Frames[0].Red.ToString(),
                 "EventName" => chain.Frames[0].Events[0].Name,
                 _ => chain.Name,
             };
@@ -364,12 +364,12 @@ public class TypedFieldLeaveScenarioTests
 
     // "* 0" makes both frames equal, so the box that was blank for "(mixed)" reads as a blank channel until it is refilled.
     [AvaloniaTheory]
-    [InlineData("PropRed", "row")]
-    [InlineData("PropRed", "tab click")]
-    [InlineData("PropRed", "Enter")]
-    [InlineData("PropAlpha", "row")]
-    [InlineData("PropAlpha", "tab click")]
-    [InlineData("PropAlpha", "Enter")]
+    [InlineData("PropFrameColorR", "row")]
+    [InlineData("PropFrameColorR", "tab click")]
+    [InlineData("PropFrameColorR", "Enter")]
+    [InlineData("PropFrameColorA", "row")]
+    [InlineData("PropFrameColorA", "tab click")]
+    [InlineData("PropFrameColorA", "Enter")]
     public async Task ARelativeColorEditThatMakesMixedFramesEqual_IsOneStep_AndClearsNothing(string field, string way)
     {
         using var editor = new AnimationEditorHarness();
@@ -388,7 +388,7 @@ public class TypedFieldLeaveScenarioTests
         if (way == "tab click") editor.ClickTab("hero.achx");
         await editor.WaitAsync(TimeSpan.FromMilliseconds(100));
 
-        frames.Select(f => field == "PropRed" ? f.Red : f.Alpha).ShouldBe(new int?[] { 0, 0 });
+        frames.Select(f => field == "PropFrameColorR" ? f.Red : f.Alpha).ShouldBe(new int?[] { 0, 0 });
         editor.UndoLabels.Count.ShouldBe(1);
     }
 
@@ -396,9 +396,9 @@ public class TypedFieldLeaveScenarioTests
     [InlineData("PropFrameLen", "Ctrl+Z")]
     [InlineData("PropFrameLen", "Ctrl+Y")]
     [InlineData("PropFrameLen", "F3")]
-    [InlineData("PropRed", "Ctrl+Z")]
-    [InlineData("PropRed", "Ctrl+Y")]
-    [InlineData("PropRed", "F3")]
+    [InlineData("PropFrameColorR", "Ctrl+Z")]
+    [InlineData("PropFrameColorR", "Ctrl+Y")]
+    [InlineData("PropFrameColorR", "F3")]
     [InlineData("EventName", "Ctrl+Z")]
     [InlineData("EventName", "Ctrl+Y")]
     public async Task AHotkeyThatDoesNotLeaveTheDocument_CommitsNoTypedField(string field, string hotkey)

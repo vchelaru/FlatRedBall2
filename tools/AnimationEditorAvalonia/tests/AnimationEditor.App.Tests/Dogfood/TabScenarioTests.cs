@@ -246,7 +246,7 @@ public class TabScenarioTests
         editor.Click(editor.RowButton(jump, "Add Frame"));
         jump.Frames.Count.ShouldBe(2);
         editor.ClickRow(jump.Frames[1]);
-        editor.TypeNumber("PropPixelX", "32");
+        editor.TypeNumber("PropFramePositionX", "32");
         editor.TypeFlanker("PropFrameLen", "0.25");
         editor.RightClickRow(jump.Frames[0]);
         editor.PickTreeMenuItem("Add AxisAlignedRectangle");

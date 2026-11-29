@@ -220,10 +220,10 @@ public class SweepScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.ScrollIntoView(editor.Control<ToggleButton>("PropFlipD"));
+        editor.ScrollIntoView(editor.Control<ToggleButton>("PropFrameFlipD"));
 
-        editor.Click(editor.Control<ToggleButton>("PropFlipV"));
-        editor.Click(editor.Control<ToggleButton>("PropFlipD"));
+        editor.Click(editor.Control<ToggleButton>("PropFrameFlipV"));
+        editor.Click(editor.Control<ToggleButton>("PropFrameFlipD"));
 
         walk.Frames[0].FlipVertical.ShouldBeTrue();
         walk.Frames[0].FlipDiagonal.ShouldBeTrue();
@@ -245,9 +245,9 @@ public class SweepScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.TypeNumber("PropGreen", "64");
-        editor.TypeNumber("PropBlue", "32");
-        editor.TypeNumber("PropAlpha", "128");
+        editor.TypeNumber("PropFrameColorG", "64");
+        editor.TypeNumber("PropFrameColorB", "32");
+        editor.TypeNumber("PropFrameColorA", "128");
 
         (walk.Frames[0].Green, walk.Frames[0].Blue, walk.Frames[0].Alpha).ShouldBe((64, 32, 128));
         AnimationFrameSave saved = AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single();
@@ -327,12 +327,12 @@ public class SweepScenarioTests
         editor.ClickRow(walk.Frames[0]);
 
         editor.TypeNumber("PropFrameOffsetY", "5");
-        editor.TypeNumber("PropPixelH", "24");
+        editor.TypeNumber("PropFrameSizeH", "24");
         editor.RightClickRow(walk.Frames[0]);
         editor.PickTreeMenuItem("Add AxisAlignedRectangle");
         AARectSave rect = walk.Frames[0].ShapesSave!.Shapes.OfType<AARectSave>().Single();
         editor.TypeNumber("PropRectOffsetY", "3");
-        editor.TypeNumber("PropRectScaleY", "7");
+        editor.TypeNumber("PropRectSizeY", "7");
         editor.RightClickRow(walk.Frames[0]);
         editor.PickTreeMenuItem("Add Circle");
         CircleSave circle = walk.Frames[0].ShapesSave!.Shapes.OfType<CircleSave>().Single();

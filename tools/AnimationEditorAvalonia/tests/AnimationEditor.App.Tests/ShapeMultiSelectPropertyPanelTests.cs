@@ -82,7 +82,7 @@ public class ShapeMultiSelectPropertyPanelTests
 
             Assert.Equal(2, ctx.SelectedState.SelectedRectangles.Count);
 
-            var scaleXInput = window.FindControl<NumericUpDown>("PropRectScaleX")!;
+            var scaleXInput = window.FindControl<NumericUpDown>("PropRectSizeX")!;
             scaleXInput.Value = 20m;
             FlushUi();
 
@@ -133,7 +133,7 @@ public class ShapeMultiSelectPropertyPanelTests
             FlushUi();
 
             var nameInput = window.FindControl<TextBox>("PropRectName")!;
-            var scaleXInput = window.FindControl<NumericUpDown>("PropRectScaleX")!;
+            var scaleXInput = window.FindControl<NumericUpDown>("PropRectSizeX")!;
             Assert.True(nameInput.IsEnabled);
 
             nameInput.Focus();

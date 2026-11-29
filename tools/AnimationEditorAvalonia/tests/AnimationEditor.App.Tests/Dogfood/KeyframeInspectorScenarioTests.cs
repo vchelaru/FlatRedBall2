@@ -40,7 +40,7 @@ public class KeyframeInspectorScenarioTests
         editor.Control<KeyframeControl>("PropFrameOffsetKeyframe");
 
     private static KeyframeControl ColorRow(AnimationEditorHarness editor) =>
-        editor.Control<KeyframeControl>("PropColorKeyframe");
+        editor.Control<KeyframeControl>("PropFrameColorKeyframe");
 
     private static void ScrollTo(AnimationEditorHarness editor, Control control) => editor.ScrollIntoView(control);
 
@@ -208,9 +208,9 @@ public class KeyframeInspectorScenarioTests
             walk.Frames[1].SkipColorKeyframe.ShouldBeTrue();
             walk.Frames[1].SkipOffsetKeyframe.ShouldBeFalse();
             editor.UndoLabels[^1].ShouldBe("Disable Color Keyframe");
-            editor.Control<NumericUpDown>("PropRed").IsReadOnly.ShouldBeTrue();
-            editor.Control<NumericUpDown>("PropAlpha").IsReadOnly.ShouldBeTrue();
-            editor.Control<NumericUpDown>("PropRed").Value.ShouldBe(100m);
+            editor.Control<NumericUpDown>("PropFrameColorR").IsReadOnly.ShouldBeTrue();
+            editor.Control<NumericUpDown>("PropFrameColorA").IsReadOnly.ShouldBeTrue();
+            editor.Control<NumericUpDown>("PropFrameColorR").Value.ShouldBe(100m);
             ColorRow(editor).CurvesVisible.ShouldBeFalse();
             Transform(editor).CurvesVisible.ShouldBeTrue();
         }

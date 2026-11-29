@@ -6056,17 +6056,17 @@ public partial class MainWindow : Window
         PropChainLoop.IsCheckedChanged += (_, _) => ApplyChainLoop();
         PropChainPingPong.IsCheckedChanged += (_, _) => ApplyChainPlaybackMode(PropChainPingPong, _appCommands.SetChainsPingPong);
         PropChainReverse.IsCheckedChanged += (_, _) => ApplyChainPlaybackMode(PropChainReverse, _appCommands.SetChainsReverse);
-        PropChainTsxOwnerInput.ValueChanged += (_, _) => ApplyChainTsxOwnerTileId();
+        PropChainPlacedTile.ValueChanged += (_, _) => ApplyChainTsxOwnerTileId();
         PropChainTsxOwnerSyncButton.Click += (_, _) => SyncChainTsxOwnerTileIdToFirstFrame();
-        PropFlipH.IsCheckedChanged += (_, _) => ApplyFrameFlip();
-        PropFlipV.IsCheckedChanged += (_, _) => ApplyFrameFlip();
-        PropFlipD.IsCheckedChanged += (_, _) => ApplyFrameFlip();
+        PropFrameFlipH.IsCheckedChanged += (_, _) => ApplyFrameFlip();
+        PropFrameFlipV.IsCheckedChanged += (_, _) => ApplyFrameFlip();
+        PropFrameFlipD.IsCheckedChanged += (_, _) => ApplyFrameFlip();
         CommitLive(ApplyFrameLen, PropFrameLen);
         CommitLive(ApplyFrameOffset, PropFrameOffsetX, PropFrameOffsetY);
         PropFrameOffsetKeyframe.KeyframeToggled += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Offset, isKeyframe);
         PropFrameOffsetKeyframe.CurveChosen     += curve => ApplyKeyframeCurve(KeyframeGroup.Offset, curve);
-        PropColorKeyframe.KeyframeToggled     += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Color, isKeyframe);
-        PropColorKeyframe.CurveChosen         += curve => ApplyKeyframeCurve(KeyframeGroup.Color, curve);
+        PropFrameColorKeyframe.KeyframeToggled     += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Color, isKeyframe);
+        PropFrameColorKeyframe.CurveChosen         += curve => ApplyKeyframeCurve(KeyframeGroup.Color, curve);
         WireShapeKeyframe(PropRectOffsetKeyframe, ShapeKeyframeGroup.Offset, () => InspectorShapes(_selectedState.SelectedRectangles));
         WireShapeKeyframe(PropRectSizeKeyframe, ShapeKeyframeGroup.Size, () => InspectorShapes(_selectedState.SelectedRectangles));
         WireShapeKeyframe(PropCircleOffsetKeyframe, ShapeKeyframeGroup.Offset, () => InspectorShapes(_selectedState.SelectedCircles));
@@ -6075,19 +6075,19 @@ public partial class MainWindow : Window
         WireShapeKeyframe(PropPolygonPointsKeyframe, ShapeKeyframeGroup.Points, () => InspectorShapes(_selectedState.SelectedPolygons));
         // Color/alpha channels commit one undo entry on edit completion (focus loss / Enter), not
         // per keystroke — NumericUpDown raises ValueChanged on every keypress while typing (#445).
-        CommitOnLeave(ApplyFrameColor, PropRed, PropGreen, PropBlue);
-        CommitOnLeave(ApplyFrameAlpha, PropAlpha);
-        PropColorMode.SelectionChanged += (_, _) => ApplyFrameColorOperation();
+        CommitOnLeave(ApplyFrameColor, PropFrameColorR, PropFrameColorG, PropFrameColorB);
+        CommitOnLeave(ApplyFrameAlpha, PropFrameColorA);
+        PropFrameColorMode.SelectionChanged += (_, _) => ApplyFrameColorOperation();
         // Delete/Backspace clears the mode back to inherited, as deleting a color channel's text does.
-        PropColorMode.KeyDown += (_, e) =>
+        PropFrameColorMode.KeyDown += (_, e) =>
         {
             if (e.Key is not (Key.Delete or Key.Back)) return;
             ApplyFrameColorOperation(null);
             e.Handled = true;
         };
-        CommitLive(ApplyFramePixelCoords, PropPixelX, PropPixelY, PropPixelW, PropPixelH);
+        CommitLive(ApplyFramePixelCoords, PropFramePositionX, PropFramePositionY, PropFrameSizeW, PropFrameSizeH);
         CommitNameOnLeave(PropRectName);
-        CommitLive(ApplyRectProps, PropRectOffsetX, PropRectOffsetY, PropRectScaleX, PropRectScaleY);
+        CommitLive(ApplyRectProps, PropRectOffsetX, PropRectOffsetY, PropRectSizeX, PropRectSizeY);
         CommitNameOnLeave(PropCircleName);
         CommitLive(ApplyCircleProps, PropCircleOffsetX, PropCircleOffsetY, PropCircleRadius);
         CommitNameOnLeave(PropShapesName);
@@ -6569,7 +6569,7 @@ public partial class MainWindow : Window
             if (chainOnly && _projectManager.IsNativeTsxProject)
             {
                 var ownerTileId = _projectManager.GetTsxOwnerTileId(selectedChain!);
-                PropChainTsxOwnerInput.Value = ownerTileId.HasValue && PropChainTsxOwnerSection.IsEnabled ? ownerTileId.Value : null;
+                PropChainPlacedTile.Value = ownerTileId.HasValue && PropChainTsxOwnerSection.IsEnabled ? ownerTileId.Value : null;
                 PropChainTsxOwnerError.IsVisible = false;
 
                 // Label always names the target tile, so it's visible whether or not the button
@@ -6661,9 +6661,9 @@ public partial class MainWindow : Window
                 bool flipHMixed = frames.Select(f => f.FlipHorizontal).Distinct().Count() > 1;
                 bool flipVMixed = frames.Select(f => f.FlipVertical).Distinct().Count() > 1;
                 bool flipDMixed = frames.Select(f => f.FlipDiagonal).Distinct().Count() > 1;
-                PropFlipH.IsChecked = flipHMixed ? null : shownFrame.FlipHorizontal;
-                PropFlipV.IsChecked = flipVMixed ? null : shownFrame.FlipVertical;
-                PropFlipD.IsChecked = flipDMixed ? null : shownFrame.FlipDiagonal;
+                PropFrameFlipH.IsChecked = flipHMixed ? null : shownFrame.FlipHorizontal;
+                PropFrameFlipV.IsChecked = flipVMixed ? null : shownFrame.FlipVertical;
+                PropFrameFlipD.IsChecked = flipDMixed ? null : shownFrame.FlipDiagonal;
 
                 ApplyFrameLengthUnitToInspector();
                 SetValueOrMixed(PropFrameLen, frames.Select(f => NumericEdit.ToDecimal(f.FrameLength)).ToList());
@@ -6676,7 +6676,7 @@ public partial class MainWindow : Window
                 SetComputedLook(offsetState.FieldsEditable, PropFrameOffsetX, PropFrameOffsetY);
 
                 var colorState = KeyframeInspectorState.For(KeyframeGroup.Color, frames, _objectFinder.GetAnimationChainContaining);
-                PropColorKeyframe.Show(colorState);
+                PropFrameColorKeyframe.Show(colorState);
                 var colors = InspectorColors(frames);
                 bool redMixed   = colors.Select(c => c.Red).Distinct().Count() > 1;
                 bool greenMixed = colors.Select(c => c.Green).Distinct().Count() > 1;
@@ -6684,11 +6684,11 @@ public partial class MainWindow : Window
                 bool alphaMixed = colors.Select(c => c.Alpha).Distinct().Count() > 1;
                 bool opMixed    = frames.Select(f => f.ColorOperation).Distinct().Count() > 1;
 
-                ShowChannel(PropRed, redMixed ? null : colors[0].Red);
-                ShowChannel(PropGreen, greenMixed ? null : colors[0].Green);
-                ShowChannel(PropBlue, blueMixed ? null : colors[0].Blue);
-                ShowChannel(PropAlpha, alphaMixed ? null : colors[0].Alpha);
-                SetComputedLook(colorState.FieldsEditable, PropRed, PropGreen, PropBlue, PropAlpha);
+                ShowChannel(PropFrameColorR, redMixed ? null : colors[0].Red);
+                ShowChannel(PropFrameColorG, greenMixed ? null : colors[0].Green);
+                ShowChannel(PropFrameColorB, blueMixed ? null : colors[0].Blue);
+                ShowChannel(PropFrameColorA, alphaMixed ? null : colors[0].Alpha);
+                SetComputedLook(colorState.FieldsEditable, PropFrameColorR, PropFrameColorG, PropFrameColorB, PropFrameColorA);
 
                 // Ghost the sticky effective value in each blank field: an omitted channel holds
                 // whatever an earlier frame last set (climbing back), or the operation's identity
@@ -6701,26 +6701,26 @@ public partial class MainWindow : Window
                     ? EffectiveFrameColor.Resolve(chain!.Frames, frameIndex)
                     : default;
                 int rgbDefault = EffectiveFrameColor.ChannelDefault(effective.Operation);
-                PropRed.PlaceholderText   = redMixed   ? "(mixed)" : (effective.Red   ?? rgbDefault).ToString();
-                PropGreen.PlaceholderText = greenMixed ? "(mixed)" : (effective.Green ?? rgbDefault).ToString();
-                PropBlue.PlaceholderText  = blueMixed  ? "(mixed)" : (effective.Blue  ?? rgbDefault).ToString();
-                PropAlpha.PlaceholderText = alphaMixed ? "(mixed)" : (effective.Alpha ?? 255).ToString();
+                PropFrameColorR.PlaceholderText   = redMixed   ? "(mixed)" : (effective.Red   ?? rgbDefault).ToString();
+                PropFrameColorG.PlaceholderText = greenMixed ? "(mixed)" : (effective.Green ?? rgbDefault).ToString();
+                PropFrameColorB.PlaceholderText  = blueMixed  ? "(mixed)" : (effective.Blue  ?? rgbDefault).ToString();
+                PropFrameColorA.PlaceholderText = alphaMixed ? "(mixed)" : (effective.Alpha ?? 255).ToString();
 
                 if (opMixed)
                 {
-                    PropColorMode.SelectedIndex = -1;
-                    PropColorMode.PlaceholderText = "(mixed)";
+                    PropFrameColorMode.SelectedIndex = -1;
+                    PropFrameColorMode.PlaceholderText = "(mixed)";
                 }
                 else if (shownFrame.ColorOperation is ColorOperation op)
                 {
-                    PropColorMode.SelectedIndex = op == ColorOperation.Multiply ? 1 : 2;
+                    PropFrameColorMode.SelectedIndex = op == ColorOperation.Multiply ? 1 : 2;
                 }
                 else
                 {
                     // Unset: ghost the effective mode as a placeholder, like the channel fields above.
                     // "None" means nothing earlier sets a mode, so no tint applies.
-                    PropColorMode.SelectedIndex = -1;
-                    PropColorMode.PlaceholderText = effective.Operation?.ToString() ?? "None";
+                    PropFrameColorMode.SelectedIndex = -1;
+                    PropFrameColorMode.PlaceholderText = effective.Operation?.ToString() ?? "None";
                 }
                 SetNameOrMixed(PropTextureName,
                     frames.Select(f => TexturePathHelper.ComputeDisplayPath(f.TextureName, _projectManager.FileName)).ToList(),
@@ -6729,13 +6729,13 @@ public partial class MainWindow : Window
                 PropTextureName.IsEnabled = PropTextureBrowseBtn.IsEnabled = !_projectManager.IsNativeTsxProject;
 
                 // Regions are stored in pixels, so they show and edit without the texture.
-                SetValueOrMixed(PropPixelX, frames.Select(f => (decimal)FrameDisplayValues.GetPixelX(f)).ToList());
-                SetValueOrMixed(PropPixelY, frames.Select(f => (decimal)FrameDisplayValues.GetPixelY(f)).ToList());
-                SetValueOrMixed(PropPixelW, frames.Select(f => (decimal)FrameDisplayValues.GetPixelWidth(f)).ToList());
-                SetValueOrMixed(PropPixelH, frames.Select(f => (decimal)FrameDisplayValues.GetPixelHeight(f)).ToList());
+                SetValueOrMixed(PropFramePositionX, frames.Select(f => (decimal)FrameDisplayValues.GetPixelX(f)).ToList());
+                SetValueOrMixed(PropFramePositionY, frames.Select(f => (decimal)FrameDisplayValues.GetPixelY(f)).ToList());
+                SetValueOrMixed(PropFrameSizeW, frames.Select(f => (decimal)FrameDisplayValues.GetPixelWidth(f)).ToList());
+                SetValueOrMixed(PropFrameSizeH, frames.Select(f => (decimal)FrameDisplayValues.GetPixelHeight(f)).ToList());
 
                 // Read-only tile id readout (#1182), native-tsx projects only -- independent of
-                // which tile OWNS the chain's animation (PropChainTsxOwnerInput above). Lets a
+                // which tile OWNS the chain's animation (PropChainPlacedTile above). Lets a
                 // user visually spot "the owner tile doesn't match any current frame" by eye.
                 PropFrameTsxTileText.IsVisible = _projectManager.IsNativeTsxProject;
                 if (_projectManager.IsNativeTsxProject)
@@ -6758,7 +6758,7 @@ public partial class MainWindow : Window
                     _appCommands.HasSameFrameNameCollision(rects.Cast<object>().ToList());
                 SetNameOrMixed(PropRectName, rects.Select(r => r.Name ?? "").ToList(), rectsCollide);
                 ShowShapeKeyframes(rects, PropRectOffsetKeyframe, PropRectOffsetX, PropRectOffsetY,
-                    PropRectSizeKeyframe, PropRectScaleX, PropRectScaleY);
+                    PropRectSizeKeyframe, PropRectSizeX, PropRectSizeY);
             }
 
             if (circ is not null)
@@ -7045,7 +7045,7 @@ public partial class MainWindow : Window
         return chains;
     }
 
-    /// <summary>Commits <see cref="PropChainTsxOwnerInput"/>'s value via <see
+    /// <summary>Commits <see cref="PropChainPlacedTile"/>'s value via <see
     /// cref="IAppCommands.SetChainTsxOwnerTileId"/> (issue #1182), showing the returned validation
     /// error (if any) in <see cref="PropChainTsxOwnerError"/> instead of silently reverting -- the
     /// field is left as the user typed it so they can see and fix what's wrong, rather than having
@@ -7054,7 +7054,7 @@ public partial class MainWindow : Window
     {
         if (_suppressPropRefresh) return;
         var chain = _selectedState.SelectedChain;
-        if (chain is null || PropChainTsxOwnerInput.Value is not { } value || value < 0) return;
+        if (chain is null || PropChainPlacedTile.Value is not { } value || value < 0) return;
 
         var error = _appCommands.SetChainTsxOwnerTileId(chain, (uint)value);
         PropChainTsxOwnerError.Text = error;
@@ -7071,7 +7071,7 @@ public partial class MainWindow : Window
         PropChainTsxOwnerError.Text = error;
         PropChainTsxOwnerError.IsVisible = error is not null;
         if (error is null)
-            PropChainTsxOwnerInput.Value = tileId;
+            PropChainPlacedTile.Value = tileId;
     }
 
     /// <summary>The selected frames whose <paramref name="group"/> keyframe is on: the only ones an edit to that
@@ -7167,7 +7167,7 @@ public partial class MainWindow : Window
         // ToggleButton.IsChecked is already nullable: null means the checkbox is showing the
         // mixed/indeterminate state (the selection disagrees and the user didn't touch it), so
         // it passes straight through as "leave this axis untouched".
-        _appCommands.SetFrameFlip(frames, PropFlipH.IsChecked, PropFlipV.IsChecked, PropFlipD.IsChecked);
+        _appCommands.SetFrameFlip(frames, PropFrameFlipH.IsChecked, PropFrameFlipV.IsChecked, PropFrameFlipD.IsChecked);
     }
 
     /// <summary>Gives the Length field the open file's unit: suffix, limits and arrow step (#1829).</summary>
@@ -7205,7 +7205,7 @@ public partial class MainWindow : Window
         if (_suppressPropRefresh) return;
         var frames = InspectorKeyframeFrames(KeyframeGroup.Color);
         if (frames.Count == 0) return;
-        _appCommands.SetFrameColor(frames, ChannelEditOf(PropRed), ChannelEditOf(PropGreen), ChannelEditOf(PropBlue));
+        _appCommands.SetFrameColor(frames, ChannelEditOf(PropFrameColorR), ChannelEditOf(PropFrameColorG), ChannelEditOf(PropFrameColorB));
     }
 
     private void ApplyFrameAlpha()
@@ -7213,7 +7213,7 @@ public partial class MainWindow : Window
         if (_suppressPropRefresh) return;
         var frames = InspectorKeyframeFrames(KeyframeGroup.Color);
         if (frames.Count == 0) return;
-        _appCommands.SetFrameAlpha(frames, ChannelEditOf(PropAlpha));
+        _appCommands.SetFrameAlpha(frames, ChannelEditOf(PropFrameColorA));
     }
 
     /// <summary>The channel edit being committed to <paramref name="field"/>. A field the user blanked clears the channel
@@ -7228,7 +7228,7 @@ public partial class MainWindow : Window
     {
         // ComboBox order: 0 = Inherit (null), 1 = Multiply, 2 = Add. -1 is the blank placeholder
         // state RefreshPropertyPanel sets, not a user pick.
-        switch (PropColorMode.SelectedIndex)
+        switch (PropFrameColorMode.SelectedIndex)
         {
             case 0: ApplyFrameColorOperation(null); break;
             case 1: ApplyFrameColorOperation(ColorOperation.Multiply); break;
@@ -7256,10 +7256,10 @@ public partial class MainWindow : Window
         var frames = InspectorFrames();
         if (frames.Count == 0) return;
         // A null component is one the user did not edit (see EditOf): SetFramePixelRegion leaves it alone per-frame.
-        NumericEdit? x = EditOf(PropPixelX);
-        NumericEdit? y = EditOf(PropPixelY);
-        NumericEdit? w = EditOf(PropPixelW);
-        NumericEdit? h = EditOf(PropPixelH);
+        NumericEdit? x = EditOf(PropFramePositionX);
+        NumericEdit? y = EditOf(PropFramePositionY);
+        NumericEdit? w = EditOf(PropFrameSizeW);
+        NumericEdit? h = EditOf(PropFrameSizeH);
         if (x is null && y is null && w is null && h is null) return;
         _appCommands.SetFramePixelRegion(frames, x, y, w, h);
         WireframeCtrl.RefreshFrames();
@@ -7277,8 +7277,8 @@ public partial class MainWindow : Window
         // (SetNameOrMixed disables the box for that case).
         NumericEdit? x = EditOf(PropRectOffsetX);
         NumericEdit? y = EditOf(PropRectOffsetY);
-        NumericEdit? scaleX = EditOf(PropRectScaleX);
-        NumericEdit? scaleY = EditOf(PropRectScaleY);
+        NumericEdit? scaleX = EditOf(PropRectSizeX);
+        NumericEdit? scaleY = EditOf(PropRectSizeY);
         string? name = NameOf(PropRectName);
         if (RefuseUnstorable(name, rects[0].Name)) return;
 

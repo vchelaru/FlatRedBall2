@@ -219,7 +219,7 @@ public class ShapeSelectionInspectorTests
             Assert.True(window.FindControl<Control>("PropRectPanel")!.IsVisible);
             Assert.False(window.FindControl<Control>("PropFramePanel")!.IsVisible);
 
-            window.FindControl<NumericUpDown>("PropRectScaleX")!.Value = 20m;
+            window.FindControl<NumericUpDown>("PropRectSizeX")!.Value = 20m;
             FlushUi();
             Assert.Equal(20f, rect.ScaleX);
 

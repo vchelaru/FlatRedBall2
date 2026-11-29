@@ -165,7 +165,7 @@ public class FinalPassScenarioTests
 
     [AvaloniaTheory]
     [InlineData("PropFrameLen", "0.5")]
-    [InlineData("PropRed", "7")]
+    [InlineData("PropFrameColorR", "7")]
     public async Task DuplicatingTheOpenFile_FromTheProjectTabsMenu_WhileAFieldIsTyped_CopiesWhatIsTyped(string field, string text)
     {
         using var editor = new AnimationEditorHarness();
@@ -197,6 +197,6 @@ public class FinalPassScenarioTests
 
         string copy = Directory.GetFiles(editor.ProjectFolder, "*.achx").Except(before).Single();
         var copied = AnimationEditorHarness.ReadSaved(copy).AnimationChains[0].Frames[0];
-        (field == "PropRed" ? $"{copied.Red}" : FormattableString.Invariant($"{copied.FrameLength}")).ShouldBe(text, focus);
+        (field == "PropFrameColorR" ? $"{copied.Red}" : FormattableString.Invariant($"{copied.FrameLength}")).ShouldBe(text, focus);
     }
 }

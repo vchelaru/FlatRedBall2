@@ -94,7 +94,7 @@ public class ShapeKeyframeInspectorScenarioTests
             NumericUpDown x = editor.Control<NumericUpDown>("PropRectOffsetX");
             x.IsReadOnly.ShouldBeTrue();
             x.Value.ShouldBe(45m, "the Linear glide from 0 to 90 across two frames, at the start of the middle frame");
-            editor.Control<NumericUpDown>("PropRectScaleX").IsReadOnly.ShouldBeFalse();
+            editor.Control<NumericUpDown>("PropRectSizeX").IsReadOnly.ShouldBeFalse();
             rects[1].X.ShouldBe(999f, "the shape's own stored value is left alone");
             AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames[1].ShapesSave!.AARectSaves.Single()
                 .SkipOffsetKeyframe.ShouldBeTrue();
@@ -152,7 +152,7 @@ public class ShapeKeyframeInspectorScenarioTests
             rects[1].SkipOffsetKeyframe = true;
             editor.ClickRow(rects[1]);
 
-            editor.TypeNumber("PropRectScaleX", "33");
+            editor.TypeNumber("PropRectSizeX", "33");
 
             rects[1].ScaleX.ShouldBe(33f);
             rects[1].X.ShouldBe(999f, "the field showed the computed 45, which must not become the stored value");

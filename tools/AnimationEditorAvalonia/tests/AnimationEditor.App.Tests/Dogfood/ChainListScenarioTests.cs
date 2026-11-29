@@ -55,7 +55,7 @@ public class ChainListScenarioTests
         editor.ClickRow(run.Frames[0]);
         editor.Services.SelectedState.SelectedFrame.ShouldBeSameAs(run.Frames[0]);
         editor.Control<Control>("PropFramePanel").IsVisible.ShouldBeTrue();
-        editor.Control<NumericUpDown>("PropPixelX").Value.ShouldBe(32);
+        editor.Control<NumericUpDown>("PropFramePositionX").Value.ShouldBe(32);
     }
 
     [AvaloniaFact]
@@ -70,8 +70,8 @@ public class ChainListScenarioTests
         editor.ClickRow(walk.Frames[0]);
         editor.Wireframe.BitmapSize.Width.ShouldBe(64, "selecting a frame loads its texture into the wireframe");
 
-        editor.TypeNumber("PropPixelX", "8");
-        editor.Control<NumericUpDown>("PropPixelX").Value.ShouldBe(8, "the typed value should be committed to the box");
+        editor.TypeNumber("PropFramePositionX", "8");
+        editor.Control<NumericUpDown>("PropFramePositionX").Value.ShouldBe(8, "the typed value should be committed to the box");
         editor.Press(Key.S, RawInputModifiers.Control);
 
         walk.Frames[0].LeftCoordinate.ShouldBe(8f);

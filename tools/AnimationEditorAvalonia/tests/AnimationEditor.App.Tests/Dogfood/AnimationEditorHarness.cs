@@ -934,7 +934,7 @@ internal sealed class AnimationEditorHarness : IDisposable
 
     /// <summary>
     /// Types a value into the inspector's <see cref="NumericUpDown"/> named <paramref name="name"/>
-    /// ("PropPixelX") and commits with Enter, which also seals the coalesced undo entry so the next
+    /// ("PropFramePositionX") and commits with Enter, which also seals the coalesced undo entry so the next
     /// value typed is its own step. Focus stays in the box, as it does for a user.
     /// </summary>
     public void TypeNumber(string name, string text, Key commitKey = Key.Enter, RawInputModifiers modifiers = RawInputModifiers.None)

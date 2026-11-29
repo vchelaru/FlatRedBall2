@@ -72,8 +72,8 @@ public class QaRoundTwoScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.PickComboItem("PropColorMode", "Add");
-        editor.TypeNumber("PropRed", "128");
+        editor.PickComboItem("PropFrameColorMode", "Add");
+        editor.TypeNumber("PropFrameColorR", "128");
 
         walk.Frames[0].ColorOperation.ShouldBe(ColorOperation.Add);
         walk.Frames[0].Red.ShouldBe(128);

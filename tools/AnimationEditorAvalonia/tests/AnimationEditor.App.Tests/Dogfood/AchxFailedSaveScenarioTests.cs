@@ -35,7 +35,7 @@ public class AchxFailedSaveScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.TypeNumber("PropPixelX", x);
+        editor.TypeNumber("PropFramePositionX", x);
     }
 
     private static async Task<string> OpenAndFailASave(AnimationEditorHarness editor, string name = "hero.achx")
@@ -181,7 +181,7 @@ public class AchxFailedSaveScenarioTests
         using AnimationEditorHarness editor = new AnimationEditorHarness();
         string path = await OpenAndFailASave(editor);
         UnusualProjectScenarioTests.MakeWritable(path);
-        editor.TypeNumber("PropPixelX", "16");
+        editor.TypeNumber("PropFramePositionX", "16");
 
         editor.CloseTab("hero.achx");
 

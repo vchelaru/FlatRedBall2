@@ -50,10 +50,10 @@ public class OversizedImageTests
     }
 
     [AvaloniaTheory]
-    [InlineData("PropPixelX")]
-    [InlineData("PropPixelY")]
-    [InlineData("PropPixelW")]
-    [InlineData("PropPixelH")]
+    [InlineData("PropFramePositionX")]
+    [InlineData("PropFramePositionY")]
+    [InlineData("PropFrameSizeW")]
+    [InlineData("PropFrameSizeH")]
     public void PixelRegionField_RangeIsNotCappedAtSixteenThousand(string name)
     {
         var ctx = TestHelpers.BuildServices();
@@ -71,8 +71,8 @@ public class OversizedImageTests
     }
 
     [AvaloniaTheory]
-    [InlineData("PropPixelX")]
-    [InlineData("PropPixelY")]
+    [InlineData("PropFramePositionX")]
+    [InlineData("PropFramePositionY")]
     public void PixelPositionField_AllowsNegativeBeyondSixteenThousand(string name)
     {
         var ctx = TestHelpers.BuildServices();
@@ -87,8 +87,8 @@ public class OversizedImageTests
     }
 
     [AvaloniaTheory]
-    [InlineData("PropPixelW")]
-    [InlineData("PropPixelH")]
+    [InlineData("PropFrameSizeW")]
+    [InlineData("PropFrameSizeH")]
     public void PixelSizeField_MinimumIsStillOne(string name)
     {
         var ctx = TestHelpers.BuildServices();
