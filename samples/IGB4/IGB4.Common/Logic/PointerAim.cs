@@ -29,4 +29,11 @@ public static class PointerAim
 
         return new PointerIntent(pointer.Moved ? Aim() : null, Fire: pointer.Pressed);
     }
+
+    /// <summary>
+    /// Relative mouse aim: moving right turns right. <paramref name="deltaX"/> is this frame's
+    /// mouse movement in screen pixels.
+    /// </summary>
+    public static float TurnByMouse(float aimAngle, float deltaX, float radiansPerPixel, float clampRadians) =>
+        AimMath.ClampAngle(aimAngle - deltaX * radiansPerPixel, clampRadians);
 }

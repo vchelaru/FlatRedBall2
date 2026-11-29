@@ -52,17 +52,25 @@ public class Shooter : Entity
         var cursor = Engine.Input.Cursor;
         float clamp = Tuning.AimClampDegrees * MathF.PI / 180f;
 
+        // Relative mode (desktop, during play): the mouse is held in the window and its movement turns
+        // the aim. Otherwise the aim points at the mouse, even while it is outside the window.
+        bool relative = cursor.IsRelativeModeActive;
         var pointer = new PointerFrame(
             // Per press, so a touchscreen laptop's mouse still fires on press.
             IsTouch: cursor.LastInputDevice == Gum.Wireframe.InputDevice.TouchScreen,
             Down: cursor.PrimaryDown,
             Pressed: cursor.PrimaryPressed,
             Released: cursor.PrimaryClick,
-            Moved: cursor.ScreenPosition != _lastCursorScreenPosition && cursor.IsInWindow,
+            Moved: !relative && cursor.ScreenPosition != _lastCursorScreenPosition,
             WorldPosition: cursor.WorldPosition);
         _lastCursorScreenPosition = cursor.ScreenPosition;
         var intent = PointerAim.Map(pointer, new Vector2(X, Y), clamp);
         if (intent.AimAngle is float pointerAim) _aimAngle = pointerAim;
+        if (relative)
+        {
+            float radiansPerPixel = Tuning.MouseAimDegreesPerPixel * MathF.PI / 180f;
+            _aimAngle = PointerAim.TurnByMouse(_aimAngle, cursor.ScreenPositionDelta.X, radiansPerPixel, clamp);
+        }
 
         // Positive X turns right, which lowers the angle.
         float turnRate = Tuning.AimTurnDegreesPerSecond * MathF.PI / 180f;

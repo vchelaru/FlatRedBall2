@@ -72,6 +72,23 @@ public class Cursor : ICursor
     // Set by the engine each frame from Game.IsActive.
     internal bool IsWindowFocused { get; set; } = true;
 
+    // Null where the mouse can't be held (headless, web), which keeps relative mode disengaged.
+    internal ICursorWindow? Window { get; set; }
+
+    /// <inheritdoc/>
+    public bool IsRelativeMode { get; set; }
+
+    private bool _relativeActive;
+    private bool _visibleBeforeRelative = true;
+    private Vector2 _screenPositionDelta;
+    private Vector2 _previousScreenPosition;
+
+    /// <inheritdoc/>
+    public bool IsRelativeModeActive => _relativeActive;
+
+    /// <inheritdoc/>
+    public Vector2 ScreenPositionDelta => _screenPositionDelta;
+
     internal void SetCameras(IReadOnlyList<Camera> cameras)
     {
         _cameras = cameras;
@@ -159,10 +176,52 @@ public class Cursor : ICursor
         else if (_currentMouse.X != _previousMouse.X || _currentMouse.Y != _previousMouse.Y)
             _touchOwnsPosition = false;
 
+        UpdateRelativeMode();
         UpdateActiveCamera();
         UpdateClickSuppression();
         UpdateDoubleClicks(realTimeSinceStart);
     }
+
+    // While active, the mouse is warped back to the client center every frame, so this frame's
+    // position minus the center is the movement since last frame.
+    private void UpdateRelativeMode()
+    {
+        bool wasActive = _relativeActive;
+        _relativeActive = IsRelativeMode && IsWindowFocused && !_injectedOnly &&
+            Window != null && WindowClientSize != null;
+
+        var position = ScreenPosition;
+        if (_relativeActive)
+        {
+            var (width, height) = WindowClientSize!.Value;
+            var center = new Vector2(width / 2, height / 2);
+            _screenPositionDelta = wasActive ? position - center : Vector2.Zero;
+            Window!.WarpMouse((int)center.X, (int)center.Y);
+        }
+        else
+        {
+            // Also zero on the frame relative mode lets go, so the jump back to wherever the
+            // mouse was is not reported as movement.
+            _screenPositionDelta = wasActive || !_hasPreviousScreenPosition
+                ? Vector2.Zero
+                : position - _previousScreenPosition;
+        }
+        _previousScreenPosition = position;
+        _hasPreviousScreenPosition = true;
+
+        if (_relativeActive == wasActive || Window == null) return;
+        if (_relativeActive)
+        {
+            _visibleBeforeRelative = Window.IsMouseVisible;
+            Window.IsMouseVisible = false;
+        }
+        else
+        {
+            Window.IsMouseVisible = _visibleBeforeRelative;
+        }
+    }
+
+    private bool _hasPreviousScreenPosition;
 
     private ButtonState _hardwareLeftPrev = ButtonState.Released;
     private ButtonState _hardwareRightPrev = ButtonState.Released;

@@ -13,6 +13,7 @@
   "FireCooldownSeconds": 0.35,
   "AimClampDegrees": 10,
   "AimTurnDegreesPerSecond": 110,
+  "MouseAimDegreesPerPixel": 0.2,
   "AimGuideLength": 420,
   "AimGuideDotSpacing": 18,
   "NextBallCount": 2,

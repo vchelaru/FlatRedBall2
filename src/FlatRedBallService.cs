@@ -538,6 +538,9 @@ public class FlatRedBallService
         StartupTiming.BeginPhase("Shape batch init");
         ShapesBatch.Instance.Initialize(game.GraphicsDevice);
         StartupTiming.EndPhase();
+        // The browser can't warp the mouse (it needs pointer lock), so relative mode stays off there.
+        if (!OperatingSystem.IsBrowser())
+            Input.InternalCursor.Window = new Input.GameCursorWindow(game);
 
         var bounds = game.Window.ClientBounds;
         ApplyCameraSettings(Camera, bounds.Width, bounds.Height);
