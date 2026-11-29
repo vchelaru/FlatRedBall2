@@ -178,6 +178,11 @@ public class UndoCoverageRosterTests
         [nameof(IAppCommands.ReloadAchxFromDisk)]      = Category.MutatingNotUndoable,
         [nameof(IAppCommands.ReloadPngFromDisk)]       = Category.NonMutating,
         [nameof(IAppCommands.SyncHotReloadWatcher)]    = Category.NonMutating,
+
+        // Design tokens (#2255)
+        [nameof(IAppCommands.RefreshTokens)]           = Category.MutatingUndoable, // a re-bake is one undo entry
+        [nameof(IAppCommands.BindToken)]               = Category.MutatingUndoable,
+        [nameof(IAppCommands.UnbindToken)]             = Category.MutatingUndoable,
     };
 
     // ── Reflection guardrails ─────────────────────────────────────────────────
@@ -219,6 +224,9 @@ public class UndoCoverageRosterTests
     private static readonly HashSet<string> RoundTripVerifiedElsewhere = new()
     {
         nameof(IAppCommands.SetChainTsxOwnerTileId), // AppCommandsSetChainTsxOwnerTileIdTests
+        nameof(IAppCommands.RefreshTokens), // AppCommandsTokenTests: needs a token file on disk
+        nameof(IAppCommands.BindToken), // AppCommandsTokenTests
+        nameof(IAppCommands.UnbindToken), // AppCommandsTokenTests: needs a bound field first
     };
 
     [Fact]

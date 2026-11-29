@@ -32,16 +32,13 @@ public static class TokenFileFinder
         if (achxFolder is not null)
         {
             flat.Add(achxFolder);
-            if (!string.IsNullOrEmpty(save.ProjectFile)
-                && Path.GetDirectoryName(TexturePathHelper.ResolveDisplayPath(save.ProjectFile, achxFolder)) is { Length: > 0 } projectFolder)
-                recursive.Add(projectFolder);
+            if (!string.IsNullOrEmpty(save.ProjectFile))
+                recursive.Add(document.FolderOf(save.ProjectFile));
         }
         // An Untitled document stores its token files as absolute paths, so these need no folder of its own.
         foreach (var file in save.TokenFiles)
-            if (!string.IsNullOrEmpty(file.Path)
-                && (achxFolder is not null || TexturePathHelper.IsAbsolute(file.Path))
-                && Path.GetDirectoryName(document.FullPathOf(file)) is { Length: > 0 } folder)
-                flat.Add(folder);
+            if (!string.IsNullOrEmpty(file.Path) && (achxFolder is not null || TexturePathHelper.IsAbsolute(file.Path)))
+                flat.Add(document.FolderOf(file.Path));
 
         var found = new Dictionary<FilePath, string>();
         void Add(string path)
@@ -50,11 +47,11 @@ public static class TokenFileFinder
             found.TryAdd(new FilePath(full), full);
         }
 
-        foreach (var root in recursive.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var root in recursive.DistinctBy(f => new FilePath(f)))
             foreach (var path in FolderWalk.Files(root))
                 if (IsTokenFile(path) && !BinObjPathFilter.IsExcluded(Path.GetRelativePath(root, path)))
                     Add(path);
-        foreach (var folder in flat.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var folder in flat.DistinctBy(f => new FilePath(f)))
             foreach (var path in ListFiles(folder))
                 if (IsTokenFile(path)) Add(path);
         return found.Values.ToList();

@@ -61,9 +61,9 @@ public static class TokenBindings
         if (save.TokenFiles.FirstOrDefault(f => new FilePath(document.FullPathOf(f)) == target) is { } existing)
             return existing.Alias;
 
-        var name = Path.GetFileName(tokenFilePath);
+        var name = target.NoPath;
         if (name.EndsWith(TokenFileFinder.Extension, StringComparison.OrdinalIgnoreCase)) name = name[..^TokenFileFinder.Extension.Length];
-        else name = Path.GetFileNameWithoutExtension(name);
+        else name = target.NoPathNoExtension;
         // An alias ends at the reference's ':', so it can't hold one, nor a brace.
         name = new string(name.Where(c => c is not (':' or '{' or '}')).ToArray());
         if (name.Length == 0) name = "Tokens";

@@ -229,6 +229,8 @@ public class TsxEditCommandsStayStorableTests : IDisposable
         nameof(IAppCommands.DeletePolygonVertex), nameof(IAppCommands.CommitPolygonPoints), nameof(IAppCommands.FlipPolygonHorizontally),
         nameof(IAppCommands.FlipPolygonVertically), nameof(IAppCommands.SetRectPropsBulk), nameof(IAppCommands.SetCirclePropsBulk),
         nameof(IAppCommands.SetShapePropsBulk), nameof(IAppCommands.SetPolygonPropsBulk),
+        // Refused in a .tsx project, which has no token bindings (#2255).
+        nameof(IAppCommands.RefreshTokens), nameof(IAppCommands.BindToken), nameof(IAppCommands.UnbindToken),
         // Open, save, close, refresh and bookkeeping.
         nameof(IAppCommands.OpenAchxWorkflowAsync), nameof(IAppCommands.OpenTsxWorkflowAsync), nameof(IAppCommands.OpenProjectWorkflowAsync),
         nameof(IAppCommands.LoadAnimationChain), nameof(IAppCommands.CaptureTabEditorState), nameof(IAppCommands.RestoreTabSelection),

@@ -14,14 +14,17 @@ public class TokenFileFinderTests : System.IDisposable
 
     private string Touch(string relative)
     {
-        var path = Path.Combine(_dir.Path, relative);
+        // The literals use \ for readability; the folders are real, so they take the host separator.
+        var path = Native(relative);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "{}");
         return path;
     }
 
     private TokenDocument SaveAt(string relative) =>
-        new(new AnimationChainListSave(), Path.Combine(_dir.Path, relative));
+        new(new AnimationChainListSave(), Native(relative));
+
+    private string Native(string relative) => Path.Combine(_dir.Path, relative.Replace('\\', Path.DirectorySeparatorChar));
 
     [Fact]
     public void Find_ProjectRoot_ScansRecursivelySkippingBinObj()

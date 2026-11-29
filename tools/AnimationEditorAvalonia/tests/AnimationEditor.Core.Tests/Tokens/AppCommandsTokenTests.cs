@@ -119,6 +119,9 @@ public class AppCommandsTokenTests : IDisposable
         Frame.TokenReferences.ShouldBeEmpty();
         _ctx.ProjectManager.AnimationChainListSave!.TokenFiles.ShouldBeEmpty();
         _ctx.UndoManager.UndoHistory.ShouldHaveSingleItem().Description.ShouldBe("Unbind Token");
+        _ctx.UndoManager.Undo();
+        Frame.TokenReferences.ShouldBe(["RelativeX = {Boss:Eye.Spread}"]);
+        _ctx.ProjectManager.AnimationChainListSave!.TokenFiles.ShouldHaveSingleItem();
     }
 
     [Fact]
