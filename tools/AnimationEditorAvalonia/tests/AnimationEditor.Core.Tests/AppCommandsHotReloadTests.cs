@@ -347,7 +347,8 @@ public class AppCommandsHotReloadTests : IDisposable
         public void RaiseAchxChanged(string path) => AchxChangedOnDisk?.Invoke(path);
         public event Action<string>? PngChangedOnDisk { add { } remove { } }
         public event Action<string>? AchxDeletedOnDisk { add { } remove { } }
-        public event Action<string>? SourceChangedOnDisk { add { } remove { } }
+        public event Action<string>? SourceChangedOnDisk;
+        public void RaiseSourceChanged(string path) => SourceChangedOnDisk?.Invoke(path);
 
         public bool IsEnabled { get; set; } = true;
 
@@ -358,7 +359,8 @@ public class AppCommandsHotReloadTests : IDisposable
         }
 
         public void UpdatePngList(IEnumerable<string> newPngPaths) { }
-        public void UpdateSourceList(IEnumerable<string> sourcePaths) { }
+        public List<string> LastSourcePaths = new();
+        public void UpdateSourceList(IEnumerable<string> sourcePaths) => LastSourcePaths = new List<string>(sourcePaths);
         public void StopWatching() { }
         public readonly List<string> OwnSaves = new();
         public void RunOwnSave(string filePath, Action write)

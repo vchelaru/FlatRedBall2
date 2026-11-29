@@ -20,6 +20,8 @@ public enum ChainDataKind
     LoopOff,
     PingPong,
     Reverse,
+    /// <summary>A frame or shape field bound to a design token (#2255). The baked value is still stored.</summary>
+    TokenBinding,
 }
 
 /// <summary>
@@ -45,6 +47,8 @@ public static class ChainData
         (ChainDataKind.LoopOff, "loop off", (chain, _, _) => !chain.Loop),
         (ChainDataKind.PingPong, "ping-pong", (chain, _, _) => chain.PingPong),
         (ChainDataKind.Reverse, "reverse", (chain, _, _) => chain.Reverse),
+        (ChainDataKind.TokenBinding, "token binding", AnyFrame(f => f.TokenReferences.Count > 0
+            || f.ShapesSave?.Shapes.OfType<ShapeSave>().Any(s => s.TokenReferences.Count > 0) == true)),
     ];
 
     private delegate bool Carries(AnimationChainSave chain, IEnumerable<AnimationFrameSave> frames, FrameLengthUnit unit);

@@ -10,6 +10,7 @@ using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Models;
 using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Tiled;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
@@ -34,7 +35,7 @@ namespace AnimationEditor.Core.CommandsAndState
     /// the refresh/save/event boilerplate — so a method cannot mutate project state
     /// without producing an undo entry.
     /// </remarks>
-    public class AppCommands : IAppCommands
+    public partial class AppCommands : IAppCommands
     {
         private readonly IProjectManager _pm;
 
@@ -502,6 +503,7 @@ namespace AnimationEditor.Core.CommandsAndState
             // Start (or restart) watching the active file and its referenced PNGs. _pm.FileName is
             // already fileName by the time either caller reaches this point.
             SyncHotReloadWatcher();
+            RefreshTokens();
 
             EditorProjectModelChanged?.Invoke(fileName);
         }
@@ -818,6 +820,7 @@ namespace AnimationEditor.Core.CommandsAndState
             }
             _pm.FileName = path;
             SyncHotReloadWatcher();  // pick up the saved achx path + any PNG dirs
+            RefreshTokens();         // another folder finds other token files
             _ioManager.DeleteRecoveryFile(_pm.AnimationChainListSave);
             SaveAsCompleted?.Invoke(path);
             _events.RaiseCurrentFileChanged(path);
@@ -2993,6 +2996,10 @@ namespace AnimationEditor.Core.CommandsAndState
             HotReloadWatcher.PngChangedOnDisk += path =>
                 DoOnUiThread(() => ReloadPngFromDisk(path));
 
+            // An .achx tab's sources are its token files (RefreshTokens).
+            HotReloadWatcher.SourceChangedOnDisk += path =>
+                DoOnUiThread(() => OnTokenFileChangedOnDisk(path));
+
             HotReloadWatcher.AchxDeletedOnDisk += path =>
                 DoOnUiThread(() => _events.RaiseAchxDeletedOnDisk(path));
         }
@@ -3062,6 +3069,7 @@ namespace AnimationEditor.Core.CommandsAndState
             _ioManager.LoadAndApplyCompanionFileFor(path);
             RefreshWireframeRequested?.Invoke();
             RefreshAnimationFrameDisplayRequested?.Invoke();
+            RefreshTokens();
 
             _events.RaiseAchxReloadedFromDisk(path);
             EditorProjectModelChanged?.Invoke(path);
@@ -3079,6 +3087,7 @@ namespace AnimationEditor.Core.CommandsAndState
                 ? System.IO.Path.GetDirectoryName(achxPath) ?? string.Empty
                 : string.Empty;
             HotReloadWatcher.StartWatching(achxPath, GetReferencedAbsolutePngPaths(achxPath, achxDir));
+            HotReloadWatcher.UpdateSourceList(_tokenFilePaths);
             // It takes the file as it is now for what the document holds.
             if (_pm.TsxLacksOutsideChange)
                 HotReloadWatcher.ReportChange(achxPath);

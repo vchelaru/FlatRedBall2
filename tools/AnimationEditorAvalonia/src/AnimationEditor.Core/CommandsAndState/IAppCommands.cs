@@ -4,6 +4,7 @@ using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Models;
 using AnimationEditor.Core.Rendering;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
@@ -728,6 +729,38 @@ namespace AnimationEditor.Core.CommandsAndState
         /// Call after any operation that adds or changes PNG references (drag-drop, Save As).
         /// </summary>
         void SyncHotReloadWatcher();
+
+        // ── Design tokens (#2255) ─────────────────────────────────────────────
+
+        /// <summary>
+        /// The token files found for the open document (see <see cref="TokenFileFinder"/>), loaded. The picker
+        /// lists each file's <c>NumberTokens</c>; the Inspector resolves a field's binding with
+        /// <see cref="TokenResolver.ResolveOwner"/> against it. Replaced by <see cref="RefreshTokens"/>.
+        /// </summary>
+        TokenLibrary Tokens { get; }
+
+        /// <summary>Raised after a re-bake rewrote at least one bound field, with what changed, for the editor's notice.</summary>
+        event Action<TokenRebakeResult>? TokensRebaked;
+
+        /// <summary>
+        /// Finds and loads the document's token files, watches them, and re-bakes every bound field whose baked value
+        /// disagrees with its token, as one undo entry that saves like any edit. Runs on open, on tab activation, after a
+        /// reload from disk and when a watched token file changes. A .tsx project has no tokens.
+        /// </summary>
+        TokenRebakeResult RefreshTokens();
+
+        /// <summary>
+        /// Binds <paramref name="property"/> of each owner (frames or shapes; ones in locked chains are skipped) to
+        /// <paramref name="tokenPath"/> in the token file at <paramref name="tokenFilePath"/>, adding the file to the
+        /// document's list under an alias, and writes the token's value into the field. One undo entry.
+        /// </summary>
+        void BindToken(IReadOnlyList<object> owners, string property, string tokenFilePath, string tokenPath);
+
+        /// <summary>
+        /// Removes the binding of <paramref name="property"/> from each owner, keeping the baked number, and drops a token
+        /// file no reference uses any more. One undo entry.
+        /// </summary>
+        void UnbindToken(IReadOnlyList<object> owners, string property);
 
         /// <summary>Pastes clipboard chains into the project: renames each to be unique and inserts
         /// the block below its source rows (see <see cref="IO.ChainPasteLogic"/>), or at

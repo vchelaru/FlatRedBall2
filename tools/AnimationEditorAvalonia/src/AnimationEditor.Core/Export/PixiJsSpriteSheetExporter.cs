@@ -84,7 +84,8 @@ public static class PixiJsSpriteSheetExporter
             warnings.Add($"This .achx references {orderedTextures.Count} textures, but a PixiJS " +
                          $"spritesheet is a single sheet; meta.image was set to '{firstTexture}'.");
         // A length under a millisecond is already reported as a frame length.
-        var dropped = ChainData.Dropped(acls.AnimationChains, acls.TimeMeasurementUnit, skipped, ChainDataKind.FrameLengthUnderAMillisecond);
+        var dropped = ChainData.Dropped(acls.AnimationChains, acls.TimeMeasurementUnit, skipped, ChainDataKind.FrameLengthUnderAMillisecond,
+            ChainDataKind.TokenBinding); // an export needs a bound field's baked value, not its binding
         if (dropped.Count > 0)
             warnings.Add(ExportWarning.Dropped(dropped, "a PixiJS spritesheet"));
 

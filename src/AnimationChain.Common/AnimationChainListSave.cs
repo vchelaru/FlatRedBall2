@@ -71,6 +71,12 @@ public class AnimationChainListSave
     /// </summary>
     public string? ProjectFile { get; set; }
 
+    /// <summary>
+    /// The design-token files the frames' and shapes' <c>TokenReferences</c> name, each with its alias. An FRB2
+    /// extension, saved only when non-empty so files without tokens stay byte-identical.
+    /// </summary>
+    public List<TokenFileSave> TokenFiles = new();
+
     // The path an early FRB1 wrote into the file itself. Only carried, so saving a file keeps it.
     internal string? Frb1FileName;
 
@@ -258,6 +264,10 @@ public class AnimationChainListSave
         result.Frb1FileName = result.EmptyText.ReadOptional(root, "FileName");
         result.ProjectFile = result.EmptyText.ReadOptional(root, "ProjectFile");
 
+        if (root.Element("TokenFiles") is { } tokenFilesEl)
+            foreach (var fileEl in tokenFilesEl.Elements("TokenFile"))
+                result.TokenFiles.Add(new TokenFileSave { Alias = (string?)fileEl.Attribute("Alias") ?? string.Empty, Path = fileEl.Value });
+
         return result;
     }
 
@@ -412,6 +422,14 @@ public class AnimationChainListSave
         if (ProjectFile != null)
             root["projectFile"] = ProjectFile;
 
+        if (TokenFiles.Count > 0)
+        {
+            var tokenFiles = new JsonArray();
+            foreach (var file in TokenFiles)
+                tokenFiles.Add((JsonNode)new JsonObject { ["alias"] = file.Alias, ["path"] = file.Path });
+            root["tokenFiles"] = tokenFiles;
+        }
+
         return root;
     }
 
@@ -454,6 +472,7 @@ public class AnimationChainListSave
             }
             obj["events"] = eventsArray;
         }
+        WriteTokenReferencesJson(obj, frame.TokenReferences);
         return obj;
     }
 
@@ -544,6 +563,12 @@ public class AnimationChainListSave
         root.Add(EmptyText.Write("FileName", Frb1FileName));
         root.Add(EmptyText.Write("ProjectFile", ProjectFile));
 
+        // Design tokens (#2255), an FRB2 extension: written last and only when present, so files without tokens stay
+        // byte-identical, and FRB1's XmlSerializer skips the unknown element.
+        if (TokenFiles.Count > 0)
+            root.Add(new XElement("TokenFiles", TokenFiles.Select(file =>
+                new XElement("TokenFile", new XAttribute("Alias", file.Alias), file.Path))));
+
         ThrowIfUnstorable(root);
         return new XDocument(new XDeclaration("1.0", "utf-8", null), root);
     }
@@ -616,7 +641,34 @@ public class AnimationChainListSave
             }
             el.Add(eventsEl);
         }
+        el.Add(WriteTokenReferences(frame.TokenReferences));
         return el;
+    }
+
+    // Design tokens (#2255), an FRB2 extension: Gum's <VariableReferences> shape, written only when present.
+    private static XElement? WriteTokenReferences(List<string> references) =>
+        references.Count == 0 ? null : new XElement("TokenReferences", references.Select(r => new XElement("string", r)));
+
+    private static void ReadTokenReferences(XElement parent, List<string> target)
+    {
+        if (parent.Element("TokenReferences") is { } el)
+            target.AddRange(el.Elements("string").Select(s => s.Value));
+    }
+
+    private static void WriteTokenReferencesJson(JsonObject obj, List<string> references)
+    {
+        if (references.Count == 0) return;
+        var array = new JsonArray();
+        foreach (var reference in references) array.Add((JsonNode?)reference);
+        obj["tokenReferences"] = array;
+    }
+
+    private static void ReadTokenReferencesJson(JsonObject obj, List<string> target)
+    {
+        if (obj["tokenReferences"] is not { } node) return;
+        var array = node as JsonArray ?? throw Wrong(node, "an array");
+        foreach (var item in array)
+            target.Add(item is JsonValue value && value.TryGetValue<string>(out var text) ? text : throw Wrong(item ?? array, "an array of strings"));
     }
 
     private static XElement WriteShapes(ShapesSave shapes)
@@ -634,7 +686,7 @@ public class AnimationChainListSave
                 new XElement("ScaleY", FloatStr(r.ScaleY)),
                 r.EmptyText.Write("Name", r.Name),
                 r.EmptyText.Write("Parent", r.Parent),
-                WriteColor(r), WriteShapeKeyframes(r)));
+                WriteColor(r), WriteShapeKeyframes(r), WriteTokenReferences(r.TokenReferences)));
 
         var polysEl = new XElement("PolygonSaves");
         foreach (var p in shapes.PolygonSaves)
@@ -653,7 +705,7 @@ public class AnimationChainListSave
                 p.EmptyText.Write("RotationZ", p.RotationZ),
                 pointsEl,
                 p.NameAfterPoints ? nameEl : null,
-                WriteColor(p), WriteShapeKeyframes(p)));
+                WriteColor(p), WriteShapeKeyframes(p), WriteTokenReferences(p.TokenReferences)));
         }
 
         var circlesEl = new XElement("CircleSaves");
@@ -665,7 +717,7 @@ public class AnimationChainListSave
                 new XElement("Radius", FloatStr(c.Radius)),
                 c.EmptyText.Write("Name", c.Name),
                 c.EmptyText.Write("Parent", c.Parent),
-                WriteColor(c), WriteShapeKeyframes(c)));
+                WriteColor(c), WriteShapeKeyframes(c), WriteTokenReferences(c.TokenReferences)));
 
         return new XElement("ShapeCollectionSave",
             rectsEl,
@@ -699,6 +751,7 @@ public class AnimationChainListSave
     private static void ReadShapeFields(XElement el, ShapeSave target)
     {
         target.Name = target.EmptyText.Read(el, "Name");
+        ReadTokenReferences(el, target.TokenReferences);
         target.SkipOffsetKeyframe = BoolEl(el, "SkipOffsetKeyframe");
         target.OffsetInterpolation = target.EmptyText.ReadOptional(el, "OffsetInterpolation");
         target.OffsetEasing = target.EmptyText.ReadOptional(el, "OffsetEasing");
@@ -720,6 +773,7 @@ public class AnimationChainListSave
 
     private static void WriteShapeKeyframesJson(JsonObject obj, ShapeSave shape)
     {
+        WriteTokenReferencesJson(obj, shape.TokenReferences);
         if (shape.SkipOffsetKeyframe) obj["skipOffsetKeyframe"] = true;
         if (shape.OffsetInterpolation != null) obj["offsetInterpolation"] = shape.OffsetInterpolation;
         if (shape.OffsetEasing != null) obj["offsetEasing"] = shape.OffsetEasing;
@@ -738,6 +792,7 @@ public class AnimationChainListSave
 
     private static void ReadShapeKeyframesJson(JsonObject el, ShapeSave target)
     {
+        ReadTokenReferencesJson(el, target.TokenReferences);
         target.SkipOffsetKeyframe = BoolProp(el, "skipOffsetKeyframe");
         target.OffsetInterpolation = StringProp(el, "offsetInterpolation");
         target.OffsetEasing = StringProp(el, "offsetEasing");
@@ -815,6 +870,7 @@ public class AnimationChainListSave
                 frameEvent.Data = frameEvent.EmptyText.ReadOptional(eventEl, "Data");
                 frame.Events.Add(frameEvent);
             }
+        ReadTokenReferences(el, frame.TokenReferences);
 
         return frame;
     }
@@ -1101,6 +1157,13 @@ public class AnimationChainListSave
 
         result.ProjectFile = StringProp(root, "projectFile");
 
+        foreach (var fileObj in ObjectsProp(root, "tokenFiles"))
+            result.TokenFiles.Add(new TokenFileSave
+            {
+                Alias = StringProp(fileObj, "alias") ?? string.Empty,
+                Path = StringProp(fileObj, "path") ?? string.Empty,
+            });
+
         return result;
     }
 
@@ -1141,6 +1204,7 @@ public class AnimationChainListSave
                 Name = StringProp(eventObj, "name") ?? string.Empty,
                 Data = StringProp(eventObj, "data"),
             });
+        ReadTokenReferencesJson(el, frame.TokenReferences);
 
         return frame;
     }
