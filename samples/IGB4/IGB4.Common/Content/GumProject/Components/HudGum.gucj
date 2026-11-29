@@ -1,0 +1,480 @@
+{
+  "Name": "HudGum",
+  "BaseType": "Container",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "MultiplierGroup.ChildrenLayout",
+          "Type": "ChildrenLayout",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "MultiplierGroup.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierGroup.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierGroup.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierGroup.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierGroup.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -32
+        },
+        {
+          "Name": "MultiplierGroup.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "MultiplierGroup.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierGroup.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -41
+        },
+        {
+          "Name": "MultiplierGroup.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "MultiplierGroup.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 5
+        },
+        {
+          "Name": "MultiplierLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 240
+        },
+        {
+          "Name": "MultiplierLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 11
+        },
+        {
+          "Name": "MultiplierLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 162
+        },
+        {
+          "Name": "MultiplierLabel.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierLabel.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierLabel.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "MultiplierLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "MultiplierGroup"
+        },
+        {
+          "Name": "MultiplierLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 185
+        },
+        {
+          "Name": "MultiplierLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "MULTIPLIER"
+        },
+        {
+          "Name": "MultiplierLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierLabel.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierLabel.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierLabel.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "MultiplierLabel.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 200
+        },
+        {
+          "Name": "MultiplierText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "MultiplierText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 182
+        },
+        {
+          "Name": "MultiplierText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierText.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "MultiplierText.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "MultiplierGroup"
+        },
+        {
+          "Name": "MultiplierText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 247
+        },
+        {
+          "Name": "MultiplierText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "\u00D71.0"
+        },
+        {
+          "Name": "MultiplierText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierText.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "MultiplierText.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MultiplierText.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "MultiplierText.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreGroup.ChildrenLayout",
+          "Type": "ChildrenLayout",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ScoreGroup.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreGroup.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreGroup.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreGroup.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreGroup.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 32
+        },
+        {
+          "Name": "ScoreGroup.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -41
+        },
+        {
+          "Name": "ScoreGroup.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ScoreGroup.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 5
+        },
+        {
+          "Name": "ScoreLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 240
+        },
+        {
+          "Name": "ScoreLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 11
+        },
+        {
+          "Name": "ScoreLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 162
+        },
+        {
+          "Name": "ScoreLabel.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreLabel.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "ScoreGroup"
+        },
+        {
+          "Name": "ScoreLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 185
+        },
+        {
+          "Name": "ScoreLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "SCORE"
+        },
+        {
+          "Name": "ScoreLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreLabel.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 232
+        },
+        {
+          "Name": "ScoreText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "ScoreText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 239
+        },
+        {
+          "Name": "ScoreText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreText.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "ScoreText.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "ScoreGroup"
+        },
+        {
+          "Name": "ScoreText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 241
+        },
+        {
+          "Name": "ScoreText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0"
+        },
+        {
+          "Name": "ScoreText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScoreText.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "State",
+          "Type": "State",
+          "Category": "States and Visibility",
+          "ValueAsString": "Default"
+        },
+        {
+          "Name": "Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [],
+  "Instances": [
+    {
+      "Name": "ScoreGroup",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "ScoreLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "ScoreText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "MultiplierGroup",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "MultiplierLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "MultiplierText",
+      "BaseType": "Text"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [],
+  "VariablesHiddenFromInstances": []
+}

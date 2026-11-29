@@ -1420,7 +1420,10 @@ public class FlatRedBallService
     /// </para>
     /// <para>
     /// When automation activates, <see cref="Random"/> is replaced with a deterministic
-    /// <see cref="GameRandom"/> so recorded NDJSON runs reproduce exactly.
+    /// <see cref="GameRandom"/> so recorded NDJSON runs reproduce exactly. The swap happens at this
+    /// call, so call it before the first screen starts (<see cref="Initialize(Microsoft.Xna.Framework.Game, EngineInitSettings)"/>,
+    /// then this, then <c>Start</c>); after <c>Initialize&lt;TScreen&gt;</c>, that screen's
+    /// <c>CustomInitialize</c> has already drawn from the time-seeded instance.
     /// </para>
     /// <para>
     /// Real keyboard, mouse, touch and gamepad input is ignored for the whole session; only injected

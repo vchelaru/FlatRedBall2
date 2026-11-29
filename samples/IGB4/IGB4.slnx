@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="../../src/FlatRedBall2.csproj" />
+  <Project Path="../../src/AnimationChain.Common/AnimationChain.Common.csproj" />
+  <Project Path="IGB4.Common/IGB4.Common.csproj" />
+  <Project Path="IGB4.Desktop/IGB4.Desktop.csproj" />
+  <Project Path="IGB4.Tests/IGB4.Tests.csproj" />
+</Solution>

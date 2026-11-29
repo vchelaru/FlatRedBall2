@@ -12,6 +12,7 @@ Every sample under `samples/`, grouped by the `frb-skills/` skill it exercises. 
 | `samples/AnimationChainSample` | tech demo | `.achx` playback through `AnimationPlayer`, including Multiply/Add color operations. | Space: cycle chain. R: reload `hero.achx`. Escape: quit. |
 | `samples/GlueLoaderScratch` | tech demo | Boots an FRB1 Glue project (`.gluj`) directly, with no Glue codegen. | Escape: quit. No other bindings in code. |
 | `samples/GumFormsPopupTest` | test bed | Gum Forms ComboBox, Menu, and TextBox popups/hover added through FRB2 screens. | Mouse: open dropdown/menu, click outside to close, hover text box. Escape: quit. |
+| `samples/IGB4` | match-3 shooter | Endless Puzzle Bobble-style hex grid that scrolls down; rules in a seeded fixed-step simulation, visuals in a Gum project (codegen). | Mouse: aim, left click fire, hold right to speed up. Left/Right or A/D: aim. Space: fire. Hold Down/S: speed up. Gamepad: stick/D-pad aim, A fire, right trigger speed up. Escape/Start: pause. |
 | `samples/PlatformKing` | platformer | Two linked Tiled levels with double jump, cloud platforms, ladders, water, enemies, and breakable boxes. | A/D or Left/Right: move. Space: jump (hold higher, double jump). Up/Down: climb ladder, swim. Down: drop through cloud. Gamepad: left stick or D-pad, A to jump. Escape: quit. |
 | `samples/ShmupSpace` | vertical shmup | Portrait shooter with hot-reloadable JSON tuning and a code-only Gum HUD. | Arrows/WASD or mouse: move. Space or mouse button: fire (hold to auto-fire). Title: Space/Enter/click to start. Escape: quit. |
 | `samples/Solitaire` | card game | Klondike draw 3 built on a Gum project with tweened card moves, desktop and web. | Click stock: draw 3. Drag: move cards. Double-click: send to foundation. Ctrl+W (debug builds): show win screen. Escape: quit. |
@@ -22,19 +23,19 @@ Every sample under `samples/`, grouped by the `frb-skills/` skill it exercises. 
 |---|---|
 | `animation` | AnimationChainCommonSample, AnimationChainSample, PlatformKing, ShmupSpace |
 | `audio` | **gap** |
-| `automation-mode` | ShmupSpace, GlueLoaderScratch |
+| `automation-mode` | ShmupSpace, GlueLoaderScratch, IGB4 |
 | `camera` | PlatformKing (`CameraControllingEntity`) |
 | `collision-relationships` | PlatformKing, ShmupSpace |
 | `content-and-assets` | AnimationChainSample (`TitleContainer` streams), ShmupSpace (JSON config) |
 | `content-hot-reload` | ShmupSpace (per-extension dispatch), PlatformKing, Solitaire (screen restart) |
 | `desktop-distribution` | **gap** |
-| `entities-and-factories` | PlatformKing, ShmupSpace, Solitaire |
+| `entities-and-factories` | PlatformKing, ShmupSpace, Solitaire, IGB4 |
 | `glue-project-loading` | GlueLoaderScratch |
 | `grid-movement` | **gap** |
-| `gum-integration` | GumFormsPopupTest, ShmupSpace (code-only), Solitaire (Gum project) |
+| `gum-integration` | GumFormsPopupTest, ShmupSpace (code-only), Solitaire (Gum project), IGB4 (Gum project, world-space components) |
 | `gum-packaging` | Solitaire |
-| `gumcli` | Solitaire |
-| `hex-grid` | **gap** |
+| `gumcli` | Solitaire, IGB4 (`edit` ops, codegen) |
+| `hex-grid` | IGB4 (`HexGrid` layout math) |
 | `input-system` | PlatformKing (keyboard, gamepad), ShmupSpace (keyboard, cursor), Solitaire (cursor drag, double-click) |
 | `levels` | PlatformKing |
 | `multiplatform-conversion` | PlatformKing, ShmupSpace, Solitaire |

@@ -1,0 +1,425 @@
+using System.Numerics;
+using FlatRedBall2;
+using FlatRedBall2.Math;
+using FlatRedBall2.Rendering;
+using Gum.Forms.Controls;
+using IGB4.Components;
+using IGB4.Entities;
+using IGB4.Logic;
+using Microsoft.Xna.Framework.Input;
+using Color = Microsoft.Xna.Framework.Color;
+
+namespace IGB4.Screens;
+
+/// <summary>
+/// Hosts a <see cref="GameSimulation"/>: feeds it shooter commands on a fixed step, then mirrors its
+/// state and events into entities and Gum. All game rules live in the simulation.
+/// </summary>
+public class GameScreen : Screen
+{
+    private const int DesignWidth = 540;
+    private const int DesignHeight = 900;
+    private const float ViewTop = DesignHeight / 2f;
+    private const float ShooterY = -330f;
+    private const float FieldBottomY = -378f;
+    private const float FrameThickness = 14f;
+    // Must match PlayfieldGum's Field height offset; the HUD pills sit in this band.
+    private const float BottomFrameThickness = 62f;
+
+    private GameTuning _tuning = null!;
+    private GameSimulation _sim = null!;
+    private float _stepAccumulator;
+    private float _glintTimer;
+    private float _lastGridOriginY;
+
+    private Factory<Ball> _ballFactory = null!;
+    private Factory<PopEffect> _popFactory = null!;
+    private readonly List<Shooter> _shooters = new();
+    private readonly List<AimGuide> _aimGuides = new();
+    private readonly List<List<Ball>> _queues = new();
+    private readonly Dictionary<HexCoordinate, Ball> _gridBalls = new();
+    private readonly Dictionary<int, Ball> _shotBalls = new();
+    private readonly List<ShooterCommand> _commands = new();
+
+    private HudGum _hud = null!;
+    private GameOverGum _gameOver = null!;
+    private PauseGum _pause = null!;
+    private FrameworkElement? _openOverlay;
+    private float _overlayOpenSeconds;
+    private int _shownScore = -1;
+    private float _shownMultiplier = -1f;
+    private Layer _hudLayer = null!;
+    private readonly List<ScorePopup> _popups = new();
+
+    private sealed class ScorePopup
+    {
+        public required ScorePopupGum Visual { get; init; }
+        public required int Slot { get; init; }
+        public required float BaseY { get; init; }
+        public float Age { get; set; }
+    }
+
+    public override DisplaySettings? PreferredDisplaySettings => new()
+    {
+        ResolutionWidth = DesignWidth,
+        ResolutionHeight = DesignHeight,
+        PreferredWindowWidth = DesignWidth,
+        PreferredWindowHeight = DesignHeight,
+        AllowUserResizing = true,
+    };
+
+    private float VisualRadius => _tuning.BallRadius * _tuning.BallVisualScale;
+
+    public override void CustomInitialize()
+    {
+        _tuning = GameTuning.Load();
+        WatchContentDirectory("Content", _ => RestartScreen(RestartMode.HotReload));
+        Camera.BackgroundColor = new Color(0x12, 0x18, 0x30);
+
+        // One shooter today; the simulation and this screen both take a list.
+        var shooterPositions = new[] { new Vector2(0f, ShooterY) };
+        _sim = new GameSimulation(_tuning, Engine.Random.Next(), shooterPositions, ViewTop);
+        _lastGridOriginY = _sim.GridOriginY;
+
+        CreatePlayfield();
+        _ballFactory = new Factory<Ball>(this);
+        _popFactory = new Factory<PopEffect>(this);
+        new Factory<PopParticle>(this);
+        var guideFactory = new Factory<AimGuide>(this);
+        var shooterFactory = new Factory<Shooter>(this);
+
+        foreach (var state in _sim.Shooters)
+        {
+            var guide = guideFactory.Create();
+            guide.X = state.Position.X;
+            guide.Y = state.Position.Y;
+            _aimGuides.Add(guide);
+
+            var shooter = shooterFactory.Create(s => s.Tuning = _tuning);
+            shooter.X = state.Position.X;
+            shooter.Y = state.Position.Y;
+            _shooters.Add(shooter);
+
+            _queues.Add(state.Queue.Select(CreateBall).ToList());
+            _commands.Add(default);
+        }
+
+        foreach (var (cell, color) in _sim.Grid.Cells)
+            _gridBalls[cell] = CreateBall(color);
+
+        CreateUi();
+        SyncVisuals(0f);
+    }
+
+    private void CreatePlayfield()
+    {
+        float halfField = _tuning.GridWidth * _tuning.BallRadius;
+        float top = ViewTop + 20f;
+        float bottom = FieldBottomY - BottomFrameThickness;
+        var playfield = new Factory<Playfield>(this).Create();
+        playfield.Z = -1f;
+        playfield.Y = (top + bottom) / 2f;
+        playfield.Visual.Visual.Width = (halfField + FrameThickness) * 2f;
+        playfield.Visual.Visual.Height = top - bottom;
+    }
+
+    private Ball CreateBall(int color)
+    {
+        var ball = _ballFactory.Create(b => b.VisualRadius = VisualRadius);
+        ball.ColorIndex = color;
+        return ball;
+    }
+
+    private void CreateUi()
+    {
+        _hudLayer = new Layer("HUD");
+        var topLayer = new Layer("TopUI");
+        Layers.Add(_hudLayer);
+        Layers.Add(topLayer);
+
+        _hud = new HudGum();
+        Add(_hud, _hudLayer);
+
+        _gameOver = new GameOverGum { IsVisible = false };
+        _gameOver.PlayAgainButton.Click += (_, _) => RestartScreen();
+        Add(_gameOver, topLayer);
+
+        _pause = new PauseGum { IsVisible = false };
+        _pause.ResumeButton.Click += (_, _) => SetPaused(false);
+        _pause.RestartButton.Click += (_, _) => RestartScreen();
+        Add(_pause, topLayer);
+    }
+
+    public override void CustomActivity(FrameTime time)
+    {
+        HandlePauseToggle();
+        UpdateOverlayInputGate(time);
+        UpdateHud();
+
+        // Screen activity keeps running while paused; the game must not.
+        if (IsPaused) return;
+
+        StepSimulation(time.DeltaSeconds);
+        SyncVisuals(time.DeltaSeconds);
+        UpdateScorePopups(time.DeltaSeconds);
+    }
+
+    private void SpawnScorePopup(int points)
+    {
+        var visual = new ScorePopupGum();
+        visual.AmountText.Text = $"+{points:N0}";
+        // Each live popup holds a slot; a new one takes the lowest free slot so quick awards stack.
+        var popup = new ScorePopup
+        {
+            Visual = visual,
+            Slot = PopupSlots.FirstFree(_popups.Select(p => p.Slot)),
+            BaseY = visual.Visual.Y,
+        };
+        _popups.Add(popup);
+        Add(visual, _hudLayer);
+        UpdateScorePopup(popup);
+    }
+
+    private void UpdateScorePopups(float deltaSeconds)
+    {
+        for (int i = _popups.Count - 1; i >= 0; i--)
+        {
+            var popup = _popups[i];
+            popup.Age += deltaSeconds;
+            if (popup.Age >= _tuning.ScorePopupSeconds)
+            {
+                Remove(popup.Visual);
+                _popups.RemoveAt(i);
+                continue;
+            }
+            UpdateScorePopup(popup);
+        }
+    }
+
+    private void UpdateScorePopup(ScorePopup popup)
+    {
+        float t = popup.Age / _tuning.ScorePopupSeconds;
+        // Gum Y is down, and the popup is anchored from the bottom, so rising is a more negative Y.
+        popup.Visual.Visual.Y = popup.BaseY - popup.Slot * _tuning.ScorePopupStackSpacing - _tuning.ScorePopupRise * t;
+        var text = popup.Visual.AmountText;
+        text.Alpha = (int)(255 * (1f - t * t));
+    }
+
+    private void StepSimulation(float deltaSeconds)
+    {
+        float step = _tuning.SimulationStepSeconds;
+        // Cap the catch-up so a long hitch doesn't run hundreds of steps in one frame.
+        _stepAccumulator = System.Math.Min(_stepAccumulator + deltaSeconds, step * 8f);
+        while (_stepAccumulator >= step && !_sim.IsGameOver)
+        {
+            _stepAccumulator -= step;
+            for (int i = 0; i < _shooters.Count; i++)
+                _commands[i] = _shooters[i].TakeCommand();
+            _sim.Step(step, _commands);
+            foreach (var simEvent in _sim.Events)
+                Apply(simEvent);
+        }
+    }
+
+    private void Apply(SimEvent simEvent)
+    {
+        switch (simEvent)
+        {
+            case RowAdded added:
+                foreach (var (cell, color) in _sim.Grid.Cells)
+                {
+                    if (cell.R == added.Row) _gridBalls[cell] = CreateBall(color);
+                }
+                break;
+            case ShotFired fired:
+                var queue = _queues[fired.Shot.ShooterIndex];
+                _shotBalls[fired.Shot.Id] = queue[0];
+                queue.RemoveAt(0);
+                queue.Add(CreateBall(_sim.Shooters[fired.Shot.ShooterIndex].Queue[^1]));
+                break;
+            case ShotLanded landed:
+                var ball = _shotBalls[landed.Shot.Id];
+                _shotBalls.Remove(landed.Shot.Id);
+                _gridBalls[landed.Resolution.AttachedCell] = ball;
+                if (landed.Points > 0 && landed.Shot.ShooterIndex == 0)
+                    SpawnScorePopup(landed.Points);
+                if (landed.Resolution.IsMatch)
+                    PopRemoved(landed.Resolution, landed.Impact);
+                break;
+            case ShotEscaped escaped:
+                _shotBalls[escaped.Shot.Id].Destroy();
+                _shotBalls.Remove(escaped.Shot.Id);
+                break;
+            case GameEnded:
+                ShowGameOver();
+                break;
+        }
+    }
+
+    private void PopRemoved(ShotResolution resolution, Vector2 impact)
+    {
+        var removed = resolution.Matched.Concat(resolution.Unconnected).ToList();
+        var positions = removed.Select(r => _sim.ToWorld(r.Cell)).ToList();
+        var order = PopStagger.OrderFromImpact(positions, impact);
+        var delays = PopStagger.Delays(order.Length, _tuning.PopFirstGapSeconds, _tuning.PopGapShrink, _tuning.PopMinGapSeconds);
+
+        for (int i = 0; i < order.Length; i++)
+        {
+            var gone = removed[order[i]];
+            _gridBalls[gone.Cell].Destroy();
+            _gridBalls.Remove(gone.Cell);
+            float delay = delays[i];
+            var pop = _popFactory.Create(p =>
+            {
+                p.Delay = delay;
+                p.ColorIndex = gone.Color;
+                p.Radius = VisualRadius;
+                p.Tuning = _tuning;
+            });
+            pop.X = positions[order[i]].X;
+            pop.Y = positions[order[i]].Y;
+        }
+    }
+
+    private void SyncVisuals(float deltaSeconds)
+    {
+        float scrolled = _lastGridOriginY - _sim.GridOriginY;
+        _lastGridOriginY = _sim.GridOriginY;
+        foreach (var (cell, ball) in _gridBalls)
+        {
+            var position = _sim.ToWorld(cell);
+            ball.X = position.X;
+            ball.Y = position.Y;
+        }
+        // Pops ride along with the grid they left.
+        foreach (var pop in _popFactory.Instances)
+            pop.Y -= scrolled;
+
+        foreach (var shot in _sim.Shots)
+        {
+            var ball = _shotBalls[shot.Id];
+            ball.X = shot.Position.X;
+            ball.Y = shot.Position.Y;
+        }
+
+        for (int i = 0; i < _sim.Shooters.Count; i++)
+        {
+            var state = _sim.Shooters[i];
+            _shooters[i].ShowAim(state.AimAngle);
+            _aimGuides[i].SetPoints(AimMath.GuidePoints(state.Position, state.AimAngle, _tuning.AimGuideLength,
+                _tuning.AimGuideDotSpacing, _sim.WallMinX, _sim.WallMaxX));
+            PlaceQueue(i, state);
+        }
+
+        SpawnGlints(deltaSeconds);
+    }
+
+    private Vector2 QueueSlot(ShooterState shooter, int index)
+    {
+        if (index == 0) return shooter.Position;
+        float firstX = shooter.Position.X - _tuning.ShooterRadius - _tuning.BallRadius - 10f;
+        return new Vector2(firstX - (index - 1) * _tuning.NextBallSpacing, shooter.Position.Y);
+    }
+
+    private void PlaceQueue(int index, ShooterState shooter)
+    {
+        // The line slides one slot toward the shooter over the fire cooldown.
+        float slide = _tuning.FireCooldownSeconds <= 0f ? 1f : 1f - shooter.Cooldown / _tuning.FireCooldownSeconds;
+        var queue = _queues[index];
+        for (int i = 0; i < queue.Count; i++)
+        {
+            var position = Vector2.Lerp(QueueSlot(shooter, i + 1), QueueSlot(shooter, i), slide);
+            queue[i].X = position.X;
+            queue[i].Y = position.Y;
+        }
+    }
+
+    private void SpawnGlints(float deltaSeconds)
+    {
+        if (_gridBalls.Count == 0 || _tuning.GlintsPerSecond <= 0f) return;
+        _glintTimer -= deltaSeconds;
+        while (_glintTimer <= 0f)
+        {
+            _glintTimer += 1f / _tuning.GlintsPerSecond;
+            // Cosmetic randomness: the engine's random is fine here, it never touches game state.
+            var ball = _gridBalls.Values.ElementAt(Engine.Random.Next(_gridBalls.Count));
+            if (ball.Y < ViewTop) ball.StartGlint();
+        }
+    }
+
+    private void HandlePauseToggle()
+    {
+        if (_sim.IsGameOver) return;
+        bool toggle = Engine.Input.Keyboard.WasKeyPressed(Keys.Escape);
+        for (int i = 0; i < 4; i++)
+            toggle |= Engine.Input.GetGamepad(i).WasButtonJustPressed(Buttons.Start);
+        if (toggle) SetPaused(!IsPaused);
+    }
+
+    private void SetPaused(bool paused)
+    {
+        if (paused)
+        {
+            PauseThisScreen();
+            OpenOverlay(_pause);
+        }
+        else
+        {
+            UnpauseThisScreen();
+            _pause.IsVisible = false;
+            _openOverlay = null;
+        }
+    }
+
+    private IEnumerable<Button> OverlayButtons(FrameworkElement overlay) => overlay == _gameOver
+        ? new Button[] { _gameOver.PlayAgainButton }
+        : new Button[] { _pause.ResumeButton, _pause.RestartButton };
+
+    private void OpenOverlay(FrameworkElement overlay)
+    {
+        overlay.IsVisible = true;
+        _openOverlay = overlay;
+        _overlayOpenSeconds = 0f;
+        // Disabled until the input delay passes, so a held fire button can't click through.
+        foreach (var button in OverlayButtons(overlay)) button.IsEnabled = false;
+    }
+
+    private void UpdateOverlayInputGate(FrameTime time)
+    {
+        if (_openOverlay == null || _overlayOpenSeconds >= _tuning.OverlayInputDelaySeconds) return;
+        _overlayOpenSeconds += time.UnscaledDeltaSeconds;
+        if (_overlayOpenSeconds < _tuning.OverlayInputDelaySeconds) return;
+
+        var buttons = OverlayButtons(_openOverlay).ToList();
+        foreach (var button in buttons) button.IsEnabled = true;
+        buttons[0].IsFocused = true;
+    }
+
+    private void ShowGameOver()
+    {
+        PauseThisScreen();
+        var score = _sim.Shooters[0].Score;
+        var survived = TimeSpan.FromSeconds(_sim.Speed.Elapsed);
+        _gameOver.ScoreValue.Text = score.Score.ToString("N0");
+        _gameOver.BestStreakValue.Text = score.BestStreak.ToString();
+        _gameOver.BallsClearedValue.Text = score.BallsCleared.ToString("N0");
+        _gameOver.TimeSurvivedValue.Text = $"{(int)survived.TotalMinutes}:{survived.Seconds:00}";
+        OpenOverlay(_gameOver);
+    }
+
+    private void UpdateHud()
+    {
+        var score = _sim.Shooters[0].Score;
+        if (score.Score != _shownScore)
+        {
+            _shownScore = score.Score;
+            _hud.ScoreText.Text = _shownScore.ToString("N0");
+        }
+        float multiplier = score.StreakMultiplier;
+        if (multiplier != _shownMultiplier)
+        {
+            _shownMultiplier = multiplier;
+            _hud.MultiplierText.Text = $"×{multiplier:0.0}";
+        }
+    }
+}
