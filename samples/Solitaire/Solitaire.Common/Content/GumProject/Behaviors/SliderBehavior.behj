@@ -38,10 +38,7 @@
     {
       "Behaviors": [],
       "Name": "TrackInstance",
-      "BaseType": "Container",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": "Container"
     }
   ],
   "RequiredAnimations": [],

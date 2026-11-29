@@ -17,52 +17,34 @@
     {
       "Behaviors": [
         {
-          "Name": "ButtonBehavior",
-          "SourcePath": null,
-          "DefaultImplementationOverride": null
+          "Name": "ButtonBehavior"
         }
       ],
       "Name": "UpButtonInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     },
     {
       "Behaviors": [
         {
-          "Name": "ButtonBehavior",
-          "SourcePath": null,
-          "DefaultImplementationOverride": null
+          "Name": "ButtonBehavior"
         }
       ],
       "Name": "DownButtonInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     },
     {
       "Behaviors": [
         {
-          "Name": "ButtonBehavior",
-          "SourcePath": null,
-          "DefaultImplementationOverride": null
+          "Name": "ButtonBehavior"
         }
       ],
       "Name": "ThumbInstance",
-      "BaseType": "",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": ""
     },
     {
       "Behaviors": [],
       "Name": "TrackInstance",
-      "BaseType": "Container",
-      "DefinedByBase": false,
-      "Locked": false,
-      "IsSlot": false
+      "BaseType": "Container"
     }
   ],
   "RequiredAnimations": [],
