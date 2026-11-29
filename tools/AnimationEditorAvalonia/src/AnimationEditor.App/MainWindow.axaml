@@ -1393,7 +1393,7 @@
                                                 <!-- The file's ScaleX / ScaleY: half the width and half the height. -->
                                                 <WrapPanel>
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4"
-                                                          ToolTip.Tip="Scale X: half the width">
+                                                          Background="Transparent" ToolTip.Tip="Scale X: half the width">
                                                         <TextBlock Text="X" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
                                                         <NumericUpDown x:Name="PropRectSizeX" Grid.Column="1" MinWidth="66"
@@ -1401,7 +1401,7 @@
                                                                        Increment="0.5" FormatString="0.###" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4"
-                                                          ToolTip.Tip="Scale Y: half the height">
+                                                          Background="Transparent" ToolTip.Tip="Scale Y: half the height">
                                                         <TextBlock Text="Y" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
                                                         <NumericUpDown x:Name="PropRectSizeY" Grid.Column="1" MinWidth="66"
