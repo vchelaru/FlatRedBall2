@@ -159,3 +159,56 @@ function Invoke-CleanupSteps {
         catch { Write-Warning "Cleanup step '$($step.Name)' failed: $($_.Exception.Message)" }
     }
 }
+
+# serve-web.ps1's server command: `dotnet run` for -Project, serve-static.ps1 for -StaticDir (exactly one).
+# Returns @{ Executable; Arguments } with Arguments unquoted.
+function Get-ServeCommand {
+    param([string]$Project, [string]$StaticDir, [int]$Port, [bool]$NoBuild, [string]$ScriptRoot)
+    if ([bool]$Project -eq [bool]$StaticDir) { throw 'Pass exactly one of -Project or -StaticDir.' }
+    if ($StaticDir) {
+        return @{ Executable = 'pwsh'; Arguments = @('-NoProfile', '-File', (Join-Path $ScriptRoot 'serve-static.ps1'), '-Root', $StaticDir, '-Port', "$Port") }
+    }
+    $runArgs = @('run', '--project', $Project)
+    if ($NoBuild) { $runArgs += '--no-build' }
+    # --no-launch-profile so launchSettings.json's applicationUrl cannot override --urls.
+    @{ Executable = 'dotnet'; Arguments = $runArgs + @('--no-launch-profile', '--', '--urls', "http://127.0.0.1:$Port") }
+}
+
+# Windows only: a job object that kills every process assigned to it, and their descendants, when its
+# last handle closes. That includes this script being killed outright, when no finally block runs.
+function New-KillOnCloseJob {
+    if (-not ('FrbKillOnCloseJob' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class FrbKillOnCloseJob
+{
+    [StructLayout(LayoutKind.Sequential)]
+    struct BasicLimits { public long PerProcessUserTimeLimit, PerJobUserTimeLimit; public uint LimitFlags; public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize; public uint ActiveProcessLimit; public UIntPtr Affinity; public uint PriorityClass, SchedulingClass; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct IoCounters { public ulong A, B, C, D, E, F; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct ExtendedLimits { public BasicLimits Basic; public IoCounters Io; public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed; }
+    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimits info, int length);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    const uint KillOnJobClose = 0x2000;
+    const int ExtendedLimitInformation = 9;
+    public static IntPtr Create()
+    {
+        IntPtr job = CreateJobObject(IntPtr.Zero, null);
+        if (job == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+        var info = new ExtendedLimits();
+        info.Basic.LimitFlags = KillOnJobClose;
+        if (!SetInformationJobObject(job, ExtendedLimitInformation, ref info, Marshal.SizeOf(typeof(ExtendedLimits)))) throw new System.ComponentModel.Win32Exception();
+        return job;
+    }
+    public static void Assign(IntPtr job, IntPtr process)
+    {
+        if (!AssignProcessToJobObject(job, process)) throw new System.ComponentModel.Win32Exception();
+    }
+}
+'@
+    }
+    [FrbKillOnCloseJob]::Create()
+}
