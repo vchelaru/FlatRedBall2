@@ -15,7 +15,20 @@ public class Ball : Entity
     internal BallGum Visual { get; private set; } = null!;
 
     /// <summary>Drawn radius before <see cref="Scale"/>; smaller than the collision radius so balls don't touch.</summary>
-    public float VisualRadius { get; set; } = 18.6f;
+    // Applied on set, not in CustomActivity: the screen sets this after entity activity has run, so
+    // a deferred apply would draw one frame at the old (or authored) size.
+    public float VisualRadius
+    {
+        get => _visualRadius;
+        set
+        {
+            _visualRadius = value;
+            if (Visual == null) return;
+            Visual.Visual.Width = value * 2f;
+            Visual.Visual.Height = value * 2f;
+        }
+    }
+    private float _visualRadius = 18.6f;
 
     /// <summary>Palette index, 0 to 4. Also picks the visual's color state.</summary>
     public int ColorIndex
@@ -32,6 +45,7 @@ public class Ball : Entity
     public override void CustomInitialize()
     {
         Visual = new BallGum();
+        VisualRadius = _visualRadius;
         Add(Visual);
     }
 
@@ -39,10 +53,6 @@ public class Ball : Entity
 
     public override void CustomActivity(FrameTime time)
     {
-        float diameter = VisualRadius * 2f;
-        Visual.Visual.Width = diameter;
-        Visual.Visual.Height = diameter;
-
         if (_glintAge < 0f) return;
         _glintAge += time.DeltaSeconds;
         float t = _glintAge / GlintSeconds;
