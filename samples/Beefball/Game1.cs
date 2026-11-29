@@ -16,7 +16,7 @@ public class Game1 : Game
     {
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs shader model 4.0+; the default Reach profile crashes at startup.
-        _graphics.GraphicsProfile = GraphicsProfile.HiDef;
+        _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
         Content.RootDirectory = "Content";
         IsMouseVisible = false;
 

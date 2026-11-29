@@ -98,15 +98,8 @@ jobs:
           dotnet build templates/frb2-desktop/MyGame.slnx --verbosity minimal
           dotnet build templates/frb2-multiplatform/MyGame.slnx --verbosity minimal
 
-      # Issue #970: this sample references AnimationChain.MonoGame/.Common directly and had
-      # drifted out of sync with their API with nothing catching it, since no CI step built it.
-      - name: Build AnimationChainSample
-        run: dotnet build samples/AnimationChainSample/AnimationChainSample.csproj --verbosity minimal
-
-      - name: Test IGB4 and build its desktop head
-        run: |
-          dotnet test samples/IGB4/IGB4.Tests/IGB4.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
-          dotnet build samples/IGB4/IGB4.Desktop/IGB4.Desktop.csproj --verbosity minimal
+      - name: Test IGB4
+        run: dotnet test samples/IGB4/IGB4.Tests/IGB4.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
 
       - name: Test AnimationEditor.Core
         run: dotnet test tools/AnimationEditorAvalonia/tests/AnimationEditor.Core.Tests/AnimationEditor.Core.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
@@ -336,9 +329,6 @@ jobs:
       - name: Build ShmupSpace BlazorGL head
         run: dotnet build samples/ShmupSpace/ShmupSpace.BlazorGL/ShmupSpace.BlazorGL.csproj --verbosity minimal
 
-      - name: Build ShmupSpace Desktop head
-        run: dotnet build samples/ShmupSpace/ShmupSpace.Desktop/ShmupSpace.Desktop.csproj --verbosity minimal
-
       # Also packs the Gum project with gumcli and checks the generated wwwroot files are served.
       - name: Build IGB4 BlazorGL head
         run: |
@@ -347,6 +337,40 @@ jobs:
           for f in GumProject.gumpkg igb4.tuning.json content-manifest.json; do
             grep -q "$f" "$manifest" || { echo "::error::$f is not a static web asset"; exit 1; }
           done
+
+  # Builds every runnable sample head, found by glob so a new sample is covered without editing
+  # this file. Beefball went unbuilt and broke on main when the engine moved to KNI. Common
+  # projects build through their heads; Tests and BlazorGL heads are covered by other steps.
+  sample-builds:
+    name: Build sample desktop heads (ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Build sample heads
+        run: |
+          failed=0
+          for p in $(find samples -name '*.csproj' -not -path '*/obj/*' -not -name '*.Common.csproj' -not -name '*.Tests.csproj' -not -name '*.BlazorGL.csproj' | sort); do
+            echo "::group::$p"
+            dotnet build "$p" --verbosity minimal || { echo "::error::$p failed to build"; failed=1; }
+            echo "::endgroup::"
+          done
+          exit $failed
 
   # Umbrella check that branch protection gates on. Stays named "dotnet test" so the
   # existing required-status-check entry in the main-protection ruleset keeps matching.
@@ -358,7 +382,7 @@ jobs:
     name: dotnet test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [engine-tests, animationeditor-app-tests, golden-image-tests, kni-blazorgl-build, animationchain-pack, animationchain-common-pack]
+    needs: [engine-tests, animationeditor-app-tests, golden-image-tests, kni-blazorgl-build, sample-builds, animationchain-pack, animationchain-common-pack]
     if: ${{ always() }}
     steps:
       - name: All test and packaging jobs passed
