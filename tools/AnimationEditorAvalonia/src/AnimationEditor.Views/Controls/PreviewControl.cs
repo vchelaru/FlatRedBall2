@@ -9,6 +9,7 @@ using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Sequences;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using Avalonia;
 using Avalonia.Controls;
@@ -1036,15 +1037,36 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
 
     private bool IsPolygonVertexLocked(PolygonSave polygon) => IsGestureLocked(polygon, ShapeKeyframeGroup.Points);
 
-    private bool IsShapeMoveLocked(ShapeSave shape) => IsGestureLocked(shape, ShapeKeyframeGroup.Offset);
+    // A value a design token sets (#2255) takes no gesture either; with one axis bound, a drag moves along the other.
+    private bool IsShapeMoveLocked(ShapeSave shape) => IsGestureLocked(shape, ShapeKeyframeGroup.Offset)
+        || TokenLocks.Offset(shape) is (true, true);
 
     // A rectangle keeps its opposite edge, so resizing it moves its center too; a circle keeps its center.
-    private bool IsShapeResizeLocked(ShapeSave shape) => shape is AARectSave
-        ? IsGestureLocked(shape, ShapeKeyframeGroup.Size, ShapeKeyframeGroup.Offset)
-        : IsGestureLocked(shape, ShapeKeyframeGroup.Size);
+    private bool IsShapeResizeLocked(ShapeSave shape) => shape switch
+    {
+        AARectSave rect => IsGestureLocked(shape, ShapeKeyframeGroup.Size, ShapeKeyframeGroup.Offset) || TokenLocks.RectResize(rect) is (true, true),
+        CircleSave circle => IsGestureLocked(shape, ShapeKeyframeGroup.Size) || TokenLocks.Radius(circle),
+        _ => IsGestureLocked(shape, ShapeKeyframeGroup.Size),
+    };
 
     private bool IsFrameMoveLocked(AnimationFrameSave frame) => IsFrameLocked(frame)
-        || !KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Offset, frame, FindOwningChain(frame));
+        || !KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Offset, frame, FindOwningChain(frame))
+        || TokenLocks.Offset(frame) is (true, true);
+
+    // The world-space delta with each token-bound axis of owner's offset held still.
+    private static (float Dx, float Dy) FreeAxes(object owner, float dx, float dy)
+    {
+        var (lockX, lockY) = TokenLocks.Offset(owner);
+        return (lockX ? 0f : dx, lockY ? 0f : dy);
+    }
+
+    // The move cursor for owner: both arrows, or only the axis a token leaves free.
+    private static StandardCursorType MoveCursor(object owner) => TokenLocks.Offset(owner) switch
+    {
+        (true, false) => StandardCursorType.SizeNorthSouth,
+        (false, true) => StandardCursorType.SizeWestEast,
+        _ => StandardCursorType.SizeAll,
+    };
 
     /// <summary>
     /// Called from MainWindow after DI container wires all services.
@@ -1509,6 +1531,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
 
     private void ApplyFrameDrag(float dx, float dy)
     {
+        (dx, dy) = FreeAxes(_draggingFrame!, dx, dy);
         _draggingFrame!.RelativeX = DragTo(_frameDragStartX, dx);
         _draggingFrame.RelativeY = DragTo(_frameDragStartY, dy);
     }
@@ -1517,12 +1540,14 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     private void ApplyShapeDrag(float dx, float dy)
     {
         var dragged = (ShapeSave)_draggingShape!;
-        dragged.X = DragTo(_shapeDragStartX, dx);
-        dragged.Y = DragTo(_shapeDragStartY, dy);
+        var (draggedDx, draggedDy) = FreeAxes(dragged, dx, dy);
+        dragged.X = DragTo(_shapeDragStartX, draggedDx);
+        dragged.Y = DragTo(_shapeDragStartY, draggedDy);
         foreach (var (shape, startX, startY) in _shapeDragCompanions ?? [])
         {
-            shape.X = DragTo(startX, dx);
-            shape.Y = DragTo(startY, dy);
+            var (shapeDx, shapeDy) = FreeAxes(shape, dx, dy);
+            shape.X = DragTo(startX, shapeDx);
+            shape.Y = DragTo(startY, shapeDy);
         }
     }
 
@@ -1531,13 +1556,15 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     {
         for (int i = 0; i < _draggingChainFrames!.Length; i++)
         {
-            _draggingChainFrames[i].RelativeX = DragTo(_chainFrameStartX![i], dx);
-            _draggingChainFrames[i].RelativeY = DragTo(_chainFrameStartY![i], dy);
+            var (frameDx, frameDy) = FreeAxes(_draggingChainFrames[i], dx, dy);
+            _draggingChainFrames[i].RelativeX = DragTo(_chainFrameStartX![i], frameDx);
+            _draggingChainFrames[i].RelativeY = DragTo(_chainFrameStartY![i], frameDy);
         }
         for (int i = 0; i < _chainShapes!.Length; i++)
         {
-            _chainShapes[i].Shape.X = DragTo(_chainShapeStartX![i], dx);
-            _chainShapes[i].Shape.Y = DragTo(_chainShapeStartY![i], dy);
+            var (shapeDx, shapeDy) = FreeAxes(_chainShapes[i].Shape, dx, dy);
+            _chainShapes[i].Shape.X = DragTo(_chainShapeStartX![i], shapeDx);
+            _chainShapes[i].Shape.Y = DragTo(_chainShapeStartY![i], shapeDy);
         }
     }
 
@@ -1955,9 +1982,10 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         if (_draggingShape is not null)
             return _shapeResizeHandle != HandleKind.None
                 ? GetResizeCursor(_shapeResizeHandle)
-                : StandardCursorType.SizeAll;
+                : MoveCursor(_draggingShape);
 
-        if (_draggingFrame is not null || _draggingChainFrames is not null || _draggingVertexPolygon is not null)
+        if (_draggingFrame is not null) return MoveCursor(_draggingFrame);
+        if (_draggingChainFrames is not null || _draggingVertexPolygon is not null)
             return StandardCursorType.SizeAll;
 
         if (_selectedState!.SelectedPolygon is { } hoverPolygon && !IsPolygonVertexLocked(hoverPolygon))
@@ -1979,10 +2007,13 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             ? (_draggingHGuide ? StandardCursorType.SizeNorthSouth : StandardCursorType.SizeWestEast)
             : GetGuideCursorAt((float)pos.X, (float)pos.Y);
         if (cursorType is not null) return cursorType;
-        bool draggable = HitTestPressedShape((float)pos.X, (float)pos.Y) is ShapeSave hitShape
-            ? !IsShapeMoveLocked(hitShape)
-            : HitTestFrameSprite((float)pos.X, (float)pos.Y);
-        return draggable ? StandardCursorType.SizeAll : null;
+        if (HitTestPressedShape((float)pos.X, (float)pos.Y) is ShapeSave hitShape)
+            return IsShapeMoveLocked(hitShape) ? null : MoveCursor(hitShape);
+        if (!HitTestFrameSprite((float)pos.X, (float)pos.Y)) return null;
+        // A single selected frame drags alone, so the cursor shows the axes its tokens leave free.
+        return _selectedState!.SelectedFrames.Count == 1 && _selectedState.SelectedFrame is { } frame
+            ? IsFrameMoveLocked(frame) ? null : MoveCursor(frame)
+            : StandardCursorType.SizeAll;
     }
 
     /// <summary>Test-only: the cursor type <see cref="UpdateHoverCursor"/> would apply at the
@@ -2057,7 +2088,8 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         {
             var v = ValueOf(r);
             list.Add(new PreviewShapeInfo(PreviewShapeKind.Rect, v.X, v.Y, v.SizeX, v.SizeY,
-                selectedRects.Contains(r), pendingShapes.Contains(r), selectedRects.Contains(r) && IsShapeResizeLocked(r), IsHovered: pinned && IsHoverTarget(r)));
+                selectedRects.Contains(r), pendingShapes.Contains(r), selectedRects.Contains(r) && IsShapeResizeLocked(r), IsHovered: pinned && IsHoverTarget(r),
+                HandlesLockedX: TokenLocks.RectResize(r).X, HandlesLockedY: TokenLocks.RectResize(r).Y));
         }
         foreach (var c in frame.ShapesSave!.CircleSaves)
         {
@@ -2656,9 +2688,19 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
 
         var kind = DragHandleHitTester.GetHandleAt(px, py, left, top, right, bottom,
             hitRadius: Hs, handleOffset: Hs);
+        if (drawn && sel is AARectSave rect && !IsHandleShown(kind, TokenLocks.RectResize(rect))) return HandleKind.None;
         // Only return resize handles; body clicks are handled by the existing HitTestShape path.
         return kind is HandleKind.None or HandleKind.Move ? HandleKind.None : kind;
     }
+
+    // A rectangle handle is hidden when an axis it moves is set by a token (#2255); a corner moves both.
+    private static bool IsHandleShown(HandleKind kind, (bool X, bool Y) locked) => kind switch
+    {
+        HandleKind.MidLeft or HandleKind.MidRight => !locked.X,
+        HandleKind.TopCenter or HandleKind.BotCenter => !locked.Y,
+        HandleKind.TopLeft or HandleKind.TopRight or HandleKind.BotLeft or HandleKind.BotRight => !locked.X && !locked.Y,
+        _ => true,
+    };
 
     /// <summary>
     /// Applies the in-progress shape resize based on the current screen-space pointer position.
@@ -2700,6 +2742,9 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         }
         else if (_draggingShape is AARectSave r)
         {
+            var (lockX, lockY) = TokenLocks.RectResize(r);
+            if (lockX) worldDX = 0f;
+            if (lockY) worldDY = 0f;
             bool movesLeft   = _shapeResizeHandle is HandleKind.MidLeft  or HandleKind.TopLeft  or HandleKind.BotLeft;
             bool movesRight  = _shapeResizeHandle is HandleKind.MidRight or HandleKind.TopRight or HandleKind.BotRight;
             bool movesTop    = _shapeResizeHandle is HandleKind.TopCenter or HandleKind.TopRight or HandleKind.TopLeft;
@@ -3421,7 +3466,10 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         // Extra screen pixels per side on HighlightedVertex while its inspector-focus reveal plays.
         float HighlightInflation = 0f,
         // The shape a click would select (light-blue preview outline).
-        bool IsHovered = false);
+        bool IsHovered = false,
+        // A rectangle axis set by a design token (#2255): its edge handles, and every corner, are not drawn.
+        bool HandlesLockedX = false,
+        bool HandlesLockedY = false);
 
     private record RenderSnapshot(
         AnimationFrameSave? Frame,
@@ -3527,7 +3575,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
                 float hw = sh.Param1 * om;
                 float hh = sh.Param2 * om;
                 if (sh.IsSelected && !sh.HandlesLocked)
-                    DrawShapeHandles(canvas, sx - hw, sy - hh, sx + hw, sy + hh);
+                    DrawShapeHandles(canvas, sx - hw, sy - hh, sx + hw, sy + hh, (sh.HandlesLockedX, sh.HandlesLockedY));
                 canvas.DrawRect(new SKRect(sx - hw, sy - hh, sx + hw, sy + hh), paint);
             }
             else
@@ -4008,24 +4056,25 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     /// defined by <paramref name="left"/>, <paramref name="top"/>, <paramref name="right"/>,
     /// <paramref name="bottom"/>. All coordinates are in screen space.
     /// </summary>
-    private static void DrawShapeHandles(SKCanvas canvas, float left, float top, float right, float bottom)
+    private static void DrawShapeHandles(SKCanvas canvas, float left, float top, float right, float bottom, (bool X, bool Y) locked = default)
     {
         const float Hs = 5f; // half the handle square side length
         float cx = (left + right)   / 2f;
         float cy = (top  + bottom)  / 2f;
 
-        (float x, float y)[] pts =
+        (float x, float y, HandleKind kind)[] pts =
         {
-            (left  - Hs, top    - Hs), (cx, top    - Hs), (right + Hs, top    - Hs),
-            (left  - Hs, cy),                              (right + Hs, cy),
-            (left  - Hs, bottom + Hs), (cx, bottom + Hs), (right + Hs, bottom + Hs),
+            (left  - Hs, top    - Hs, HandleKind.TopLeft), (cx, top    - Hs, HandleKind.TopCenter), (right + Hs, top    - Hs, HandleKind.TopRight),
+            (left  - Hs, cy, HandleKind.MidLeft),                                                    (right + Hs, cy, HandleKind.MidRight),
+            (left  - Hs, bottom + Hs, HandleKind.BotLeft), (cx, bottom + Hs, HandleKind.BotCenter), (right + Hs, bottom + Hs, HandleKind.BotRight),
         };
 
         using var fill   = new SKPaint { Color = EditorColors.HandleFill,   Style = SKPaintStyle.Fill };
         using var stroke = new SKPaint { Color = EditorColors.HandleStroke, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f };
 
-        foreach (var (hx, hy) in pts)
+        foreach (var (hx, hy, kind) in pts)
         {
+            if (!IsHandleShown(kind, locked)) continue;
             var hr = new SKRect(hx - Hs, hy - Hs, hx + Hs, hy + Hs);
             canvas.DrawRect(hr, fill);
             canvas.DrawRect(hr, stroke);

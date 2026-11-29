@@ -9,6 +9,21 @@ namespace AnimationEditor.App.Services;
 /// </summary>
 public static class ShellExplorer
 {
+    /// <summary>Opens <paramref name="absolutePath"/> in the app the OS associates with it. Returns an error message, or null.</summary>
+    public static string? OpenFile(string absolutePath)
+    {
+        if (!File.Exists(absolutePath)) return $"File not found: {absolutePath}";
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = absolutePath, UseShellExecute = true });
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return $"Could not open {Path.GetFileName(absolutePath)}: {ex.Message}";
+        }
+    }
+
     /// <summary>
     /// Reveals <paramref name="absolutePath"/> in the system file manager.
     /// Returns <c>null</c> on success, or an error message when the file is missing

@@ -6104,6 +6104,7 @@ public partial class MainWindow : Window
         // same field group into a single undo entry (see IUndoableCommand.CoalesceGroup), until LostFocus
         // or Enter ends that entry so the next edit, even to the same field, starts a fresh one.
         InspectorUndoSteps.Wire(AchxInspector, _appCommands.SealPendingEdits);
+        WireTokenFields();
     }
 
     // The field whose edit is being committed, with the relative edit when it is one. The Apply methods read the fields
@@ -6782,6 +6783,7 @@ public partial class MainWindow : Window
         finally
         {
             _suppressPropRefresh = false;
+            RefreshTokenFields();
         }
     }
 

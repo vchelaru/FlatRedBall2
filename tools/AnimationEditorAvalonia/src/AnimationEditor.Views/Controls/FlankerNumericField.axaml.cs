@@ -72,6 +72,37 @@ public partial class FlankerNumericField : UserControl
         set => SetValue(PlaceholderTextProperty, value);
     }
 
+    /// <summary>
+    /// Shows the value without taking edits: the box is read-only and the -/+ buttons and wheel do nothing. A field
+    /// a design token sets uses it, with <see cref="AccentBorder"/> as its border.
+    /// </summary>
+    public bool IsReadOnly
+    {
+        get => ValueBox.IsReadOnly;
+        set
+        {
+            ValueBox.IsReadOnly = value;
+            MinusBtn.IsEnabled = PlusBtn.IsEnabled = !value;
+        }
+    }
+
+    /// <summary>The border to draw instead of the usual line, or null for the usual one.</summary>
+    public Avalonia.Media.IBrush? AccentBorder
+    {
+        get => _accentBorder;
+        set
+        {
+            _accentBorder = value;
+            // Above the XAML's DynamicResource, so dropping it brings the themed line back.
+            _accentBorderValue?.Dispose();
+            _accentBorderValue = value is null ? null
+                : RootBorder.SetValue(Border.BorderBrushProperty, value, Avalonia.Data.BindingPriority.Animation);
+        }
+    }
+
+    private Avalonia.Media.IBrush? _accentBorder;
+    private IDisposable? _accentBorderValue;
+
     /// <summary>Raised whenever <see cref="Value"/> changes -- typing+Enter/focus-loss, a +/-
     /// click, or a programmatic assignment (mirrors NumericUpDown.ValueChanged, which fires on
     /// every write regardless of origin; a caller that must ignore programmatic writes already
@@ -140,7 +171,7 @@ public partial class FlankerNumericField : UserControl
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        if (!IsKeyboardFocusWithin || e.Delta.Y == 0) return;
+        if (!IsKeyboardFocusWithin || e.Delta.Y == 0 || IsReadOnly) return;
 
         // Focus stays in ValueBox, so typed-but-uncommitted text would otherwise be overwritten.
         Commit();
