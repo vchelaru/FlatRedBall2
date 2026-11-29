@@ -1438,6 +1438,10 @@ public partial class FlatRedBallService
     /// of the z-order and returns focus to the window beneath it. The window still renders.
     /// </para>
     /// <para>
+    /// Adding <c>--frb-auto-out &lt;file&gt;</c> writes replies to that file instead of stdout, so they
+    /// never mix with lines KNI or game code print. Throws <see cref="ArgumentException"/> when the path is missing.
+    /// </para>
+    /// <para>
     /// Independently of <c>--frb-auto</c>, each <c>--frb-content-override &lt;contentPath&gt;=&lt;file&gt;</c>
     /// makes loads through <see cref="IO.TitleContent.OpenStream(string)"/> read that file from this
     /// call on. Throws <see cref="System.IO.FileNotFoundException"/> when the file is missing.
@@ -1453,7 +1457,7 @@ public partial class FlatRedBallService
     public void EnableAutomationMode(int? seed = null)
         => EnableAutomationMode(seed, System.Environment.GetCommandLineArgs());
 
-    internal void EnableAutomationMode(int? seed, IReadOnlyList<string> args)
+    internal void EnableAutomationMode(int? seed, IReadOnlyList<string> args, System.IO.TextReader? input = null)
     {
         // Independent of --frb-auto: this call is only the Debug-only gate.
         ContentOverrides = IO.ContentOverrides.Parse(args);
@@ -1462,7 +1466,8 @@ public partial class FlatRedBallService
             var parker = Automation.AutomationWindowParker.IsHideRequested(args)
                 ? Automation.AutomationWindowParker.CreateForCurrentPlatform()
                 : null;
-            StartAutomationMode(seed, windowParker: parker);
+            var replyFile = Automation.AutomationMode.OpenReplyFile(args);
+            StartAutomationMode(seed, input, replyFile, parker, ownsOutput: replyFile is not null);
         }
     }
 
@@ -1471,11 +1476,11 @@ public partial class FlatRedBallService
     /// Internal entry point for tests and any future programmatic activation path.
     /// </summary>
     internal void StartAutomationMode(int? seed = null, System.IO.TextReader? input = null, System.IO.TextWriter? output = null,
-        Automation.AutomationWindowParker? windowParker = null)
+        Automation.AutomationWindowParker? windowParker = null, bool ownsOutput = false)
     {
         Random = new GameRandom(seed ?? 0);
         Input.UseInjectedInputOnly();
-        _automationMode = new Automation.AutomationMode(this, output) { WindowParker = windowParker };
+        _automationMode = new Automation.AutomationMode(this, output) { WindowParker = windowParker, OwnsOutput = ownsOutput };
         _automationMode.Start(input);
     }
 
