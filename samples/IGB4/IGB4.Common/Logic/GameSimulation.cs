@@ -33,7 +33,8 @@ public abstract record SimEvent;
 public sealed record RowAdded(int Row) : SimEvent;
 public sealed record ShotFired(ShotState Shot) : SimEvent;
 /// <param name="Impact">Where the shot stopped, in world space.</param>
-public sealed record ShotLanded(ShotState Shot, ShotResolution Resolution, Vector2 Impact) : SimEvent;
+/// <param name="Points">Points the shot scored for its shooter; 0 when it only attached.</param>
+public sealed record ShotLanded(ShotState Shot, ShotResolution Resolution, Vector2 Impact, int Points) : SimEvent;
 public sealed record ShotEscaped(ShotState Shot) : SimEvent;
 public sealed record GameEnded(int ShooterIndex) : SimEvent;
 
@@ -198,7 +199,7 @@ public sealed class GameSimulation
         }
 
         var resolution = Grid.Attach(cell.Value, shot.Color);
-        Shooters[shot.ShooterIndex].Score.ApplyShot(resolution.Matched.Count, resolution.Unconnected.Count);
-        Events.Add(new ShotLanded(shot, resolution, shot.Position));
+        int points = Shooters[shot.ShooterIndex].Score.ApplyShot(resolution.Matched.Count, resolution.Unconnected.Count);
+        Events.Add(new ShotLanded(shot, resolution, shot.Position, points));
     }
 }

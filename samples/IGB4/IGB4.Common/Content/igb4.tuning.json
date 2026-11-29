@@ -35,5 +35,9 @@
   "PopParticleLifeSeconds": 0.35,
   "PopParticleSpeed": 140,
 
+  "ScorePopupSeconds": 0.8,
+  "ScorePopupRise": 40,
+  "ScorePopupStackSpacing": 24,
+
   "OverlayInputDelaySeconds": 0.6
 }

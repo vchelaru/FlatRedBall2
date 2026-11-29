@@ -53,6 +53,12 @@ public sealed class GameTuning
     public float PopParticleLifeSeconds { get; set; } = 0.35f;
     public float PopParticleSpeed { get; set; } = 140f;
 
+    public float ScorePopupSeconds { get; set; } = 0.8f;
+    public float ScorePopupRise { get; set; } = 40f;
+
+    /// <summary>Vertical gap between popups that are on screen at the same time.</summary>
+    public float ScorePopupStackSpacing { get; set; } = 24f;
+
     public float OverlayInputDelaySeconds { get; set; } = 0.6f;
 
     public static GameTuning Load()

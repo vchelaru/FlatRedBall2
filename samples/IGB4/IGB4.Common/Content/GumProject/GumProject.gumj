@@ -309,6 +309,11 @@
       "LinkType": 0
     },
     {
+      "Name": "ScorePopupGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
       "Name": "ShooterGum",
       "ElementType": 1,
       "LinkType": 0

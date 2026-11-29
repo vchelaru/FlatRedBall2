@@ -48,6 +48,16 @@ public class GameScreen : Screen
     private float _overlayOpenSeconds;
     private int _shownScore = -1;
     private float _shownMultiplier = -1f;
+    private Layer _hudLayer = null!;
+    private readonly List<ScorePopup> _popups = new();
+
+    private sealed class ScorePopup
+    {
+        public required ScorePopupGum Visual { get; init; }
+        public required int Slot { get; init; }
+        public required float BaseY { get; init; }
+        public float Age { get; set; }
+    }
 
     public override DisplaySettings? PreferredDisplaySettings => new()
     {
@@ -122,13 +132,13 @@ public class GameScreen : Screen
 
     private void CreateUi()
     {
-        var hudLayer = new Layer("HUD");
+        _hudLayer = new Layer("HUD");
         var topLayer = new Layer("TopUI");
-        Layers.Add(hudLayer);
+        Layers.Add(_hudLayer);
         Layers.Add(topLayer);
 
         _hud = new HudGum();
-        Add(_hud, hudLayer);
+        Add(_hud, _hudLayer);
 
         _gameOver = new GameOverGum { IsVisible = false };
         _gameOver.PlayAgainButton.Click += (_, _) => RestartScreen();
@@ -151,6 +161,48 @@ public class GameScreen : Screen
 
         StepSimulation(time.DeltaSeconds);
         SyncVisuals(time.DeltaSeconds);
+        UpdateScorePopups(time.DeltaSeconds);
+    }
+
+    private void SpawnScorePopup(int points)
+    {
+        var visual = new ScorePopupGum();
+        visual.AmountText.Text = $"+{points:N0}";
+        // Each live popup holds a slot; a new one takes the lowest free slot so quick awards stack.
+        var popup = new ScorePopup
+        {
+            Visual = visual,
+            Slot = PopupSlots.FirstFree(_popups.Select(p => p.Slot)),
+            BaseY = visual.Visual.Y,
+        };
+        _popups.Add(popup);
+        Add(visual, _hudLayer);
+        UpdateScorePopup(popup);
+    }
+
+    private void UpdateScorePopups(float deltaSeconds)
+    {
+        for (int i = _popups.Count - 1; i >= 0; i--)
+        {
+            var popup = _popups[i];
+            popup.Age += deltaSeconds;
+            if (popup.Age >= _tuning.ScorePopupSeconds)
+            {
+                Remove(popup.Visual);
+                _popups.RemoveAt(i);
+                continue;
+            }
+            UpdateScorePopup(popup);
+        }
+    }
+
+    private void UpdateScorePopup(ScorePopup popup)
+    {
+        float t = popup.Age / _tuning.ScorePopupSeconds;
+        // Gum Y is down, and the popup is anchored from the bottom, so rising is a more negative Y.
+        popup.Visual.Visual.Y = popup.BaseY - popup.Slot * _tuning.ScorePopupStackSpacing - _tuning.ScorePopupRise * t;
+        var text = popup.Visual.AmountText;
+        text.Alpha = (int)(255 * (1f - t * t));
     }
 
     private void StepSimulation(float deltaSeconds)
@@ -189,6 +241,8 @@ public class GameScreen : Screen
                 var ball = _shotBalls[landed.Shot.Id];
                 _shotBalls.Remove(landed.Shot.Id);
                 _gridBalls[landed.Resolution.AttachedCell] = ball;
+                if (landed.Points > 0 && landed.Shot.ShooterIndex == 0)
+                    SpawnScorePopup(landed.Points);
                 if (landed.Resolution.IsMatch)
                     PopRemoved(landed.Resolution, landed.Impact);
                 break;

@@ -61,6 +61,8 @@ public class GameSimulationTests
 
         landed.Count.ShouldBe(1);
         sim.Shots.ShouldBeEmpty();
+        // The event carries what the score popup shows: exactly what the shot added.
+        landed[0].Points.ShouldBe(sim.Shooters[0].Score.Score);
         // Either the shot's ball sits in its cell, or it matched and was removed with its group.
         var resolution = landed[0].Resolution;
         if (sim.Grid.TryGetColor(resolution.AttachedCell, out int color))
