@@ -160,6 +160,15 @@ function Invoke-CleanupSteps {
     }
 }
 
+# Throws when something already accepts connections on 127.0.0.1:$Port. Call before starting a server:
+# otherwise its readiness check succeeds against someone else's server and the wrong build is used.
+function Assert-PortFree {
+    param([Parameter(Mandatory)][int]$Port)
+    $probe = [Net.Sockets.TcpClient]::new()
+    try { if ($probe.ConnectAsync('127.0.0.1', $Port).Wait(500)) { throw "Port $Port is already in use by a process this script does not own; pick another -Port." } }
+    catch [AggregateException] { } finally { $probe.Dispose() }
+}
+
 # serve-web.ps1's server command: `dotnet run` for -Project, serve-static.ps1 for -StaticDir (exactly one).
 # Returns @{ Executable; Arguments } with Arguments unquoted.
 function Get-ServeCommand {

@@ -74,10 +74,7 @@ $job = if ($onWindows) { New-KillOnCloseJob } else { $null }
 $started = [Collections.Generic.List[int]]::new()
 try {
     if ($projectDir) { Stop-Owned -RootPids @() -ProjectDir $projectDir }
-    # Otherwise the readiness check below would succeed against someone else's server.
-    $probe = [Net.Sockets.TcpClient]::new()
-    try { if ($probe.ConnectAsync('127.0.0.1', $Port).Wait(500)) { throw "Port $Port is already in use by a process this script does not own; pick another -Port." } }
-    catch [AggregateException] { } finally { $probe.Dispose() }
+    Assert-PortFree $Port
 
     $server = Start-Process $command.Executable -ArgumentList (ConvertTo-QuotedArgument $command.Arguments) -PassThru -NoNewWindow
     $started.Add($server.Id)
