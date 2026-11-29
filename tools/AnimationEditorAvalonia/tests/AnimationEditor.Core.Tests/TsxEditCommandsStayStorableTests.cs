@@ -116,8 +116,8 @@ public class TsxEditCommandsStayStorableTests : IDisposable
     [
         "AddFrameFromPixelBounds(AnimationChainSave, String, Int32, Int32, Int32, Int32)",
         "AddFrameFromPixelBounds(IReadOnlyList<AnimationChainSave>, String, Int32, Int32, Int32, Int32)",
-        "PasteShapes(AnimationFrameSave, IReadOnlyList<Object>)",
-        "PasteShapes(IReadOnlyList<AnimationFrameSave>, IReadOnlyList<Object>)",
+        "PasteShapes(AnimationFrameSave, IReadOnlyList<Object>, IReadOnlyList<TokenFileSave>)",
+        "PasteShapes(IReadOnlyList<AnimationFrameSave>, IReadOnlyList<Object>, IReadOnlyList<TokenFileSave>)",
         "RefreshTreeNode(AnimationChainSave)",
         "RefreshTreeNode(AnimationFrameSave)",
         "SetFrameTextureName(AnimationFrameSave, String)",
