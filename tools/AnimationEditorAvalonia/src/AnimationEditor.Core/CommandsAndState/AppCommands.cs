@@ -71,6 +71,18 @@ namespace AnimationEditor.Core.CommandsAndState
             // means AppCommandsSaveOnChangeTests exercises it with no Avalonia/UI involved.
             _events.AnimationChainsChanged += OnAnimationChainsChanged;
             _undoManager.CommandRan += DeselectWhatLeftTheDocument;
+            _undoManager.BoundValuesKept += OnBoundValuesKept;
+        }
+
+        // The command already raised its events (and saved) with the values it wrote, before the undo manager put the
+        // bound ones back.
+        private void OnBoundValuesKept(IReadOnlyList<object> owners)
+        {
+            foreach (var owner in owners)
+                if ((owner as AnimationFrameSave ?? (owner is ShapeSave shape ? _objectFinder.GetAnimationFrameContaining(shape) : null)) is { } frame)
+                    RefreshTreeNode(frame);
+            _events.RaiseAnimationChainsChanged();
+            RefreshWireframe();
         }
 
         // For every command, undo and redo: a command only knows the items it removes, not what else inside them is selected.
@@ -2829,40 +2841,61 @@ namespace AnimationEditor.Core.CommandsAndState
         // ── Paste (clipboard → project) ───────────────────────────────────────
 
         /// <inheritdoc cref="IAppCommands.PasteChains"/>
-        public void PasteChains(IReadOnlyList<AnimationChainSave> chains, int? insertIndex = null)
+        public void PasteChains(IReadOnlyList<AnimationChainSave> chains, int? insertIndex = null,
+            IReadOnlyList<TokenFileSave>? tokenFiles = null)
         {
             var acls = _pm.AnimationChainListSave;
             if (acls is null) return;
-            _undoManager.Execute(new PasteChainsCommand(acls, chains, this, _events, _selectedState, insertIndex));
+            ExecutePaste(new PasteChainsCommand(acls, chains, this, _events, _selectedState, insertIndex), chains, tokenFiles);
         }
 
         /// <inheritdoc cref="IAppCommands.PasteFrames"/>
         public bool PasteFrames(AnimationChainSave chain, IReadOnlyList<AnimationFrameSave> frames,
-            int? insertIndex = null)
+            int? insertIndex = null, IReadOnlyList<TokenFileSave>? tokenFiles = null)
         {
             if (IsChainLocked(chain) || IsFrameSizeBlocked(chain, frames)) return false;
             var clones = frames.Select(AnimationCloneHelper.CloneFrame).ToArray();
-            _undoManager.Execute(new AddFramesCommand(clones, chain, this, _events, _selectedState, insertIndex));
+            ExecutePaste(new AddFramesCommand(clones, chain, this, _events, _selectedState, insertIndex), clones, tokenFiles);
             return true;
         }
 
-        /// <inheritdoc cref="IAppCommands.PasteShapes(AnimationFrameSave, IReadOnlyList{object})"/>
-        public bool PasteShapes(AnimationFrameSave frame, IReadOnlyList<object> shapes)
+        /// <inheritdoc cref="IAppCommands.PasteShapes(AnimationFrameSave, IReadOnlyList{object}, IReadOnlyList{TokenFileSave})"/>
+        public bool PasteShapes(AnimationFrameSave frame, IReadOnlyList<object> shapes, IReadOnlyList<TokenFileSave>? tokenFiles = null)
         {
             if (IsAchxOnlyEditBlocked()) return false;
             var clones = BuildShapeClones(frame, shapes);
             if (clones.Count == 0) return false;
-            _undoManager.Execute(new PasteShapesCommand(frame, clones, this, _events, _selectedState));
+            ExecutePaste(new PasteShapesCommand(frame, clones, this, _events, _selectedState), clones, tokenFiles);
             return true;
         }
 
-        /// <inheritdoc cref="IAppCommands.PasteShapes(IReadOnlyList{AnimationFrameSave}, IReadOnlyList{object})"/>
-        public void PasteShapes(IReadOnlyList<AnimationFrameSave> frames, IReadOnlyList<object> shapes)
+        // A paste from another document brings the token files its references name (#2255): the pasted references are
+        // rewritten to this document's aliases, and the files it lacks are added in the same undo entry.
+        private void ExecutePaste(IUndoableCommand paste, IEnumerable<object> pasted, IReadOnlyList<TokenFileSave>? tokenFiles)
+        {
+            if (tokenFiles is not { Count: > 0 } || _pm.AnimationChainListSave is not { } save)
+            {
+                _undoManager.Execute(paste);
+                return;
+            }
+            var added = TokenPaste.MapInto(new TokenDocument(save, _pm.FileName), pasted, tokenFiles, System.IO.File.Exists);
+            if (added.Count == 0)
+            {
+                _undoManager.Execute(paste);
+                return;
+            }
+            _undoManager.Execute(new CompositeCommand([paste, new AddTokenFilesCommand(save, added)], paste.Description, _events));
+            RefreshTokens();
+        }
+
+        /// <inheritdoc cref="IAppCommands.PasteShapes(IReadOnlyList{AnimationFrameSave}, IReadOnlyList{object}, IReadOnlyList{TokenFileSave})"/>
+        public void PasteShapes(IReadOnlyList<AnimationFrameSave> frames, IReadOnlyList<object> shapes,
+            IReadOnlyList<TokenFileSave>? tokenFiles = null)
         {
             if (frames.Count == 0 || IsAchxOnlyEditBlocked()) return;
             if (frames.Count == 1)
             {
-                PasteShapes(frames[0], shapes);
+                PasteShapes(frames[0], shapes, tokenFiles);
                 return;
             }
 
@@ -2881,7 +2914,7 @@ namespace AnimationEditor.Core.CommandsAndState
             string desc = shapeCount == 1
                 ? $"Paste {ShapeUndoLabel.Format(shapes[0])} into {groups.Count} Frames"
                 : $"Paste {shapeCount} Shapes into {groups.Count} Frames";
-            _undoManager.Execute(new PasteShapesCommand(groups, desc, this, _events, _selectedState));
+            ExecutePaste(new PasteShapesCommand(groups, desc, this, _events, _selectedState), groups.SelectMany(g => g.Shapes), tokenFiles);
         }
 
         /// <inheritdoc cref="IAppCommands.PasteChainsCut"/>

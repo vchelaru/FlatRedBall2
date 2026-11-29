@@ -33,12 +33,13 @@ public static class FlipTransition
     }
 
     /// <summary>
-    /// What to add to the frame's current (already new) offset so the sprite slides from its old offset
-    /// to its new one. Zero once the transition is over.
+    /// What to add to the frame's <paramref name="current"/> offset so the sprite slides from its old offset
+    /// to it. Zero once the transition is over. Takes the frame's offset as it is now rather than the flip's
+    /// <c>After</c>, which a token-bound offset does not take.
     /// </summary>
-    public static (float x, float y) OffsetDelta(FlipPose from, FlipPose to, float t)
+    public static (float x, float y) OffsetDelta(FlipPose from, (float X, float Y) current, float t)
     {
         float remaining = 1f - Ease(t);
-        return ((from.OffsetX - to.OffsetX) * remaining, (from.OffsetY - to.OffsetY) * remaining);
+        return ((from.OffsetX - current.X) * remaining, (from.OffsetY - current.Y) * remaining);
     }
 }

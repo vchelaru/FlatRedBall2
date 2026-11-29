@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 using System.Collections.Generic;
@@ -20,25 +21,30 @@ public static class ClipboardPayload
 
     // ── Serialization ─────────────────────────────────────────────────────
 
-    public static string Serialize(List<AnimationChainSave> chains, FrameLengthUnit sourceUnit)
+    /// <param name="tokenFiles">The token files the chains reference, with full paths (<see cref="TokenPaste.CarriedFiles"/>).</param>
+    public static string Serialize(List<AnimationChainSave> chains, FrameLengthUnit sourceUnit, IReadOnlyList<TokenFileSave>? tokenFiles = null)
     {
         var acls = new AnimationChainListSave { TimeMeasurementUnit = sourceUnit.Unit, CoordinateType = TextureCoordinateType.Pixel };
         acls.AnimationChains.AddRange(chains);
+        acls.TokenFiles.AddRange(tokenFiles ?? []);
         return $"{TypeName<List<AnimationChainSave>>()}:{acls.ToXmlString()}";
     }
 
-    public static string Serialize(List<AnimationFrameSave> frames, FrameLengthUnit sourceUnit)
+    /// <param name="tokenFiles">The token files the frames reference, with full paths (<see cref="TokenPaste.CarriedFiles"/>).</param>
+    public static string Serialize(List<AnimationFrameSave> frames, FrameLengthUnit sourceUnit, IReadOnlyList<TokenFileSave>? tokenFiles = null)
     {
         var acls = new AnimationChainListSave { TimeMeasurementUnit = sourceUnit.Unit, CoordinateType = TextureCoordinateType.Pixel };
         var chain = new AnimationChainSave();
         chain.Frames.AddRange(frames);
         acls.AnimationChains.Add(chain);
+        acls.TokenFiles.AddRange(tokenFiles ?? []);
         return $"{TypeName<List<AnimationFrameSave>>()}:{acls.ToXmlString()}";
     }
 
-    public static string SerializeShapes(IReadOnlyList<object> shapes) => $"{ShapesTypeName}:{ShapesXml(shapes)}";
+    public static string SerializeShapes(IReadOnlyList<object> shapes, IReadOnlyList<TokenFileSave>? tokenFiles = null) =>
+        $"{ShapesTypeName}:{ShapesXml(shapes, tokenFiles)}";
 
-    private static string ShapesXml(IReadOnlyList<object> shapes)
+    private static string ShapesXml(IReadOnlyList<object> shapes, IReadOnlyList<TokenFileSave>? tokenFiles = null)
     {
         var frame = new AnimationFrameSave { TextureName = "_", ShapesSave = new ShapesSave() };
         foreach (var shape in shapes)
@@ -47,14 +53,15 @@ public static class ClipboardPayload
         var chain = new AnimationChainSave();
         chain.Frames.Add(frame);
         acls.AnimationChains.Add(chain);
+        acls.TokenFiles.AddRange(tokenFiles ?? []);
         return acls.ToXmlString();
     }
 
-    public static string Serialize(AARectSave rectangle)
-        => $"{nameof(AARectSave)}:{ShapesXml([rectangle])}";
+    public static string Serialize(AARectSave rectangle, IReadOnlyList<TokenFileSave>? tokenFiles = null)
+        => $"{nameof(AARectSave)}:{ShapesXml([rectangle], tokenFiles)}";
 
-    public static string Serialize(CircleSave circle)
-        => $"{nameof(CircleSave)}:{ShapesXml([circle])}";
+    public static string Serialize(CircleSave circle, IReadOnlyList<TokenFileSave>? tokenFiles = null)
+        => $"{nameof(CircleSave)}:{ShapesXml([circle], tokenFiles)}";
 
     /// <param name="payload">The items to serialize.</param>
     /// <param name="sourceAchxFolder">
@@ -65,21 +72,37 @@ public static class ClipboardPayload
     /// destination folder instead. Pass <see langword="null"/> (e.g. an unsaved document with no
     /// folder yet) to embed <c>TextureName</c> unchanged.
     /// </param>
-    public static string SerializeFromPayload(CopySelectionPayload payload, FrameLengthUnit sourceUnit, string? sourceAchxFolder = null) => payload.Kind switch
+    /// <param name="tokenSource">
+    /// The document copied from. When given, the token files the copied items reference travel with them, so a paste
+    /// into another document can map their aliases (<see cref="TokenPaste.MapInto"/>).
+    /// </param>
+    public static string SerializeFromPayload(
+        CopySelectionPayload payload, FrameLengthUnit sourceUnit, string? sourceAchxFolder = null, TokenDocument? tokenSource = null)
     {
-        CopySelectionKind.Chain => Serialize(ResolveChainTextures(
-            payload.Chains.Select(AnimationCloneHelper.CloneChain).ToList(), sourceAchxFolder), sourceUnit),
-        CopySelectionKind.Frame => Serialize(ResolveFrameTextures(
-            payload.Frames.Select(AnimationCloneHelper.CloneFrame).ToList(), sourceAchxFolder), sourceUnit),
-        CopySelectionKind.Shape => payload.Shapes.Count == 1 && payload.Shapes[0] is AARectSave r
-            ? Serialize((AARectSave)AnimationCloneHelper.CloneShape(r)!)
-            : payload.Shapes.Count == 1 && payload.Shapes[0] is CircleSave c
-            ? Serialize((CircleSave)AnimationCloneHelper.CloneShape(c)!)
-            : SerializeShapes(payload.Shapes
-                .Select(s => AnimationCloneHelper.CloneShape(s)!)
-                .ToList()),
-        _ => throw new System.ArgumentOutOfRangeException(nameof(payload)),
-    };
+        var tokenFiles = tokenSource is null
+            ? null
+            : TokenPaste.CarriedFiles(tokenSource, payload.Kind switch
+            {
+                CopySelectionKind.Chain => (IEnumerable<object>)payload.Chains,
+                CopySelectionKind.Frame => payload.Frames,
+                _ => payload.Shapes,
+            });
+        return payload.Kind switch
+        {
+            CopySelectionKind.Chain => Serialize(ResolveChainTextures(
+                payload.Chains.Select(AnimationCloneHelper.CloneChain).ToList(), sourceAchxFolder), sourceUnit, tokenFiles),
+            CopySelectionKind.Frame => Serialize(ResolveFrameTextures(
+                payload.Frames.Select(AnimationCloneHelper.CloneFrame).ToList(), sourceAchxFolder), sourceUnit, tokenFiles),
+            CopySelectionKind.Shape => payload.Shapes.Count == 1 && payload.Shapes[0] is AARectSave r
+                ? Serialize((AARectSave)AnimationCloneHelper.CloneShape(r)!, tokenFiles)
+                : payload.Shapes.Count == 1 && payload.Shapes[0] is CircleSave c
+                ? Serialize((CircleSave)AnimationCloneHelper.CloneShape(c)!, tokenFiles)
+                : SerializeShapes(payload.Shapes
+                    .Select(s => AnimationCloneHelper.CloneShape(s)!)
+                    .ToList(), tokenFiles),
+            _ => throw new System.ArgumentOutOfRangeException(nameof(payload)),
+        };
+    }
 
     /// <summary>
     /// What a copy and paste does to chains, without the text: textures named by absolute path and lengths in the
@@ -140,11 +163,23 @@ public static class ClipboardPayload
         System.Func<string, (int Width, int Height)?> textureSize,
         out List<AnimationChainSave>? chains,
         out List<AnimationFrameSave>? frames,
-        out List<object>? shapes)
+        out List<object>? shapes) =>
+        TryDeserialize(text, destinationUnit, textureSize, out chains, out frames, out shapes, out _);
+
+    /// <param name="tokenFiles">The token files the copy carried, with full paths; empty for a copy without any.</param>
+    public static bool TryDeserialize(
+        string? text,
+        FrameLengthUnit destinationUnit,
+        System.Func<string, (int Width, int Height)?> textureSize,
+        out List<AnimationChainSave>? chains,
+        out List<AnimationFrameSave>? frames,
+        out List<object>? shapes,
+        out List<TokenFileSave> tokenFiles)
     {
         chains = null;
         frames = null;
         shapes = null;
+        tokenFiles = [];
 
         if (string.IsNullOrEmpty(text)) return false;
         int sep = text.IndexOf(':');
@@ -160,6 +195,7 @@ public static class ClipboardPayload
                 var chainList = AnimationChainListSave.FromString(payload);
                 TextureCoordinateConverter.ToPixels(chainList, textureSize);
                 chains = chainList.AnimationChains;
+                tokenFiles = chainList.TokenFiles;
                 ConvertLengths(chains.SelectMany(c => c.Frames), FrameLengthUnit.Of(chainList), destinationUnit);
                 return true;
             }
@@ -169,12 +205,15 @@ public static class ClipboardPayload
                 TextureCoordinateConverter.ToPixels(frameList, textureSize);
                 frames = frameList
                     .AnimationChains.SelectMany(c => c.Frames).ToList();
+                tokenFiles = frameList.TokenFiles;
                 ConvertLengths(frames, FrameLengthUnit.Of(frameList), destinationUnit);
                 return true;
             }
             if (typeName is ShapesTypeName or nameof(AARectSave) or nameof(CircleSave))
             {
-                shapes = AnimationChainListSave.FromString(payload)
+                var shapeList = AnimationChainListSave.FromString(payload);
+                tokenFiles = shapeList.TokenFiles;
+                shapes = shapeList
                     .AnimationChains.SelectMany(c => c.Frames)
                     .SelectMany(f => f.ShapesSave?.Shapes ?? [])
                     .Where(s => s is ShapeSave)

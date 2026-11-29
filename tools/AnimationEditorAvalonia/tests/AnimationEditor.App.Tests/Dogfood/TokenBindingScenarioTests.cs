@@ -229,4 +229,56 @@ public class TokenBindingScenarioTests
         rect.ScaleX.ShouldBe(12f);
         rect.ScaleY.ShouldBeGreaterThan(6f);
     }
+
+    private static void CopyFirstFrame(AnimationEditorHarness editor)
+    {
+        editor.ClickRow(editor.ChainNamed("Walk").Frames[0]);
+        editor.Press(Avalonia.Input.Key.C, Avalonia.Input.RawInputModifiers.Control);
+        editor.Wait(TimeSpan.FromMilliseconds(100));
+    }
+
+    private static void PasteOn(AnimationEditorHarness editor, AnimationChainSave chain)
+    {
+        editor.ClickRow(chain);
+        editor.Press(Avalonia.Input.Key.V, Avalonia.Input.RawInputModifiers.Control);
+        editor.Wait(TimeSpan.FromMilliseconds(100));
+    }
+
+    [AvaloniaFact]
+    public async Task Paste_BoundFrameIntoAnotherTab_BringsTheTokenFile()
+    {
+        var (editor, _) = await OpenAsync(list => BindOffsetX(list, "Shubby.Eye.SpreadRight", 24));
+        using var _ = editor;
+        CopyFirstFrame(editor);
+        string other = Path.Combine(editor.ProjectFolder, "Sub", "other.achx");
+        Directory.CreateDirectory(Path.GetDirectoryName(other)!);
+        var list = new AnimationChainListSave { CoordinateType = TextureCoordinateType.Pixel };
+        list.AnimationChains.Add(new AnimationChainSave { Name = "Run" });
+        list.Save(other);
+        await editor.OpenAsync(other);
+
+        PasteOn(editor, editor.ChainNamed("Run"));
+
+        var pasted = editor.ChainNamed("Run").Frames.ShouldHaveSingleItem();
+        editor.ClickRow(pasted);
+        editor.TokenButton("PropFrameOffsetX").Status.ShouldBe(TokenFieldStatus.Bound);
+        var saved = AnimationEditorHarness.ReadSaved(other);
+        saved.TokenFiles.Select(f => (f.Alias, f.Path)).ShouldBe([("Boss", "../Boss.tokens.json")]);
+        saved.AnimationChains[0].Frames[0].TokenReferences.ShouldBe(["RelativeX = {Boss:Shubby.Eye.SpreadRight}"]);
+    }
+
+    [AvaloniaFact]
+    public async Task Paste_BoundFrameIntoItsOwnFile_KeepsTheOneTokenFile()
+    {
+        var (editor, path) = await OpenAsync(list => BindOffsetX(list, "Shubby.Eye.SpreadRight", 24));
+        using var _ = editor;
+        CopyFirstFrame(editor);
+
+        PasteOn(editor, editor.ChainNamed("Walk"));
+
+        var saved = AnimationEditorHarness.ReadSaved(path);
+        saved.TokenFiles.Select(f => (f.Alias, f.Path)).ShouldBe([("Boss", "Boss.tokens.json")]);
+        saved.AnimationChains[0].Frames.Select(f => f.TokenReferences.Single())
+            .ShouldBe(["RelativeX = {Boss:Shubby.Eye.SpreadRight}", "RelativeX = {Boss:Shubby.Eye.SpreadRight}"]);
+    }
 }

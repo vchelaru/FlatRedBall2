@@ -21,6 +21,7 @@ using AnimationEditor.Core.Layout;
 using AnimationEditor.Core.Models;
 using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Sequences;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using AnimationEditor.Core.ViewModels;
 using AnimationEditor.Views.Controls;
@@ -8381,7 +8382,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        await clipboard.SetTextAsync(ClipboardPayload.SerializeFromPayload(payload, CurrentFrameLengthUnit, CurrentAchxFolder));
+        await clipboard.SetTextAsync(ClipboardPayload.SerializeFromPayload(payload, CurrentFrameLengthUnit, CurrentAchxFolder, CurrentTokenDocument()));
         _pendingCutState.Clear();
         SyncPendingCutHighlights();
     }
@@ -8404,7 +8405,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var text = ClipboardPayload.SerializeFromPayload(payload, CurrentFrameLengthUnit, CurrentAchxFolder);
+        var text = ClipboardPayload.SerializeFromPayload(payload, CurrentFrameLengthUnit, CurrentAchxFolder, CurrentTokenDocument());
         await clipboard.SetTextAsync(text);
         _pendingCutState.Set(payload, _projectManager.AnimationChainListSave!, text);
         SyncPendingCutHighlights();
@@ -8441,10 +8442,13 @@ public partial class MainWindow : Window
         // The cut items may have been edited since: they move as they are now, not as the clipboard has them.
         if (completingCutAcrossDocuments && CutSourceTab() is { } sourceTab)
             text = ClipboardPayload.SerializeFromPayload(_pendingCutState.Payload!, FrameLengthUnit.Of(_pendingCutState.SourceDocument),
-                IsUntitledTab(sourceTab) ? null : sourceTab.Path.GetDirectoryContainingThis().FullPath);
+                IsUntitledTab(sourceTab) ? null : sourceTab.Path.GetDirectoryContainingThis().FullPath,
+                _pendingCutState.SourceDocument is { } cutSource
+                    ? new TokenDocument(cutSource, IsUntitledTab(sourceTab) ? null : sourceTab.Path.FullPath)
+                    : null);
 
         bool ok = ClipboardPayload.TryDeserialize(text, CurrentFrameLengthUnit, _projectManager.GetTextureSizeInPixels,
-            out var chains, out var frames, out var shapes);
+            out var chains, out var frames, out var shapes, out var tokenFiles);
         if (!ok) return;
 
         if (chains is { Count: > 0 })
@@ -8454,7 +8458,7 @@ public partial class MainWindow : Window
             else
             {
                 QueuePastedChainExpandFromSources(chains, chains);
-                _appCommands.PasteChains(chains);
+                _appCommands.PasteChains(chains, tokenFiles: tokenFiles);
                 if (completingCutAcrossDocuments)
                     RemoveCutSourcesAndSaveTheirDocument(chains);
             }
@@ -8476,13 +8480,13 @@ public partial class MainWindow : Window
 
             if (completingCutAcrossDocuments)
             {
-                if (!_appCommands.PasteFrames(targetChain, frames, insertIndex)) return;
+                if (!_appCommands.PasteFrames(targetChain, frames, insertIndex, tokenFiles)) return;
                 RemoveCutSourcesAndSaveTheirDocument([targetChain]);
             }
             else if (completingCut)
                 _appCommands.PasteFramesCut(targetChain, _pendingCutState.Frames, insertIndex);
             else
-                _appCommands.PasteFrames(targetChain, frames, insertIndex);
+                _appCommands.PasteFrames(targetChain, frames, insertIndex, tokenFiles);
             RefreshChainNode(targetChain);
             _appCommands.RefreshWireframe();
             SyncTreeSelection();
@@ -8505,7 +8509,7 @@ public partial class MainWindow : Window
 
             if (completingCutAcrossDocuments)
             {
-                if (!_appCommands.PasteShapes(frame, shapes)) return;
+                if (!_appCommands.PasteShapes(frame, shapes, tokenFiles)) return;
                 RemoveCutSourcesAndSaveTheirDocument([]);
             }
             else if (completingCut)
@@ -8514,7 +8518,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                _appCommands.PasteShapes(targetFrames, shapes);
+                _appCommands.PasteShapes(targetFrames, shapes, tokenFiles);
             }
             foreach (var targetFrame in targetFrames)
                 RefreshFrameNode(targetFrame);

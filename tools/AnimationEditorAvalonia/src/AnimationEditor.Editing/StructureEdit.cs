@@ -2,6 +2,7 @@ using AnimationEditor.Core;
 using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Paths;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 
@@ -123,7 +124,7 @@ public static class StructureEdit
         foreach (var frame in chains.SelectMany(c => c.Frames))
             frame.TextureName = TexturePathHelper.NormalizeStoredTextureName(frame.TextureName, folder);
 
-        commands.PasteChains(chains, document.AnimationChains.Count);
+        commands.PasteChains(chains, document.AnimationChains.Count, TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), chains));
         return Ok([.. chains.Select(c => c.Name)]);
     }
 

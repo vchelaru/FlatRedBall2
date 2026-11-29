@@ -47,6 +47,12 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         bool EditsAnimations => true;
 
         /// <summary>
+        /// Whether the command may change a value bound to a design token: binding, unbinding or re-baking. For every
+        /// other command <see cref="IUndoManager"/> writes a bound value back after its do, undo and redo (#2255).
+        /// </summary>
+        bool WritesBoundValues => false;
+
+        /// <summary>
         /// Called on the command that was just executed (<c>this</c>, already applied via
         /// <see cref="Do"/>) when it shares <see cref="CoalesceGroup"/> with the command still on
         /// top of the undo stack (<paramref name="previous"/>). Returns the single command that
