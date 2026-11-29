@@ -48,8 +48,8 @@ public sealed class GameTuning
     /// <summary>A ball joining the back of the line grows from nothing to full size over this time.</summary>
     public float NextBallGrowSeconds { get; set; } = 0.2f;
 
-    public float ScrollStartSpeed { get; set; } = 3f;
-    public float ScrollRampPerSecond { get; set; } = 0.045f;
+    public float ScrollStartSpeed { get; set; } = 2f;
+    public float ScrollRampPerSecond { get; set; } = 0.025f;
     public float ScrollMaxSpeed { get; set; } = 25f;
     public float ScrollBoostSpeed { get; set; } = 140f;
     public float ScrollBoostAcceleration { get; set; } = 220f;

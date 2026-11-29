@@ -22,8 +22,8 @@
   "NextBallOffsetY": -20,
   "NextBallGrowSeconds": 0.2,
 
-  "ScrollStartSpeed": 3,
-  "ScrollRampPerSecond": 0.045,
+  "ScrollStartSpeed": 2,
+  "ScrollRampPerSecond": 0.025,
   "ScrollMaxSpeed": 25,
   "ScrollBoostSpeed": 140,
   "ScrollBoostAcceleration": 220,

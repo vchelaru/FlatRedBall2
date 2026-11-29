@@ -19,7 +19,7 @@ Gum shape inside an entity, no PNGs).
   can be reduced or set to 0 as a handicap later.
 - Aim angle clamped ~10° short of horizontal on each side (tunable).
 - Can fire while other shots are in flight.
-- Fire cooldown: 0.5 s, tunable.
+- Fire cooldown: 0.35 s, tunable. Tuning values live in `samples/IGB4/IGB4.Common/Content/igb4.tuning.json` (hot-reloads).
 - Next balls are an **in-world line** of 2–3 balls that slide into the shooter on the cooldown (no HUD
   preview).
 - Ball colors drawn from the full palette of **5 colors** (no visible-grid filter, no rerolls).
@@ -42,7 +42,8 @@ Gum shape inside an entity, no PNGs).
 
 ## Input
 - Controls:
-  - Mouse: aim follows cursor, left click fires, hold right click to speed up.
+  - Mouse: relative mouse mode during play (cursor hidden and held in the window; horizontal movement turns the aim, tunable degrees per pixel); left click fires on press; hold right click to speed up. Released on pause, game over and focus loss.
+  - Touch: a held touch aims toward the finger; lifting the finger fires.
   - Keyboard: Left/Right or A/D rotate aim, Space fires, hold Down/S to speed up.
   - Gamepad: left stick or D-pad rotates aim, A fires, hold right trigger to speed up.
 - Single player: no device picking; mouse, keyboard, and any gamepad all control the one shooter.
@@ -50,7 +51,11 @@ Gum shape inside an entity, no PNGs).
   same-screen multiplayer.
 
 ## HUD
-- Score (bottom-left) and multiplier (bottom-right), kept low so the grid never covers them.
+- Score (bottom-left) and multiplier (bottom-right) in the thick bottom band of the plum frame, no
+  pills: a small uppercase letter-spaced lavender label ("SCORE" / "MULTIPLIER") over a large value
+  (score in off-white N0, multiplier in ballerina pink), mirrored with equal margins.
+- Score popups: each award shows "+N" (N0) near the score, rising and fading (~0.8 s, pink);
+  rapid awards get separate, non-overlapping popups.
 
 ## Palette
 - Starting palette (more palettes may come later). Ball colors: ballerina pink `#F7B6C8`, cranberry `#B8264A`, sky blue `#5BC0F8`, orange
@@ -71,10 +76,11 @@ Gum shape inside an entity, no PNGs).
 
 ## Visual style (in progress)
 - Mood: alive, bubbly, happy.
-- Deep navy field `#1B2340` inside a plum frame `#3A2E5C`; no background bubbles.
+- Deep navy field `#1B2340` inside a plum frame `#3A2E5C` that wraps all four sides (rounded rect, bottom included); no background bubbles.
+- Balls never touch: visual radius ~93% of the cell radius (tunable), leaving a small gap; collision radius unchanged.
 - Balls: glossy, with a white highlight ellipse and a soft dark outline.
-- Ambient motion (visual only, never affects collision): a slow breathing wave across the grid
-  (~±4.5% scale) and random sparkle glints on ball highlights.
+- Ambient motion (visual only, never affects collision): random sparkle glints on ball highlights.
+  No pulsing/breathing (tried and rejected).
 - Shooter: plum base, with a small purple triangle pointer orbiting it in the aim direction; collision
   circle shown as faint dots; dotted aim guide.
 - Pops: the whole removed group (matched + unconnected) pops one at a time, outward from the impact point (nearest first), with the gap between pops shrinking each time (accelerating
@@ -102,7 +108,9 @@ Gum shape inside an entity, no PNGs).
 - Networked multiplayer later: keep game state separate from visuals, drive the simulation from
   input commands per shooter (not raw device reads), use seeded RNG (no unseeded `Random`), keep
   logic deterministic and frame-rate independent, and never assume a single shooter.
-- Web later: no direct file IO, threads, or reflection-heavy code in the core project; stay
+- Web must "just work": every web failure hit while building IGB4 ends in a durable fix (skill,
+  engine, or template/project-setup change), never only a one-off patch in the sample.
+- Web: no direct file IO, threads, or reflection-heavy code in the core project; stay
   AOT/trim-safe and load content through the engine's content paths.
 
 ## Later (not now)
