@@ -27,6 +27,12 @@
       "defaultValue": "true",
       "description": "Include starter Content assets (animation chains, base TMX, platformer/topdown configs). Pass --IncludeStarterContent false to start with an empty Content folder."
     },
+    "IncludeTests": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Add a MyGame.Tests xunit project referencing MyGame.Common, with one example test of pure game logic. Pass --IncludeTests true."
+    },
     "EnginePath": {
       "type": "parameter",
       "datatype": "text",
@@ -66,6 +72,10 @@
         {
           "condition": "(!IncludeStarterContent)",
           "exclude": [ "MyGame.Common/Content/*/**" ]
+        },
+        {
+          "condition": "(!IncludeTests)",
+          "exclude": [ "MyGame.Tests/**", "MyGame.Common/Logic/**" ]
         }
       ]
     }
