@@ -6,4 +6,7 @@
   <Project Path="__EnginePath0__/src/AnimationChain.Common/AnimationChain.Common.csproj" />
   #endif-->
   <Project Path="MyGame.Common/MyGame.Common.csproj" />
+  <!--#if (IncludeTests)-->
+  <Project Path="MyGame.Tests/MyGame.Tests.csproj" />
+  <!--#endif-->
 </Solution>

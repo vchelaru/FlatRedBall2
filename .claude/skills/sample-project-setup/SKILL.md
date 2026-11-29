@@ -9,6 +9,8 @@ description: "Sample Project Setup for FlatRedBall2. Use when creating a new sam
 
 How to create a new sample project (`.csproj`) under `samples/`. Follow this checklist exactly.
 
+For a multi-project game (Common + Desktop + BlazorGL, optionally Tests), generate it from `samples/` instead: `dotnet new install templates/frb2-multiplatform`, then `dotnet new frb2-multiplatform -n Name --EnginePath ../.. --IncludeTests true`.
+
 > **Do not read existing sample files to verify these templates.** The content below is authoritative. Only read source files if something fails and you have a specific reason to doubt the template.
 
 ---

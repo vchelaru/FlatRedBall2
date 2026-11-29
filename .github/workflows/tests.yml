@@ -96,7 +96,13 @@ jobs:
       - name: Build dotnet new templates
         run: |
           dotnet build templates/frb2-desktop/MyGame.slnx --verbosity minimal
-          dotnet build templates/frb2-multiplatform/MyGame.slnx --verbosity minimal
+          dotnet new install templates/frb2-multiplatform
+          cd "$RUNNER_TEMP"
+          dotnet new frb2-multiplatform -n NoTests
+          dotnet new frb2-multiplatform -n WithTests --IncludeTests true
+          dotnet build NoTests/NoTests.slnx --verbosity minimal
+          dotnet build WithTests/WithTests.slnx --verbosity minimal
+          dotnet test WithTests/WithTests.Tests/WithTests.Tests.csproj --no-build --verbosity minimal
 
       - name: Test IGB4
         run: dotnet test samples/IGB4/IGB4.Tests/IGB4.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
