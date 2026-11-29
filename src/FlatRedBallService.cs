@@ -647,6 +647,11 @@ public partial class FlatRedBallService
         // process, which is every game and every test that reuses its Game. Two live devices would
         // leave this bound to the first; the fix for that belongs in Gum's UninitializePlatform,
         // which already resets its sibling renderers.
+        //
+        // Gum's default warmup compiles one all-features Apos.Shapes version at startup, ~3.2 s on a
+        // web build (#2245). The default version alone costs ~0.6 s in the first frame instead; a
+        // draw needing more compiles just the features it uses.
+        ShapeRenderer.Self.WarmupFeatures = Apos.Shapes.ShapeFeatures.None;
         if (!ShapeRenderer.Self.IsInitialized)
             ShapeRenderer.Self.Initialize(game.GraphicsDevice, game.Content);
         StartupTiming.EndPhase();
