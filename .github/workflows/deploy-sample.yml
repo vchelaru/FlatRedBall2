@@ -13,6 +13,7 @@ on:
           - PlatformKing
           - Solitaire
           - IGB4
+          - WebRtcLanSpike
 
 jobs:
   deploy:
@@ -30,10 +31,18 @@ jobs:
             8.0.x
             10.0.x
 
+      # Samples live under samples/; feasibility spikes with a web head live under diagnostics/.
+      - name: Locate ${{ inputs.sample }}
+        shell: bash
+        run: |
+          root=samples/${{ inputs.sample }}
+          [ -d "$root" ] || root=diagnostics/${{ inputs.sample }}
+          echo "SAMPLE_ROOT=$root" >> "$GITHUB_ENV"
+
       - name: Publish ${{ inputs.sample }}.BlazorGL
         run: >
           dotnet publish
-          samples/${{ inputs.sample }}/${{ inputs.sample }}.BlazorGL/${{ inputs.sample }}.BlazorGL.csproj
+          ${{ env.SAMPLE_ROOT }}/${{ inputs.sample }}.BlazorGL/${{ inputs.sample }}.BlazorGL.csproj
           -c Release
           -o publish
 
@@ -51,7 +60,7 @@ jobs:
           find publish/wwwroot/Content -type f 2>/dev/null | sort || echo "(no Content/ dir)"
           echo
           echo "=== source wwwroot/Content (where MGCB writes) ==="
-          find samples/${{ inputs.sample }}/${{ inputs.sample }}.BlazorGL/wwwroot/Content -type f 2>/dev/null | sort || echo "(empty)"
+          find ${{ env.SAMPLE_ROOT }}/${{ inputs.sample }}.BlazorGL/wwwroot/Content -type f 2>/dev/null | sort || echo "(empty)"
 
       - name: Rewrite base href for GitHub Pages subpath
         shell: bash

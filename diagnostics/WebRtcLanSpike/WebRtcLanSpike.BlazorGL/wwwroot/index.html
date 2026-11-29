@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlatRedBall2 #2249 WebRTC LAN spike</title>
+    <base href="./" />
+    <style>
+        #spike { position: fixed; top: 8px; left: 8px; z-index: 10; width: min(420px, calc(100vw - 32px));
+                 max-height: calc(100vh - 80px); overflow: auto; background: rgba(20,20,28,0.92); color: #eee;
+                 font: 14px sans-serif; padding: 10px; border-radius: 6px; }
+        #spike button { font-size: 15px; padding: 6px 12px; margin: 2px; }
+        #spike textarea { width: 100%; box-sizing: border-box; height: 70px; font: 11px monospace; }
+        #spike img, #spike video { display: block; max-width: 100%; background: #fff; margin: 6px 0; }
+        #spike .hidden { display: none; }
+        #spike .stats { font: 12px monospace; color: #9cf; }
+    </style>
+</head>
+<body style="margin: 0; overflow: hidden; background: #000;">
+    <div id="spike">
+        <div id="roleRow">
+            <button id="hostButton" disabled>Host</button>
+            <button id="guestButton" disabled>Guest</button>
+            <button id="toggleButton">Hide</button>
+            <span id="spikeStatus">loading...</span>
+        </div>
+        <div id="showCode" class="hidden">
+            <div id="showCodeLabel"></div>
+            <img id="qrImage" alt="QR code" />
+            <textarea id="codeOut" readonly></textarea>
+            <button id="copyButton">Copy</button>
+            <div id="codeStats" class="stats"></div>
+        </div>
+        <div id="readCode" class="hidden">
+            <div id="readCodeLabel"></div>
+            <button id="scanButton">Scan with camera</button>
+            <video id="scanVideo" class="hidden" playsinline muted></video>
+            <textarea id="codeIn" placeholder="...or paste the code here"></textarea>
+            <button id="submitButton">Use pasted code</button>
+        </div>
+    </div>
+
+    <div id="app">Loading...</div>
+    <div id="blazor-error-ui" style="display:none; position:fixed; bottom:0; left:0; width:100%; padding:0.6rem 1.25rem; background:lightyellow; z-index:1000;">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss" style="cursor:pointer; position:absolute; right:0.75rem; top:0.5rem;">x</a>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="spike-ui.js"></script>
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="_content/FlatRedBall2.BlazorGL/frb-host.js"></script>
+</body>
+</html>
