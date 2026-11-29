@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -88,7 +87,7 @@ public static class TokenPicker
             var file = files[0];
             entries.AddRange(Tree(file, IsCurrent));
             entries.Add(new(TokenPickerKind.Separator, ""));
-            entries.Add(new(TokenPickerKind.OpenFile, $"Open {Path.GetFileName(file.FilePath)} in Editor", FilePath: file.FilePath));
+            entries.Add(new(TokenPickerKind.OpenFile, $"Open {new FilePath(file.FilePath).NoPath} in Editor", FilePath: file.FilePath));
             return entries;
         }
         foreach (var file in files)
@@ -96,7 +95,7 @@ public static class TokenPicker
             var children = Tree(file, IsCurrent).ToList();
             children.Add(new(TokenPickerKind.Separator, ""));
             children.Add(new(TokenPickerKind.OpenFile, "Open in Editor", FilePath: file.FilePath));
-            entries.Add(new(TokenPickerKind.Group, TokenBindings.AliasFor(document, file.FilePath), Path.GetFileName(file.FilePath),
+            entries.Add(new(TokenPickerKind.Group, TokenBindings.AliasFor(document, file.FilePath), new FilePath(file.FilePath).NoPath,
                 FilePath: file.FilePath, Children: children));
         }
         return entries;
