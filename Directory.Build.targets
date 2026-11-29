@@ -1,0 +1,38 @@
+<Project>
+  <!--
+    UseGumSource=true builds the engine (and every sample through it) against a Gum checkout
+    instead of the Gum.* packages, to measure or debug a Gum change before it ships:
+      dotnet build <project> -p:UseGumSource=true [-p:GumSourceRoot=F:\GitHub\Gum-wt-x\]
+    GumSourceRoot defaults to a Gum clone beside this repo. Off by default; CI never sets it.
+    The KernSmith packages still depend on the Gum.KNI and FlatRedBall.GumCommon packages; NuGet
+    resolves those to the Gum projects, whose PackageIds match, so one copy of Gum loads.
+  -->
+  <PropertyGroup Condition="'$(UseGumSource)' == 'true'">
+    <GumSourceRoot Condition="'$(GumSourceRoot)' == ''">$(MSBuildThisFileDirectory)..\Gum\</GumSourceRoot>
+    <GumSourceRoot>$([System.IO.Path]::GetFullPath('$(GumSourceRoot)'))</GumSourceRoot>
+    <GumSourceRoot>$([MSBuild]::EnsureTrailingSlash('$(GumSourceRoot)'))</GumSourceRoot>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseGumSource)' == 'true'">
+    <PackageReference Remove="Gum.KNI;Gum.Shapes.KNI" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseGumSource)' == 'true' and '$(MSBuildProjectName)' == 'FlatRedBall2'">
+    <ProjectReference Include="$(GumSourceRoot)MonoGameGum\KniGum\KniGum.csproj" />
+    <ProjectReference Include="$(GumSourceRoot)Runtimes\GumShapes\KniGumShapes.csproj" />
+  </ItemGroup>
+
+  <!--
+    The KernSmith assemblies were compiled against the packaged Gum version, which is higher than
+    the Version in Gum's project files, so every Gum project builds with a high Version to keep them
+    binding. Applied to transitive references too, so each Gum project builds once with one set of
+    global properties; two builds of the same project race on its obj folder.
+  -->
+  <Target Name="FrbUseGumSourceVersion" AfterTargets="IncludeTransitiveProjectReferences" Condition="'$(UseGumSource)' == 'true'">
+    <ItemGroup>
+      <ProjectReference Condition="$([System.String]::Copy('%(FullPath)').ToLowerInvariant().StartsWith($(GumSourceRoot.ToLowerInvariant())))">
+        <AdditionalProperties>Version=9999.0.0</AdditionalProperties>
+      </ProjectReference>
+    </ItemGroup>
+  </Target>
+</Project>

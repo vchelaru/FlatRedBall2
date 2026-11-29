@@ -402,3 +402,5 @@ For horizontal: `new StackPanel { Orientation = Orientation.Horizontal, Spacing 
 
 For detailed positioning/size units (XUnits, YUnits, WidthUnits, HeightUnits) and Panel documentation, see:
 - `references/layout.md` — Full unit tables and additional layout patterns
+
+Engine contributors: `-p:UseGumSource=true [-p:GumSourceRoot=<Gum checkout>]` builds the engine and samples against Gum source instead of the packages (see `Directory.Build.targets`); a web head needs its `bin/` and `obj/` deleted when switching.
