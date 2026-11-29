@@ -447,8 +447,22 @@ public class GameScreen : Screen
         OpenOverlay(_gameOver);
     }
 
+#if DEBUG
+    // Tuning aid: shows the live scroll speed (world units/s) while tuning igb4.tuning.json.
+    private Gum.GueDeriving.TextRuntime? _scrollDebugText;
+#endif
+
     private void UpdateHud()
     {
+#if DEBUG
+        if (_scrollDebugText == null)
+        {
+            _scrollDebugText = new Gum.GueDeriving.TextRuntime { X = 8, Y = 8, FontSize = 18 };
+            Add(_scrollDebugText, _hudLayer);
+        }
+        _scrollDebugText.Text = $"scroll {_sim.Speed.Current:0.0}  t={_sim.Speed.Elapsed:0}s";
+#endif
+
         var score = _sim.Shooters[0].Score;
         if (score.Score != _shownScore)
         {
