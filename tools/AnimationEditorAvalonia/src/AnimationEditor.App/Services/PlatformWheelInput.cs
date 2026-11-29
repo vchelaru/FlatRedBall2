@@ -1,8 +1,8 @@
 using System;
 using System.Globalization;
-using System.IO;
 using System.Numerics;
 using AnimationEditor.Core.Input;
+using AnimationEditor.Core.Logging;
 using Avalonia.Controls;
 
 namespace AnimationEditor.App.Services;
@@ -13,9 +13,8 @@ namespace AnimationEditor.App.Services;
 /// from the delta. The decisions are the Core detectors; this just picks and wires the right one, so
 /// the P/Invoke stays out of the shared controls. One instance serves every window.
 /// <para>
-/// Set <c>AE_LOG_SCROLL=1</c> to append each wheel event's delta and classification to
-/// <c>animation-editor-scroll.log</c> in the temp folder, for tuning on machines the developers
-/// don't have.
+/// Set <c>AE_LOG_CATEGORIES=Wheel</c> to log each wheel event's delta and classification
+/// (<see cref="LogCategories.Wheel"/>), for tuning on machines the developers don't have.
 /// </para>
 /// </summary>
 internal sealed class PlatformWheelInput
@@ -24,7 +23,7 @@ internal sealed class PlatformWheelInput
 
     private PlatformWheelInput(IWheelSourceDetector detector, Action<TopLevel>? attach)
     {
-        Detector = ScrollLog.IsEnabled ? new LoggingDetector(detector) : detector;
+        Detector = LogCategories.Wheel.IsEnabled ? new LoggingDetector(detector) : detector;
         _attach = attach;
     }
 
@@ -67,40 +66,10 @@ internal sealed class PlatformWheelInput
         public WheelReading Read(Vector2 delta, bool controlHeld)
         {
             WheelReading reading = inner.Read(delta, controlHeld);
-            ScrollLog.Write(delta, controlHeld, reading);
+            string pan = reading.TouchpadPan is { } p ? $"{p.X:R},{p.Y:R}" : "-";
+            AppLog.Task(LogCategories.Wheel, string.Create(CultureInfo.InvariantCulture,
+                $"{Environment.TickCount64}\t{delta.X:R}\t{delta.Y:R}\tctrl={controlHeld}\t{reading.Source}\tpan={pan}"));
             return reading;
-        }
-    }
-}
-
-/// <summary>Appends wheel events to a temp-folder log when <see cref="EnvironmentVariable"/> is <c>1</c>.</summary>
-internal static class ScrollLog
-{
-    public const string EnvironmentVariable = "AE_LOG_SCROLL";
-
-    private static readonly string? Path =
-        Environment.GetEnvironmentVariable(EnvironmentVariable) == "1"
-            ? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "animation-editor-scroll.log")
-            : null;
-
-    public static bool IsEnabled => Path != null;
-
-    public static void Write(Vector2 delta, bool controlHeld, WheelReading reading)
-    {
-        if (Path == null)
-        {
-            return;
-        }
-
-        string pan = reading.TouchpadPan is { } p ? $"{p.X:R},{p.Y:R}" : "-";
-        string line = string.Create(CultureInfo.InvariantCulture,
-            $"{Environment.TickCount64}\t{delta.X:R}\t{delta.Y:R}\tctrl={controlHeld}\t{reading.Source}\tpan={pan}{Environment.NewLine}");
-        try
-        {
-            File.AppendAllText(Path, line);
-        }
-        catch (IOException)
-        {
         }
     }
 }

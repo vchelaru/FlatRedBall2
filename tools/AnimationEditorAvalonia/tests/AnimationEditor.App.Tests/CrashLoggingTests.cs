@@ -17,21 +17,22 @@ public class CrashLoggingTests
     [Fact]
     public void Log_WithInnerExceptionAndTerminatingFlag_RecordsBoth()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"frb-crashlog-{Guid.NewGuid():N}.txt");
+        var path = Path.Combine(Path.GetTempPath(), $"frb-crashlog-{Guid.NewGuid():N}");
         try
         {
-            ILogger logger = new FileLogger(path);
+            var fileLogger = new FileLogger(path);
+            ILogger logger = fileLogger;
             var exception = new InvalidOperationException("outer", new IOException("inner-root-cause"));
 
             CrashLogging.Log(logger, "AppDomain.UnhandledException", exception, terminating: true);
 
-            var contents = File.ReadAllText(path);
+            var contents = File.ReadAllText(fileLogger.CurrentFilePath);
             Assert.Contains("terminating=True", contents);
             Assert.Contains("inner-root-cause", contents);
         }
         finally
         {
-            if (File.Exists(path)) File.Delete(path);
+            if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
         }
     }
 
@@ -52,20 +53,21 @@ public class CrashLoggingTests
     [Fact]
     public void Log_WithException_WritesSourceAndExceptionToSink()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"frb-crashlog-{Guid.NewGuid():N}.txt");
+        var path = Path.Combine(Path.GetTempPath(), $"frb-crashlog-{Guid.NewGuid():N}");
         try
         {
-            ILogger logger = new FileLogger(path);
+            var fileLogger = new FileLogger(path);
+            ILogger logger = fileLogger;
 
             CrashLogging.Log(logger, "Dispatcher.UnhandledException", new InvalidOperationException("ui-thread-boom"));
 
-            var contents = File.ReadAllText(path);
+            var contents = File.ReadAllText(fileLogger.CurrentFilePath);
             Assert.Contains("Dispatcher.UnhandledException", contents);
             Assert.Contains("ui-thread-boom", contents);
         }
         finally
         {
-            if (File.Exists(path)) File.Delete(path);
+            if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
         }
     }
 }

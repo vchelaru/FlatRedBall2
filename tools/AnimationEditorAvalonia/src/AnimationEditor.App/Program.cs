@@ -1,4 +1,5 @@
 ﻿using AnimationEditor.App.Services;
+using AnimationEditor.Core.Logging;
 using AnimationEditor.Core.IO;
 using Avalonia;
 using System;

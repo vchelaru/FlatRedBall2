@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
@@ -95,6 +96,7 @@ public partial class EditorNotificationOverlay : UserControl
     /// </summary>
     public void ShowInfo(string message)
     {
+        AppLog.Event("info", message);
         ToastMessage.Text = message;
         ToastPanel.IsVisible = true;
 
@@ -113,6 +115,7 @@ public partial class EditorNotificationOverlay : UserControl
     /// </summary>
     public void ShowProblem(string message, Action? retry = null, bool sticky = false)
     {
+        AppLog.Event("problem", message);
         _bannerRetryAction = retry;
         ErrorBannerRetryBtn.IsVisible = retry is not null;
         ErrorBannerText.Text = message.TrimStart('⚠', ' ');

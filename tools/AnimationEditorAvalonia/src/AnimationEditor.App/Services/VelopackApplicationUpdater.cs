@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using System;
 using System.Diagnostics;
 using System.Threading;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AnimationEditor.Core.Logging;
 
 namespace AnimationEditor.Core.CommandsAndState.Commands
 {
@@ -40,6 +41,8 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         {
             var tsxBefore = CaptureTsx(cmd);
             if (!cmd.Do()) return;
+            if (!(HasOpenCoalescedEdit && cmd.CoalesceGroup == _openCoalesceGroup))
+                AppLog.Event("command", $"Do '{cmd.Description}'");
 
             if (HasOpenCoalescedEdit && cmd.CoalesceGroup == _openCoalesceGroup)
             {
@@ -65,7 +68,11 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         }
 
         /// <inheritdoc cref="IUndoManager.Record"/>
-        public void Record(IUndoableCommand cmd) => Push(cmd, CaptureTsx(cmd));
+        public void Record(IUndoableCommand cmd)
+        {
+            AppLog.Event("command", $"Record '{cmd.Description}'");
+            Push(cmd, CaptureTsx(cmd));
+        }
 
         private void Push(IUndoableCommand cmd, object? tsxBefore)
         {
@@ -93,6 +100,7 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         {
             if (!CanUndo) return;
             var entry = _undoStack.Pop();
+            AppLog.Event("command", $"Undo '{entry.Command.Description}'");
             var tsxAfter = CaptureTsx(entry.Command);
             // First, because the command saves the document.
             RestoreTsx(entry.TsxBefore);
@@ -108,6 +116,7 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         {
             if (!CanRedo) return;
             var entry = _redoStack.Pop();
+            AppLog.Event("command", $"Redo '{entry.Command.Description}'");
             RestoreTsx(entry.TsxAfter);
             entry.Command.Redo();
             _undoStack.Push(entry);

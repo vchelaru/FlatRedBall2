@@ -73,13 +73,7 @@ public class DocumentWriteGuardTests
         ["ConversionLoss.ToAchx"] = "memory, read back to compare",
         ["PreviewControl.BuildPolygonPath"] = "draws a path (SKPath.MoveTo)",
         ["CrashLogging.IsDirectoryWritable"] = "diagnostics",
-        ["LogRotation.RotateIfLarge"] = "diagnostics",
-        ["MainWindow.LogSelectionPerf"] = "diagnostics",
-        ["MemoryProbeRunner.WriteReport"] = "diagnostics",
-        ["PlatformWheelInput.Write"] = "diagnostics",
-        ["PreviewControl.LogSelectionPerf"] = "diagnostics",
-        ["TimelineDiagnostics.OnMark"] = "diagnostics",
-        ["WindowDiagnosticsHub.RecordStall"] = "diagnostics",
+        ["MemoryProbeRunner.WriteReport"] = "the --memory-probe result file a script reads, not a log",
     };
 
     /// <summary>Projects without tabs: the command-line tool edits the one file it is given.</summary>
@@ -98,7 +92,7 @@ public class DocumentWriteGuardTests
         + @"|(?!(?:await|return|throw|new|else|using|var|yield|case|lock|foreach|if|while|switch|for|catch|when|is|and|or|not|in|out|ref)\b)"
         + @"(?:[\w<>\[\]?,.]+\s+)+(\w+))(?:<[^>(]*>)?\((?:.*=>|[^;]*$)", RegexOptions.Compiled);
 
-    private static string SourceRoot()
+    internal static string SourceRoot()
     {
         for (string? dir = AppContext.BaseDirectory; dir != null; dir = Path.GetDirectoryName(dir))
         {
@@ -154,6 +148,14 @@ public class DocumentWriteGuardTests
             "These methods write a file. Give a document write rows in the matrix (DocAction) and list it in WritesDocuments, or say in WritesSomethingElse why it has none.");
         known.Except(found).OrderBy(name => name).ShouldBeEmpty("These methods write nothing any more: remove them from the list.");
     }
+
+    // The editor has one log (AppLog). A new "diagnostics" writer is a second log file: route it through AppLog.Event
+    // or an AppLog.Task category instead.
+    [Fact]
+    public void DiagnosticsWrites_AreOnlyTheLogItself() =>
+        WritesSomethingElse.Where(entry => entry.Value == "diagnostics").Select(entry => entry.Key).ShouldBe(
+            ["CleanShutdownMarker.Write", "FileLogger.Append", "CrashLogging.IsDirectoryWritable"], ignoreOrder: true,
+            "Write diagnostics through AppLog (Event, or Task with a LogCategories category), not a file of your own.");
 
     [Fact]
     public void EveryFormatTheEditorOpens_IsAType() =>

@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.CommandsAndState.Commands;
 using AnimationEditor.Core.IO;
@@ -247,6 +248,7 @@ public sealed class SequenceDocument : ISequenceChainLookup
         var diskState = DiskState.Read(new FilePath(path));
         var save = SequenceListSave.FromFile(path);
         var notice = NumberDuplicateNames(save);
+        AppLog.Event("file", $"Opened {path}");
         return new SequenceDocument(path, save, diskState) { DuplicateNamesNotice = notice };
     }
 
@@ -1493,6 +1495,7 @@ public sealed class SequenceDocument : ISequenceChainLookup
         if (SaveRefusal() is { } refusal)
         {
             SaveError = refusal;
+            AppLog.Event("file", $"Save refused {Path.FullPath}: {refusal}");
             SaveFailed?.Invoke(refusal);
             return;
         }
@@ -1504,10 +1507,12 @@ public sealed class SequenceDocument : ISequenceChainLookup
                 _diskState = DiskState.Read(Path);
             });
             SaveError = null;
+            AppLog.Event("file", $"Saved {Path.FullPath}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             SaveError = ex.Message;
+            AppLog.Event("file", $"Save failed {Path.FullPath}: {ex.Message}");
             SaveFailed?.Invoke(ex.Message);
         }
     }
@@ -1638,7 +1643,7 @@ public sealed class SequenceDocument : ISequenceChainLookup
         catch (Exception ex)
         {
             // Unreadable sources are flagged, not fatal: the sequence file still opens and keeps the reference.
-            System.Diagnostics.Debug.WriteLine($"[Sequence] source {absolutePath} not loaded: {ex.Message}");
+            AppLog.Event("error", $"[Sequence] source {absolutePath} not loaded: {ex.Message}");
             return null;
         }
     }

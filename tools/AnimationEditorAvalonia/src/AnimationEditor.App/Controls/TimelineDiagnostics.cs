@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using AnimationEditor.Core.Rendering;
 using Avalonia;
 using Avalonia.Media;
@@ -16,8 +17,8 @@ namespace AnimationEditor.App.Controls;
 /// The timeline's share of the F3 diagnostics: how long the UI thread takes to record a frame, how long the render thread
 /// takes to rasterize it (two marker draw operations bracket the frame, so the second timestamp minus the first is the
 /// control's raster cost on whichever backend runs), the work counters in <see cref="TimelineFrameStats"/>, and a
-/// once-a-second summary appended to the file named by the <c>AE_TIMELINE_PERF_LOG</c> environment variable (or
-/// <see cref="LogPath"/>). Nothing here runs unless the overlay is on or a log path is set.
+/// once-a-second summary in the log while <see cref="LogCategories.TimelinePerf"/> is on. Nothing here runs unless the
+/// overlay is on or that category is.
 /// </summary>
 internal sealed class TimelineDiagnostics
 {
@@ -43,7 +44,6 @@ internal sealed class TimelineDiagnostics
     public TimelineDiagnostics(Action invalidate)
     {
         _invalidate = invalidate;
-        LogPath = Environment.GetEnvironmentVariable("AE_TIMELINE_PERF_LOG");
     }
 
     /// <summary>The frame being recorded. Reset at the start of each render; the control's draw code increments it.</summary>
@@ -51,8 +51,6 @@ internal sealed class TimelineDiagnostics
 
     /// <summary>The finished stats of the previous frame.</summary>
     public TimelineFrameStats Last { get; private set; } = new();
-
-    public string? LogPath { get; set; }
 
     /// <summary>More overlay lines (the window-wide ones), asked for each time the overlay draws.</summary>
     public Func<System.Collections.Generic.IReadOnlyList<string>>? ExtraLines { get; set; }
@@ -86,7 +84,7 @@ internal sealed class TimelineDiagnostics
         }
     }
 
-    public bool Active => _enabled || !string.IsNullOrEmpty(LogPath);
+    public bool Active => _enabled || LogCategories.TimelinePerf.IsEnabled;
 
     /// <summary>The render-thread milliseconds of the newest finished frame; 0 until one has been measured.</summary>
     public double LastRasterMs { get; private set; }
@@ -188,13 +186,13 @@ internal sealed class TimelineDiagnostics
 
         double fps = _windowFrames / elapsed;   // frames over the whole window, idle time included
 
-        if (!string.IsNullOrEmpty(LogPath) && stats is not null)
+        if (LogCategories.TimelinePerf.IsEnabled && stats is not null)
         {
             string line = string.Format(CultureInfo.InvariantCulture,
-                "{0:HH:mm:ss.fff} [{1}] avg {2:F1}/s over the second (idle included), burst {9:F0}/s raster {10:F0}/s input {11:F0}/s, frames {3} raster avg {4:F2} max {5:F2} ms record avg {6:F2} ms | {7}{8}",
+                "timeline [{1}] avg {2:F1}/s over the second (idle included), burst {9:F0}/s raster {10:F0}/s input {11:F0}/s, frames {3} raster avg {4:F2} max {5:F2} ms record avg {6:F2} ms | {7}",
                 DateTime.Now, _backend, fps, _windowFrames, _windowRasterMs / _windowFrames, _windowRasterMax,
                 _windowRecordMs / _windowFrames, stats, Environment.NewLine, _renderRate.Hertz, _rasterRate.Hertz, _inputRate.Hertz);
-            try { File.AppendAllText(LogPath, line); } catch (IOException) { }
+            AppLog.Task(LogCategories.TimelinePerf, line);
         }
         _windowStart = now;
         _windowFrames = 0;

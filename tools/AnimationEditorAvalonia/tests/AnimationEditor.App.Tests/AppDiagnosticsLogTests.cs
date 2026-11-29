@@ -10,24 +10,26 @@ using Xunit;
 namespace AnimationEditor.App.Tests;
 
 /// <summary>
-/// The diagnostics a future <c>log.txt</c> relies on to explain a lingering editor process: every window that opens and
+/// The diagnostics a future log relies on to explain a lingering editor process: every window that opens and
 /// closes, and whether the previous primary exited cleanly. Both write through the process-wide <see cref="AppLog"/>, so
-/// each test points it at a temp file and puts it back.
+/// each test points it at a temp folder and puts it back.
 /// </summary>
 public sealed class AppDiagnosticsLogTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"frb-applog-{Guid.NewGuid():N}");
-    private string LogPath => Path.Combine(_dir, "log.txt");
+    private readonly FileLogger _logger;
+    private string LogPath => _logger.CurrentFilePath;
 
     public AppDiagnosticsLogTests()
     {
         Directory.CreateDirectory(_dir);
-        AppLog.Initialize(new FileLogger(LogPath), LogPath);
+        _logger = new FileLogger(_dir, () => new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero));
+        AppLog.Initialize(_logger);
     }
 
     public void Dispose()
     {
-        AppLog.Initialize(NullLogger.Instance, null);
+        AppLog.Initialize(NullLogger.Instance);
         Directory.Delete(_dir, recursive: true);
     }
 
@@ -62,7 +64,7 @@ public sealed class AppDiagnosticsLogTests : IDisposable
     [Fact]
     public void AppLog_WithNoLogInstalled_IsANoOp()
     {
-        AppLog.Initialize(NullLogger.Instance, null);
+        AppLog.Initialize(NullLogger.Instance);
 
         AppLog.Info("nothing listens");
         AppLog.Error("still nothing", new InvalidOperationException("x"));

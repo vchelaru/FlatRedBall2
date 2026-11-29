@@ -6,8 +6,18 @@ using Xunit;
 
 namespace AnimationEditor.Core.Tests.Logging;
 
-public class FileLoggerTests
+public class FileLoggerTests : IDisposable
 {
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"frb-logtest-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
+    }
+
+    private static Func<DateTimeOffset> At(int year, int month, int day) =>
+        () => new DateTimeOffset(year, month, day, 12, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public void FormatEntry_WithoutException_WritesTimestampLevelAndMessage()
     {
@@ -32,48 +42,6 @@ public class FileLoggerTests
     }
 
     [Fact]
-    public void Log_AppendsFormattedEntryToFile()
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"frb-logtest-{Guid.NewGuid():N}.txt");
-        try
-        {
-            ILogger logger = new FileLogger(path);
-
-            logger.LogError(new InvalidOperationException("kaboom"), "Crash in {Source}", "Main");
-
-            var contents = File.ReadAllText(path);
-            Assert.Contains("[Error]", contents);
-            Assert.Contains("Crash in Main", contents);
-            Assert.Contains("kaboom", contents);
-        }
-        finally
-        {
-            if (File.Exists(path)) File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public void Log_AppendsAcrossMultipleCalls()
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"frb-logtest-{Guid.NewGuid():N}.txt");
-        try
-        {
-            ILogger logger = new FileLogger(path);
-
-            logger.LogInformation("first");
-            logger.LogInformation("second");
-
-            var contents = File.ReadAllText(path);
-            Assert.Contains("first", contents);
-            Assert.Contains("second", contents);
-        }
-        finally
-        {
-            if (File.Exists(path)) File.Delete(path);
-        }
-    }
-
-    [Fact]
     public void FormatEntry_WithContext_PutsContextBetweenLevelAndMessage()
     {
         var timestamp = new DateTimeOffset(2026, 6, 28, 9, 30, 15, 250, TimeSpan.Zero);
@@ -84,21 +52,67 @@ public class FileLoggerTests
     }
 
     [Fact]
+    public void Log_AppendsFormattedEntryToTheDaysFile()
+    {
+        ILogger logger = new FileLogger(_dir, At(2026, 11, 29));
+
+        logger.LogError(new InvalidOperationException("kaboom"), "Crash in {Source}", "Main");
+
+        var contents = File.ReadAllText(Path.Combine(_dir, "log-2026-11-29.txt"));
+        Assert.Contains("[Error]", contents);
+        Assert.Contains("Crash in Main", contents);
+        Assert.Contains("kaboom", contents);
+    }
+
+    [Fact]
     public void Log_WithContext_PrefixesEntriesWithProcessContext()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"frb-logtest-{Guid.NewGuid():N}.txt");
-        try
-        {
-            ILogger logger = new FileLogger(path, context: "pid=42 v=1.2.3");
+        var logger = new FileLogger(_dir, At(2026, 11, 29), context: "pid=42 v=1.2.3");
 
-            logger.LogInformation("hello");
+        ((ILogger)logger).LogInformation("hello");
 
-            Assert.Contains($"[pid=42 v=1.2.3 t{Environment.CurrentManagedThreadId}]", File.ReadAllText(path));
-        }
-        finally
-        {
-            if (File.Exists(path)) File.Delete(path);
-        }
+        Assert.Contains($"[pid=42 v=1.2.3 t{Environment.CurrentManagedThreadId}]", File.ReadAllText(logger.CurrentFilePath));
+    }
+
+    [Fact]
+    public void Log_EntriesOnTwoDays_GoToTwoFiles()
+    {
+        var now = new DateTimeOffset(2026, 11, 28, 23, 59, 0, TimeSpan.Zero);
+        ILogger logger = new FileLogger(_dir, () => now);
+
+        logger.LogInformation("late");
+        now = now.AddMinutes(2);
+        logger.LogInformation("early");
+
+        Assert.Contains("late", File.ReadAllText(Path.Combine(_dir, "log-2026-11-28.txt")));
+        Assert.Contains("early", File.ReadAllText(Path.Combine(_dir, "log-2026-11-29.txt")));
+    }
+
+    // Debug/Trace are the per-event levels; they must not open the file on the caller's thread.
+    [Fact]
+    public void Log_DebugEntry_IsBufferedUntilTheNextInformation()
+    {
+        var logger = new FileLogger(_dir, At(2026, 11, 29));
+        ILogger log = logger;
+
+        log.LogDebug("queued");
+        Assert.False(File.Exists(logger.CurrentFilePath));
+
+        log.LogInformation("straight through");
+
+        var contents = File.ReadAllText(logger.CurrentFilePath);
+        Assert.True(contents.IndexOf("queued", StringComparison.Ordinal) < contents.IndexOf("straight through", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Flush_WritesQueuedEntries()
+    {
+        var logger = new FileLogger(_dir, At(2026, 11, 29));
+
+        ((ILogger)logger).LogTrace("traced");
+        logger.Flush();
+
+        Assert.Contains("traced", File.ReadAllText(logger.CurrentFilePath));
     }
 
     // A second launch writes to the same log while the primary has it open; a plain AppendAllText
@@ -106,38 +120,26 @@ public class FileLoggerTests
     [Fact]
     public void Log_WhileAnotherWriterHoldsTheFileOpen_StillAppends()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"frb-logtest-{Guid.NewGuid():N}.txt");
-        try
-        {
-            using var otherWriter = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
-            ILogger logger = new FileLogger(path);
+        var logger = new FileLogger(_dir, At(2026, 11, 29));
+        Directory.CreateDirectory(_dir);
+        using var otherWriter = new FileStream(logger.CurrentFilePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
 
-            logger.LogInformation("written while shared");
+        ((ILogger)logger).LogInformation("written while shared");
 
-            using var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            Assert.Contains("written while shared", new StreamReader(reader).ReadToEnd());
-        }
-        finally
-        {
-            if (File.Exists(path)) File.Delete(path);
-        }
+        using var reader = new FileStream(logger.CurrentFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        Assert.Contains("written while shared", new StreamReader(reader).ReadToEnd());
     }
 
     [Fact]
     public void Log_WhenThePathCannotBeWritten_DoesNotThrow()
     {
-        var blockingFile = Path.Combine(Path.GetTempPath(), $"frb-logtest-{Guid.NewGuid():N}.txt");
+        Directory.CreateDirectory(_dir);
+        var blockingFile = Path.Combine(_dir, "blocker.txt");
         File.WriteAllText(blockingFile, "x");
-        try
-        {
-            // A directory component that is really a file: CreateDirectory and the open both fail.
-            ILogger logger = new FileLogger(Path.Combine(blockingFile, "sub", "log.txt"));
 
-            logger.LogError(new InvalidOperationException("boom"), "cannot be written");
-        }
-        finally
-        {
-            File.Delete(blockingFile);
-        }
+        // A directory component that is really a file: CreateDirectory and the open both fail.
+        ILogger logger = new FileLogger(Path.Combine(blockingFile, "sub"));
+
+        logger.LogError(new InvalidOperationException("boom"), "cannot be written");
     }
 }

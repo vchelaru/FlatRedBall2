@@ -1,4 +1,5 @@
 ﻿using AnimationEditor.Core.CommandsAndState.Commands;
+using AnimationEditor.Core.Logging;
 using AnimationEditor.Core.Sequences;
 using AnimationEditor.Core.Conversions;
 using AnimationEditor.Core.Data;
@@ -465,6 +466,7 @@ namespace AnimationEditor.Core.CommandsAndState
         private void FinishLoadIntoEditor(string fileName, DiskState? diskState)
         {
             // A fresh, successful load of this path is by definition in sync with disk again.
+            AppLog.Event("file", $"Opened {fileName}");
             _staleOnDiskReasons.Remove(new AnimationEditor.Core.Paths.FilePath(fileName).FullPath);
             _diskState = diskState;
             _undoManager.Clear();
@@ -731,6 +733,7 @@ namespace AnimationEditor.Core.CommandsAndState
                     document.SaveFailed = false;
 
                 // A listener that throws fails the save too: escaping, it would keep the edit out of the undo history.
+                AppLog.Event("file", $"Saved {target}");
                 if (tsxWarnings.Count > 0)
                     SaveCompletedWithWarnings?.Invoke(target, tsxWarnings);
                 if (isOpen)

@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -76,7 +77,7 @@ internal static class WindowsTaskbarIdentity
         }
         catch (Exception e)
         {
-            System.Diagnostics.Debug.WriteLine($"Failed to set AppUserModelID: {e}");
+            AppLog.Event("error", $"Failed to set AppUserModelID: {e}");
         }
     }
 }

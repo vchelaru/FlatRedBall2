@@ -34,10 +34,10 @@ internal static class AppLifecycle
     /// </summary>
     public static void OwnerStarted()
     {
-        if (AppLog.FilePath is not { } logPath)
+        if (AppLog.Directory is not { } logDirectory)
             return;
 
-        _marker = new CleanShutdownMarker(Path.Combine(Path.GetDirectoryName(logPath) ?? "", "running.marker"));
+        _marker = new CleanShutdownMarker(Path.Combine(logDirectory, "running.marker"));
         var previous = _marker.Begin(Environment.ProcessId, AppVersion.Current, DateTimeOffset.Now);
         if (previous == null)
             AppLog.Info("Previous run ended cleanly (no leftover marker).");

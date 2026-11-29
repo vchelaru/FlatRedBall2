@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using AnimationEditor.Core.Hotkeys;
 using AnimationEditor.Core.Models;
 using Avalonia.Controls;
@@ -79,7 +80,7 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[PngTab] texture load failed: {ex}");
+                AppLog.Event("error", $"[PngTab] texture load failed: {ex}");
             }
             finally
             {
