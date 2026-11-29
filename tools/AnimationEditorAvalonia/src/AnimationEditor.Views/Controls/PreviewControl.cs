@@ -2772,6 +2772,9 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         _draggingShape     = null;
     }
 
+    /// <summary>Test-only: how many times a sprite drag scope has been built. Hover must never build one.</summary>
+    internal int DragScopeBuildCount { get; private set; }
+
     /// <summary>What a sprite grab moves: <see cref="Frames"/>, and whether it is the lone-selected-frame case.</summary>
     private readonly record struct SpriteDragScope(AnimationFrameSave[] Frames, bool IsSingleFrame, (ShapeSave Shape, AnimationFrameSave Frame)[] Shapes);
 
@@ -2788,11 +2791,11 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     /// </summary>
     private SpriteDragScope? ResolveSpriteDragScope(float px, float py, bool requireHit = true)
     {
-        if (_projectManager?.IsNativeTsxProject == true) return null;
+        if (requireHit ? !HitTestFrameSprite(px, py) : _projectManager?.IsNativeTsxProject == true) return null;
 
+        DragScopeBuildCount++;
         var moves = new List<AnimationFrameSave>();
         var shapesToMove = new List<(ShapeSave Shape, AnimationFrameSave Frame)>();
-        bool hit = !requireHit;
 
         var chains = SelectedChainsForSpriteDrag();
         foreach (var chain in chains)
@@ -2804,20 +2807,13 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
                 foreach (var shape in chainFrame.ShapesSave?.Shapes.OfType<ShapeSave>() ?? [])
                     if (KeyframeInspectorState.IsEffectivelyKeyframe(ShapeKeyframeGroup.Offset, shape, chain))
                         shapesToMove.Add((shape, chainFrame));
-            if (!hit && GetCurrentPlaybackFrame(chain) is { } shown && HitTestFrameFootprint(shown, px, py))
-                hit = true;
         }
 
         var selectedFrames = _selectedState!.SelectedFrames;
         foreach (var frame in selectedFrames)
-        {
-            if (IsFrameMoveLocked(frame)) continue;
-            moves.Add(frame);
-            if (!hit && IsFrameShown(frame) && HitTestFrameFootprint(frame, px, py))
-                hit = true;
-        }
+            if (!IsFrameMoveLocked(frame)) moves.Add(frame);
 
-        if (!hit || moves.Count == 0) return null;
+        if (moves.Count == 0) return null;
         return new SpriteDragScope(moves.Distinct().ToArray(), chains.Count == 0 && selectedFrames.Count == 1, shapesToMove.Distinct().ToArray());
     }
 
@@ -2843,9 +2839,22 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     /// <summary>
     /// <c>true</c> when (<paramref name="px"/>, <paramref name="py"/>) grabs something draggable;
     /// gates the sprite drag in <see cref="OnPointerPressed"/> and the move cursor on hover. See
-    /// <see cref="ResolveSpriteDragScope"/>.
+    /// <see cref="ResolveSpriteDragScope"/>. Runs on every pointer move, so it only hit-tests the shown sprites and
+    /// never builds the drag scope: that walks every keyframe frame and shape of every selected animation.
+    /// An unlocked animation always has something to move (its first frame is a keyframe), as does an
+    /// unlocked selected frame, so a hit here means the scope is not empty.
     /// </summary>
-    private bool HitTestFrameSprite(float px, float py) => ResolveSpriteDragScope(px, py) is not null;
+    private bool HitTestFrameSprite(float px, float py)
+    {
+        if (_projectManager?.IsNativeTsxProject == true) return false;
+        foreach (var chain in SelectedChainsForSpriteDrag())
+            if (!chain.IsLocked && GetCurrentPlaybackFrame(chain) is { } shown && HitTestFrameFootprint(shown, px, py))
+                return true;
+        foreach (var frame in _selectedState!.SelectedFrames)
+            if (!IsFrameMoveLocked(frame) && IsFrameShown(frame) && HitTestFrameFootprint(frame, px, py))
+                return true;
+        return false;
+    }
 
     /// <summary>
     /// Returns <c>true</c> if (<paramref name="px"/>, <paramref name="py"/>) lands on
