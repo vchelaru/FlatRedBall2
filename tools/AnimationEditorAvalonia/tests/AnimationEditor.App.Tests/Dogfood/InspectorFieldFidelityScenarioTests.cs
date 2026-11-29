@@ -112,7 +112,7 @@ public class InspectorFieldFidelityScenarioTests
         var frame = editor.ChainNamed("Walk").Frames[0];
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropRelX", "5");
+        editor.TypeNumber("PropFrameOffsetX", "5");
 
         frame.RelativeY.ShouldBe(1f / 3f);
     }
@@ -144,7 +144,7 @@ public class InspectorFieldFidelityScenarioTests
         var polygon = editor.ChainNamed("Walk").Frames[0].ShapesSave!.PolygonSaves.First();
         editor.ClickRow(polygon);
 
-        editor.TypeNumber("PropPolygonX", "5");
+        editor.TypeNumber("PropPolygonOffsetX", "5");
         (polygon.X, polygon.Y).ShouldBe((5f, 1f / 3f));
 
         TypeVertex(editor, "PropPolygonVertex0X", "3");
@@ -395,10 +395,10 @@ public class InspectorFieldFidelityScenarioTests
         using var editor = await Open(chain => chain.Frames[0].RelativeX = 1f / 3f);
         editor.ClickRow(editor.ChainNamed("Walk").Frames[0]);
 
-        Clear(editor, editor.Control<NumericUpDown>("PropRelX").GetVisualDescendants().OfType<TextBox>().First(), leave);
+        Clear(editor, editor.Control<NumericUpDown>("PropFrameOffsetX").GetVisualDescendants().OfType<TextBox>().First(), leave);
 
         editor.UndoLabels.ShouldBeEmpty();
-        editor.Control<NumericUpDown>("PropRelX").Value.ShouldBe(0.33333334m);
+        editor.Control<NumericUpDown>("PropFrameOffsetX").Value.ShouldBe(0.33333334m);
     }
 
     [AvaloniaFact]

@@ -84,8 +84,8 @@ public class MultiSelectPropertyPanelTests
     /// <summary>
     /// Issue #860: the Core-level bulk command (<c>SetFrameRelative_MultipleFrames_AppliesToAllAsOneUndoStep</c>
     /// in InspectorPropertyUndoTests) proves <c>IAppCommands.SetFrameRelative</c> itself works, but nothing
-    /// previously drove the real property-panel Apply path (<c>ApplyFrameRelative</c>, wired to
-    /// <c>PropRelX</c>/<c>PropRelY</c>'s <c>ValueChanged</c>) the way a user actually would.
+    /// previously drove the real property-panel Apply path (<c>ApplyFrameOffset</c>, wired to
+    /// <c>PropFrameOffsetX</c>/<c>PropFrameOffsetY</c>'s <c>ValueChanged</c>) the way a user actually would.
     /// </summary>
     [AvaloniaFact]
     public void ApplyFrameRelative_MultipleFramesSelected_AppliesXAndYToBoth()
@@ -103,8 +103,8 @@ public class MultiSelectPropertyPanelTests
             ctx.SelectedState.SelectedNodes = new List<object> { f0, f1 };
             FlushUi();
 
-            var propRelX = window.FindControl<NumericUpDown>("PropRelX")!;
-            var propRelY = window.FindControl<NumericUpDown>("PropRelY")!;
+            var propRelX = window.FindControl<NumericUpDown>("PropFrameOffsetX")!;
+            var propRelY = window.FindControl<NumericUpDown>("PropFrameOffsetY")!;
             propRelX.Value = 10m;
             propRelY.Value = 20m;
             FlushUi();

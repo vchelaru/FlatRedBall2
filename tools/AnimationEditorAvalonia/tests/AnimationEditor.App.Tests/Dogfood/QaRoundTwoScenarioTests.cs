@@ -235,7 +235,7 @@ public class QaRoundTwoScenarioTests
         editor.Expand(copy.Frames[0]);
         editor.ClickRow(copied);
 
-        editor.TypeNumber("PropRectX", "9");
+        editor.TypeNumber("PropRectOffsetX", "9");
 
         copied.X.ShouldBe(9f);
         original.X.ShouldBe(0f, "editing the copy must not touch the original");

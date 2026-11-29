@@ -147,7 +147,7 @@ public class ShapeScenarioTests
         editor.PickTreeMenuItem("Add AxisAlignedRectangle");
         AARectSave rect = frame.ShapesSave!.AARectSaves.Single();
 
-        editor.TypeNumber("PropRectX", "5");
+        editor.TypeNumber("PropRectOffsetX", "5");
         editor.Press(Key.S, RawInputModifiers.Control);
 
         rect.X.ShouldBe(5);

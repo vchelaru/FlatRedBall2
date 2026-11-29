@@ -41,7 +41,7 @@ public class NumericMathScenarioTests
         {
             editor.ClickRow(rect);
 
-            editor.TypeNumber("PropRectX", "3 + 4");
+            editor.TypeNumber("PropRectOffsetX", "3 + 4");
 
             rect.X.ShouldBe(7);
         }
@@ -55,7 +55,7 @@ public class NumericMathScenarioTests
         {
             editor.ClickRow(rect);
 
-            editor.TypeNumber("PropRectX", "* 3");
+            editor.TypeNumber("PropRectOffsetX", "* 3");
 
             rect.X.ShouldBe(30);
         }
@@ -70,7 +70,7 @@ public class NumericMathScenarioTests
             editor.ClickRow(first);
             editor.ClickRow(second, RawInputModifiers.Control);
 
-            editor.TypeNumber("PropRectX", "3 + 4");
+            editor.TypeNumber("PropRectOffsetX", "3 + 4");
 
             first.X.ShouldBe(7);
             second.X.ShouldBe(7);
@@ -86,7 +86,7 @@ public class NumericMathScenarioTests
             editor.ClickRow(first);
             editor.ClickRow(second, RawInputModifiers.Control);
 
-            editor.TypeNumber("PropRectX", "+ 4");
+            editor.TypeNumber("PropRectOffsetX", "+ 4");
 
             first.X.ShouldBe(14);
             second.X.ShouldBe(24);
@@ -105,7 +105,7 @@ public class NumericMathScenarioTests
         {
             editor.ClickRow(rect);
 
-            editor.TypeNumber("PropRectX", "3 +");
+            editor.TypeNumber("PropRectOffsetX", "3 +");
 
             rect.X.ShouldBe(10);
         }
@@ -160,7 +160,7 @@ public class NumericMathScenarioTests
         if (how is Leave.FocusElsewhere or Leave.EnterThenFocusElsewhere)
         {
             // Another field takes focus, as a click on it would.
-            FocusField(editor, field.StartsWith("PropRect") ? "PropRectY" : "PropRelX");
+            FocusField(editor, field.StartsWith("PropRect") ? "PropRectOffsetY" : "PropFrameOffsetX");
         }
     }
 
@@ -221,7 +221,7 @@ public class NumericMathScenarioTests
         using (editor)
         {
             FocusField(editor, "PropGreen");
-            FocusField(editor, "PropRelX");
+            FocusField(editor, "PropFrameOffsetX");
 
             first.Green.ShouldBe(10);
             second.Green.ShouldBe(20);
@@ -241,15 +241,15 @@ public class NumericMathScenarioTests
         using (editor)
         {
             editor.ClickRow(first);
-            TypeAndLeave(editor, "PropRectX", "+ .5", how);
+            TypeAndLeave(editor, "PropRectOffsetX", "+ .5", how);
             first.X.ShouldBe(10.5f, "single select");
 
             editor.ClickRow(second, RawInputModifiers.Control);
-            TypeAndLeave(editor, "PropRectX", "+ .5", how);
+            TypeAndLeave(editor, "PropRectOffsetX", "+ .5", how);
             first.X.ShouldBe(11f, "mixed multi-select, first");
             second.X.ShouldBe(20.5f, "mixed multi-select, second");
 
-            TypeAndLeave(editor, "PropRectX", "3 + 4", how);
+            TypeAndLeave(editor, "PropRectOffsetX", "3 + 4", how);
             first.X.ShouldBe(7f, "absolute over mixed");
             second.X.ShouldBe(7f, "absolute over mixed");
         }

@@ -29,8 +29,8 @@ public class UndoSeparateEditsScenarioTests
         using var _ = editor;
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropRelX", "3");
-        editor.TypeNumber("PropRelY", "4");
+        editor.TypeNumber("PropFrameOffsetX", "3");
+        editor.TypeNumber("PropFrameOffsetY", "4");
         editor.UndoManager.Undo();
 
         (frame.RelativeX, frame.RelativeY).ShouldBe((3f, 0f));
@@ -45,7 +45,7 @@ public class UndoSeparateEditsScenarioTests
         editor.Expand(frame);
         editor.ClickRow(rect);
 
-        editor.TypeNumber("PropRectX", "7");
+        editor.TypeNumber("PropRectOffsetX", "7");
         editor.TypeText("PropRectName", "Hurt");
         editor.UndoManager.Undo();
 
@@ -61,7 +61,7 @@ public class UndoSeparateEditsScenarioTests
         editor.Expand(frame);
         editor.ClickRow(rect);
 
-        editor.TypeNumber("PropRectX", "7");
+        editor.TypeNumber("PropRectOffsetX", "7");
         editor.Services.AppCommands.MatchRectangleToFrame(rect, frame);
         editor.UndoManager.Undo();
 
@@ -74,7 +74,7 @@ public class UndoSeparateEditsScenarioTests
         var (editor, frame, path) = await OpenAsync();
         using var _ = editor;
         editor.ClickRow(frame);
-        editor.TypeNumber("PropRelX", "3");
+        editor.TypeNumber("PropFrameOffsetX", "3");
         string original = File.ReadAllText(path);
         string copy = Path.Combine(Path.GetDirectoryName(path)!, "copy.achj");
         editor.Dialogs.AnswerNextSaveFile(copy);

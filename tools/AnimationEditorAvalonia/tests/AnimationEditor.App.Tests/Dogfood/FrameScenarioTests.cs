@@ -109,6 +109,7 @@ public class FrameScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
+        editor.ScrollIntoView(editor.Control<ToggleButton>("PropFlipH"));
         editor.Click(editor.Control<ToggleButton>("PropFlipH"));
 
         walk.Frames[0].FlipHorizontal.ShouldBeTrue();

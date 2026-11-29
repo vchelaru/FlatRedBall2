@@ -1132,25 +1132,34 @@
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
-                                                <viewsControls:KeyframeControl x:Name="PropTransformKeyframe" />
-                                                <!-- One X / Y row, wrapping like COORDINATES. Read-only (and dimmed) while the
-                                                     frame's offset keyframe is off: the fields then show the value in effect. -->
+                                                <!-- Offset group: the same sub-heading, keyframe row and one wrapping X / Y row
+                                                     as every shape panel's Offset (OffsetFieldsParityScenarioTests). Read-only (and
+                                                     dimmed) while the offset keyframe is off: the fields then show the value in effect. -->
+                                                <TextBlock Text="Offset"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource InkMid}" />
+                                                <viewsControls:KeyframeControl x:Name="PropFrameOffsetKeyframe" />
                                                 <WrapPanel>
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                         <TextBlock Text="X" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
-                                                        <NumericUpDown x:Name="PropRelX" Grid.Column="1" MinWidth="66"
+                                                        <NumericUpDown x:Name="PropFrameOffsetX" Grid.Column="1" MinWidth="66"
                                                                        Minimum="-10000" Maximum="10000"
                                                                        Increment="1" FormatString="0.###" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
                                                         <TextBlock Text="Y" VerticalAlignment="Center"
                                                                    Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
-                                                        <NumericUpDown x:Name="PropRelY" Grid.Column="1" MinWidth="66"
+                                                        <NumericUpDown x:Name="PropFrameOffsetY" Grid.Column="1" MinWidth="66"
                                                                        Minimum="-10000" Maximum="10000"
                                                                        Increment="1" FormatString="0.###" />
                                                     </Grid>
                                                 </WrapPanel>
+                                                <TextBlock Text="Flip"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource InkMid}" />
                                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                                     <ToggleButton x:Name="PropFlipH"
                                                                   ToolTip.Tip="Flip Horizontal"
@@ -1316,20 +1325,22 @@
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
                                                 <viewsControls:KeyframeControl x:Name="PropShapesOffsetKeyframe" />
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="X" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropShapesX" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="Y" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropShapesY" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
+                                                <WrapPanel>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="X" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropShapesOffsetX" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="Y" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropShapesOffsetY" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                </WrapPanel>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -1352,20 +1363,22 @@
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
                                                 <viewsControls:KeyframeControl x:Name="PropRectOffsetKeyframe" />
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="X" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropRectX" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="Y" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropRectY" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
+                                                <WrapPanel>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="X" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropRectOffsetX" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="Y" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropRectOffsetY" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                </WrapPanel>
                                                 <TextBlock Text="Size"
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
@@ -1409,20 +1422,22 @@
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
                                                 <viewsControls:KeyframeControl x:Name="PropCircleOffsetKeyframe" />
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="X" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropCircleX" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="Y" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropCircleY" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
+                                                <WrapPanel>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="X" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropCircleOffsetX" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="Y" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropCircleOffsetY" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                </WrapPanel>
                                                 <TextBlock Text="Size"
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
@@ -1459,20 +1474,22 @@
                                                            FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkMid}" />
                                                 <viewsControls:KeyframeControl x:Name="PropPolygonOffsetKeyframe" />
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="X" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropPolygonX" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
-                                                <Grid ColumnDefinitions="78,*">
-                                                    <TextBlock Text="Y" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource InkMid}" FontSize="11" />
-                                                    <NumericUpDown x:Name="PropPolygonY" Grid.Column="1"
-                                                                   Minimum="-10000" Maximum="10000"
-                                                                   Increment="1" FormatString="0.###" />
-                                                </Grid>
+                                                <WrapPanel>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="X" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropPolygonOffsetX" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="Y" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropPolygonOffsetY" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="1" FormatString="0.###" />
+                                                    </Grid>
+                                                </WrapPanel>
                                                 <TextBlock x:Name="PropPolygonWarning" IsVisible="False"
                                                            TextWrapping="Wrap" FontSize="11"
                                                            Text="The outline crosses itself. Runtimes can't collide against a self-intersecting polygon.">

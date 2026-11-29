@@ -74,6 +74,7 @@ public class FlipAnimationScenarioTests
             FreezePreviewClock(preview);
             preview.SetZoomPercent(400);
 
+            editor.ScrollIntoView(editor.Control<ToggleButton>("PropFlipH"));
             editor.Click(editor.Control<ToggleButton>("PropFlipH"));
 
             frame.FlipHorizontal.ShouldBeTrue("the model changes at once");

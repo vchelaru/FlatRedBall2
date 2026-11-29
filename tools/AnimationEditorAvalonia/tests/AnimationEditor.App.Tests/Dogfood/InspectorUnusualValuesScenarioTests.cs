@@ -112,7 +112,7 @@ public class InspectorUnusualValuesScenarioTests
 
         editor.TypeNumber("PropPixelX", "+ 2");
         editor.TypeNumber("PropPixelW", "* 2");
-        editor.TypeNumber("PropRelX", "3");
+        editor.TypeNumber("PropFrameOffsetX", "3");
         editor.TypeFlanker("PropFrameLen", "0.3");
         editor.TypeNumber("PropRed", "20");
         editor.TypeNumber("PropAlpha", "30");

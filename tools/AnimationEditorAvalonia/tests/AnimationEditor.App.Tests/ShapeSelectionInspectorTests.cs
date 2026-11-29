@@ -124,10 +124,10 @@ public class ShapeSelectionInspectorTests
             TreeSelect(window, p0, p1);
 
             var nameBox = window.FindControl<TextBox>("PropPolygonName")!;
-            var xBox = window.FindControl<NumericUpDown>("PropPolygonX")!;
+            var xBox = window.FindControl<NumericUpDown>("PropPolygonOffsetX")!;
             Assert.Null(nameBox.Text); // names disagree: "(mixed)"
             Assert.NotNull(xBox.Value);
-            Assert.Null(window.FindControl<NumericUpDown>("PropPolygonY")!.Value); // Y disagrees
+            Assert.Null(window.FindControl<NumericUpDown>("PropPolygonOffsetY")!.Value); // Y disagrees
 
             nameBox.Focus();
             nameBox.Text = "Blade";
@@ -183,7 +183,7 @@ public class ShapeSelectionInspectorTests
             Assert.False(window.FindControl<Control>("PropCirclePanel")!.IsVisible);
             Assert.False(window.FindControl<Control>("PropRectPanel")!.IsVisible);
 
-            window.FindControl<NumericUpDown>("PropShapesX")!.Value = 12m;
+            window.FindControl<NumericUpDown>("PropShapesOffsetX")!.Value = 12m;
             FlushUi();
 
             Assert.Equal(12f, circle.X);

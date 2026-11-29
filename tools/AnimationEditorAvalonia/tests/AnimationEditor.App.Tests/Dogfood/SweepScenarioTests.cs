@@ -220,6 +220,7 @@ public class SweepScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
+        editor.ScrollIntoView(editor.Control<ToggleButton>("PropFlipD"));
 
         editor.Click(editor.Control<ToggleButton>("PropFlipV"));
         editor.Click(editor.Control<ToggleButton>("PropFlipD"));
@@ -325,18 +326,18 @@ public class SweepScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.TypeNumber("PropRelY", "5");
+        editor.TypeNumber("PropFrameOffsetY", "5");
         editor.TypeNumber("PropPixelH", "24");
         editor.RightClickRow(walk.Frames[0]);
         editor.PickTreeMenuItem("Add AxisAlignedRectangle");
         AARectSave rect = walk.Frames[0].ShapesSave!.Shapes.OfType<AARectSave>().Single();
-        editor.TypeNumber("PropRectY", "3");
+        editor.TypeNumber("PropRectOffsetY", "3");
         editor.TypeNumber("PropRectScaleY", "7");
         editor.RightClickRow(walk.Frames[0]);
         editor.PickTreeMenuItem("Add Circle");
         CircleSave circle = walk.Frames[0].ShapesSave!.Shapes.OfType<CircleSave>().Single();
-        editor.TypeNumber("PropCircleX", "2");
-        editor.TypeNumber("PropCircleY", "-4");
+        editor.TypeNumber("PropCircleOffsetX", "2");
+        editor.TypeNumber("PropCircleOffsetY", "-4");
 
         editor.ThrowIfErrorShown();
         walk.Frames[0].RelativeY.ShouldBe(5);

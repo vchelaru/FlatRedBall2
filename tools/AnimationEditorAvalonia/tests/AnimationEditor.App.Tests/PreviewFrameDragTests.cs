@@ -271,7 +271,7 @@ public class PreviewFrameDragTests
             Assert.Same(frame, liveUpdatedFrame);
             Assert.NotEqual(0f, frame.RelativeX);
 
-            var propRelX = window.FindControl<NumericUpDown>("PropRelX")!;
+            var propRelX = window.FindControl<NumericUpDown>("PropFrameOffsetX")!;
             Assert.Equal((decimal)frame.RelativeX, propRelX.Value);
 
             window.MouseUp(movedPoint, MouseButton.Left);

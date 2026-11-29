@@ -262,7 +262,7 @@ public class EditingScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.TypeNumber("PropRelX", "-7.5");
+        editor.TypeNumber("PropFrameOffsetX", "-7.5");
 
         walk.Frames[0].RelativeX.ShouldBe(-7.5f);
         AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single().RelativeX.ShouldBe(-7.5f);

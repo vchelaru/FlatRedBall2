@@ -141,7 +141,7 @@ public class PolygonPointsInspectorScenarioTests
             polys[1].SkipPointsKeyframe = true;
             editor.ClickRow(polys[1]);
 
-            editor.TypeNumber("PropPolygonX", "33");
+            editor.TypeNumber("PropPolygonOffsetX", "33");
 
             polys[1].X.ShouldBe(33f);
             polys[1].Points[0].X.ShouldBe(999f, "the rows showed the computed 45, which must not become the stored value");

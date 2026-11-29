@@ -68,7 +68,7 @@ public class UndoCoalescingScenarioTests
 
         editor.TypeText($"Prop{kind}Name", "Hurt");
         shape.Name.ShouldBe("Hurt");
-        editor.TypeNumber($"Prop{kind}X", "7");
+        editor.TypeNumber($"Prop{kind}OffsetX", "7");
         editor.UndoManager.Undo();
 
         (shape.Name, shape.X).ShouldBe(("Hurt", 0f));
@@ -90,7 +90,7 @@ public class UndoCoalescingScenarioTests
             editor.Type(name);
             editor.Press(Key.Enter);
         }
-        editor.TypeNumber("PropPolygonX", "7");
+        editor.TypeNumber("PropPolygonOffsetX", "7");
         (polygon.Name, polygon.X).ShouldBe(("B", 7f));
 
         editor.UndoManager.Undo();

@@ -37,7 +37,7 @@ public class KeyframeInspectorScenarioTests
     }
 
     private static KeyframeControl Transform(AnimationEditorHarness editor) =>
-        editor.Control<KeyframeControl>("PropTransformKeyframe");
+        editor.Control<KeyframeControl>("PropFrameOffsetKeyframe");
 
     private static KeyframeControl ColorRow(AnimationEditorHarness editor) =>
         editor.Control<KeyframeControl>("PropColorKeyframe");
@@ -57,7 +57,7 @@ public class KeyframeInspectorScenarioTests
             row.CurvesVisible.ShouldBeTrue();
             row.CurveButtons.Count.ShouldBe(8);
             row.SelectedCurve.ShouldBe(KeyframeCurveChoice.Snap, "an omitted curve is Snap");
-            editor.Control<NumericUpDown>("PropRelX").IsReadOnly.ShouldBeFalse();
+            editor.Control<NumericUpDown>("PropFrameOffsetX").IsReadOnly.ShouldBeFalse();
         }
     }
 
@@ -84,11 +84,11 @@ public class KeyframeInspectorScenarioTests
         {
             editor.ClickRow(walk.Frames[1]);
 
-            WrapPanel x = editor.Control<NumericUpDown>("PropRelX").FindAncestorOfType<WrapPanel>()!;
-            WrapPanel y = editor.Control<NumericUpDown>("PropRelY").FindAncestorOfType<WrapPanel>()!;
+            WrapPanel x = editor.Control<NumericUpDown>("PropFrameOffsetX").FindAncestorOfType<WrapPanel>()!;
+            WrapPanel y = editor.Control<NumericUpDown>("PropFrameOffsetY").FindAncestorOfType<WrapPanel>()!;
             y.ShouldBeSameAs(x);
-            editor.PointIn(editor.Control<NumericUpDown>("PropRelX"), 0, 0).Y
-                .ShouldBe(editor.PointIn(editor.Control<NumericUpDown>("PropRelY"), 0, 0).Y);
+            editor.PointIn(editor.Control<NumericUpDown>("PropFrameOffsetX"), 0, 0).Y
+                .ShouldBe(editor.PointIn(editor.Control<NumericUpDown>("PropFrameOffsetY"), 0, 0).Y);
         }
     }
 
@@ -109,7 +109,7 @@ public class KeyframeInspectorScenarioTests
             editor.UndoLabels[^1].ShouldBe("Disable Offset Keyframe");
             row.DiamondButton.IsChecked.ShouldBe(false);
             row.CurvesVisible.ShouldBeFalse();
-            NumericUpDown x = editor.Control<NumericUpDown>("PropRelX");
+            NumericUpDown x = editor.Control<NumericUpDown>("PropFrameOffsetX");
             x.IsReadOnly.ShouldBeTrue();
             x.Value.ShouldBe(45m, "the Linear glide from 0 to 90 across two frames, at the start of the middle frame");
             walk.Frames[1].RelativeX.ShouldBe(999f, "the frame's own stored value is left alone");
@@ -119,7 +119,7 @@ public class KeyframeInspectorScenarioTests
 
             walk.Frames[1].SkipOffsetKeyframe.ShouldBeFalse();
             Transform(editor).DiamondButton.IsChecked.ShouldBe(true);
-            editor.Control<NumericUpDown>("PropRelX").IsReadOnly.ShouldBeFalse();
+            editor.Control<NumericUpDown>("PropFrameOffsetX").IsReadOnly.ShouldBeFalse();
         }
     }
 
@@ -133,7 +133,7 @@ public class KeyframeInspectorScenarioTests
             editor.ClickRow(walk.Frames[1]);
             int undoCount = editor.UndoLabels.Count;
 
-            editor.TypeNumber("PropRelX", "5");
+            editor.TypeNumber("PropFrameOffsetX", "5");
 
             walk.Frames[1].RelativeX.ShouldBe(999f);
             editor.UndoLabels.Count.ShouldBe(undoCount);
@@ -183,7 +183,7 @@ public class KeyframeInspectorScenarioTests
             row.CurveNote.ShouldBe("Cubic In");
             row.CurveButtons.ShouldAllBe(button => button.IsChecked != true);
 
-            editor.TypeNumber("PropRelX", "12");
+            editor.TypeNumber("PropFrameOffsetX", "12");
 
             walk.Frames[1].RelativeX.ShouldBe(12f);
             var saved = AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames[1];

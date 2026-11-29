@@ -6062,9 +6062,9 @@ public partial class MainWindow : Window
         PropFlipV.IsCheckedChanged += (_, _) => ApplyFrameFlip();
         PropFlipD.IsCheckedChanged += (_, _) => ApplyFrameFlip();
         CommitLive(ApplyFrameLen, PropFrameLen);
-        CommitLive(ApplyFrameRelative, PropRelX, PropRelY);
-        PropTransformKeyframe.KeyframeToggled += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Offset, isKeyframe);
-        PropTransformKeyframe.CurveChosen     += curve => ApplyKeyframeCurve(KeyframeGroup.Offset, curve);
+        CommitLive(ApplyFrameOffset, PropFrameOffsetX, PropFrameOffsetY);
+        PropFrameOffsetKeyframe.KeyframeToggled += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Offset, isKeyframe);
+        PropFrameOffsetKeyframe.CurveChosen     += curve => ApplyKeyframeCurve(KeyframeGroup.Offset, curve);
         PropColorKeyframe.KeyframeToggled     += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Color, isKeyframe);
         PropColorKeyframe.CurveChosen         += curve => ApplyKeyframeCurve(KeyframeGroup.Color, curve);
         WireShapeKeyframe(PropRectOffsetKeyframe, ShapeKeyframeGroup.Offset, () => InspectorShapes(_selectedState.SelectedRectangles));
@@ -6087,14 +6087,14 @@ public partial class MainWindow : Window
         };
         CommitLive(ApplyFramePixelCoords, PropPixelX, PropPixelY, PropPixelW, PropPixelH);
         CommitNameOnLeave(PropRectName);
-        CommitLive(ApplyRectProps, PropRectX, PropRectY, PropRectScaleX, PropRectScaleY);
+        CommitLive(ApplyRectProps, PropRectOffsetX, PropRectOffsetY, PropRectScaleX, PropRectScaleY);
         CommitNameOnLeave(PropCircleName);
-        CommitLive(ApplyCircleProps, PropCircleX, PropCircleY, PropCircleRadius);
+        CommitLive(ApplyCircleProps, PropCircleOffsetX, PropCircleOffsetY, PropCircleRadius);
         CommitNameOnLeave(PropShapesName);
-        CommitLive(ApplyMixedShapeProps, PropShapesX, PropShapesY);
+        CommitLive(ApplyMixedShapeProps, PropShapesOffsetX, PropShapesOffsetY);
         WireShapeKeyframe(PropShapesOffsetKeyframe, ShapeKeyframeGroup.Offset, () => InspectorMixedShapes());
         CommitNameOnLeave(PropPolygonName);
-        CommitLive(ApplyPolygonProps, PropPolygonX, PropPolygonY);
+        CommitLive(ApplyPolygonProps, PropPolygonOffsetX, PropPolygonOffsetY);
         PropPolygonAddVertex.Click += (_, _) => AddPolygonVertexFromInspector();
 
         CommitNameOnLeave(PropTextureName);
@@ -6517,8 +6517,8 @@ public partial class MainWindow : Window
         var shapes = InspectorMixedShapes();
         if (shapes.Count == 0) return;
         // Same null-means-"not edited" rule as ApplyRectProps.
-        NumericEdit? x = EditOf(PropShapesX);
-        NumericEdit? y = EditOf(PropShapesY);
+        NumericEdit? x = EditOf(PropShapesOffsetX);
+        NumericEdit? y = EditOf(PropShapesOffsetY);
         string? name = NameOf(PropShapesName);
         if (RefuseUnstorable(name, shapes[0].Name)) return;
         if (name != null) _appCommands.SetShapePropsBulk(shapes, name, null, null);
@@ -6669,11 +6669,11 @@ public partial class MainWindow : Window
                 SetValueOrMixed(PropFrameLen, frames.Select(f => NumericEdit.ToDecimal(f.FrameLength)).ToList());
                 // Keyframe off: the fields read-only and showing the value in effect at the frame's start.
                 var offsetState = KeyframeInspectorState.For(KeyframeGroup.Offset, frames, _objectFinder.GetAnimationChainContaining);
-                PropTransformKeyframe.Show(offsetState);
+                PropFrameOffsetKeyframe.Show(offsetState);
                 var offsets = frames.Select(f => KeyframeInspectorState.DisplayOffset(f, _objectFinder.GetAnimationChainContaining(f), CurrentFrameLengthUnit)).ToList();
-                SetValueOrMixed(PropRelX, offsets.Select(o => NumericEdit.ToDecimal(o.X)).ToList());
-                SetValueOrMixed(PropRelY, offsets.Select(o => NumericEdit.ToDecimal(o.Y)).ToList());
-                SetComputedLook(offsetState.FieldsEditable, PropRelX, PropRelY);
+                SetValueOrMixed(PropFrameOffsetX, offsets.Select(o => NumericEdit.ToDecimal(o.X)).ToList());
+                SetValueOrMixed(PropFrameOffsetY, offsets.Select(o => NumericEdit.ToDecimal(o.Y)).ToList());
+                SetComputedLook(offsetState.FieldsEditable, PropFrameOffsetX, PropFrameOffsetY);
 
                 var colorState = KeyframeInspectorState.For(KeyframeGroup.Color, frames, _objectFinder.GetAnimationChainContaining);
                 PropColorKeyframe.Show(colorState);
@@ -6757,7 +6757,7 @@ public partial class MainWindow : Window
                 bool rectsCollide = rects.Count > 1 &&
                     _appCommands.HasSameFrameNameCollision(rects.Cast<object>().ToList());
                 SetNameOrMixed(PropRectName, rects.Select(r => r.Name ?? "").ToList(), rectsCollide);
-                ShowShapeKeyframes(rects, PropRectOffsetKeyframe, PropRectX, PropRectY,
+                ShowShapeKeyframes(rects, PropRectOffsetKeyframe, PropRectOffsetX, PropRectOffsetY,
                     PropRectSizeKeyframe, PropRectScaleX, PropRectScaleY);
             }
 
@@ -6766,7 +6766,7 @@ public partial class MainWindow : Window
                 bool circlesCollide = circles.Count > 1 &&
                     _appCommands.HasSameFrameNameCollision(circles.Cast<object>().ToList());
                 SetNameOrMixed(PropCircleName, circles.Select(c => c.Name ?? "").ToList(), circlesCollide);
-                ShowShapeKeyframes(circles, PropCircleOffsetKeyframe, PropCircleX, PropCircleY,
+                ShowShapeKeyframes(circles, PropCircleOffsetKeyframe, PropCircleOffsetX, PropCircleOffsetY,
                     PropCircleSizeKeyframe, PropCircleRadius, null);
             }
 
@@ -6777,7 +6777,7 @@ public partial class MainWindow : Window
             {
                 bool shapesCollide = _appCommands.HasSameFrameNameCollision(mixedShapes.Cast<object>().ToList());
                 SetNameOrMixed(PropShapesName, mixedShapes.Select(s => s.Name ?? "").ToList(), shapesCollide);
-                ShowShapeKeyframes(mixedShapes, PropShapesOffsetKeyframe, PropShapesX, PropShapesY, null, null, null);
+                ShowShapeKeyframes(mixedShapes, PropShapesOffsetKeyframe, PropShapesOffsetX, PropShapesOffsetY, null, null, null);
             }
         }
         finally
@@ -6802,7 +6802,7 @@ public partial class MainWindow : Window
         bool namesCollide = polygons.Count > 1 &&
             _appCommands.HasSameFrameNameCollision(polygons.Cast<object>().ToList());
         SetNameOrMixed(PropPolygonName, polygons.Select(p => p.Name ?? "").ToList(), namesCollide);
-        ShowShapeKeyframes(polygons, PropPolygonOffsetKeyframe, PropPolygonX, PropPolygonY, null, null, null);
+        ShowShapeKeyframes(polygons, PropPolygonOffsetKeyframe, PropPolygonOffsetX, PropPolygonOffsetY, null, null, null);
         PropPolygonWarning.IsVisible = PolygonVertices.IsSelfIntersecting(polygon);
 
         // The vertex rows edit the primary polygon. While its Points keyframe is off they show the glided vertices
@@ -6943,8 +6943,8 @@ public partial class MainWindow : Window
         if (_suppressPropRefresh || _selectedState.SelectedPolygon is not { } polygon) return;
         var polygons = InspectorShapes(_selectedState.SelectedPolygons);
         // A null component means "not edited" -- see ApplyRectProps.
-        NumericEdit? x = EditOf(PropPolygonX);
-        NumericEdit? y = EditOf(PropPolygonY);
+        NumericEdit? x = EditOf(PropPolygonOffsetX);
+        NumericEdit? y = EditOf(PropPolygonOffsetY);
         string? name = NameOf(PropPolygonName);
         if (RefuseUnstorable(name, polygon.Name)) return;
         if (name is not null && string.IsNullOrWhiteSpace(name))
@@ -7188,14 +7188,14 @@ public partial class MainWindow : Window
         _appCommands.SetFrameLength(frames, length);
     }
 
-    private void ApplyFrameRelative()
+    private void ApplyFrameOffset()
     {
         if (_suppressPropRefresh) return;
         var frames = InspectorKeyframeFrames(KeyframeGroup.Offset);
         if (frames.Count == 0) return;
         // A null axis is one the user did not edit (see EditOf): SetFrameRelative leaves it alone per-frame.
-        NumericEdit? relX = EditOf(PropRelX);
-        NumericEdit? relY = EditOf(PropRelY);
+        NumericEdit? relX = EditOf(PropFrameOffsetX);
+        NumericEdit? relY = EditOf(PropFrameOffsetY);
         if (relX is null && relY is null) return;
         _appCommands.SetFrameRelative(frames, relX, relY);
     }
@@ -7275,8 +7275,8 @@ public partial class MainWindow : Window
         // A null component means "not the field being committed" (see EditOf and NameOf): leave it alone
         // per-rect. A name applies to every selected rect, which is safe as long as no two share a frame
         // (SetNameOrMixed disables the box for that case).
-        NumericEdit? x = EditOf(PropRectX);
-        NumericEdit? y = EditOf(PropRectY);
+        NumericEdit? x = EditOf(PropRectOffsetX);
+        NumericEdit? y = EditOf(PropRectOffsetY);
         NumericEdit? scaleX = EditOf(PropRectScaleX);
         NumericEdit? scaleY = EditOf(PropRectScaleY);
         string? name = NameOf(PropRectName);
@@ -7298,8 +7298,8 @@ public partial class MainWindow : Window
         if (circles.Count == 0) return;
 
         // See ApplyRectProps for the null-means-"don't touch" / same-frame-collision semantics.
-        NumericEdit? x = EditOf(PropCircleX);
-        NumericEdit? y = EditOf(PropCircleY);
+        NumericEdit? x = EditOf(PropCircleOffsetX);
+        NumericEdit? y = EditOf(PropCircleOffsetY);
         NumericEdit? radius = EditOf(PropCircleRadius);
         string? name = NameOf(PropCircleName);
         if (RefuseUnstorable(name, circles[0].Name)) return;

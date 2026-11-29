@@ -165,7 +165,7 @@ public class TypedFieldLeaveScenarioTests
     [InlineData("PropGreen", "7", false, "Set Frame Color")]
     [InlineData("PropAlpha", "7", false, "Set Frame Alpha")]
     [InlineData("PropRed", "+ 5", true, "Set Frame Color")]
-    [InlineData("PropRelX", "+ 4", true, "Set Offset")]
+    [InlineData("PropFrameOffsetX", "+ 4", true, "Set Offset")]
     [InlineData("PropFrameLen", "+ 1", true, "Set Length")]
     [InlineData("EventName", "Footstep", false, null)]
     [InlineData("EventData", "right", false, null)]
@@ -194,7 +194,7 @@ public class TypedFieldLeaveScenarioTests
             case "PropGreen": frames[0].Green.ShouldBe(7); break;
             case "PropAlpha": frames[0].Alpha.ShouldBe(7); break;
             case "PropRed": frames.Select(f => f.Red).ShouldBe(new int?[] { 15, 25 }); break;
-            case "PropRelX": frames.Select(f => f.RelativeX).ShouldBe(new[] { 5f, 6f }); break;
+            case "PropFrameOffsetX": frames.Select(f => f.RelativeX).ShouldBe(new[] { 5f, 6f }); break;
             case "PropFrameLen": frames.Select(f => f.FrameLength).ShouldBe(new[] { 1.1f, 1.2f }); break;
             case "EventName": frames[0].Events[0].Name.ShouldBe("Footstep"); break;
             case "EventData": frames[0].Events[0].Data.ShouldBe("right"); break;
@@ -406,7 +406,7 @@ public class TypedFieldLeaveScenarioTests
         using var editor = new AnimationEditorHarness();
         string hero = WriteFixture(editor);
         await editor.OpenAsync(hero);
-        Begin(editor, "PropRelX", "9");
+        Begin(editor, "PropFrameOffsetX", "9");
         editor.Press(Key.Enter);
         if (hotkey == "Ctrl+Y") editor.Press(Key.Z, RawInputModifiers.Control);
 
