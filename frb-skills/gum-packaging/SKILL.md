@@ -27,7 +27,7 @@ Default output is `GumProject.gumpkg` next to the `.gumx`. Override with `-o`:
 "$GUMCLI" pack Content/GumProject/GumProject.gumx -o build/GumProject.gumpkg
 ```
 
-gumcli is the `GumCli` .NET tool — `dotnet tool install -g GumCli`, or pin it in a local `.config/dotnet-tools.json` and invoke via `dotnet gumcli` (preferred in a build, so the tool version tracks the Gum NuGet version). See the [gumcli skill](../gumcli/SKILL.md).
+gumcli is the `GumCli` .NET tool, pinned in a local `.config/dotnet-tools.json` at the Gum NuGet version and invoked as `dotnet gumcli`. See the [gumcli skill](../gumcli/SKILL.md).
 
 ## Categories (`--include`)
 

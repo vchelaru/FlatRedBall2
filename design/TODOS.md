@@ -50,14 +50,14 @@ Rive is the interactive-animation alternative to Lottie — richer state-machine
 
 ## Clean up build warnings to zero
 
-Every recent build of Solitaire reports the same three warnings, and the engine project has more under nullability / missing-XML-doc rules. Currently these are background noise — but they hide *real* warnings that get introduced, and the eventual goal (per `src/FlatRedBall2.csproj`'s comment on `GenerateDocumentationFile`: "Promote to error before the first stable (non-preview) NuGet ships") is zero warnings on a clean build.
+The engine and samples still build with warnings. They hide *real* warnings that get introduced, and the eventual goal (per `src/FlatRedBall2.csproj`'s comment on `GenerateDocumentationFile`: "Promote to error before the first stable (non-preview) NuGet ships") is zero warnings on a clean build.
 
 Known categories:
-- **`CS1591` — missing XML doc on public members.** Engine-side. Currently surfaces on `GumRenderable.ToString()` and likely others. Fix: write the docs (most are obvious from the member name) or, where the type is genuinely an internal-leak that shouldn't be public, narrow the visibility.
-- **`CS0108` / `CS0114` — generated Gum control classes hide inherited members** (`MenuItem.MenuItemCategoryState`, `PasswordBox.Placeholder`, others). These come out of Gum's codegen; fix is upstream in Gum (emit `new` / `override` keyword) or a codegen-template tweak the consumer can apply. Track separately from engine work.
-- **Nullability warnings inside `tests/`.** The two `EntityVector2TweenTests`/`EntityColorTweenTests` `CS8600`/`CS8625` patterns in test code that aren't covered by `Nullable=enable`. Easy mechanical fix.
+- **`CS1573` / `CS1574` — engine XML docs.** 13 on `src/FlatRedBall2.csproj`: missing `<param>` tags on `AudioManager.Play`/`PlayAsync` and `GumInputRouting.Apply`, and unresolved crefs in `Collision/Line.cs` (`IAttachable.X`/`Y`) and `Glue/GlueTileBuilder.cs` (`GlueProject.CreateEntity(EntitySave, Screen, bool)`).
+- **`CA1416` — `src/FlatRedBall2.BlazorGL/LocalStorageApi.cs`** calls browser-only `JSHost`/`JSObject` APIs without a platform guard or `[SupportedOSPlatform("browser")]`.
+- **`CS0618` — Solitaire's Gum project uses the obsolete `ColoredRectangle`/`RoundedRectangle` standard elements**, so its generated code references `ColoredRectangleRuntime`/`RoundedRectangleRuntime` (68 warnings). Fix by migrating those instances to `Rectangle` in the Gum project and regenerating, never by editing generated files.
+- **`CS0649` in `tests/`** — `AutomationWindowParkerTests.FakeStrategy._isActive` is never assigned.
 - **Gum source warnings** (when project-referenced, not packaged). Out of scope here — they only appear during in-place Gum debugging and aren't shipped.
-- **`CS0618` — obsolete `MonoGameGum.GueDeriving.*` / `TryGetFrameworkElementByName` usage in Solitaire's `*.Generated.cs` files** (added by the Gum 2026.7.22.1 bump, which deprecated those in favor of `Gum.GueDeriving.*` / `FindFormsControl<T>`). These come out of Gum's own codegen template, same as the `CS0108`/`CS0114` item above — fix upstream in Gum's codegen (or regenerate once it's updated), not by hand-editing generated files.
 
 Do this as a sweep, not piecemeal: a single PR that drives the engine and sample warning count to zero, then promotes warnings to errors in CI so regressions are caught.
 

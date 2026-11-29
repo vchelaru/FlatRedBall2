@@ -25,8 +25,6 @@ public class Game1 : Game
         ds.PreferredWindowWidth = 800;
         ds.PreferredWindowHeight = height;
         ds.AllowUserResizing = true;
-
-        FlatRedBallService.Default.PrepareWindow<GameScreen>(_graphics);
     }
 
     protected override void Initialize()
@@ -36,7 +34,7 @@ public class Game1 : Game
         // Gum 2026.6 selects loose vs. bundle purely from the extension (no sibling probing),
         // so this must match the deployed artifact. The build defines GUM_BUNDLE when
         // UseGumPackage=true (the default) — see Solitaire.GumPackage.targets.
-        FlatRedBallService.Default.Initialize(this, new EngineInitSettings
+        FlatRedBallService.Default.Initialize<GameScreen>(this, new EngineInitSettings
         {
 #if GUM_BUNDLE
             GumProjectFile = "GumProject/GumProject.gumpkg",
@@ -47,7 +45,6 @@ public class Game1 : Game
             // most FRB2 projects default this off (see EngineInitSettings.UseFontOversampling).
             UseFontOversampling = true
         });
-        FlatRedBallService.Default.Start<GameScreen>();
     }
 
     protected override void Update(GameTime gameTime)
