@@ -79,10 +79,21 @@ public class FlipTransitionTests
         var from = new FlipPose(false, false, false, 10f, 4f);
         var to = new FlipPose(true, false, false, -10f, 4f);
 
-        var delta = FlipTransition.OffsetDelta(from, to, 0f);
+        var delta = FlipTransition.OffsetDelta(from, (to.OffsetX, to.OffsetY), 0f);
 
         // The frame already holds the new offset (-10, 4); adding (20, 0) lands on the old (10, 4).
         Assert.Equal((20f, 0f), delta);
+    }
+
+    [Fact]
+    public void OffsetDelta_OffsetKeptByAToken_DoesNotSlide()
+    {
+        // The flip wrote -24, then the token lock put 24 back (#2255).
+        var from = new FlipPose(false, false, false, 24f, 0f);
+
+        var delta = FlipTransition.OffsetDelta(from, (24f, 0f), 0f);
+
+        Assert.Equal((0f, 0f), delta);
     }
 
     [Fact]
@@ -91,7 +102,7 @@ public class FlipTransitionTests
         var from = new FlipPose(false, false, false, 10f, 4f);
         var to = new FlipPose(true, false, false, -10f, 4f);
 
-        var delta = FlipTransition.OffsetDelta(from, to, 1f);
+        var delta = FlipTransition.OffsetDelta(from, (to.OffsetX, to.OffsetY), 1f);
 
         Assert.Equal((0f, 0f), delta);
     }

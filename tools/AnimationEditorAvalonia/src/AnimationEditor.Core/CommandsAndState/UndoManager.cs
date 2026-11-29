@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnimationEditor.Core.Logging;
+using AnimationEditor.Core.Tokens;
 
 namespace AnimationEditor.Core.CommandsAndState.Commands
 {
@@ -40,7 +41,13 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         public void Execute(IUndoableCommand cmd)
         {
             var tsxBefore = CaptureTsx(cmd);
+            var locks = CaptureLocks(cmd, withDocument: true);
             if (!cmd.Do()) return;
+            if (KeepBoundValues(locks) && locks!.DocumentUnchanged)
+            {
+                AppLog.Event("command", $"Blocked '{cmd.Description}': it changes only token-bound values");
+                return;
+            }
             if (!(HasOpenCoalescedEdit && cmd.CoalesceGroup == _openCoalesceGroup))
                 AppLog.Event("command", $"Do '{cmd.Description}'");
 
@@ -83,6 +90,22 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
 
         private object? CaptureTsx(IUndoableCommand cmd) => cmd.EditsAnimations ? projectManager?.CaptureTsxState() : null;
 
+        /// <inheritdoc cref="IUndoManager.BoundValuesKept"/>
+        public event Action<IReadOnlyList<object>>? BoundValuesKept;
+
+        private TokenLockGuard? CaptureLocks(IUndoableCommand cmd, bool withDocument) =>
+            cmd.EditsAnimations && !cmd.WritesBoundValues && projectManager?.AnimationChainListSave is { } save
+                ? TokenLockGuard.Capture(save, withDocument)
+                : null;
+
+        // True when a bound value had changed and was written back.
+        private bool KeepBoundValues(TokenLockGuard? locks)
+        {
+            if (locks?.Restore() is not { Count: > 0 } owners) return false;
+            BoundValuesKept?.Invoke(owners);
+            return true;
+        }
+
         private void RestoreTsx(object? state)
         {
             if (state is not null) projectManager!.RestoreTsxState(state);
@@ -104,7 +127,9 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
             var tsxAfter = CaptureTsx(entry.Command);
             // First, because the command saves the document.
             RestoreTsx(entry.TsxBefore);
+            var locks = CaptureLocks(entry.Command, withDocument: false);
             entry.Command.Undo();
+            KeepBoundValues(locks);
             _redoStack.Push(entry with { TsxAfter = tsxAfter });
             _openCoalesceGroup = null;
             CommandRan?.Invoke();
@@ -118,7 +143,9 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
             var entry = _redoStack.Pop();
             AppLog.Event("command", $"Redo '{entry.Command.Description}'");
             RestoreTsx(entry.TsxAfter);
+            var locks = CaptureLocks(entry.Command, withDocument: false);
             entry.Command.Redo();
+            KeepBoundValues(locks);
             _undoStack.Push(entry);
             _openCoalesceGroup = null;
             CommandRan?.Invoke();

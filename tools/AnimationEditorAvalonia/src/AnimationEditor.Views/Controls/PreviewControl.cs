@@ -958,7 +958,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         {
             float t = Math.Clamp((float)(activeFlip.Elapsed / FlipTransition.DurationSeconds), 0f, 1f);
             flipMatrix = FlipTransition.Matrix(activeFlip.Change.Before, activeFlip.Change.After, t);
-            (flipDx, flipDy) = FlipTransition.OffsetDelta(activeFlip.Change.Before, activeFlip.Change.After, t);
+            (flipDx, flipDy) = FlipTransition.OffsetDelta(activeFlip.Change.Before, (activeFlip.Change.Frame.RelativeX, activeFlip.Change.Frame.RelativeY), t);
         }
 
         return new RenderSnapshot(displayFrame, onionFrame, _zoom, _panX, _panY,

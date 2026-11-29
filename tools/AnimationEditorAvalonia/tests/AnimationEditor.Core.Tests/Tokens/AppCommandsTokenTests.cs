@@ -125,6 +125,82 @@ public class AppCommandsTokenTests : IDisposable
     }
 
     [Fact]
+    public void SetFrameFlip_OffsetXBound_FlipsButKeepsTheOffset()
+    {
+        WriteToken(24);
+        _ctx.AppCommands.LoadAnimationChain(WriteAchx(bakedX: 24));
+        Frame.RelativeY = 5;
+
+        _ctx.AppCommands.SetFrameFlip([Frame], flipHorizontal: true, flipVertical: true);
+
+        Frame.FlipHorizontal.ShouldBeTrue();
+        Frame.RelativeX.ShouldBe(24);
+        Frame.RelativeY.ShouldBe(-5);
+        AnimationChainListSave.FromFile(Path.Combine(_dir.Path, "a.achx")).AnimationChains[0].Frames[0].RelativeX.ShouldBe(24);
+        _ctx.UndoManager.Undo();
+        Frame.FlipHorizontal.ShouldBeFalse();
+        Frame.RelativeX.ShouldBe(24);
+        Frame.RelativeY.ShouldBe(5);
+    }
+
+    [Fact]
+    public void SetFrameRelative_OnlyBoundValues_LeavesNoUndoEntry()
+    {
+        WriteToken(24);
+        _ctx.AppCommands.LoadAnimationChain(WriteAchx(bakedX: 24));
+
+        _ctx.AppCommands.SetFrameRelative([Frame], 99f, null);
+
+        Frame.RelativeX.ShouldBe(24);
+        _ctx.UndoManager.CanUndo.ShouldBeFalse();
+    }
+
+    // A frame copied from another .achx whose alias Boss names Boss.tokens.json.
+    private TokenFileSave[] CopiedFrom(out AnimationFrameSave frame, string alias = "Boss")
+    {
+        frame = new AnimationFrameSave { FrameLength = 0.1f, RelativeX = 24, TokenReferences = { $"RelativeX = {{{alias}:Eye.Spread}}" } };
+        return [new TokenFileSave { Alias = alias, Path = TokenFile }];
+    }
+
+    [Fact]
+    public void PasteFrames_TokenFileNewToTheTarget_AddsItInTheSameUndoEntry()
+    {
+        WriteToken(24);
+        var target = Path.Combine(_dir.Path, "Sub", "b.achx");
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        var save = new AnimationChainListSave { CoordinateType = TextureCoordinateType.Pixel };
+        save.AnimationChains.Add(new AnimationChainSave { Name = "Run" });
+        save.Save(target);
+        _ctx.AppCommands.LoadAnimationChain(target);
+        var chain = _ctx.ProjectManager.AnimationChainListSave!.AnimationChains[0];
+        var tokenFiles = CopiedFrom(out var copied);
+
+        _ctx.AppCommands.PasteFrames(chain, [copied], null, tokenFiles);
+
+        var files = _ctx.ProjectManager.AnimationChainListSave!.TokenFiles;
+        files.Select(f => (f.Alias, f.Path)).ShouldBe([("Boss", "../Boss.tokens.json")]);
+        chain.Frames.ShouldHaveSingleItem().TokenReferences.ShouldBe(["RelativeX = {Boss:Eye.Spread}"]);
+        _ctx.UndoManager.UndoHistory.ShouldHaveSingleItem();
+        _ctx.UndoManager.Undo();
+        files.ShouldBeEmpty();
+        chain.Frames.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void PasteFrames_SameTokenFileUnderAnotherAlias_UsesTheTargetAlias()
+    {
+        WriteToken(24);
+        _ctx.AppCommands.LoadAnimationChain(WriteAchx(bakedX: 24));
+        var tokenFiles = CopiedFrom(out var copied, alias: "Enemy");
+
+        _ctx.AppCommands.PasteFrames(_ctx.ProjectManager.AnimationChainListSave!.AnimationChains[0], [copied], null, tokenFiles);
+
+        _ctx.ProjectManager.AnimationChainListSave!.TokenFiles.ShouldHaveSingleItem().Alias.ShouldBe("Boss");
+        _ctx.ProjectManager.AnimationChainListSave!.AnimationChains[0].Frames[1].TokenReferences
+            .ShouldBe(["RelativeX = {Boss:Eye.Spread}"]);
+    }
+
+    [Fact]
     public async Task SaveAs_AnotherFolder_RebasesTheTokenFilePath()
     {
         WriteToken(24);

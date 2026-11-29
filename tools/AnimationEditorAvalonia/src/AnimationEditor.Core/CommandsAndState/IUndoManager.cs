@@ -40,6 +40,13 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         event Action? CommandRan;
 
         /// <summary>
+        /// Raised with the frames and shapes whose token-bound values a command (or its undo or redo) changed and that
+        /// were written back, so views and the saved file can catch up. A command that changed nothing else records no
+        /// entry. See <see cref="IUndoableCommand.WritesBoundValues"/>.
+        /// </summary>
+        event Action<IReadOnlyList<object>>? BoundValuesKept;
+
+        /// <summary>
         /// Runs <see cref="IUndoableCommand.Do"/> and, if it reported a real change,
         /// records the command in the undo history (clearing the redo stack).
         /// This is the chokepoint for project mutation — call it instead of mutating

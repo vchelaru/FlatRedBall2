@@ -24,6 +24,8 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
 
         public string Description { get; }
 
+        public bool WritesBoundValues => true;
+
         public TokenEditCommand(AnimationChainListSave save, IReadOnlyList<object> owners, Action mutate, string description,
             IAppCommands commands, IApplicationEvents events, IObjectFinder objectFinder)
         {

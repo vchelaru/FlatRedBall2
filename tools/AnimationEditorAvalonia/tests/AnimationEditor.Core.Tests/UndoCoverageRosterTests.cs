@@ -1,6 +1,7 @@
 using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.IO;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
@@ -9,6 +10,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Shouldly;
 using Xunit;
 
 namespace AnimationEditor.Core.Tests;
@@ -267,6 +269,52 @@ public class UndoCoverageRosterTests
 
         ctx.UndoManager.Redo();
         Assert.Equal(afterCommand, Serialize(ctx.Acls));
+    }
+
+    // #2255: a value bound to a design token changes only by re-baking. Every other command, its undo and its redo
+    // leave it as it was, so a new command is covered by being in UndoableInvocations().
+    [Theory]
+    [MemberData(nameof(UndoableInvocations))]
+    public async Task UndoableCommand_EveryFieldBound_LeavesBoundValuesAlone(string methodName, object invokeObj)
+    {
+        var invoke = (Func<TestServices, Task>)invokeObj;
+        var ctx = TestHelpers.SetupFreshAcls();
+        Arrange(ctx);
+        var bound = BindEveryField(ctx.Acls);
+
+        await invoke(ctx);
+        AssertBoundValuesKept(bound, $"{methodName} (do)");
+        if (!ctx.UndoManager.CanUndo) return;
+        ctx.UndoManager.Undo();
+        AssertBoundValuesKept(bound, $"{methodName} (undo)");
+        ctx.UndoManager.Redo();
+        AssertBoundValuesKept(bound, $"{methodName} (redo)");
+    }
+
+    private sealed record BoundField(object Owner, string Property, double? Value, int PointCount);
+
+    private static List<BoundField> BindEveryField(AnimationChainListSave save)
+    {
+        save.TokenFiles.Add(new TokenFileSave { Alias = "T", Path = "T.tokens.json" });
+        var bound = new List<BoundField>();
+        foreach (var (owner, _) in TokenOwners.All(save).ToList())
+            foreach (var property in TokenProperties.Of(owner))
+            {
+                TokenBindings.ReferencesOf(owner)!.Add(new TokenReference(property, "T", "Any").ToString());
+                bound.Add(new BoundField(owner, property, TokenProperties.Get(owner, property), (owner as PolygonSave)?.Points.Count ?? 0));
+            }
+        return bound;
+    }
+
+    private static void AssertBoundValuesKept(List<BoundField> bound, string step)
+    {
+        foreach (var field in bound)
+        {
+            // A vertex insert or delete renumbers the points, so Points[i] names another vertex afterwards.
+            if (field.Owner is PolygonSave polygon && field.Property.StartsWith("Points[") && polygon.Points.Count != field.PointCount)
+                continue;
+            TokenProperties.Get(field.Owner, field.Property).ShouldBe(field.Value, $"{step} changed bound {field.Property}");
+        }
     }
 
     public static IEnumerable<object[]> UndoableInvocations()

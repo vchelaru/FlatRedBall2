@@ -766,23 +766,29 @@ namespace AnimationEditor.Core.CommandsAndState
         /// the block below its source rows (see <see cref="IO.ChainPasteLogic"/>), or at
         /// <paramref name="insertIndex"/> when given. Undoable.
         /// </summary>
-        void PasteChains(IReadOnlyList<AnimationChainSave> chains, int? insertIndex = null);
+        /// <param name="tokenFiles">
+        /// The token files the copy carried (<see cref="Tokens.TokenPaste.CarriedFiles"/>): the pasted references are
+        /// moved onto this document's aliases, adding the files it lacks in the same undo entry. The same for every paste.
+        /// </param>
+        void PasteChains(IReadOnlyList<AnimationChainSave> chains, int? insertIndex = null,
+            IReadOnlyList<TokenFileSave>? tokenFiles = null);
 
         /// <summary>Adds clipboard frames to <paramref name="chain"/>. Undoable.
         /// <paramref name="insertIndex"/> <c>null</c> appends; a value inserts the frames
         /// there in order (paste after the selected frame).</summary>
         /// <returns>False when nothing was added: the chain is locked, or <see cref="Tiled.TsxFrameSize"/> refuses the frames.</returns>
         bool PasteFrames(AnimationChainSave chain, IReadOnlyList<AnimationFrameSave> frames,
-            int? insertIndex = null);
+            int? insertIndex = null, IReadOnlyList<TokenFileSave>? tokenFiles = null);
 
         /// <summary>Adds clones of clipboard shapes to <paramref name="frame"/>, in order, in one undo step.</summary>
         /// <returns>False when nothing was added: the frame's chain is locked, or the project is a tsx, which holds no shapes.</returns>
-        bool PasteShapes(AnimationFrameSave frame, IReadOnlyList<object> shapes);
+        bool PasteShapes(AnimationFrameSave frame, IReadOnlyList<object> shapes, IReadOnlyList<TokenFileSave>? tokenFiles = null);
 
         /// <summary>Adds multiple clipboard shapes to every frame in <paramref name="frames"/> in one
         /// undo step — each frame gets its own independent clone. Frames in a locked chain are
         /// skipped (bulk skip-locked-entries), same as other multi-target paste/delete operations.</summary>
-        void PasteShapes(IReadOnlyList<AnimationFrameSave> frames, IReadOnlyList<object> shapes);
+        void PasteShapes(IReadOnlyList<AnimationFrameSave> frames, IReadOnlyList<object> shapes,
+            IReadOnlyList<TokenFileSave>? tokenFiles = null);
 
         /// <summary>Moves cut chains below the selected ones, or to <paramref name="insertIndex"/>, in one undo step.</summary>
         void PasteChainsCut(IReadOnlyList<AnimationChainSave> chains, int? insertIndex = null);

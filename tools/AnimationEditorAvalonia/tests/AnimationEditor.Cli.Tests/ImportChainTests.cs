@@ -106,6 +106,21 @@ public class ImportChainTests : InlineBatchTests
         Directory.GetFiles(PathOf("dest"), "*.png").Length.ShouldBe(1);
     }
 
+    [Fact]
+    public async Task Import_TokenReference_BringsItsTokenFile()
+    {
+        Write("art/Boss.tokens.json", """{ "Eye": { "Spread": { "$type": "number", "$value": 4 } } }""");
+        Write(Source, Doc("Second", "Pixel", Chain("Run", Frame("../sheet.png")))
+            .Replace("</Frame>", "<TokenReferences><string>RelativeX = {Boss:Eye.Spread}</string></TokenReferences></Frame>")
+            .Replace("</AnimationChainArraySave>", """<TokenFiles><TokenFile Alias="Boss">Boss.tokens.json</TokenFile></TokenFiles></AnimationChainArraySave>"""));
+
+        await Ok(Into, "import-chain Run from=../art/a.achx");
+
+        var into = AnimationChainListSave.FromFile(PathOf(Into));
+        into.TokenFiles.Select(f => (f.Alias, f.Path)).ShouldBe([("Boss", "../art/Boss.tokens.json")]);
+        into.AnimationChains.Single().Frames.Single().TokenReferences.ShouldBe(["RelativeX = {Boss:Eye.Spread}"]);
+    }
+
     // ---- which chains, in which order ----
 
     [Fact]
