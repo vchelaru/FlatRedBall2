@@ -42,10 +42,10 @@ public class MixedShapeInspectorScenarioTests
         editor.Control<Control>("PropShapesPanel").IsVisible.ShouldBeTrue();
         editor.Control<Control>("PropRectPanel").IsVisible.ShouldBeFalse();
         editor.Control<Control>("PropCirclePanel").IsVisible.ShouldBeFalse();
-        var x = editor.Control<NumericUpDown>("PropShapesX");
+        var x = editor.Control<NumericUpDown>("PropShapesOffsetX");
         x.Value.ShouldBeNull();
         x.PlaceholderText.ShouldBe("(mixed)");
-        editor.Control<NumericUpDown>("PropShapesY").Value.ShouldBe(5m);
+        editor.Control<NumericUpDown>("PropShapesOffsetY").Value.ShouldBe(5m);
         // Same frame: one name on both would collide, so the box is disabled like the same-type panels.
         editor.Control<TextBox>("PropShapesName").IsEnabled.ShouldBeFalse();
         editor.ThrowIfErrorShown();
@@ -57,7 +57,7 @@ public class MixedShapeInspectorScenarioTests
         var (editor, rect, circle) = await OpenAsync();
         using var _e = editor;
 
-        editor.TypeNumber("PropShapesX", "7");
+        editor.TypeNumber("PropShapesOffsetX", "7");
 
         rect.X.ShouldBe(7f);
         circle.X.ShouldBe(7f);
@@ -74,7 +74,7 @@ public class MixedShapeInspectorScenarioTests
         var (editor, rect, circle) = await OpenAsync();
         using var _e = editor;
 
-        editor.TypeNumber("PropShapesY", "9");
+        editor.TypeNumber("PropShapesOffsetY", "9");
 
         rect.Y.ShouldBe(9f);
         circle.Y.ShouldBe(9f);

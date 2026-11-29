@@ -97,7 +97,7 @@ public class ChainTsxOwnerTileTests : IDisposable
             Dispatcher.UIThread.RunJobs();
 
             var section = window.FindControl<Border>("PropChainTsxOwnerSection")!;
-            var input = window.FindControl<NumericUpDown>("PropChainTsxOwnerInput")!;
+            var input = window.FindControl<NumericUpDown>("PropChainPlacedTile")!;
 
             Assert.True(section.IsVisible);
             Assert.Equal(9m, input.Value);
@@ -140,7 +140,7 @@ public class ChainTsxOwnerTileTests : IDisposable
             ctx.SelectedState.SelectedChain = chain;
             Dispatcher.UIThread.RunJobs();
 
-            var input = window.FindControl<NumericUpDown>("PropChainTsxOwnerInput")!;
+            var input = window.FindControl<NumericUpDown>("PropChainPlacedTile")!;
             input.Value = 16m;
             Dispatcher.UIThread.RunJobs();
 
@@ -164,7 +164,7 @@ public class ChainTsxOwnerTileTests : IDisposable
             ctx.SelectedState.SelectedChain = chain;
             Dispatcher.UIThread.RunJobs();
 
-            var input = window.FindControl<NumericUpDown>("PropChainTsxOwnerInput")!;
+            var input = window.FindControl<NumericUpDown>("PropChainPlacedTile")!;
             input.Value = 20m; // "Idle"'s own owner tile
             Dispatcher.UIThread.RunJobs();
 
@@ -193,7 +193,7 @@ public class ChainTsxOwnerTileTests : IDisposable
             syncButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
 
-            var input = window.FindControl<NumericUpDown>("PropChainTsxOwnerInput")!;
+            var input = window.FindControl<NumericUpDown>("PropChainPlacedTile")!;
             Assert.Equal(8m, input.Value); // frame 0's own tile id
 
             var onDisk = Disk(_tsxPath);

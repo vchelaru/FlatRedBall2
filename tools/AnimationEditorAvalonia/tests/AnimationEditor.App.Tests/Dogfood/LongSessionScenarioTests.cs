@@ -55,14 +55,14 @@ public class LongSessionScenarioTests
             AnimationChainSave walk = editor.ChainNamed("Walk");
             editor.Expand(walk);
             editor.ClickRow(walk.Frames[0]);
-            editor.TypeNumber("PropPixelX", round.ToString());
-            editor.TypeNumber("PropPixelY", round.ToString());
+            editor.TypeNumber("PropFramePositionX", round.ToString());
+            editor.TypeNumber("PropFramePositionY", round.ToString());
             editor.ClickTab("enemy.achx");
             AnimationChainSave bite = editor.ChainNamed("Bite");
             editor.Expand(bite);
             editor.ClickRow(bite.Frames[0]);
-            editor.TypeNumber("PropPixelX", (round * 2).ToString());
-            editor.TypeNumber("PropPixelY", (round * 2).ToString());
+            editor.TypeNumber("PropFramePositionX", (round * 2).ToString());
+            editor.TypeNumber("PropFramePositionY", (round * 2).ToString());
         }
 
         editor.ThrowIfErrorShown();
@@ -106,7 +106,7 @@ public class LongSessionScenarioTests
         editor.Press(Key.Up, RawInputModifiers.Alt);
         editor.Press(Key.Delete);
         editor.ClickRow(walk.Frames[1]);
-        editor.TypeNumber("PropPixelX", "40");
+        editor.TypeNumber("PropFramePositionX", "40");
         editor.ThrowIfErrorShown();
         int heroSteps = editor.UndoLabels.Count;
         heroSteps.ShouldBe(7);
@@ -116,7 +116,7 @@ public class LongSessionScenarioTests
         AnimationChainSave bite = editor.ChainNamed("Bite");
         editor.Expand(bite);
         editor.ClickRow(bite.Frames[0]);
-        editor.TypeNumber("PropPixelY", "8");
+        editor.TypeNumber("PropFramePositionY", "8");
         // Enter leaves focus in the inspector box, where Ctrl+D would edit text; click the row first.
         editor.ClickRow(bite.Frames[0]);
         editor.Press(Key.D, RawInputModifiers.Control);
@@ -177,7 +177,7 @@ public class LongSessionScenarioTests
         editor.Click(editor.RowButton(walk, "Add Frame"));
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[2]);
-        editor.TypeNumber("PropPixelX", "32");
+        editor.TypeNumber("PropFramePositionX", "32");
         editor.RightClickRow(walk);
         editor.PickTreeMenuItem("Invert Frame Order");
         editor.ClickRow(walk.Frames[0]);

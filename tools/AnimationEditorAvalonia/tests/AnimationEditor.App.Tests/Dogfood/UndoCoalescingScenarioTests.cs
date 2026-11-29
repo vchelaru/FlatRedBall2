@@ -32,8 +32,8 @@ public class UndoCoalescingScenarioTests
         using var _ = editor;
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropRed", "10");
-        editor.TypeNumber("PropGreen", "20");
+        editor.TypeNumber("PropFrameColorR", "10");
+        editor.TypeNumber("PropFrameColorG", "20");
         frame.Green.ShouldBe(20);
         editor.UndoManager.Undo();
 
@@ -47,8 +47,8 @@ public class UndoCoalescingScenarioTests
         using var _ = editor;
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropAlpha", "10");
-        editor.TypeNumber("PropAlpha", "20");
+        editor.TypeNumber("PropFrameColorA", "10");
+        editor.TypeNumber("PropFrameColorA", "20");
         editor.UndoManager.Undo();
 
         frame.Alpha.ShouldBe(10);
@@ -68,7 +68,7 @@ public class UndoCoalescingScenarioTests
 
         editor.TypeText($"Prop{kind}Name", "Hurt");
         shape.Name.ShouldBe("Hurt");
-        editor.TypeNumber($"Prop{kind}X", "7");
+        editor.TypeNumber($"Prop{kind}OffsetX", "7");
         editor.UndoManager.Undo();
 
         (shape.Name, shape.X).ShouldBe(("Hurt", 0f));
@@ -90,7 +90,7 @@ public class UndoCoalescingScenarioTests
             editor.Type(name);
             editor.Press(Key.Enter);
         }
-        editor.TypeNumber("PropPolygonX", "7");
+        editor.TypeNumber("PropPolygonOffsetX", "7");
         (polygon.Name, polygon.X).ShouldBe(("B", 7f));
 
         editor.UndoManager.Undo();

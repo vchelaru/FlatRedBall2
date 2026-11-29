@@ -38,7 +38,7 @@ public class PropertyPanelFormatStringTests
             ctx.SelectedState.SelectedFrame = frame;
             Dispatcher.UIThread.RunJobs();
 
-            var propRelX = window.FindControl<NumericUpDown>("PropRelX")!;
+            var propRelX = window.FindControl<NumericUpDown>("PropFrameOffsetX")!;
 
             Assert.Equal("5", propRelX.Text);
         }
@@ -58,7 +58,7 @@ public class PropertyPanelFormatStringTests
             ctx.SelectedState.SelectedFrame = frame;
             Dispatcher.UIThread.RunJobs();
 
-            var propRelY = window.FindControl<NumericUpDown>("PropRelY")!;
+            var propRelY = window.FindControl<NumericUpDown>("PropFrameOffsetY")!;
 
             Assert.Equal("2.5", propRelY.Text);
         }

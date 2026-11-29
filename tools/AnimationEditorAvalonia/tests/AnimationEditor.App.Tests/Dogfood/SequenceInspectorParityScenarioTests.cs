@@ -71,7 +71,7 @@ public class SequenceInspectorParityScenarioTests
         using AnimationEditorHarness editor = new AnimationEditorHarness();
         var (_, frame) = await OpenBothTabsAsync(editor);
         await SelectFrameAsync(editor, frame);
-        var frameHeader = editor.Control<NumericUpDown>("PropRelX").FindAncestorOfType<Border>()!
+        var frameHeader = editor.Control<NumericUpDown>("PropFrameOffsetX").FindAncestorOfType<Border>()!
             .GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "TRANSFORM");
         await SelectTrackAsync(editor);
 

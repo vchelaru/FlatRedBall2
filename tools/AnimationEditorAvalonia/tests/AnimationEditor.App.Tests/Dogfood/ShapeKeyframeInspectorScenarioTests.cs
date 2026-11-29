@@ -58,7 +58,7 @@ public class ShapeKeyframeInspectorScenarioTests
             OffsetRow(editor).DiamondButton.IsChecked.ShouldBe(true);
             OffsetRow(editor).SelectedCurve.ShouldBe(KeyframeCurveChoice.Linear);
             SizeRow(editor).SelectedCurve.ShouldBe(KeyframeCurveChoice.EaseIn);
-            editor.Control<NumericUpDown>("PropRectX").IsReadOnly.ShouldBeFalse();
+            editor.Control<NumericUpDown>("PropRectOffsetX").IsReadOnly.ShouldBeFalse();
         }
     }
 
@@ -91,10 +91,10 @@ public class ShapeKeyframeInspectorScenarioTests
             rects[1].SkipSizeKeyframe.ShouldBeFalse("the groups are independent");
             editor.UndoLabels[^1].ShouldBe("Disable Shape Offset Keyframe");
             row.CurvesVisible.ShouldBeFalse();
-            NumericUpDown x = editor.Control<NumericUpDown>("PropRectX");
+            NumericUpDown x = editor.Control<NumericUpDown>("PropRectOffsetX");
             x.IsReadOnly.ShouldBeTrue();
             x.Value.ShouldBe(45m, "the Linear glide from 0 to 90 across two frames, at the start of the middle frame");
-            editor.Control<NumericUpDown>("PropRectScaleX").IsReadOnly.ShouldBeFalse();
+            editor.Control<NumericUpDown>("PropRectSizeX").IsReadOnly.ShouldBeFalse();
             rects[1].X.ShouldBe(999f, "the shape's own stored value is left alone");
             AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames[1].ShapesSave!.AARectSaves.Single()
                 .SkipOffsetKeyframe.ShouldBeTrue();
@@ -103,7 +103,7 @@ public class ShapeKeyframeInspectorScenarioTests
 
             rects[1].SkipOffsetKeyframe.ShouldBeFalse();
             OffsetRow(editor).DiamondButton.IsChecked.ShouldBe(true);
-            editor.Control<NumericUpDown>("PropRectX").IsReadOnly.ShouldBeFalse();
+            editor.Control<NumericUpDown>("PropRectOffsetX").IsReadOnly.ShouldBeFalse();
         }
     }
 
@@ -136,7 +136,7 @@ public class ShapeKeyframeInspectorScenarioTests
             editor.ClickRow(rects[1]);
             int undoCount = editor.UndoLabels.Count;
 
-            editor.TypeNumber("PropRectX", "5");
+            editor.TypeNumber("PropRectOffsetX", "5");
 
             rects[1].X.ShouldBe(999f);
             editor.UndoLabels.Count.ShouldBe(undoCount);
@@ -152,7 +152,7 @@ public class ShapeKeyframeInspectorScenarioTests
             rects[1].SkipOffsetKeyframe = true;
             editor.ClickRow(rects[1]);
 
-            editor.TypeNumber("PropRectScaleX", "33");
+            editor.TypeNumber("PropRectSizeX", "33");
 
             rects[1].ScaleX.ShouldBe(33f);
             rects[1].X.ShouldBe(999f, "the field showed the computed 45, which must not become the stored value");

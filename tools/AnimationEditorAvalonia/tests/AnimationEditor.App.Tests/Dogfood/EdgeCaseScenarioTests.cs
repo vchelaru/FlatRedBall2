@@ -108,7 +108,7 @@ public class EdgeCaseScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.TypeNumber("PropPixelW", "0");
+        editor.TypeNumber("PropFrameSizeW", "0");
 
         (walk.Frames[0].RightCoordinate - walk.Frames[0].LeftCoordinate).ShouldBeGreaterThan(0f, "a frame with no width draws nothing and cannot be grabbed again");
     }
@@ -145,7 +145,7 @@ public class EdgeCaseScenarioTests
         editor.PickTreeMenuItem("Add AxisAlignedRectangle");
         AARectSave rect = walk.Frames[0].ShapesSave!.AARectSaves.Single();
 
-        editor.TypeNumber("PropRectScaleX", "-3");
+        editor.TypeNumber("PropRectSizeX", "-3");
 
         rect.ScaleX.ShouldBeGreaterThan(0f, "a collision rectangle with a negative half-width is meaningless");
     }

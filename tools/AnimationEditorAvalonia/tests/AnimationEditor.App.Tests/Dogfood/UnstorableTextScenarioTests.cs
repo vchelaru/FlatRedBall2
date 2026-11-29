@@ -135,7 +135,7 @@ public class UnstorableTextScenarioTests
         AARectSave rect = walk.Frames[0].ShapesSave!.AARectSaves.Single();
         editor.ClickRow(rect);
 
-        editor.TypeNumber("PropRectX", "7");
+        editor.TypeNumber("PropRectOffsetX", "7");
 
         rect.X.ShouldBe(7);
         rect.Name.ShouldBe(Bad);

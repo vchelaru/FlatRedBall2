@@ -10,8 +10,8 @@ namespace AnimationEditor.App.Tests;
 
 /// <summary>
 /// Regression test for #1118: PropRectName/PropCircleName only wired LostFocus, so Enter did
-/// nothing while every other editable text field in the property panel (PropAlpha, PropTextureName,
-/// PropRed/Green/Blue) already commits on Enter too (see InspectorChannelCommitTests). Enter must
+/// nothing while every other editable text field in the property panel (PropFrameColorA, PropTextureName,
+/// PropFrameColorR/Green/Blue) already commits on Enter too (see InspectorChannelCommitTests). Enter must
 /// commit the name without requiring focus to move elsewhere.
 /// </summary>
 public class ShapeNamePanelEnterCommitTests

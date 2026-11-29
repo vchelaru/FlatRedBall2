@@ -101,7 +101,7 @@ public class MultiSelectLockedInspectorTests
             ctx.SelectedState.SelectedNodes = new List<object> { locked, open };
             FlushUi();
 
-            var red = window.FindControl<NumericUpDown>("PropRed")!;
+            var red = window.FindControl<NumericUpDown>("PropFrameColorR")!;
             Assert.Equal(20m, red.Value);
             Assert.NotEqual("(mixed)", red.PlaceholderText);
         }
@@ -128,7 +128,7 @@ public class MultiSelectLockedInspectorTests
                 : new List<object> { openRect, lockedRect };
             FlushUi();
 
-            Assert.Equal(5m, window.FindControl<NumericUpDown>("PropRectX")!.Value);
+            Assert.Equal(5m, window.FindControl<NumericUpDown>("PropRectOffsetX")!.Value);
             Assert.True(window.FindControl<StackPanel>("PropRectPanel")!.IsEnabled);
         }
         finally { window.Close(); }
@@ -180,7 +180,7 @@ public class MultiSelectLockedInspectorTests
                 : new List<object> { openPoly, lockedPoly };
             FlushUi();
 
-            Assert.Equal(7m, window.FindControl<NumericUpDown>("PropPolygonX")!.Value);
+            Assert.Equal(7m, window.FindControl<NumericUpDown>("PropPolygonOffsetX")!.Value);
             Assert.True(window.FindControl<StackPanel>("PropPolygonPanel")!.IsEnabled);
         }
         finally { window.Close(); }
@@ -333,13 +333,13 @@ public class MultiSelectLockedInspectorTests
                 : new List<object> { open, locked };
             FlushUi();
 
-            window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("PropFlipH")!.IsChecked = true;
+            window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("PropFrameFlipH")!.IsChecked = true;
             FlushUi();
-            window.FindControl<NumericUpDown>("PropRelX")!.Value = 4m;
+            window.FindControl<NumericUpDown>("PropFrameOffsetX")!.Value = 4m;
             FlushUi();
             // Color channels commit on focus loss.
-            var red = window.FindControl<NumericUpDown>("PropRed")!;
-            var alpha = window.FindControl<NumericUpDown>("PropAlpha")!;
+            var red = window.FindControl<NumericUpDown>("PropFrameColorR")!;
+            var alpha = window.FindControl<NumericUpDown>("PropFrameColorA")!;
             red.Focus();
             FlushUi();
             red.Value = 77m;
@@ -393,7 +393,7 @@ public class MultiSelectLockedInspectorTests
             }
 
             Select(lockedRect, openRect, s => ctx.SelectedState.SelectedRectangle = (AARectSave)s);
-            window.FindControl<NumericUpDown>("PropRectX")!.Value = 40m;
+            window.FindControl<NumericUpDown>("PropRectOffsetX")!.Value = 40m;
             FlushUi();
             Assert.Equal(40f, openRect.X);
             Assert.Equal(1f, lockedRect.X);
@@ -405,7 +405,7 @@ public class MultiSelectLockedInspectorTests
             Assert.Equal(3f, lockedCircle.Radius);
 
             Select(lockedPoly, openPoly, s => ctx.SelectedState.SelectedPolygon = (PolygonSave)s);
-            window.FindControl<NumericUpDown>("PropPolygonX")!.Value = 30m;
+            window.FindControl<NumericUpDown>("PropPolygonOffsetX")!.Value = 30m;
             FlushUi();
             Assert.Equal(30f, openPoly.X);
             Assert.Equal(1f, lockedPoly.X);

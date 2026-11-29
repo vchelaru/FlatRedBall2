@@ -41,7 +41,7 @@ public class TwoThingsAtOnceScenarioTests
 
         for (int x = 1; x <= 20; x++)
         {
-            editor.TypeNumber("PropPixelX", x.ToString());
+            editor.TypeNumber("PropFramePositionX", x.ToString());
         }
         editor.ClickMenu("MenuReloadFromDisk");
         editor.Wait(TimeSpan.FromMilliseconds(100));

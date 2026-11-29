@@ -36,7 +36,7 @@ public class InspectorFocusHotkeyScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        Focus(editor, editor.Control<ToggleButton>("PropFlipH"));
+        Focus(editor, editor.Control<ToggleButton>("PropFrameFlipH"));
 
         editor.Press(Key.Delete);
 
@@ -69,7 +69,7 @@ public class InspectorFocusHotkeyScenarioTests
         AnimationFrameSave first = walk.Frames[0];
         editor.Expand(walk);
         editor.ClickRow(first);
-        Focus(editor, editor.Control<ComboBox>("PropColorMode"));
+        Focus(editor, editor.Control<ComboBox>("PropFrameColorMode"));
 
         editor.Press(Key.Down, RawInputModifiers.Alt);
 
@@ -86,7 +86,7 @@ public class InspectorFocusHotkeyScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
         bool wasPlaying = editor.Preview.IsPlaying;
-        Focus(editor, editor.Control<ComboBox>("PropColorMode"));
+        Focus(editor, editor.Control<ComboBox>("PropFrameColorMode"));
 
         editor.Press(Key.Space);
 

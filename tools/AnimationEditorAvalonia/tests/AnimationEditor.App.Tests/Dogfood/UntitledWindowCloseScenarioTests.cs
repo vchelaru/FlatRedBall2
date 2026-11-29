@@ -177,7 +177,7 @@ public class UntitledWindowCloseScenarioTests
             AnimationChainSave walk = editor.ChainNamed("Walk");
             editor.Expand(walk);
             editor.ClickRow(walk.Frames[0]);
-            editor.TypeNumber("PropPixelX", "8");
+            editor.TypeNumber("PropFramePositionX", "8");
             string untitled = NewUntitledTabWithAChain(editor, "Idle");
             editor.Dialogs.AnswerNextSaveDiscardCancel(SaveDiscardCancelChoice.Discard);
             editor.Dialogs.AnswerNextSaveDiscardCancel(SaveDiscardCancelChoice.Discard);

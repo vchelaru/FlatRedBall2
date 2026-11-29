@@ -78,7 +78,7 @@ public class InspectorFieldFidelityScenarioTests
         var frame = editor.ChainNamed("Walk").Frames[0];
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
 
         frame.LeftCoordinate.ShouldBe(8f);
         (frame.TopCoordinate, frame.BottomCoordinate).ShouldBe((0.5f, 16.25f));
@@ -112,7 +112,7 @@ public class InspectorFieldFidelityScenarioTests
         var frame = editor.ChainNamed("Walk").Frames[0];
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropRelX", "5");
+        editor.TypeNumber("PropFrameOffsetX", "5");
 
         frame.RelativeY.ShouldBe(1f / 3f);
     }
@@ -124,7 +124,7 @@ public class InspectorFieldFidelityScenarioTests
         var frame = editor.ChainNamed("Walk").Frames[0];
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
 
         (frame.LeftCoordinate, frame.RightCoordinate).ShouldBe((8f, 24.5f));
     }
@@ -144,7 +144,7 @@ public class InspectorFieldFidelityScenarioTests
         var polygon = editor.ChainNamed("Walk").Frames[0].ShapesSave!.PolygonSaves.First();
         editor.ClickRow(polygon);
 
-        editor.TypeNumber("PropPolygonX", "5");
+        editor.TypeNumber("PropPolygonOffsetX", "5");
         (polygon.X, polygon.Y).ShouldBe((5f, 1f / 3f));
 
         TypeVertex(editor, "PropPolygonVertex0X", "3");
@@ -172,8 +172,8 @@ public class InspectorFieldFidelityScenarioTests
         var frame = editor.ChainNamed("Walk").Frames[0];
         editor.ClickRow(frame);
 
-        editor.Control<NumericUpDown>("PropRed").Focus();
-        editor.Control<NumericUpDown>("PropGreen").Focus();
+        editor.Control<NumericUpDown>("PropFrameColorR").Focus();
+        editor.Control<NumericUpDown>("PropFrameColorG").Focus();
 
         editor.UndoLabels.ShouldBeEmpty();
         frame.Red.ShouldBe(300);
@@ -212,7 +212,7 @@ public class InspectorFieldFidelityScenarioTests
         editor.ClickRow(run, RawInputModifiers.Control);
 
         editor.Control<TextBox>("PropTextureName").Focus();
-        editor.Control<NumericUpDown>("PropPixelX").Focus();
+        editor.Control<NumericUpDown>("PropFramePositionX").Focus();
 
         editor.UndoLabels.ShouldBeEmpty();
         (walk.TextureName, run.TextureName).ShouldBe(("sheet.png", "other.png"));
@@ -261,7 +261,7 @@ public class InspectorFieldFidelityScenarioTests
         editor.ClickRow(walk.Frames[0]);
         editor.ClickRow(walk.Frames[1], RawInputModifiers.Control);
 
-        Should.NotThrow(() => editor.TypeNumber("PropPixelW", "* 999999999999"));
+        Should.NotThrow(() => editor.TypeNumber("PropFrameSizeW", "* 999999999999"));
     }
 
     [AvaloniaFact]
@@ -285,7 +285,7 @@ public class InspectorFieldFidelityScenarioTests
         editor.ClickRow(walk.Frames[0].ShapesSave!.AARectSaves.First());
         editor.ClickRow(walk.Frames[1].ShapesSave!.AARectSaves.First(), RawInputModifiers.Control);
 
-        editor.TypeNumber("PropRectScaleX", "- 8");
+        editor.TypeNumber("PropRectSizeX", "- 8");
 
         walk.Frames.ShouldAllBe(f => f.ShapesSave!.AARectSaves.First().ScaleX > 0);
     }
@@ -297,10 +297,10 @@ public class InspectorFieldFidelityScenarioTests
         var frame = editor.ChainNamed("Walk").Frames[0];
         editor.ClickRow(frame);
 
-        editor.TypeNumber("PropPixelW", "* 999999999999");
+        editor.TypeNumber("PropFrameSizeW", "* 999999999999");
 
         frame.RightCoordinate.ShouldBe(16f);
-        editor.Control<NumericUpDown>("PropPixelW").Value.ShouldBe(16m);
+        editor.Control<NumericUpDown>("PropFrameSizeW").Value.ShouldBe(16m);
     }
 
     [AvaloniaFact]
@@ -321,8 +321,8 @@ public class InspectorFieldFidelityScenarioTests
         editor.ClickRow(walk);
         editor.ClickRow(run);
 
-        editor.Control<NumericUpDown>("PropPixelX").Value.ShouldNotBe(8);
-        editor.Control<NumericUpDown>("PropPixelW").Value.ShouldNotBe(16);
+        editor.Control<NumericUpDown>("PropFramePositionX").Value.ShouldNotBe(8);
+        editor.Control<NumericUpDown>("PropFrameSizeW").Value.ShouldNotBe(16);
     }
 
     [AvaloniaFact]
@@ -343,15 +343,15 @@ public class InspectorFieldFidelityScenarioTests
         editor.ClickRow(run);
         editor.ClickRow(walk, RawInputModifiers.Control);
 
-        editor.TypeNumber("PropPixelX", "4");
+        editor.TypeNumber("PropFramePositionX", "4");
 
         (walk.LeftCoordinate, run.LeftCoordinate).ShouldBe((4f, 4f));
     }
 
     [AvaloniaTheory]
-    [InlineData("PropPixelX", "* 999999999999")]
-    [InlineData("PropPixelW", "* 999999999999")]
-    [InlineData("PropPixelW", "- 20")]
+    [InlineData("PropFramePositionX", "* 999999999999")]
+    [InlineData("PropFrameSizeW", "* 999999999999")]
+    [InlineData("PropFrameSizeW", "- 20")]
     public async Task Region_RefusedRelativeEditOnMixedFractionalFrames_ChangesNothing(string field, string text)
     {
         using var editor = await Open(chain =>
@@ -381,7 +381,7 @@ public class InspectorFieldFidelityScenarioTests
         editor.ClickRow(frames[0]);
         editor.ClickRow(frames[1], RawInputModifiers.Control);
 
-        editor.TypeNumber("PropPixelW", "- 16");
+        editor.TypeNumber("PropFrameSizeW", "- 16");
 
         frames[0].RightCoordinate.ShouldBe(15.6f);
         frames[1].RightCoordinate.ShouldBe(20f); // 19.6 shows as 20
@@ -395,10 +395,10 @@ public class InspectorFieldFidelityScenarioTests
         using var editor = await Open(chain => chain.Frames[0].RelativeX = 1f / 3f);
         editor.ClickRow(editor.ChainNamed("Walk").Frames[0]);
 
-        Clear(editor, editor.Control<NumericUpDown>("PropRelX").GetVisualDescendants().OfType<TextBox>().First(), leave);
+        Clear(editor, editor.Control<NumericUpDown>("PropFrameOffsetX").GetVisualDescendants().OfType<TextBox>().First(), leave);
 
         editor.UndoLabels.ShouldBeEmpty();
-        editor.Control<NumericUpDown>("PropRelX").Value.ShouldBe(0.33333334m);
+        editor.Control<NumericUpDown>("PropFrameOffsetX").Value.ShouldBe(0.33333334m);
     }
 
     [AvaloniaFact]

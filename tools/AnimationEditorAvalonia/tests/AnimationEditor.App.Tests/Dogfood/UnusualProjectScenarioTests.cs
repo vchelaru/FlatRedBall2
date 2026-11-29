@@ -36,7 +36,7 @@ public class UnusualProjectScenarioTests
         editor.Wireframe.BitmapSize.ShouldBe((64, 64), "the texture beside a deeply nested file still loads");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
         editor.Control<TextBlock>("StatusSaveLabel").Text.ShouldBe("Auto Save On");
         AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single().LeftCoordinate.ShouldBe(8);
     }
@@ -56,7 +56,7 @@ public class UnusualProjectScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
         AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single().TextureName
             .ShouldBe("art/sheet.png", "the save heals the separator so the file is portable");
     }
@@ -102,7 +102,7 @@ public class UnusualProjectScenarioTests
 
         editor.Expand(second);
         editor.ClickRow(second.Frames[0]);
-        editor.TypeNumber("PropPixelX", "32");
+        editor.TypeNumber("PropFramePositionX", "32");
 
         editor.PixelRectOf(second.Frames[0]).X.ShouldBe(32);
         editor.PixelRectOf(first.Frames[0]).X.ShouldBe(0, "the edit lands on the clicked chain, not the first chain with that name");
@@ -192,7 +192,7 @@ public class UnusualProjectScenarioTests
         panel.Contains(box.Center).ShouldBeTrue("fit to view brings the far corner onto the screen");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.TypeNumber("PropPixelX", "4032");
+        editor.TypeNumber("PropFramePositionX", "4032");
 
         editor.PixelRectOf(walk.Frames[0]).ShouldBe((4032, 4000, 64, 64));
         AnimationFrameSave saved = AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single();
@@ -212,7 +212,7 @@ public class UnusualProjectScenarioTests
 
         for (int x = 1; x <= 100; x++)
         {
-            editor.TypeNumber("PropPixelX", x.ToString());
+            editor.TypeNumber("PropFramePositionX", x.ToString());
         }
         editor.HotReloads.ShouldBeEmpty("the editor's own auto-saves must not read back as external changes");
         editor.PixelRectOf(walk.Frames[0]).X.ShouldBe(100);
@@ -250,7 +250,7 @@ public class UnusualProjectScenarioTests
         editor.PixelRectOf(walk.Frames[0]).ShouldBe((0, 0, 16, 16), "0..0.25 of 64 px is 16 px");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
         AnimationChainListSave saved = AnimationEditorHarness.ReadSaved(path);
         saved.CoordinateType.ShouldBe(TextureCoordinateType.Pixel, "the converted file is written in pixels from then on");
         (saved.AnimationChains.Single().Frames.Single().LeftCoordinate, saved.AnimationChains.Single().Frames.Single().RightCoordinate).ShouldBe((8f, 24f));
@@ -308,7 +308,7 @@ public class UnusualProjectScenarioTests
         AnimationChainSave marche = editor.ChainNamed("Marche");
         editor.Expand(marche);
         editor.ClickRow(marche.Frames[0]);
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
         editor.Control<TextBlock>("StatusSaveLabel").Text.ShouldBe("Auto Save On");
         AnimationFrameSave saved = AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single();
         saved.LeftCoordinate.ShouldBe(8);
@@ -328,7 +328,7 @@ public class UnusualProjectScenarioTests
         editor.PixelRectOf(walk.Frames[1]).ShouldBe((993, 0, 7, 7));
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[1]);
-        editor.TypeNumber("PropPixelY", "0");
+        editor.TypeNumber("PropFramePositionY", "0");
 
         AnimationChainListSave saved = AnimationEditorHarness.ReadSaved(path);
         AnimationFrameSave first = saved.AnimationChains.Single().Frames[0];
@@ -372,7 +372,7 @@ public class UnusualProjectScenarioTests
         MakeUnwritable(path);
         try
         {
-            editor.TypeNumber("PropPixelX", "8");
+            editor.TypeNumber("PropFramePositionX", "8");
 
             editor.PixelRectOf(walk.Frames[0]).X.ShouldBe(8, "the edit itself is kept");
             editor.Control<TextBlock>("StatusSaveLabel").Text.ShouldBe("Auto Save Failed");
@@ -384,7 +384,7 @@ public class UnusualProjectScenarioTests
             MakeWritable(path);
         }
 
-        editor.TypeNumber("PropPixelX", "16");
+        editor.TypeNumber("PropFramePositionX", "16");
 
         editor.Control<TextBlock>("StatusSaveLabel").Text.ShouldBe("Auto Save On", "the next edit saves again once the file is writable");
         AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single().LeftCoordinate.ShouldBe(16);
@@ -406,7 +406,7 @@ public class UnusualProjectScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
         editor.Control<TextBox>("PropTextureName").Text.ShouldBe("../../sheet.png", "the inspector shows the path as stored");
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
         AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single().TextureName.ShouldBe("../../sheet.png");
     }
 
@@ -425,7 +425,7 @@ public class UnusualProjectScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
         AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single().TextureName.ShouldBe("art/sprites/sheet.png");
     }
 

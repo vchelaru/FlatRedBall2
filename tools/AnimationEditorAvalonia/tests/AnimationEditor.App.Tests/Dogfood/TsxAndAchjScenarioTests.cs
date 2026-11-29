@@ -53,7 +53,7 @@ public class TsxAndAchjScenarioTests
         editor.RightClickRow(walk.Frames[0]);
         editor.PickTreeMenuItem("Add AxisAlignedRectangle");
         editor.ClickRow(walk.Frames[0]);
-        editor.TypeNumber("PropRed", "77");
+        editor.TypeNumber("PropFrameColorR", "77");
 
         editor.Press(Key.S, RawInputModifiers.Control);
 
@@ -428,7 +428,7 @@ public class TsxAndAchjScenarioTests
         editor.Expand(chain);
         editor.ClickRow(chain.Frames[0]);
 
-        editor.TypeNumber("PropPixelW", "32");
+        editor.TypeNumber("PropFrameSizeW", "32");
 
         editor.PixelRectOf(chain.Frames[0]).Width.ShouldBe(32);
         editor.PixelRectOf(chain.Frames[1]).Width.ShouldBe(32, "a tileset animation has one footprint for all its frames");
@@ -444,7 +444,7 @@ public class TsxAndAchjScenarioTests
         editor.ClickRow(chain);
         editor.Services.ProjectManager.GetTsxOwnerTileId(chain).ShouldBe(0u);
 
-        editor.TypeNumber("PropChainTsxOwnerInput", "5");
+        editor.TypeNumber("PropChainPlacedTile", "5");
 
         editor.Control<Control>("PropChainTsxOwnerError").IsVisible.ShouldBeFalse();
         editor.Services.ProjectManager.GetTsxOwnerTileId(chain).ShouldBe(5u);

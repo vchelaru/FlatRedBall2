@@ -181,7 +181,7 @@ public class EditingScenarioTests
         editor.RightClickRow(walk.Frames[0]);
         editor.PickTreeMenuItem("Add AxisAlignedRectangle");
         AARectSave rect = walk.Frames[0].ShapesSave!.AARectSaves.Single();
-        editor.TypeNumber("PropRectScaleX", "3");
+        editor.TypeNumber("PropRectSizeX", "3");
 
         editor.RightClickRow(rect);
         editor.PickTreeMenuItem("Match Frame Size");
@@ -262,7 +262,7 @@ public class EditingScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.TypeNumber("PropRelX", "-7.5");
+        editor.TypeNumber("PropFrameOffsetX", "-7.5");
 
         walk.Frames[0].RelativeX.ShouldBe(-7.5f);
         AnimationEditorHarness.ReadSaved(path).AnimationChains.Single().Frames.Single().RelativeX.ShouldBe(-7.5f);

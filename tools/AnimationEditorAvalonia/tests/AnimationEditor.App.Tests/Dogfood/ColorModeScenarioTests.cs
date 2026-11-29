@@ -27,12 +27,12 @@ public class ColorModeScenarioTests
 
         editor.ClickRow(walk.Frames[1]);
 
-        ComboBox mode = editor.Control<ComboBox>("PropColorMode");
+        ComboBox mode = editor.Control<ComboBox>("PropFrameColorMode");
         mode.SelectedIndex.ShouldBe(-1);
         mode.PlaceholderText.ShouldBe("Multiply");
         // The inherited mode is greyed exactly like an inherited channel's placeholder.
         TextBlock modeGhost = mode.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "PlaceholderTextBlock");
-        TextBlock redGhost = editor.Control<NumericUpDown>("PropRed").GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "PART_Placeholder");
+        TextBlock redGhost = editor.Control<NumericUpDown>("PropFrameColorR").GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "PART_Placeholder");
         (modeGhost.Foreground, modeGhost.Opacity).ShouldBe((redGhost.Foreground, redGhost.Opacity));
         mode.Items.OfType<ComboBoxItem>().Select(item => item.Content).ShouldBe(new object[] { "Inherit", "Multiply", "Add" });
     }
@@ -51,10 +51,10 @@ public class ColorModeScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[1]);
 
-        editor.PickComboItem("PropColorMode", "Inherit");
+        editor.PickComboItem("PropFrameColorMode", "Inherit");
 
         walk.Frames[1].ColorOperation.ShouldBeNull();
-        ComboBox mode = editor.Control<ComboBox>("PropColorMode");
+        ComboBox mode = editor.Control<ComboBox>("PropFrameColorMode");
         mode.SelectedIndex.ShouldBe(-1);
         mode.PlaceholderText.ShouldBe("Multiply");
         editor.UndoLabels.ShouldBe(new[] { "Set Frame Color Mode" });
@@ -71,9 +71,9 @@ public class ColorModeScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.PickComboItem("PropColorMode", "Inherit");
+        editor.PickComboItem("PropFrameColorMode", "Inherit");
 
-        ComboBox mode = editor.Control<ComboBox>("PropColorMode");
+        ComboBox mode = editor.Control<ComboBox>("PropFrameColorMode");
         mode.SelectedIndex.ShouldBe(-1);
         mode.PlaceholderText.ShouldBe("None", "nothing earlier sets a mode, so no tint applies");
         editor.UndoManager.CanUndo.ShouldBeFalse();
@@ -90,13 +90,13 @@ public class ColorModeScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        editor.Control<ComboBox>("PropColorMode").Focus();
+        editor.Control<ComboBox>("PropFrameColorMode").Focus();
         editor.Layout();
 
         editor.Press(Key.Delete);
 
         walk.Frames[0].ColorOperation.ShouldBeNull();
-        editor.Control<ComboBox>("PropColorMode").PlaceholderText.ShouldBe("None");
+        editor.Control<ComboBox>("PropFrameColorMode").PlaceholderText.ShouldBe("None");
     }
 
     [AvaloniaFact]
@@ -112,9 +112,9 @@ public class ColorModeScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
         editor.ClickRow(walk.Frames[1], RawInputModifiers.Shift);
-        editor.Control<ComboBox>("PropColorMode").PlaceholderText.ShouldBe("(mixed)");
+        editor.Control<ComboBox>("PropFrameColorMode").PlaceholderText.ShouldBe("(mixed)");
 
-        editor.PickComboItem("PropColorMode", "Inherit");
+        editor.PickComboItem("PropFrameColorMode", "Inherit");
 
         walk.Frames.Select(frame => frame.ColorOperation).ShouldBe(new ColorOperation?[] { null, null });
         editor.UndoLabels.ShouldBe(new[] { "Set Frame Color Mode" });

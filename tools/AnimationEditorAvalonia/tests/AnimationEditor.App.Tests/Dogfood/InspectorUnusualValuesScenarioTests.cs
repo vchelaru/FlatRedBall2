@@ -87,8 +87,8 @@ public class InspectorUnusualValuesScenarioTests
         editor.ClickRow(editor.ChainNamed("Walk").Frames[0]);
         editor.ClickRow(editor.ChainNamed("Run").Frames[0]);
 
-        editor.Control<NumericUpDown>("PropPixelX").Value.ShouldNotBe(8);
-        editor.Control<NumericUpDown>("PropPixelW").Value.ShouldNotBe(16);
+        editor.Control<NumericUpDown>("PropFramePositionX").Value.ShouldNotBe(8);
+        editor.Control<NumericUpDown>("PropFrameSizeW").Value.ShouldNotBe(16);
     }
 
     [AvaloniaFact]
@@ -110,13 +110,13 @@ public class InspectorUnusualValuesScenarioTests
         editor.ClickRow(walk.Frames[1], RawInputModifiers.Control);
         string before = AnimationEditorHarness.ReadSaved(path).ToJsonString();
 
-        editor.TypeNumber("PropPixelX", "+ 2");
-        editor.TypeNumber("PropPixelW", "* 2");
-        editor.TypeNumber("PropRelX", "3");
+        editor.TypeNumber("PropFramePositionX", "+ 2");
+        editor.TypeNumber("PropFrameSizeW", "* 2");
+        editor.TypeNumber("PropFrameOffsetX", "3");
         editor.TypeFlanker("PropFrameLen", "0.3");
-        editor.TypeNumber("PropRed", "20");
-        editor.TypeNumber("PropAlpha", "30");
-        editor.Click(editor.Control<Control>("PropFlipH"));
+        editor.TypeNumber("PropFrameColorR", "20");
+        editor.TypeNumber("PropFrameColorA", "30");
+        editor.Click(editor.Control<Control>("PropFrameFlipH"));
 
         (held.LeftCoordinate, held.RightCoordinate, held.RelativeX, held.Red, held.Alpha, held.FlipHorizontal).ShouldBe((0f, 16f, 0f, null, null, false));
         walk.Frames.Select(f => (f.LeftCoordinate, f.RightCoordinate)).ShouldBe(new[] { (18f, 50f), (34f, 50f) });

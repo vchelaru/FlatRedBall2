@@ -53,9 +53,9 @@ public class PropertyPanelCoalescingTests
             ctx.SelectedState.SelectedFrame = frame;
             Dispatcher.UIThread.RunJobs();
 
-            var propRelX = window.FindControl<NumericUpDown>("PropRelX")!;
+            var propRelX = window.FindControl<NumericUpDown>("PropFrameOffsetX")!;
 
-            // Each tick fires ValueChanged -> ApplyFrameRelative -> AppCommands.SetFrameRelative,
+            // Each tick fires ValueChanged -> ApplyFrameOffset -> AppCommands.SetFrameRelative,
             // which raises AnimationChainsChanged -> queues RefreshPropertyPanel. Pumping the
             // dispatcher after each tick lets that queued refresh actually run before the next
             // tick, exactly as it would in a live wheel-scroll session.

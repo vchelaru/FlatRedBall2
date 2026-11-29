@@ -65,7 +65,7 @@ public class QaScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        TextBox box = editor.Control<NumericUpDown>("PropPixelX").GetVisualDescendants().OfType<TextBox>().First();
+        TextBox box = editor.Control<NumericUpDown>("PropFramePositionX").GetVisualDescendants().OfType<TextBox>().First();
         box.Focus();
         editor.Layout();
         box.SelectAll();
@@ -498,7 +498,7 @@ public class QaScenarioTests
         editor.ClickRow(walk.Frames[0]);
 
         editor.RowButton(walk, "Add Frame").IsEffectivelyVisible.ShouldBeFalse("a locked chain cannot take frames");
-        editor.TypeNumber("PropPixelX", "8");
+        editor.TypeNumber("PropFramePositionX", "8");
         editor.TypeFlanker("PropFrameLen", "0.5");
 
         walk.Frames[0].LeftCoordinate.ShouldBe(0f);
@@ -605,13 +605,13 @@ public class QaScenarioTests
         AnimationChainSave walk = editor.ChainNamed("Walk");
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
-        TextBox pixelX = editor.Control<NumericUpDown>("PropPixelX").GetVisualDescendants().OfType<TextBox>().First();
+        TextBox pixelX = editor.Control<NumericUpDown>("PropFramePositionX").GetVisualDescendants().OfType<TextBox>().First();
         pixelX.Focus();
         editor.Layout();
 
         editor.Press(Key.Tab);
         editor.Layout();
-        TextBox pixelY = editor.Control<NumericUpDown>("PropPixelY").GetVisualDescendants().OfType<TextBox>().First();
+        TextBox pixelY = editor.Control<NumericUpDown>("PropFramePositionY").GetVisualDescendants().OfType<TextBox>().First();
         pixelY.IsFocused.ShouldBeTrue("Tab should move to the next field");
         pixelY.SelectAll();
         editor.Type("24");

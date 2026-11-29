@@ -225,10 +225,10 @@ public class TutorialMainWindowIntegrationTests
         }
     }
 
-    // ── PropPixelX change updates wireframe frame rect ───────────────────────
+    // ── PropFramePositionX change updates wireframe frame rect ───────────────────────
 
     /// <summary>
-    /// Issue #106: changing PropPixelX must immediately shift the wireframe
+    /// Issue #106: changing PropFramePositionX must immediately shift the wireframe
     /// frame rectangle — without waiting for the async RefreshWireframe event.
     ///
     /// Before the fix, <c>ApplyFramePixelCoords</c> called
@@ -266,7 +266,7 @@ public class TutorialMainWindowIntegrationTests
             ctx.ProjectManager.AnimationChainListSave!.AnimationChains.Add(chain);
 
             // Load texture BEFORE selecting the frame so BitmapSize is non-zero
-            // when RefreshPropertyPanel runs and populates PropPixelX.
+            // when RefreshPropertyPanel runs and populates PropFramePositionX.
             var wireframe = GetWireframe(window);
             wireframe.LoadTexture(png);
             wireframe.SetCamera(0f, 0f, 1f);
@@ -276,8 +276,8 @@ public class TutorialMainWindowIntegrationTests
             ctx.SelectedState.SelectedFrame = frame;
             Dispatcher.UIThread.RunJobs(); // flush InvokeAsync(RefreshPropertyPanel)
 
-            var propX = window.FindControl<NumericUpDown>("PropPixelX")
-                        ?? throw new InvalidOperationException("PropPixelX not found");
+            var propX = window.FindControl<NumericUpDown>("PropFramePositionX")
+                        ?? throw new InvalidOperationException("PropFramePositionX not found");
 
             // Act: set X = 16  (moves frame from pixel column 0 to column 16)
             propX.Value = 16m;

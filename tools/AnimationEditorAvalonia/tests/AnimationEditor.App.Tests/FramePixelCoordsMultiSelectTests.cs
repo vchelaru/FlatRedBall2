@@ -82,7 +82,7 @@ public class FramePixelCoordsMultiSelectTests
             var wireframe = window.FindControl<WireframeControl>("WireframeCtrl")!;
             Assert.Equal((64, 64), wireframe.BitmapSize); // sanity: bitmap must be loaded for this section to work at all
 
-            var propPixelX = window.FindControl<NumericUpDown>("PropPixelX")!;
+            var propPixelX = window.FindControl<NumericUpDown>("PropFramePositionX")!;
             propPixelX.Value = 8m;
             FlushUi();
 
@@ -127,7 +127,7 @@ public class FramePixelCoordsMultiSelectTests
             var wireframe = window.FindControl<WireframeControl>("WireframeCtrl")!;
             Assert.Equal((64, 64), wireframe.BitmapSize);
 
-            var propPixelW = window.FindControl<NumericUpDown>("PropPixelW")!;
+            var propPixelW = window.FindControl<NumericUpDown>("PropFrameSizeW")!;
             propPixelW.Value = 24m;
             FlushUi();
 

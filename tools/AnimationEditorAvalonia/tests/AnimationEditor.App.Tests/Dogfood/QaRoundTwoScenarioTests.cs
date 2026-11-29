@@ -72,8 +72,8 @@ public class QaRoundTwoScenarioTests
         editor.Expand(walk);
         editor.ClickRow(walk.Frames[0]);
 
-        editor.PickComboItem("PropColorMode", "Add");
-        editor.TypeNumber("PropRed", "128");
+        editor.PickComboItem("PropFrameColorMode", "Add");
+        editor.TypeNumber("PropFrameColorR", "128");
 
         walk.Frames[0].ColorOperation.ShouldBe(ColorOperation.Add);
         walk.Frames[0].Red.ShouldBe(128);
@@ -235,7 +235,7 @@ public class QaRoundTwoScenarioTests
         editor.Expand(copy.Frames[0]);
         editor.ClickRow(copied);
 
-        editor.TypeNumber("PropRectX", "9");
+        editor.TypeNumber("PropRectOffsetX", "9");
 
         copied.X.ShouldBe(9f);
         original.X.ShouldBe(0f, "editing the copy must not touch the original");
