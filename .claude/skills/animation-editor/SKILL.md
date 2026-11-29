@@ -62,6 +62,10 @@ dotnet build tools/AnimationEditorAvalonia/AnimationEditorAvalonia.slnx
 
 Test commands and headless-test discipline live in the `animation-editor-testing` skill.
 
+## Logs
+
+The editor has one log, `AppLog` (`AnimationEditor.Core/Logging`): daily `log-yyyy-MM-dd.txt` files kept 14 days or 100 MB, in `%APPDATA%\AnimationEditor\logs` for Debug builds (Release resolves through `LogFileLocation`), opened by Help > View Log. Debug builds always record file open/save, commands, selection and banners (`AppLog.Event`). Task diagnostics are an `AppLog.Task` category declared in `LogCategories`, off until named in `AE_LOG_CATEGORIES` (`SelectionPerf,Wheel`, or `*`); an ad-hoc log file or `Debug.WriteLine` fails `LogWriterGuardTests` or `DocumentWriteGuardTests`.
+
 ## Two-panel mental model
 
 This is the `.achx` tab. `.png` and `.seqj` tabs show their own panes (see "Tab panes and hotkey scopes").

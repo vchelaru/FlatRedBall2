@@ -1,4 +1,5 @@
 ﻿using AnimationEditor.App.Services;
+using AnimationEditor.Core.Logging;
 using AnimationEditor.App.Theming;
 using AnimationEditor.Core;
 using AnimationEditor.Core.CommandsAndState;
@@ -1201,19 +1202,6 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
 
     // -- State reset -----------------------------------------------------------
 
-    // ---- TEMP diagnostic probe (multi-select freeze investigation) -- remove once done;
-    // shares a log file with MainWindow's own probe so both interleave chronologically. ----
-    private static void LogSelectionPerf(string message)
-    {
-        try
-        {
-            var path = Path.Combine(Path.GetTempPath(), "ae-selection-perf.log");
-            File.AppendAllText(path, $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}");
-        }
-        catch { /* diagnostic-only, never let logging break the app */ }
-    }
-    // ---- end TEMP diagnostic probe ----
-
     private void OnSelectionChanged()
     {
         // Picking a shape (tree, add, paste) means the user wants to see it.
@@ -1221,7 +1209,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         SyncGroupPlayback();
-        LogSelectionPerf($"      PreviewControl.SyncGroupPlayback: {sw.ElapsedMilliseconds}ms");
+        AppLog.Task(LogCategories.SelectionPerf, $"      PreviewControl.SyncGroupPlayback: {sw.ElapsedMilliseconds}ms");
 
         var chain = _selectedState!.SelectedChain;
         var frame = _selectedState!.SelectedFrame;

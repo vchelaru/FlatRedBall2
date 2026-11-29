@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using AnimationEditor.Editing;
 using AnimationEditor.App.Models;
 using AnimationEditor.App.Services;
@@ -932,7 +933,7 @@ public partial class MainWindow
             w.Closed += (_, _) =>
             {
                 try { DisposeWatcher(); }
-                catch (Exception ex) { Debug.WriteLine($"[Sequence] watcher dispose failed: {ex.Message}"); }
+                catch (Exception ex) { AppLog.Event("error", $"[Sequence] watcher dispose failed: {ex.Message}"); }
             };
 
             _timer.Tick += (_, _) => OnTick();

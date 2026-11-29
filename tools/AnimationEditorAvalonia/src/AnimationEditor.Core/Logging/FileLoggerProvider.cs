@@ -3,17 +3,16 @@ using Microsoft.Extensions.Logging;
 namespace AnimationEditor.Core.Logging;
 
 /// <summary>
-/// <see cref="ILoggerProvider"/> backing all categories with a single <see cref="FileLogger"/>.
-/// Register it via <c>ILoggingBuilder.AddProvider</c> so future code can inject
-/// <see cref="ILogger{T}"/> and have it flow to <c>log.txt</c> with no call-site changes.
+/// <see cref="ILoggerProvider"/> backing all categories with a single <see cref="FileLogger"/>, so code that takes an
+/// <see cref="ILogger{T}"/> lands in the same daily files as <see cref="AppLog"/>.
 /// </summary>
 public sealed class FileLoggerProvider : ILoggerProvider
 {
     private readonly FileLogger _logger;
 
-    public FileLoggerProvider(string filePath) => _logger = new FileLogger(filePath);
+    public FileLoggerProvider(string directory) => _logger = new FileLogger(directory);
 
     public ILogger CreateLogger(string categoryName) => _logger;
 
-    public void Dispose() { }
+    public void Dispose() => _logger.Flush();
 }

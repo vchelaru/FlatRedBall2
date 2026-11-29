@@ -9,33 +9,38 @@ using Microsoft.Extensions.Logging;
 namespace AnimationEditor.App.Services;
 
 /// <summary>
-/// Opens <c>log.txt</c> and installs the process-wide unhandled-exception handlers that record crashes to it before the
-/// process terminates. Handlers record and re-let the crash propagate; they never swallow it. Everything else writes
-/// through <see cref="AppLog"/>.
+/// Opens the daily log behind <see cref="AppLog"/> and installs the process-wide unhandled-exception handlers that
+/// record crashes to it before the process terminates. Handlers record and re-let the crash propagate; they never
+/// swallow it. Everything else writes through <see cref="AppLog"/>.
 /// </summary>
 internal static class CrashLogging
 {
-    /// <summary>A log past this size is moved to <c>log.old.txt</c> at the next launch.</summary>
-    internal const long MaxLogBytes = 2 * 1024 * 1024;
+#if DEBUG
+    private const bool IsDebugBuild = true;
+#else
+    private const bool IsDebugBuild = false;
+#endif
 
-    /// <summary>Absolute path of the live log file, or null until <see cref="Install"/> runs.</summary>
-    public static string? LogFilePath => AppLog.FilePath;
+    /// <summary>Today's log file, or null until <see cref="Install"/> runs.</summary>
+    public static string? LogFilePath => AppLog.CurrentFilePath;
 
     /// <summary>
-    /// Resolves the log path (next to the exe, or <c>%APPDATA%</c> when that directory isn't writable or Velopack
-    /// replaces it on update), rotates an oversized log, writes the session header, and subscribes the background-thread,
-    /// finalizer and process-exit handlers. Call once, first thing in <c>Main</c>, before Avalonia starts.
+    /// Resolves the log folder (<see cref="LogFileLocation.ForBuild"/>), deletes old daily files
+    /// (<see cref="LogRetention"/>), switches on the task categories named in
+    /// <see cref="DiagnosticCategory.EnvironmentVariable"/>, writes the session header, and subscribes the
+    /// background-thread, finalizer and process-exit handlers. Call once, first thing in <c>Main</c>, before Avalonia starts.
     /// </summary>
     public static void Install(string baseDirectory, string applicationDataRoot, string[] args)
     {
-        var path = LogFileLocation.Resolve(baseDirectory, applicationDataRoot, IsDirectoryWritable);
-        LogRotation.RotateIfLarge(path.FullPath, MaxLogBytes);
+        var directory = LogFileLocation.ForBuild(IsDebugBuild, baseDirectory, applicationDataRoot, IsDirectoryWritable).FullPath;
+        LogRetention.Apply(directory, DateTime.Today);
+        DiagnosticCategory.Enable(Environment.GetEnvironmentVariable(DiagnosticCategory.EnvironmentVariable));
 
         var version = AppVersion.Current;
-        AppLog.Initialize(
-            new FileLogger(path.FullPath, context: SessionHeader.Context(Environment.ProcessId, version)),
-            path.FullPath);
-        AppLog.Info(SessionHeader.Format(version, RuntimeInformation.OSDescription, args, Environment.ProcessPath, path.FullPath));
+        var logger = new FileLogger(directory, context: SessionHeader.Context(Environment.ProcessId, version));
+        AppLog.Initialize(logger);
+        AppLog.Info(SessionHeader.Format(version, RuntimeInformation.OSDescription, args, Environment.ProcessPath, logger.CurrentFilePath)
+            + $" categories=[{string.Join(",", DiagnosticCategory.EnabledNames)}]");
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             LogCrash("AppDomain.UnhandledException", e.ExceptionObject as Exception, e.IsTerminating,

@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -97,7 +98,7 @@ internal static class WindowsFileAssociations
         }
         catch (Exception e)
         {
-            Debug.WriteLine($"Failed to register file associations: {e}");
+            AppLog.Event("error", $"Failed to register file associations: {e}");
         }
 
         if (keyPrefix.Length == 0)
@@ -136,7 +137,7 @@ internal static class WindowsFileAssociations
         }
         catch (Exception e)
         {
-            Debug.WriteLine($"Failed to unregister file associations: {e}");
+            AppLog.Event("error", $"Failed to unregister file associations: {e}");
         }
 
         if (keyPrefix.Length == 0)

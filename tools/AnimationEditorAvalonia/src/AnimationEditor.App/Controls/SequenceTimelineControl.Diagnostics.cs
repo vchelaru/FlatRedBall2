@@ -21,13 +21,6 @@ public sealed partial class SequenceTimelineControl
         set => Diagnostics.Enabled = value;
     }
 
-    /// <summary>Appends a once-a-second summary of the frames drawn to this file; null turns it off. Also read from <c>AE_TIMELINE_PERF_LOG</c> at startup.</summary>
-    public string? PerfLogPath
-    {
-        get => Diagnostics.LogPath;
-        set => Diagnostics.LogPath = value;
-    }
-
     /// <summary>What the last render issued and how long recording it took.</summary>
     internal TimelineFrameStats LastFrame => Diagnostics.Last;
 

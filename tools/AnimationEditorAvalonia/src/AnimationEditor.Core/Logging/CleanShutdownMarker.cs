@@ -7,7 +7,7 @@ namespace AnimationEditor.Core.Logging;
 /// <summary>
 /// A small file that exists exactly while a primary editor process is running. A launch that finds one left behind
 /// knows the earlier run was killed, crashed or hung instead of exiting cleanly, which is otherwise invisible in
-/// <c>log.txt</c> (a kill writes nothing). Every operation swallows IO failures.
+/// the log (a kill writes nothing). Every operation swallows IO failures.
 /// </summary>
 public sealed class CleanShutdownMarker
 {

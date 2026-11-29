@@ -1,4 +1,5 @@
 ﻿using AnimationEditor.App.Controls;
+using AnimationEditor.Core.Logging;
 using AnimationEditor.App.Services;
 using AnimationEditor.App.Theming;
 using AnimationEditor.Core;
@@ -1271,7 +1272,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.AppLog.Error("Update restart failed.", ex);
+            AppLog.Error("Update restart failed.", ex);
             ShowUpdateDownloadFailure("The update is ready, but restarting to install it failed. Please try again.");
         }
     }
@@ -1755,7 +1756,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[PngBlame] history load failed: {ex}");
+            AppLog.Event("error", $"[PngBlame] history load failed: {ex}");
             if (loadId == _blameLoadId)
             {
                 DiffBlameStatus.Text = "History could not be loaded.";
@@ -1845,7 +1846,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[PngBlame] compute failed: {ex}");
+            AppLog.Event("error", $"[PngBlame] compute failed: {ex}");
             return;
         }
 
@@ -1939,7 +1940,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[PngUsage] scan failed: {ex}");
+            AppLog.Event("error", $"[PngUsage] scan failed: {ex}");
             if (requestId == _pngUsageScanRequestId)
                 PngUsageOverlayStatus.Text = "Usage scan failed.";
             return;
@@ -2159,7 +2160,9 @@ public partial class MainWindow : Window
         // *every* commit (including each one a coalescing session is made of). Sealing there would
         // close the window right after each tick and defeat coalescing entirely.
         _appCommands.SealPendingEdits();
-        LogSelectionPerf($"HandleSelectionChanged fired: {_selectedState.SelectedChains.Count} chains selected");
+        AppLog.Event("selection", $"{_selectedState.SelectedChains.Count} chain(s); chain '{_selectedState.SelectedChain?.Name ?? "none"}', " +
+            $"frame {(_selectedState.SelectedFrame is { } selectedFrame ? _selectedState.SelectedChain?.Frames.IndexOf(selectedFrame) : null)?.ToString() ?? "none"}, " +
+            $"shape {_selectedState.SelectedShape?.GetType().Name ?? "none"}");
         // Sync the texture combo to the texture of the currently selected frame/chain
         Dispatcher.UIThread.InvokeAsync(() => TimeSelectionPerf("SyncTextureCombo", SyncTextureCombo));
         // Sync tree selection
@@ -4234,17 +4237,17 @@ public partial class MainWindow : Window
         }
 
         var firstFile = DragDropFileResolver.GetFirstDroppedFilePath(e);
-        Trace.WriteLine($"[DragDrop] OnTreeDrop: firstFile={firstFile ?? "(null)"}, FileName={_projectManager.FileName ?? "(null)"}");
+        AppLog.Task(LogCategories.DragDrop, $"OnTreeDrop: firstFile={firstFile ?? "(null)"}, FileName={_projectManager.FileName ?? "(null)"}");
 
         if (string.IsNullOrEmpty(firstFile))
         {
-            Trace.WriteLine("[DragDrop] Aborted: no file found in drop data");
+            AppLog.Task(LogCategories.DragDrop, "Aborted: no file found in drop data");
             return;
         }
 
         var (targetChain, targetFrame) = ResolveTreePngDropTarget(e);
 
-        Trace.WriteLine($"[DragDrop] targetChain={targetChain?.Name ?? "(null)"}, targetFrame={targetFrame?.TextureName ?? "(null)"}, ctrl={e.KeyModifiers.HasFlag(KeyModifiers.Control)}");
+        AppLog.Task(LogCategories.DragDrop, $"targetChain={targetChain?.Name ?? "(null)"}, targetFrame={targetFrame?.TextureName ?? "(null)"}, ctrl={e.KeyModifiers.HasFlag(KeyModifiers.Control)}");
 
         if (!PngDropTargetsRow(e, targetChain, targetFrame, firstFile)) return;
 
@@ -4309,7 +4312,7 @@ public partial class MainWindow : Window
         var (result, relPath) = TextureDropProcessor.ComputePngDrop(
             targetChain, targetFrame, resolvedFilePath, _projectManager.FileName, createFrameOnCtrl);
 
-        Trace.WriteLine($"[DragDrop] Result={result}");
+        AppLog.Task(LogCategories.DragDrop, $"Result={result}");
 
         var refused = result switch
         {
@@ -4327,7 +4330,7 @@ public partial class MainWindow : Window
         bool applied = TextureDropApplier.Apply(_appCommands, _selectedState, targetChain, targetFrame, result, relPath);
         if (!applied)
         {
-            Trace.WriteLine("[DragDrop] NotApplied — no chain or frame targeted, or non-PNG dropped");
+            AppLog.Task(LogCategories.DragDrop, "NotApplied — no chain or frame targeted, or non-PNG dropped");
             return false;
         }
 
@@ -4903,24 +4906,20 @@ public partial class MainWindow : Window
         }, "Open");
     }
 
-    // ---- TEMP diagnostic probe (multi-select freeze investigation) -- remove once done ----
-    private static readonly string _selectionPerfLogPath =
-        Path.Combine(Path.GetTempPath(), "ae-selection-perf.log");
-
-    private static void LogSelectionPerf(string message)
-    {
-        try { File.AppendAllText(_selectionPerfLogPath, $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}"); }
-        catch { /* diagnostic-only, never let logging break the app */ }
-    }
+    private static void LogSelectionPerf(string message) => AppLog.Task(LogCategories.SelectionPerf, message);
 
     private static void TimeSelectionPerf(string label, Action action)
     {
+        if (!LogCategories.SelectionPerf.IsEnabled)
+        {
+            action();
+            return;
+        }
         var sw = Stopwatch.StartNew();
         action();
         sw.Stop();
         LogSelectionPerf($"  {label}: {sw.ElapsedMilliseconds}ms");
     }
-    // ---- end TEMP diagnostic probe ----
 
     private void OnTreeSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
@@ -8343,7 +8342,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.AppLog.Error($"{actionName} failed.", ex);
+            AppLog.Error($"{actionName} failed.", ex);
             ShowProblem($"⚠ {actionName} failed: {ex.Message}");
         }
     }

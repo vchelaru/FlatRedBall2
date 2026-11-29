@@ -6,27 +6,38 @@ using FilePath = AnimationEditor.Core.Paths.FilePath;
 namespace AnimationEditor.Core.Logging;
 
 /// <summary>
-/// Resolves where the editor writes its <c>log.txt</c>. The default is next to the running
-/// executable so the user can find and share it without hunting through <c>%APPDATA%</c>;
-/// if that directory isn't writable (e.g. the editor is installed under <c>Program Files</c>)
-/// the location falls back to the per-user config dir that <see cref="AppSettingsLocation"/> uses.
+/// Resolves the <c>logs</c> folder that holds the editor's daily log files. A Release build defaults to next to the
+/// running executable so the user can find and share it without hunting through <c>%APPDATA%</c>, falling back to the
+/// per-user config dir that <see cref="AppSettingsLocation"/> uses when that directory isn't writable (e.g. under
+/// <c>Program Files</c>). A Debug build always uses the per-user dir (see <see cref="ForBuild"/>).
 /// </summary>
 public static class LogFileLocation
 {
-    public const string FileName = "log.txt";
+    public const string FolderName = "logs";
 
     /// <param name="baseDirectory">
     /// The directory containing the running executable — i.e. <c>AppContext.BaseDirectory</c>.
     /// </param>
     public static FilePath NextToExecutable(string baseDirectory) =>
-        new FilePath(Path.Combine(baseDirectory, FileName));
+        new FilePath(Path.Combine(baseDirectory, FolderName));
 
     /// <param name="applicationDataRoot">
     /// The platform's per-user application-data root — i.e.
     /// <c>Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)</c>.
     /// </param>
     public static FilePath ForApplicationDataRoot(string applicationDataRoot) =>
-        new FilePath(Path.Combine(applicationDataRoot, AppSettingsLocation.FolderName, FileName));
+        new FilePath(Path.Combine(applicationDataRoot, AppSettingsLocation.FolderName, FolderName));
+
+    /// <summary>
+    /// A Debug build's folder is always <see cref="ForApplicationDataRoot"/>: every worktree and bin folder logs to one
+    /// place that survives a clean, so a later session can read what happened on which day. Release uses
+    /// <see cref="Resolve"/>.
+    /// </summary>
+    public static FilePath ForBuild(bool isDebugBuild, string baseDirectory, string applicationDataRoot,
+        Func<string, bool> isDirectoryWritable, Func<string, bool>? fileExists = null) =>
+        isDebugBuild
+            ? ForApplicationDataRoot(applicationDataRoot)
+            : Resolve(baseDirectory, applicationDataRoot, isDirectoryWritable, fileExists);
 
     /// <summary>
     /// Picks <see cref="NextToExecutable"/> when its directory is writable and is not a Velopack

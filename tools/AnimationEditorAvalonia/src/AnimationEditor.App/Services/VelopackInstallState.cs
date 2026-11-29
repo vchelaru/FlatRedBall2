@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using System;
 using System.Diagnostics;
 using Velopack;
@@ -18,7 +19,7 @@ internal static class VelopackInstallState
         }
         catch (Exception e)
         {
-            Debug.WriteLine($"Failed to detect Velopack install state: {e}");
+            AppLog.Event("error", $"Failed to detect Velopack install state: {e}");
             return false;
         }
     }

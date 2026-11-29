@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Logging;
 using AnimationEditor.Core.Rendering;
 using Avalonia;
 using Avalonia.Controls;
@@ -20,7 +21,7 @@ namespace AnimationEditor.App.Controls;
 /// per whole frame (two <see cref="RenderFrameProbe"/> markers, drawn first and last in the window, bracket everything
 /// that frame draws), how long the UI thread is unresponsive (a watcher thread posts a no-op to it every few milliseconds
 /// and times how late it runs), and what the garbage collector is doing. Off until <see cref="Enabled"/>; stalls longer
-/// than <see cref="StallLogMilliseconds"/> go to <see cref="LogPath"/> with the collector's share of the same moment.
+/// than <see cref="StallLogMilliseconds"/> go to the log (<see cref="LogCategories.TimelinePerf"/>) with the collector's share of the same moment.
 /// </summary>
 internal sealed class WindowDiagnosticsHub
 {
@@ -45,8 +46,6 @@ internal sealed class WindowDiagnosticsHub
     private string _gcLine = "gc: (sampling)";
 
     private bool _enabled;
-
-    public string? LogPath { get; set; } = Environment.GetEnvironmentVariable("AE_TIMELINE_PERF_LOG");
 
     public bool Enabled
     {
@@ -109,12 +108,12 @@ internal sealed class WindowDiagnosticsHub
             _stalls.RemoveAll(s => (now - s.Stamp) > Stopwatch.Frequency);
             _worstSinceLog = Math.Max(_worstSinceLog, ms);
         }
-        if (ms < StallLogMilliseconds || string.IsNullOrEmpty(LogPath)) return;
+        if (ms < StallLogMilliseconds || !LogCategories.TimelinePerf.IsEnabled) return;
         string line = string.Format(CultureInfo.InvariantCulture,
-            "{0:HH:mm:ss.fff} UI thread stall {1:F1} ms | gc0 {2} gc1 {3} gc2 {4} pause {5:F1} ms in total{6}",
+            "UI thread stall {1:F1} ms | gc0 {2} gc1 {3} gc2 {4} pause {5:F1} ms in total",
             DateTime.Now, ms, GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2),
             GC.GetTotalPauseDuration().TotalMilliseconds, Environment.NewLine);
-        try { File.AppendAllText(LogPath, line); } catch (IOException) { }
+        AppLog.Task(LogCategories.TimelinePerf, line);
     }
 
     /// <summary>The overlay lines for this moment. Cheap; called when the timeline draws its own overlay.</summary>
