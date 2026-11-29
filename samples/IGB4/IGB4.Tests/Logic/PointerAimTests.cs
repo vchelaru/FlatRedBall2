@@ -42,6 +42,19 @@ public class PointerAimTests
     }
 
     [Fact]
+    public void Map_TouchThenMouseOnSameDevice_EachUsesItsOwnFireEdge()
+    {
+        // A touchscreen laptop: the device is decided per press, not once per machine.
+        var touchPress = new PointerFrame(IsTouch: true, Down: true, Pressed: true, Released: false, Moved: true, WorldPosition: new Vector2(0f, 100f));
+        var touchLift = touchPress with { Down = false, Pressed = false, Released = true };
+        var mousePress = touchPress with { IsTouch = false };
+
+        PointerAim.Map(touchPress, Shooter, Clamp).Fire.ShouldBeFalse();
+        PointerAim.Map(touchLift, Shooter, Clamp).Fire.ShouldBeTrue();
+        PointerAim.Map(mousePress, Shooter, Clamp).Fire.ShouldBeTrue();
+    }
+
+    [Fact]
     public void Map_MouseReleased_DoesNotFire()
     {
         var released = new PointerFrame(IsTouch: false, Down: false, Pressed: false, Released: true, Moved: false, WorldPosition: new Vector2(0f, 100f));

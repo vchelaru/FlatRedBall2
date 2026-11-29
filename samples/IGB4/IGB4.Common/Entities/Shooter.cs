@@ -19,7 +19,6 @@ public class Shooter : Entity
     private Vector2 _lastCursorScreenPosition;
     private float _aimAngle = MathF.PI / 2f;
     private bool _firePressed;
-    private bool _isTouchDevice;
 
     internal ShooterGum Visual { get; private set; } = null!;
 
@@ -46,22 +45,6 @@ public class Shooter : Entity
             _fire = _fire.Or(new GamepadPressableInput(pad, Buttons.A));
         }
         _lastCursorScreenPosition = Engine.Input.Cursor.ScreenPosition;
-        _isTouchDevice = HasTouchPanel();
-    }
-
-    // The engine's cursor reports a touch through the same Primary* members as the mouse and has
-    // no way to say which one it is, so a device with a touch panel is treated as touch-driven.
-    // On a touchscreen laptop that also makes the mouse fire on release.
-    private static bool HasTouchPanel()
-    {
-        try
-        {
-            return Microsoft.Xna.Framework.Input.Touch.TouchPanel.GetCapabilities().IsConnected;
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or NotImplementedException)
-        {
-            return false;
-        }
     }
 
     public override void CustomActivity(FrameTime time)
@@ -70,7 +53,8 @@ public class Shooter : Entity
         float clamp = Tuning.AimClampDegrees * MathF.PI / 180f;
 
         var pointer = new PointerFrame(
-            IsTouch: _isTouchDevice,
+            // Per press, so a touchscreen laptop's mouse still fires on press.
+            IsTouch: cursor.LastInputDevice == Gum.Wireframe.InputDevice.TouchScreen,
             Down: cursor.PrimaryDown,
             Pressed: cursor.PrimaryPressed,
             Released: cursor.PrimaryClick,
