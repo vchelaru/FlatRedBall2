@@ -250,4 +250,52 @@ public class AutomationModeEngineWiringTests
             engine.Shutdown();
         }
     }
+
+    [Fact]
+    public void RecordNextScreenshot_TenArmedOnConsecutiveFrames_ThroughRealGameTicks_WritesTenFilesInOrder()
+    {
+        if (GumIsOwnedElsewhere)
+            return;
+
+        var game = _fixture.Game;
+        if (game is null)
+            return;
+
+        var engine = new FlatRedBallService();
+        engine.Initialize(game);
+        engine.Start<Screen>();
+        game.Engine = engine;
+
+        var directory = Path.Combine(Path.GetTempPath(), $"frb2-automation-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var paths = Enumerable.Range(0, 10).Select(i => Path.Combine(directory, $"shot{i}.png")).ToArray();
+        var output = new StringWriter();
+        try
+        {
+            var commands = string.Concat(paths.Select((p, i) =>
+                $"{{\"cmd\":\"record_next_screenshot\",\"path\":{JsonSerializer.Serialize(p)},\"id\":\"shot{i}\"}}\n" +
+                "{\"cmd\":\"step\"}\n"));
+            engine.StartAutomationMode(seed: 0, input: new StringReader(commands), output: output);
+
+            for (int i = 0; i < 300 && !paths.All(File.Exists); i++)
+            {
+                game.RunOneFrame();
+                System.Threading.Thread.Sleep(5);
+            }
+
+            paths.All(File.Exists).ShouldBeTrue($"not every capture was written:\n{output}");
+            var screenshotTags = output.ToString()
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(l => JsonDocument.Parse(l).RootElement)
+                .Where(r => r.TryGetProperty("result", out _))
+                .Select(r => r.GetProperty("tag").GetString())
+                .ToArray();
+            screenshotTags.ShouldBe(Enumerable.Range(0, 10).Select(i => $"shot{i}").ToArray());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+            engine.Shutdown();
+        }
+    }
 }
