@@ -15,7 +15,14 @@
         if (state === 'open') { show('showCode', false); show('readCode', false); }
     };
 
+    // C# calls this once WebRtcPeer's JS module is imported. Exports become callable earlier than
+    // that, and a Host click before the import would kill the runtime.
+    let markReady;
+    const ready = new Promise(r => { markReady = r; });
+    window.spikeUiReady = () => markReady();
+
     async function waitForExports() {
+        await ready;
         for (;;) {
             const runtime = (window.Blazor && Blazor.runtime) || null;
             if (runtime && runtime.getAssemblyExports) {
@@ -28,13 +35,27 @@
         }
     }
 
-    async function showCode(label, code) {
+    // The offer travels as a link, so the guest can scan it with the phone's own camera app and land
+    // in guest mode with the offer loaded. The code is base64url, so it needs no escaping in a query.
+    function offerLink(code) {
+        return location.origin + location.pathname + '?offer=' + code;
+    }
+
+    // Accepts a bare code or a pasted/scanned offer link.
+    function extractCode(text) {
+        text = text.trim();
+        const match = text.match(/[?&]offer=([^&#\s]+)/);
+        return match ? match[1] : text;
+    }
+
+    async function showCode(label, code, qrText) {
         $('showCodeLabel').textContent = label;
-        $('codeOut').value = code;
+        $('codeOut').value = qrText || code;
         try {
             const qr = qrcode(0, 'L');
-            qr.addData(code);
+            qr.addData(qrText || code);
             qr.make();
+            console.log('[spike-ui] QR version', (qr.getModuleCount() - 17) / 4, 'chars', (qrText || code).length);
             $('qrImage').src = qr.createDataURL(4, 4);
             show('qrImage', true);
         } catch (e) {
@@ -55,7 +76,7 @@
 
     async function onCodeRead(code) {
         stopScan();
-        code = code.trim();
+        code = extractCode(code);
         if (!code) return;
         show('readCode', false);
         try {
@@ -114,7 +135,7 @@
             status('gathering ICE...');
             try {
                 const offer = await api.Host();
-                await showCode('Show this offer to the guest:', offer);
+                await showCode('Guest: scan this with your camera app (or paste the link):', offer, offerLink(offer));
                 askForCode('Then read the guest\'s answer:');
                 status('waiting for answer');
             } catch (e) { status('error: ' + e); console.error(e); }
@@ -141,5 +162,14 @@
         $('hostButton').disabled = false;
         $('guestButton').disabled = false;
         status('ready');
+
+        // Opened from the host's offer link: join straight away. Drop the query so a reload
+        // doesn't try to answer a stale offer.
+        const offer = new URLSearchParams(location.search).get('offer');
+        if (offer) {
+            history.replaceState(null, '', location.pathname);
+            role = 'guest';
+            await onCodeRead(offer);
+        }
     });
 })();

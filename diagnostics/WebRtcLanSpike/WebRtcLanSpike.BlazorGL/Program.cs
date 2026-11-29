@@ -16,6 +16,7 @@ internal static class Program
         builder.Services.AddSingleton<Func<Game>>(_ => () => new Game1());
 
         await WebRtcPeer.ImportAsync();
+        SpikeSession.NotifyUiReady();
         await builder.Build().RunAsync();
     }
 }

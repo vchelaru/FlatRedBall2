@@ -102,6 +102,12 @@ public static partial class SpikeSession
         }
     }
 
+    /// <summary>Enables the overlay's buttons; call after <see cref="WebRtcPeer.ImportAsync"/>.</summary>
+    public static void NotifyUiReady() => JsNotifyReady();
+
+    [JSImport("globalThis.spikeUiReady")]
+    private static partial void JsNotifyReady();
+
     [JSImport("globalThis.spikeUiOnState")]
     private static partial void JsNotifyState(string state);
 }
