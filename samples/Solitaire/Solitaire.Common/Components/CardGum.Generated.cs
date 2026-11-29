@@ -1,23 +1,28 @@
 //Code for CardGum (Container)
+using Gum;
 using Gum.Converters;
 using Gum.DataTypes;
+using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
-using MonoGameGum;
-using MonoGameGum.GueDeriving;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace Solitaire.Components;
+[global::Gum.DataTypes.GumElement("CardGum")]
 partial class CardGum : global::Gum.Forms.Controls.FrameworkElement
 {
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
     [System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
-            var visual = new global::MonoGameGum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("CardGum") ?? throw new System.InvalidOperationException("Could not find an element named CardGum - did you forget to load a Gum project?");
+            var visual = new global::Gum.GueDeriving.ContainerRuntime();
+            var element = ObjectFinder.Self.GetRequiredElementSave("CardGum");
             element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new CardGum(visual);
             return visual;
@@ -153,14 +158,14 @@ partial class CardGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::MonoGameGum.GueDeriving.RoundedRectangleRuntime;
-        Border = this.Visual?.GetGraphicalUiElementByName("Border") as global::MonoGameGum.GueDeriving.RoundedRectangleRuntime;
-        RankText1 = this.Visual?.GetGraphicalUiElementByName("RankText1") as global::MonoGameGum.GueDeriving.TextRuntime;
-        RankText2 = this.Visual?.GetGraphicalUiElementByName("RankText2") as global::MonoGameGum.GueDeriving.TextRuntime;
-        SuitIcon = this.Visual?.GetGraphicalUiElementByName("SuitIcon") as global::MonoGameGum.GueDeriving.SpriteRuntime;
-        Back = this.Visual?.GetGraphicalUiElementByName("Back") as global::MonoGameGum.GueDeriving.RoundedRectangleRuntime;
-        BackOuterBorder = this.Visual?.GetGraphicalUiElementByName("BackOuterBorder") as global::MonoGameGum.GueDeriving.RoundedRectangleRuntime;
-        BackInnerBorder = this.Visual?.GetGraphicalUiElementByName("BackInnerBorder") as global::MonoGameGum.GueDeriving.RoundedRectangleRuntime;
+        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        Border = this.Visual?.GetGraphicalUiElementByName("Border") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        RankText1 = this.Visual?.GetGraphicalUiElementByName("RankText1") as global::Gum.GueDeriving.TextRuntime;
+        RankText2 = this.Visual?.GetGraphicalUiElementByName("RankText2") as global::Gum.GueDeriving.TextRuntime;
+        SuitIcon = this.Visual?.GetGraphicalUiElementByName("SuitIcon") as global::Gum.GueDeriving.SpriteRuntime;
+        Back = this.Visual?.GetGraphicalUiElementByName("Back") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        BackOuterBorder = this.Visual?.GetGraphicalUiElementByName("BackOuterBorder") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        BackInnerBorder = this.Visual?.GetGraphicalUiElementByName("BackInnerBorder") as global::Gum.GueDeriving.RoundedRectangleRuntime;
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

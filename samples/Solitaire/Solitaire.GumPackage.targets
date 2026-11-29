@@ -67,7 +67,7 @@
           Inputs="@(GumPackInputs)"
           Outputs="$(GumPackageFile)">
     <!--
-      gumcli is the published GumCli .NET tool, pinned in Solitaire.Common/.config/
+      gumcli is the published GumCli .NET tool, pinned in the repo-root .config/
       dotnet-tools.json to match the Gum NuGet version (so the .gumpkg format matches
       the runtime). restore is idempotent; this target only runs when the Gum project
       changed (Inputs/Outputs), so the restore cost is incurred only then.
