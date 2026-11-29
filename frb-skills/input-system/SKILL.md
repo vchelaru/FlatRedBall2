@@ -45,6 +45,10 @@ bool overEntity = cursor.IsOver(this);              // hit-test against an entit
 
 **Mouse vs touch per press:** `cursor.LastInputDevice` (Gum's `Gum.Wireframe.InputDevice`) says which device drove this press, e.g. fire on `PrimaryPressed` for `Mouse` but on `PrimaryClick` for `TouchScreen`. Don't use `TouchPanel.GetCapabilities().IsConnected`; it's device-wide and wrong on touchscreen laptops. Reads `Mouse` before any input.
 
+**Outside the window (desktop):** `ScreenPosition` keeps updating while the mouse is outside the window, so don't gate pointer aim on `IsInWindow`. Presses that start outside the window or while it's unfocused are ignored; a press that starts inside still releases normally outside.
+
+**Relative mode (mouse-held aiming):** set `cursor.IsRelativeMode = true` during play to hide the mouse and hold it at the window center; read movement from `ScreenPositionDelta`. Branch on `IsRelativeModeActive`, not the request: it's false while unfocused and on web. Turn it off for menus and pause.
+
 ## IGamepad
 
 ```csharp
