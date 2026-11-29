@@ -57,6 +57,9 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""int"" Name=""DropshadowBlue"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">0</Value>
       </Variable>
+      <Variable Type=""float"" Name=""DropshadowBlur"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
+      </Variable>
       <Variable Type=""float"" Name=""DropshadowBlurX"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:float"">0</Value>
       </Variable>
@@ -289,16 +292,103 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""int"" Name=""Alpha"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
+      <Variable Type=""int"" Name=""Alpha2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""Blend"" Name=""Blend"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
       <Variable Type=""int"" Name=""Blue"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""Blue2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowAlpha"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowBlue"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowBlur"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowGreen"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowOffsetX"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowOffsetY"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowRed"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
       </Variable>
       <Variable Type=""bool"" Name=""ExposeChildrenEvents"" Category=""Behavior"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
+      <Variable Type=""int"" Name=""FillAlpha"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""FillBlue"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""FillGreen"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""FillRed"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientInnerRadius"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">50</Value>
+      </Variable>
+      <Variable Type=""DimensionUnitType"" Name=""GradientInnerRadiusUnits"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientOuterRadius"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">100</Value>
+      </Variable>
+      <Variable Type=""DimensionUnitType"" Name=""GradientOuterRadiusUnits"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""GradientType"" Name=""GradientType"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientX1"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientX1Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientX2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">100</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientX2Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientY1"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientY1Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">1</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientY2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">100</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientY2Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">1</Value>
+      </Variable>
       <Variable Type=""int"" Name=""Green"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
+      <Variable Type=""int"" Name=""Green2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
       <Variable Type=""string"" Name=""Guide"" Category=""Position"" SetsValue=""true"" />
+      <Variable Type=""bool"" Name=""HasDropshadow"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:boolean"">false</Value>
+      </Variable>
       <Variable Type=""bool"" Name=""HasEvents"" Category=""Behavior"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
@@ -311,6 +401,9 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""bool"" Name=""IgnoredByParentSize"" Category=""Parent"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
+      <Variable Type=""bool"" Name=""IsFilled"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:boolean"">false</Value>
+      </Variable>
       <Variable Type=""float?"" Name=""MaxHeight"" Category=""Dimensions"" SetsValue=""true"" />
       <Variable Type=""float?"" Name=""MaxWidth"" Category=""Dimensions"" SetsValue=""true"" />
       <Variable Type=""float?"" Name=""MinHeight"" Category=""Dimensions"" SetsValue=""true"" />
@@ -319,11 +412,32 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""int"" Name=""Red"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
+      <Variable Type=""int"" Name=""Red2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
       <Variable Type=""float"" Name=""Rotation"" Category=""Flip and Rotation"" SetsValue=""false"">
         <Value xsi:type=""xsd:float"">0</Value>
       </Variable>
       <Variable Type=""State"" Name=""State"" Category=""States and Visibility"" SetsValue=""false"">
         <Value xsi:type=""xsd:string"">Default</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeAlpha"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeBlue"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeGreen"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeRed"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""StrokeWidth"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">2</Value>
+      </Variable>
+      <Variable Type=""bool"" Name=""UseGradient"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
       <Variable Type=""bool"" Name=""Visible"" Category=""States and Visibility"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">true</Value>
@@ -393,6 +507,9 @@ internal static class StandardElementsCodeGenRegistration
       </Variable>
       <Variable Type=""int"" Name=""DropshadowBlue"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowBlur"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
       </Variable>
       <Variable Type=""float"" Name=""DropshadowBlurX"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:float"">0</Value>
@@ -663,9 +780,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Black.Red</string>
-            <string>Green = Components/Styles.Black.Green</string>
-            <string>Blue = Components/Styles.Black.Blue</string>
+            <string>Red = Components/Styles.Black.FillRed</string>
+            <string>Green = Components/Styles.Black.FillGreen</string>
+            <string>Blue = Components/Styles.Black.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -687,9 +804,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.DarkGray.Red</string>
-            <string>Green = Components/Styles.DarkGray.Green</string>
-            <string>Blue = Components/Styles.DarkGray.Blue</string>
+            <string>Red = Components/Styles.DarkGray.FillRed</string>
+            <string>Green = Components/Styles.DarkGray.FillGreen</string>
+            <string>Blue = Components/Styles.DarkGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -711,9 +828,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Gray.Red</string>
-            <string>Green = Components/Styles.Gray.Green</string>
-            <string>Blue = Components/Styles.Gray.Blue</string>
+            <string>Red = Components/Styles.Gray.FillRed</string>
+            <string>Green = Components/Styles.Gray.FillGreen</string>
+            <string>Blue = Components/Styles.Gray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -735,9 +852,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.LightGray.Red</string>
-            <string>Green = Components/Styles.LightGray.Green</string>
-            <string>Blue = Components/Styles.LightGray.Blue</string>
+            <string>Red = Components/Styles.LightGray.FillRed</string>
+            <string>Green = Components/Styles.LightGray.FillGreen</string>
+            <string>Blue = Components/Styles.LightGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -759,9 +876,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.White.Red</string>
-            <string>Green = Components/Styles.White.Green</string>
-            <string>Blue = Components/Styles.White.Blue</string>
+            <string>Red = Components/Styles.White.FillRed</string>
+            <string>Green = Components/Styles.White.FillGreen</string>
+            <string>Blue = Components/Styles.White.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -783,9 +900,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryDark.Red</string>
-            <string>Green = Components/Styles.PrimaryDark.Green</string>
-            <string>Blue = Components/Styles.PrimaryDark.Blue</string>
+            <string>Red = Components/Styles.PrimaryDark.FillRed</string>
+            <string>Green = Components/Styles.PrimaryDark.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryDark.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -807,9 +924,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Primary.Red</string>
-            <string>Green = Components/Styles.Primary.Green</string>
-            <string>Blue = Components/Styles.Primary.Blue</string>
+            <string>Red = Components/Styles.Primary.FillRed</string>
+            <string>Green = Components/Styles.Primary.FillGreen</string>
+            <string>Blue = Components/Styles.Primary.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -831,9 +948,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryLight.Red</string>
-            <string>Green = Components/Styles.PrimaryLight.Green</string>
-            <string>Blue = Components/Styles.PrimaryLight.Blue</string>
+            <string>Red = Components/Styles.PrimaryLight.FillRed</string>
+            <string>Green = Components/Styles.PrimaryLight.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryLight.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -855,9 +972,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Success.Red</string>
-            <string>Green = Components/Styles.Success.Green</string>
-            <string>Blue = Components/Styles.Success.Blue</string>
+            <string>Red = Components/Styles.Success.FillRed</string>
+            <string>Green = Components/Styles.Success.FillGreen</string>
+            <string>Blue = Components/Styles.Success.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -879,9 +996,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Warning.Red</string>
-            <string>Green = Components/Styles.Warning.Green</string>
-            <string>Blue = Components/Styles.Warning.Blue</string>
+            <string>Red = Components/Styles.Warning.FillRed</string>
+            <string>Green = Components/Styles.Warning.FillGreen</string>
+            <string>Blue = Components/Styles.Warning.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -903,9 +1020,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Danger.Red</string>
-            <string>Green = Components/Styles.Danger.Green</string>
-            <string>Blue = Components/Styles.Danger.Blue</string>
+            <string>Red = Components/Styles.Danger.FillRed</string>
+            <string>Green = Components/Styles.Danger.FillGreen</string>
+            <string>Blue = Components/Styles.Danger.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -927,9 +1044,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Accent.Red</string>
-            <string>Green = Components/Styles.Accent.Green</string>
-            <string>Blue = Components/Styles.Accent.Blue</string>
+            <string>Red = Components/Styles.Accent.FillRed</string>
+            <string>Green = Components/Styles.Accent.FillGreen</string>
+            <string>Blue = Components/Styles.Accent.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -998,6 +1115,9 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""string"" Name=""Parent"" Category=""Parent"" SetsValue=""true"" />
       <Variable Type=""float"" Name=""Rotation"" Category=""Flip and Rotation"" SetsValue=""false"">
         <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable IsFile=""true"" Type=""string"" Name=""SourceShaderFile"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:string""></Value>
       </Variable>
       <Variable Type=""float"" Name=""StackSpacing"" Category=""Children"" SetsValue=""true"">
         <Value xsi:type=""xsd:float"">0</Value>
@@ -1073,6 +1193,9 @@ internal static class StandardElementsCodeGenRegistration
       </Variable>
       <Variable Type=""int"" Name=""DropshadowBlue"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowBlur"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
       </Variable>
       <Variable Type=""float"" Name=""DropshadowBlurX"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:float"">0</Value>
@@ -1475,9 +1598,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Black.Red</string>
-            <string>Green = Components/Styles.Black.Green</string>
-            <string>Blue = Components/Styles.Black.Blue</string>
+            <string>Red = Components/Styles.Black.FillRed</string>
+            <string>Green = Components/Styles.Black.FillGreen</string>
+            <string>Blue = Components/Styles.Black.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1499,9 +1622,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.DarkGray.Red</string>
-            <string>Green = Components/Styles.DarkGray.Green</string>
-            <string>Blue = Components/Styles.DarkGray.Blue</string>
+            <string>Red = Components/Styles.DarkGray.FillRed</string>
+            <string>Green = Components/Styles.DarkGray.FillGreen</string>
+            <string>Blue = Components/Styles.DarkGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1523,9 +1646,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Gray.Red</string>
-            <string>Green = Components/Styles.Gray.Green</string>
-            <string>Blue = Components/Styles.Gray.Blue</string>
+            <string>Red = Components/Styles.Gray.FillRed</string>
+            <string>Green = Components/Styles.Gray.FillGreen</string>
+            <string>Blue = Components/Styles.Gray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1547,9 +1670,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.LightGray.Red</string>
-            <string>Green = Components/Styles.LightGray.Green</string>
-            <string>Blue = Components/Styles.LightGray.Blue</string>
+            <string>Red = Components/Styles.LightGray.FillRed</string>
+            <string>Green = Components/Styles.LightGray.FillGreen</string>
+            <string>Blue = Components/Styles.LightGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1571,9 +1694,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.White.Red</string>
-            <string>Green = Components/Styles.White.Green</string>
-            <string>Blue = Components/Styles.White.Blue</string>
+            <string>Red = Components/Styles.White.FillRed</string>
+            <string>Green = Components/Styles.White.FillGreen</string>
+            <string>Blue = Components/Styles.White.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1595,9 +1718,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryDark.Red</string>
-            <string>Green = Components/Styles.PrimaryDark.Green</string>
-            <string>Blue = Components/Styles.PrimaryDark.Blue</string>
+            <string>Red = Components/Styles.PrimaryDark.FillRed</string>
+            <string>Green = Components/Styles.PrimaryDark.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryDark.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1619,9 +1742,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Primary.Red</string>
-            <string>Green = Components/Styles.Primary.Green</string>
-            <string>Blue = Components/Styles.Primary.Blue</string>
+            <string>Red = Components/Styles.Primary.FillRed</string>
+            <string>Green = Components/Styles.Primary.FillGreen</string>
+            <string>Blue = Components/Styles.Primary.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1643,9 +1766,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryLight.Red</string>
-            <string>Green = Components/Styles.PrimaryLight.Green</string>
-            <string>Blue = Components/Styles.PrimaryLight.Blue</string>
+            <string>Red = Components/Styles.PrimaryLight.FillRed</string>
+            <string>Green = Components/Styles.PrimaryLight.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryLight.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1667,9 +1790,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Success.Red</string>
-            <string>Green = Components/Styles.Success.Green</string>
-            <string>Blue = Components/Styles.Success.Blue</string>
+            <string>Red = Components/Styles.Success.FillRed</string>
+            <string>Green = Components/Styles.Success.FillGreen</string>
+            <string>Blue = Components/Styles.Success.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1691,9 +1814,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Warning.Red</string>
-            <string>Green = Components/Styles.Warning.Green</string>
-            <string>Blue = Components/Styles.Warning.Blue</string>
+            <string>Red = Components/Styles.Warning.FillRed</string>
+            <string>Green = Components/Styles.Warning.FillGreen</string>
+            <string>Blue = Components/Styles.Warning.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1715,9 +1838,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Danger.Red</string>
-            <string>Green = Components/Styles.Danger.Green</string>
-            <string>Blue = Components/Styles.Danger.Blue</string>
+            <string>Red = Components/Styles.Danger.FillRed</string>
+            <string>Green = Components/Styles.Danger.FillGreen</string>
+            <string>Blue = Components/Styles.Danger.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -1739,9 +1862,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Accent.Red</string>
-            <string>Green = Components/Styles.Accent.Green</string>
-            <string>Blue = Components/Styles.Accent.Blue</string>
+            <string>Red = Components/Styles.Accent.FillRed</string>
+            <string>Green = Components/Styles.Accent.FillGreen</string>
+            <string>Blue = Components/Styles.Accent.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2047,16 +2170,110 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""int"" Name=""Alpha"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
+      <Variable Type=""int"" Name=""Alpha2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""Blend"" Name=""Blend"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
       <Variable Type=""int"" Name=""Blue"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""Blue2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""CornerRadius"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""float?"" Name=""CustomRadiusBottomLeft"" Category=""Rendering"" SetsValue=""true"" />
+      <Variable Type=""float?"" Name=""CustomRadiusBottomRight"" Category=""Rendering"" SetsValue=""true"" />
+      <Variable Type=""float?"" Name=""CustomRadiusTopLeft"" Category=""Rendering"" SetsValue=""true"" />
+      <Variable Type=""float?"" Name=""CustomRadiusTopRight"" Category=""Rendering"" SetsValue=""true"" />
+      <Variable Type=""int"" Name=""DropshadowAlpha"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowBlue"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowBlur"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowGreen"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowOffsetX"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowOffsetY"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowRed"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
       </Variable>
       <Variable Type=""bool"" Name=""ExposeChildrenEvents"" Category=""Behavior"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
+      <Variable Type=""int"" Name=""FillAlpha"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""FillBlue"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""FillGreen"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""FillRed"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientInnerRadius"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">50</Value>
+      </Variable>
+      <Variable Type=""DimensionUnitType"" Name=""GradientInnerRadiusUnits"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientOuterRadius"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">100</Value>
+      </Variable>
+      <Variable Type=""DimensionUnitType"" Name=""GradientOuterRadiusUnits"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""GradientType"" Name=""GradientType"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientX1"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientX1Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientX2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">100</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientX2Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientY1"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientY1Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">1</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""GradientY2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">100</Value>
+      </Variable>
+      <Variable Type=""PositionUnitType"" Name=""GradientY2Units"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">1</Value>
+      </Variable>
       <Variable Type=""int"" Name=""Green"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
+      <Variable Type=""int"" Name=""Green2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
       <Variable Type=""string"" Name=""Guide"" Category=""Position"" SetsValue=""true"" />
+      <Variable Type=""bool"" Name=""HasDropshadow"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:boolean"">false</Value>
+      </Variable>
       <Variable Type=""bool"" Name=""HasEvents"" Category=""Behavior"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
@@ -2069,6 +2286,9 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""bool"" Name=""IgnoredByParentSize"" Category=""Parent"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
+      <Variable Type=""bool"" Name=""IsFilled"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:boolean"">false</Value>
+      </Variable>
       <Variable Type=""float?"" Name=""MaxHeight"" Category=""Dimensions"" SetsValue=""true"" />
       <Variable Type=""float?"" Name=""MaxWidth"" Category=""Dimensions"" SetsValue=""true"" />
       <Variable Type=""float?"" Name=""MinHeight"" Category=""Dimensions"" SetsValue=""true"" />
@@ -2077,11 +2297,32 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""int"" Name=""Red"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
+      <Variable Type=""int"" Name=""Red2"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
       <Variable Type=""float"" Name=""Rotation"" Category=""Flip and Rotation"" SetsValue=""false"">
         <Value xsi:type=""xsd:float"">0</Value>
       </Variable>
       <Variable Type=""State"" Name=""State"" Category=""States and Visibility"" SetsValue=""false"">
         <Value xsi:type=""xsd:string"">Default</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeAlpha"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeBlue"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeGreen"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""StrokeRed"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""StrokeWidth"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">2</Value>
+      </Variable>
+      <Variable Type=""bool"" Name=""UseGradient"" Category=""Rendering"" SetsValue=""true"">
+        <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
       <Variable Type=""bool"" Name=""Visible"" Category=""States and Visibility"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">true</Value>
@@ -2157,6 +2398,9 @@ internal static class StandardElementsCodeGenRegistration
       </Variable>
       <Variable Type=""int"" Name=""DropshadowBlue"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowBlur"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
       </Variable>
       <Variable Type=""float"" Name=""DropshadowBlurX"" Category=""Dropshadow"" SetsValue=""true"">
         <Value xsi:type=""xsd:float"">0</Value>
@@ -2369,6 +2613,7 @@ internal static class StandardElementsCodeGenRegistration
       <Variable Type=""int"" Name=""Red"" Category=""Rendering"" SetsValue=""true"">
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
+      <Variable Type=""string"" Name=""RenderTargetTextureSource"" Category=""Source"" SetsValue=""true"" />
       <Variable Type=""float"" Name=""Rotation"" Category=""Flip and Rotation"" SetsValue=""true"">
         <Value xsi:type=""xsd:float"">0</Value>
       </Variable>
@@ -2465,9 +2710,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Black.Red</string>
-            <string>Green = Components/Styles.Black.Green</string>
-            <string>Blue = Components/Styles.Black.Blue</string>
+            <string>Red = Components/Styles.Black.FillRed</string>
+            <string>Green = Components/Styles.Black.FillGreen</string>
+            <string>Blue = Components/Styles.Black.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2489,9 +2734,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.DarkGray.Red</string>
-            <string>Green = Components/Styles.DarkGray.Green</string>
-            <string>Blue = Components/Styles.DarkGray.Blue</string>
+            <string>Red = Components/Styles.DarkGray.FillRed</string>
+            <string>Green = Components/Styles.DarkGray.FillGreen</string>
+            <string>Blue = Components/Styles.DarkGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2513,9 +2758,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Gray.Red</string>
-            <string>Green = Components/Styles.Gray.Green</string>
-            <string>Blue = Components/Styles.Gray.Blue</string>
+            <string>Red = Components/Styles.Gray.FillRed</string>
+            <string>Green = Components/Styles.Gray.FillGreen</string>
+            <string>Blue = Components/Styles.Gray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2537,9 +2782,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.LightGray.Red</string>
-            <string>Green = Components/Styles.LightGray.Green</string>
-            <string>Blue = Components/Styles.LightGray.Blue</string>
+            <string>Red = Components/Styles.LightGray.FillRed</string>
+            <string>Green = Components/Styles.LightGray.FillGreen</string>
+            <string>Blue = Components/Styles.LightGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2561,9 +2806,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.White.Red</string>
-            <string>Green = Components/Styles.White.Green</string>
-            <string>Blue = Components/Styles.White.Blue</string>
+            <string>Red = Components/Styles.White.FillRed</string>
+            <string>Green = Components/Styles.White.FillGreen</string>
+            <string>Blue = Components/Styles.White.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2585,9 +2830,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryDark.Red</string>
-            <string>Green = Components/Styles.PrimaryDark.Green</string>
-            <string>Blue = Components/Styles.PrimaryDark.Blue</string>
+            <string>Red = Components/Styles.PrimaryDark.FillRed</string>
+            <string>Green = Components/Styles.PrimaryDark.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryDark.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2609,9 +2854,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Primary.Red</string>
-            <string>Green = Components/Styles.Primary.Green</string>
-            <string>Blue = Components/Styles.Primary.Blue</string>
+            <string>Red = Components/Styles.Primary.FillRed</string>
+            <string>Green = Components/Styles.Primary.FillGreen</string>
+            <string>Blue = Components/Styles.Primary.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2633,9 +2878,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryLight.Red</string>
-            <string>Green = Components/Styles.PrimaryLight.Green</string>
-            <string>Blue = Components/Styles.PrimaryLight.Blue</string>
+            <string>Red = Components/Styles.PrimaryLight.FillRed</string>
+            <string>Green = Components/Styles.PrimaryLight.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryLight.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2657,9 +2902,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Success.Red</string>
-            <string>Green = Components/Styles.Success.Green</string>
-            <string>Blue = Components/Styles.Success.Blue</string>
+            <string>Red = Components/Styles.Success.FillRed</string>
+            <string>Green = Components/Styles.Success.FillGreen</string>
+            <string>Blue = Components/Styles.Success.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2681,9 +2926,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Warning.Red</string>
-            <string>Green = Components/Styles.Warning.Green</string>
-            <string>Blue = Components/Styles.Warning.Blue</string>
+            <string>Red = Components/Styles.Warning.FillRed</string>
+            <string>Green = Components/Styles.Warning.FillGreen</string>
+            <string>Blue = Components/Styles.Warning.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2705,9 +2950,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Danger.Red</string>
-            <string>Green = Components/Styles.Danger.Green</string>
-            <string>Blue = Components/Styles.Danger.Blue</string>
+            <string>Red = Components/Styles.Danger.FillRed</string>
+            <string>Green = Components/Styles.Danger.FillGreen</string>
+            <string>Blue = Components/Styles.Danger.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2729,9 +2974,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Accent.Red</string>
-            <string>Green = Components/Styles.Accent.Green</string>
-            <string>Blue = Components/Styles.Accent.Blue</string>
+            <string>Red = Components/Styles.Accent.FillRed</string>
+            <string>Green = Components/Styles.Accent.FillGreen</string>
+            <string>Blue = Components/Styles.Accent.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -2883,6 +3128,27 @@ internal static class StandardElementsCodeGenRegistration
       <Variable IsFile=""true"" Type=""string"" Name=""CustomFontFile"" Category=""Font"" SetsValue=""true"">
         <Value xsi:type=""xsd:string""></Value>
       </Variable>
+      <Variable Type=""int"" Name=""DropshadowAlpha"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">255</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowBlue"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowBlur"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowGreen"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowOffsetX"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">0</Value>
+      </Variable>
+      <Variable Type=""float"" Name=""DropshadowOffsetY"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:float"">3</Value>
+      </Variable>
+      <Variable Type=""int"" Name=""DropshadowRed"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:int"">0</Value>
+      </Variable>
       <Variable Type=""bool"" Name=""ExposeChildrenEvents"" Category=""Behavior"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
@@ -2899,6 +3165,9 @@ internal static class StandardElementsCodeGenRegistration
         <Value xsi:type=""xsd:int"">255</Value>
       </Variable>
       <Variable Type=""string"" Name=""Guide"" Category=""Position"" SetsValue=""true"" />
+      <Variable Type=""bool"" Name=""HasDropshadow"" Category=""Dropshadow"" SetsValue=""true"">
+        <Value xsi:type=""xsd:boolean"">false</Value>
+      </Variable>
       <Variable Type=""bool"" Name=""HasEvents"" Category=""Behavior"" SetsValue=""true"">
         <Value xsi:type=""xsd:boolean"">false</Value>
       </Variable>
@@ -3016,9 +3285,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Black.Red</string>
-            <string>Green = Components/Styles.Black.Green</string>
-            <string>Blue = Components/Styles.Black.Blue</string>
+            <string>Red = Components/Styles.Black.FillRed</string>
+            <string>Green = Components/Styles.Black.FillGreen</string>
+            <string>Blue = Components/Styles.Black.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3040,9 +3309,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.DarkGray.Red</string>
-            <string>Green = Components/Styles.DarkGray.Green</string>
-            <string>Blue = Components/Styles.DarkGray.Blue</string>
+            <string>Red = Components/Styles.DarkGray.FillRed</string>
+            <string>Green = Components/Styles.DarkGray.FillGreen</string>
+            <string>Blue = Components/Styles.DarkGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3064,9 +3333,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Gray.Red</string>
-            <string>Green = Components/Styles.Gray.Green</string>
-            <string>Blue = Components/Styles.Gray.Blue</string>
+            <string>Red = Components/Styles.Gray.FillRed</string>
+            <string>Green = Components/Styles.Gray.FillGreen</string>
+            <string>Blue = Components/Styles.Gray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3088,9 +3357,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.LightGray.Red</string>
-            <string>Green = Components/Styles.LightGray.Green</string>
-            <string>Blue = Components/Styles.LightGray.Blue</string>
+            <string>Red = Components/Styles.LightGray.FillRed</string>
+            <string>Green = Components/Styles.LightGray.FillGreen</string>
+            <string>Blue = Components/Styles.LightGray.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3112,9 +3381,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.White.Red</string>
-            <string>Green = Components/Styles.White.Green</string>
-            <string>Blue = Components/Styles.White.Blue</string>
+            <string>Red = Components/Styles.White.FillRed</string>
+            <string>Green = Components/Styles.White.FillGreen</string>
+            <string>Blue = Components/Styles.White.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3136,9 +3405,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryDark.Red</string>
-            <string>Green = Components/Styles.PrimaryDark.Green</string>
-            <string>Blue = Components/Styles.PrimaryDark.Blue</string>
+            <string>Red = Components/Styles.PrimaryDark.FillRed</string>
+            <string>Green = Components/Styles.PrimaryDark.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryDark.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3160,9 +3429,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Primary.Red</string>
-            <string>Green = Components/Styles.Primary.Green</string>
-            <string>Blue = Components/Styles.Primary.Blue</string>
+            <string>Red = Components/Styles.Primary.FillRed</string>
+            <string>Green = Components/Styles.Primary.FillGreen</string>
+            <string>Blue = Components/Styles.Primary.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3184,9 +3453,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.PrimaryLight.Red</string>
-            <string>Green = Components/Styles.PrimaryLight.Green</string>
-            <string>Blue = Components/Styles.PrimaryLight.Blue</string>
+            <string>Red = Components/Styles.PrimaryLight.FillRed</string>
+            <string>Green = Components/Styles.PrimaryLight.FillGreen</string>
+            <string>Blue = Components/Styles.PrimaryLight.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3208,9 +3477,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Success.Red</string>
-            <string>Green = Components/Styles.Success.Green</string>
-            <string>Blue = Components/Styles.Success.Blue</string>
+            <string>Red = Components/Styles.Success.FillRed</string>
+            <string>Green = Components/Styles.Success.FillGreen</string>
+            <string>Blue = Components/Styles.Success.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3232,9 +3501,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Warning.Red</string>
-            <string>Green = Components/Styles.Warning.Green</string>
-            <string>Blue = Components/Styles.Warning.Blue</string>
+            <string>Red = Components/Styles.Warning.FillRed</string>
+            <string>Green = Components/Styles.Warning.FillGreen</string>
+            <string>Blue = Components/Styles.Warning.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3256,9 +3525,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Danger.Red</string>
-            <string>Green = Components/Styles.Danger.Green</string>
-            <string>Blue = Components/Styles.Danger.Blue</string>
+            <string>Red = Components/Styles.Danger.FillRed</string>
+            <string>Green = Components/Styles.Danger.FillGreen</string>
+            <string>Blue = Components/Styles.Danger.FillBlue</string>
           </Value>
         </VariableList>
       </State>
@@ -3280,9 +3549,9 @@ internal static class StandardElementsCodeGenRegistration
           <IsFile>false</IsFile>
           <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
           <Value>
-            <string>Red = Components/Styles.Accent.Red</string>
-            <string>Green = Components/Styles.Accent.Green</string>
-            <string>Blue = Components/Styles.Accent.Blue</string>
+            <string>Red = Components/Styles.Accent.FillRed</string>
+            <string>Green = Components/Styles.Accent.FillGreen</string>
+            <string>Blue = Components/Styles.Accent.FillBlue</string>
           </Value>
         </VariableList>
       </State>

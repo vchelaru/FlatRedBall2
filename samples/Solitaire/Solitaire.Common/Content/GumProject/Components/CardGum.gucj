@@ -6,22 +6,28 @@
       "Name": "Default",
       "Variables": [
         {
-          "Name": "Back.Blue",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 143
-        },
-        {
           "Name": "Back.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
         },
         {
-          "Name": "Back.Green",
+          "Name": "Back.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 143
+        },
+        {
+          "Name": "Back.FillGreen",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 60
+        },
+        {
+          "Name": "Back.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 32
         },
         {
           "Name": "Back.Height",
@@ -36,10 +42,16 @@
           "ValueAsInt": 2
         },
         {
-          "Name": "Back.Red",
-          "Type": "int",
+          "Name": "Back.IsFilled",
+          "Type": "bool",
           "SetsValue": true,
-          "ValueAsInt": 32
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Back.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
         },
         {
           "Name": "Back.Visible",
@@ -114,6 +126,18 @@
           "ValueAsInt": 2
         },
         {
+          "Name": "Background.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Background.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
           "Name": "Background.Width",
           "Type": "float",
           "SetsValue": true,
@@ -162,28 +186,10 @@
           "ValueAsInt": 7
         },
         {
-          "Name": "BackInnerBorder.Alpha",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 100
-        },
-        {
-          "Name": "BackInnerBorder.Blue",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 255
-        },
-        {
           "Name": "BackInnerBorder.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 5
-        },
-        {
-          "Name": "BackInnerBorder.Green",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 255
         },
         {
           "Name": "BackInnerBorder.Height",
@@ -204,7 +210,25 @@
           "ValueAsBool": false
         },
         {
-          "Name": "BackInnerBorder.Red",
+          "Name": "BackInnerBorder.StrokeAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 100
+        },
+        {
+          "Name": "BackInnerBorder.StrokeBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "BackInnerBorder.StrokeGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "BackInnerBorder.StrokeRed",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 255
@@ -270,22 +294,10 @@
           "ValueAsInt": 7
         },
         {
-          "Name": "BackOuterBorder.Blue",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 112
-        },
-        {
           "Name": "BackOuterBorder.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
-        },
-        {
-          "Name": "BackOuterBorder.Green",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 47
         },
         {
           "Name": "BackOuterBorder.Height",
@@ -306,7 +318,19 @@
           "ValueAsBool": false
         },
         {
-          "Name": "BackOuterBorder.Red",
+          "Name": "BackOuterBorder.StrokeBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 112
+        },
+        {
+          "Name": "BackOuterBorder.StrokeGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 47
+        },
+        {
+          "Name": "BackOuterBorder.StrokeRed",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 26
@@ -372,22 +396,10 @@
           "ValueAsInt": 7
         },
         {
-          "Name": "Border.Blue",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 230
-        },
-        {
           "Name": "Border.CornerRadius",
           "Type": "float",
           "SetsValue": true,
           "ValueAsFloat": 10
-        },
-        {
-          "Name": "Border.Green",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 230
         },
         {
           "Name": "Border.Height",
@@ -408,7 +420,19 @@
           "ValueAsBool": false
         },
         {
-          "Name": "Border.Red",
+          "Name": "Border.StrokeBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "Border.StrokeGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "Border.StrokeRed",
           "Type": "int",
           "SetsValue": true,
           "ValueAsInt": 230
@@ -1152,11 +1176,11 @@
   "Instances": [
     {
       "Name": "Background",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "Border",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "RankText1",
@@ -1172,15 +1196,15 @@
     },
     {
       "Name": "Back",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "BackOuterBorder",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     },
     {
       "Name": "BackInnerBorder",
-      "BaseType": "RoundedRectangle"
+      "BaseType": "Rectangle"
     }
   ],
   "Events": [],

@@ -38,8 +38,8 @@ partial class TestScreen : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
-    public ColoredRectangleRuntime ColoredRectangleInstance1 { get; protected set; }
-    public RoundedRectangleRuntime RoundedRectangleInstance { get; protected set; }
+    public RectangleRuntime ColoredRectangleInstance1 { get; protected set; }
+    public RectangleRuntime RoundedRectangleInstance { get; protected set; }
 
     public TestScreen(InteractiveGue visual) : base(visual)
     {
@@ -53,8 +53,8 @@ partial class TestScreen : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        ColoredRectangleInstance1 = this.Visual?.GetGraphicalUiElementByName("ColoredRectangleInstance1") as global::Gum.GueDeriving.ColoredRectangleRuntime;
-        RoundedRectangleInstance = this.Visual?.GetGraphicalUiElementByName("RoundedRectangleInstance") as global::Gum.GueDeriving.RoundedRectangleRuntime;
+        ColoredRectangleInstance1 = this.Visual?.GetGraphicalUiElementByName("ColoredRectangleInstance1") as global::Gum.GueDeriving.RectangleRuntime;
+        RoundedRectangleInstance = this.Visual?.GetGraphicalUiElementByName("RoundedRectangleInstance") as global::Gum.GueDeriving.RectangleRuntime;
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

@@ -31,6 +31,55 @@
           "ValueAsString": ""
         },
         {
+          "Name": "DropshadowAlpha",
+          "Type": "int",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "DropshadowBlue",
+          "Type": "int",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "DropshadowBlur",
+          "Type": "float",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "DropshadowGreen",
+          "Type": "int",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "DropshadowOffsetX",
+          "Type": "float",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "DropshadowOffsetY",
+          "Type": "float",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsFloat": 3
+        },
+        {
+          "Name": "DropshadowRed",
+          "Type": "int",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
           "Name": "ExposeChildrenEvents",
           "Type": "bool",
           "Category": "Behavior",
@@ -71,6 +120,13 @@
           "Type": "string",
           "Category": "Position",
           "SetsValue": true
+        },
+        {
+          "Name": "HasDropshadow",
+          "Type": "bool",
+          "Category": "Dropshadow",
+          "SetsValue": true,
+          "ValueAsBool": false
         },
         {
           "Name": "HasEvents",
@@ -349,9 +405,9 @@
               "Name": "VariableReferences",
               "Type": "string",
               "StringValues": [
-                "Red = Components/Styles.Black.Red",
-                "Green = Components/Styles.Black.Green",
-                "Blue = Components/Styles.Black.Blue"
+                "Red = Components/Styles.Black.FillRed",
+                "Green = Components/Styles.Black.FillGreen",
+                "Blue = Components/Styles.Black.FillBlue"
               ]
             }
           ]
@@ -387,9 +443,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.DarkGray.Red",
-                "Green = Components/Styles.DarkGray.Green",
-                "Blue = Components/Styles.DarkGray.Blue"
+                "Red = Components/Styles.DarkGray.FillRed",
+                "Green = Components/Styles.DarkGray.FillGreen",
+                "Blue = Components/Styles.DarkGray.FillBlue"
               ]
             }
           ]
@@ -425,9 +481,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.Gray.Red",
-                "Green = Components/Styles.Gray.Green",
-                "Blue = Components/Styles.Gray.Blue"
+                "Red = Components/Styles.Gray.FillRed",
+                "Green = Components/Styles.Gray.FillGreen",
+                "Blue = Components/Styles.Gray.FillBlue"
               ]
             }
           ]
@@ -463,9 +519,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.LightGray.Red",
-                "Green = Components/Styles.LightGray.Green",
-                "Blue = Components/Styles.LightGray.Blue"
+                "Red = Components/Styles.LightGray.FillRed",
+                "Green = Components/Styles.LightGray.FillGreen",
+                "Blue = Components/Styles.LightGray.FillBlue"
               ]
             }
           ]
@@ -501,9 +557,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.White.Red",
-                "Green = Components/Styles.White.Green",
-                "Blue = Components/Styles.White.Blue"
+                "Red = Components/Styles.White.FillRed",
+                "Green = Components/Styles.White.FillGreen",
+                "Blue = Components/Styles.White.FillBlue"
               ]
             }
           ]
@@ -539,9 +595,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.PrimaryDark.Red",
-                "Green = Components/Styles.PrimaryDark.Green",
-                "Blue = Components/Styles.PrimaryDark.Blue"
+                "Red = Components/Styles.PrimaryDark.FillRed",
+                "Green = Components/Styles.PrimaryDark.FillGreen",
+                "Blue = Components/Styles.PrimaryDark.FillBlue"
               ]
             }
           ]
@@ -577,9 +633,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.Primary.Red",
-                "Green = Components/Styles.Primary.Green",
-                "Blue = Components/Styles.Primary.Blue"
+                "Red = Components/Styles.Primary.FillRed",
+                "Green = Components/Styles.Primary.FillGreen",
+                "Blue = Components/Styles.Primary.FillBlue"
               ]
             }
           ]
@@ -615,9 +671,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.PrimaryLight.Red",
-                "Green = Components/Styles.PrimaryLight.Green",
-                "Blue = Components/Styles.PrimaryLight.Blue"
+                "Red = Components/Styles.PrimaryLight.FillRed",
+                "Green = Components/Styles.PrimaryLight.FillGreen",
+                "Blue = Components/Styles.PrimaryLight.FillBlue"
               ]
             }
           ]
@@ -653,9 +709,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.Success.Red",
-                "Green = Components/Styles.Success.Green",
-                "Blue = Components/Styles.Success.Blue"
+                "Red = Components/Styles.Success.FillRed",
+                "Green = Components/Styles.Success.FillGreen",
+                "Blue = Components/Styles.Success.FillBlue"
               ]
             }
           ]
@@ -691,9 +747,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.Warning.Red",
-                "Green = Components/Styles.Warning.Green",
-                "Blue = Components/Styles.Warning.Blue"
+                "Red = Components/Styles.Warning.FillRed",
+                "Green = Components/Styles.Warning.FillGreen",
+                "Blue = Components/Styles.Warning.FillBlue"
               ]
             }
           ]
@@ -729,9 +785,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.Danger.Red",
-                "Green = Components/Styles.Danger.Green",
-                "Blue = Components/Styles.Danger.Blue"
+                "Red = Components/Styles.Danger.FillRed",
+                "Green = Components/Styles.Danger.FillGreen",
+                "Blue = Components/Styles.Danger.FillBlue"
               ]
             }
           ]
@@ -767,9 +823,9 @@
               "Type": "string",
               "Category": "References",
               "StringValues": [
-                "Red = Components/Styles.Accent.Red",
-                "Green = Components/Styles.Accent.Green",
-                "Blue = Components/Styles.Accent.Blue"
+                "Red = Components/Styles.Accent.FillRed",
+                "Green = Components/Styles.Accent.FillGreen",
+                "Blue = Components/Styles.Accent.FillBlue"
               ]
             }
           ]

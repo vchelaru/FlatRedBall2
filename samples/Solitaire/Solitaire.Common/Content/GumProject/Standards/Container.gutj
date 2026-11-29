@@ -144,6 +144,14 @@
           "ValueAsFloat": 0
         },
         {
+          "Name": "SourceShaderFile",
+          "Type": "string",
+          "Category": "Rendering",
+          "SetsValue": true,
+          "IsFile": true,
+          "ValueAsString": ""
+        },
+        {
           "Name": "StackSpacing",
           "Type": "float",
           "Category": "Children",

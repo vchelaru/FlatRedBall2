@@ -35,7 +35,7 @@ partial class WinOverlayGum : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
-    public ColoredRectangleRuntime ColoredRectangleInstance { get; protected set; }
+    public RectangleRuntime ColoredRectangleInstance { get; protected set; }
     public TextRuntime TextInstance { get; protected set; }
     public ButtonStandard ButtonStandardInstance { get; protected set; }
 
@@ -51,7 +51,7 @@ partial class WinOverlayGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        ColoredRectangleInstance = this.Visual?.GetGraphicalUiElementByName("ColoredRectangleInstance") as global::Gum.GueDeriving.ColoredRectangleRuntime;
+        ColoredRectangleInstance = this.Visual?.GetGraphicalUiElementByName("ColoredRectangleInstance") as global::Gum.GueDeriving.RectangleRuntime;
         TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
         ButtonStandardInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"ButtonStandardInstance");
         CustomInitialize();
