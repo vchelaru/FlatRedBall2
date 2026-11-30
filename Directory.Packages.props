@@ -34,7 +34,7 @@
          fixed release (0.7.9). 0.9.3 ships each of the 16 shader techniques as its own .knifx on KNI GL
          backends so only the one a draw needs compiles (Apos.Shapes #40, issue #1524).
          0.10.0 moves to KNI 4.3, whose GL shaders load without the "effect is for an older
-         version of KNI" notice (Apos.Shapes #42, issue #1582). Gum 2026.11.29.2-preview.13
+         version of KNI" notice (Apos.Shapes #42, issue #1582). Gum 2026.11.30.1-preview.14
          requires at least 0.10.1. -->
     <AposShapesVersion>0.10.1</AposShapesVersion>
   </PropertyGroup>
@@ -45,14 +45,14 @@
     <PackageVersion Include="NVorbis" Version="0.10.5" />
     <PackageVersion Include="Apos.Shapes" Version="$(AposShapesVersion)" />
     <PackageVersion Include="Apos.Shapes.KNI" Version="$(AposShapesVersion)" />
-    <PackageVersion Include="Gum.KNI" Version="2026.11.29.2-preview.13" />
-    <PackageVersion Include="Gum.Shapes.KNI" Version="2026.11.29.2-preview.13" />
+    <PackageVersion Include="Gum.KNI" Version="2026.11.30.1-preview.14" />
+    <PackageVersion Include="Gum.Shapes.KNI" Version="2026.11.30.1-preview.14" />
     <!-- KernSmith moved from a 0.x scheme to the same date-based versioning as Gum, tracking
          Gum's release cadence 1:1. 0.16.0 was its last 0.x release, so a floating "0.16.*" no
          longer matches anything published; pin exactly like the Gum.* packages above. -->
-    <PackageVersion Include="KernSmith.KniGum" Version="2026.11.29.2-preview.13" />
+    <PackageVersion Include="KernSmith.KniGum" Version="2026.11.30.1-preview.14" />
     <!-- Rasterizer backend package, pinned to the same version as the core KernSmith package
-         KernSmith.KniGum depends on transitively (2026.11.29.2-preview.13 -> KernSmith 0.28.0). -->
+         KernSmith.KniGum depends on transitively (2026.11.30.1-preview.14 -> KernSmith 0.28.0). -->
     <PackageVersion Include="KernSmith.Rasterizers.StbTrueType" Version="0.28.0" />
     <PackageVersion Include="MonoGame.Framework.DesktopGL" Version="3.8.5.1" />
     <PackageVersion Include="MonoGame.Content.Builder.Task" Version="3.8.5.1" />
