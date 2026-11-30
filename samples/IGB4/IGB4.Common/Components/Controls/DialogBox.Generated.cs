@@ -42,21 +42,188 @@ partial class DialogBox : global::Gum.Forms.Controls.Games.DialogBox
 
     public DialogBox(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public DialogBox()
+    public DialogBox() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+             
+            this.Visual.Height = 128f;
+            this.Visual.Width = 256f;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        NineSliceInstance = new global::Gum.GueDeriving.NineSliceRuntime();
+        NineSliceInstance.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (NineSliceInstance.ElementSave != null) NineSliceInstance.AddStatesAndCategoriesRecursivelyToGue(NineSliceInstance.ElementSave);
+        if (NineSliceInstance.ElementSave != null)
+        {
+            this.NineSliceInstance.Animate = false;
+            this.NineSliceInstance.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.NineSliceInstance.Height = 64f;
+            this.NineSliceInstance.SourceFileName = @"";
+            this.NineSliceInstance.Width = 64f;
+        }
+        NineSliceInstance.AfterFullCreation();
+        NineSliceInstance.Tag = this.Visual.ElementSave?.GetInstance("NineSliceInstance");
+        NineSliceInstance.ElementGueContainingThis = this.Visual;
+        NineSliceInstance.Name = "NineSliceInstance";
+        TextInstance = new global::Gum.GueDeriving.TextRuntime();
+        TextInstance.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (TextInstance.ElementSave != null) TextInstance.AddStatesAndCategoriesRecursivelyToGue(TextInstance.ElementSave);
+        if (TextInstance.ElementSave != null)
+        {
+            this.TextInstance.ExposeChildrenEvents = false;
+            this.TextInstance.CustomFontFile = @"";
+            this.TextInstance.DropshadowAlpha = 255;
+            this.TextInstance.DropshadowBlue = 0;
+            this.TextInstance.DropshadowBlur = 3f;
+            this.TextInstance.DropshadowGreen = 0;
+            this.TextInstance.DropshadowOffsetX = 0f;
+            this.TextInstance.DropshadowOffsetY = 3f;
+            this.TextInstance.DropshadowRed = 0;
+            this.TextInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.TextInstance.FontScale = 1f;
+            this.TextInstance.FontSize = 18;
+            this.TextInstance.HasDropshadow = false;
+            this.TextInstance.Height = 50f;
+            this.TextInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.TextInstance.IsBold = false;
+            this.TextInstance.IsItalic = false;
+            this.TextInstance.LineHeightMultiplier = 1f;
+            this.TextInstance.OutlineThickness = 0;
+            this.TextInstance.Text = @"Hello";
+            this.TextInstance.UseCustomFont = false;
+            this.TextInstance.UseFontSmoothing = true;
+            this.TextInstance.Width = 100f;
+            this.TextInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        TextInstance.AfterFullCreation();
+        TextInstance.Tag = this.Visual.ElementSave?.GetInstance("TextInstance");
+        TextInstance.ElementGueContainingThis = this.Visual;
+        TextInstance.Name = "TextInstance";
+        ContinueIndicatorInstance = new IGB4.Components.Elements.Icon();
+        ContinueIndicatorInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("ContinueIndicatorInstance");
+        ContinueIndicatorInstance.Visual.ElementGueContainingThis = this.Visual;
+        ContinueIndicatorInstance.Name = "ContinueIndicatorInstance";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         NineSliceInstance = this.Visual?.GetGraphicalUiElementByName("NineSliceInstance") as global::Gum.GueDeriving.NineSliceRuntime;
         TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
         ContinueIndicatorInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"ContinueIndicatorInstance");
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Controls/DialogBox");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.NineSliceInstance);
+        this.Visual.AddChild(this.TextInstance);
+        this.Visual.AddChild(this.ContinueIndicatorInstance.Visual);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.NineSliceInstance.Blue = 177;
+        this.NineSliceInstance.Green = 159;
+        this.NineSliceInstance.Height = 0f;
+        this.NineSliceInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.NineSliceInstance.Red = 6;
+        this.NineSliceInstance.SourceFileName = @"UISpriteSheet.png";
+        this.NineSliceInstance.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.NineSliceInstance.TextureHeight = 24;
+        this.NineSliceInstance.TextureLeft = 96;
+        this.NineSliceInstance.TextureTop = 48;
+        this.NineSliceInstance.TextureWidth = 24;
+        this.NineSliceInstance.Width = 0f;
+        this.NineSliceInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.NineSliceInstance.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.NineSliceInstance.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.NineSliceInstance.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.NineSliceInstance.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.TextInstance.Blue = 255;
+        this.TextInstance.CustomFontFile = @"";
+        this.TextInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+        this.TextInstance.FontScale = 1f;
+        this.TextInstance.FontSize = 14;
+        this.TextInstance.Green = 255;
+        this.TextInstance.Height = -32f;
+        this.TextInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.TextInstance.IsBold = false;
+        this.TextInstance.IsItalic = false;
+        this.TextInstance.LineHeightMultiplier = 1f;
+        this.TextInstance.Red = 255;
+        this.TextInstance.Text = @"This is a dialog box. This text will be displayed one character at a time. Typically a dialog box is added to a Screen such as the GameScreen, but it defaults to being invisible.";
+        this.TextInstance.TextOverflowVerticalMode = global::RenderingLibrary.Graphics.TextOverflowVerticalMode.TruncateLine;
+        this.TextInstance.UseCustomFont = false;
+        this.TextInstance.Width = -16f;
+        this.TextInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.TextInstance.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.TextInstance.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.TextInstance.Y = 8f;
+
+        this.ContinueIndicatorInstance.IconCategoryState = IGB4.Components.Elements.Icon.IconCategory.Arrow2;
+        this.ContinueIndicatorInstance.Visual.Height = 24f;
+        this.ContinueIndicatorInstance.Visual.Rotation = -90f;
+        this.ContinueIndicatorInstance.Visual.Width = 24f;
+        this.ContinueIndicatorInstance.Visual.X = -8f;
+        this.ContinueIndicatorInstance.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.ContinueIndicatorInstance.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.ContinueIndicatorInstance.Visual.Y = -8f;
+        this.ContinueIndicatorInstance.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+        this.ContinueIndicatorInstance.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }

@@ -47,26 +47,39 @@ partial class Slider : global::Gum.Forms.Controls.Slider
         Pushed,
     }
 
-    SliderCategory? _sliderCategoryState;
+    private SliderCategory? _sliderCategoryState;
     public SliderCategory? SliderCategoryState
     {
         get => _sliderCategoryState;
         set
         {
             _sliderCategoryState = value;
-            if(value != null)
+            var appliedDynamically = false;
+            if(!appliedDynamically)
             {
-                if(Visual.Categories.ContainsKey("SliderCategory"))
+                switch (value)
                 {
-                    var category = Visual.Categories["SliderCategory"];
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
-                }
-                else
-                {
-                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "SliderCategory");
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
+                    case SliderCategory.Enabled:
+                        this.FocusedIndicator.Visible = false;
+                        break;
+                    case SliderCategory.Disabled:
+                        this.FocusedIndicator.Visible = false;
+                        break;
+                    case SliderCategory.DisabledFocused:
+                        this.FocusedIndicator.Visible = true;
+                        break;
+                    case SliderCategory.Focused:
+                        this.FocusedIndicator.Visible = true;
+                        break;
+                    case SliderCategory.Highlighted:
+                        this.FocusedIndicator.Visible = false;
+                        break;
+                    case SliderCategory.HighlightedFocused:
+                        this.FocusedIndicator.Visible = true;
+                        break;
+                    case SliderCategory.Pushed:
+                        this.FocusedIndicator.Visible = false;
+                        break;
                 }
             }
         }
@@ -84,22 +97,186 @@ partial class Slider : global::Gum.Forms.Controls.Slider
 
     public Slider(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public Slider()
+    public Slider() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = 24f;
+            this.Visual.Width = 128f;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        TrackInstance = new global::Gum.GueDeriving.ContainerRuntime();
+        TrackInstance.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (TrackInstance.ElementSave != null) TrackInstance.AddStatesAndCategoriesRecursivelyToGue(TrackInstance.ElementSave);
+        if (TrackInstance.ElementSave != null)
+        {
+            this.TrackInstance.IsRenderTarget = false;
+        }
+        TrackInstance.AfterFullCreation();
+        TrackInstance.Tag = this.Visual.ElementSave?.GetInstance("TrackInstance");
+        TrackInstance.ElementGueContainingThis = this.Visual;
+        TrackInstance.Name = "TrackInstance";
+        TrackBackground = new global::Gum.GueDeriving.NineSliceRuntime();
+        TrackBackground.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (TrackBackground.ElementSave != null) TrackBackground.AddStatesAndCategoriesRecursivelyToGue(TrackBackground.ElementSave);
+        if (TrackBackground.ElementSave != null)
+        {
+            this.TrackBackground.Animate = false;
+            this.TrackBackground.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.TrackBackground.Height = 64f;
+            this.TrackBackground.SourceFileName = @"";
+            this.TrackBackground.Width = 64f;
+        }
+        TrackBackground.AfterFullCreation();
+        TrackBackground.Tag = this.Visual.ElementSave?.GetInstance("TrackBackground");
+        TrackBackground.ElementGueContainingThis = this.Visual;
+        TrackBackground.Name = "TrackBackground";
+        ThumbInstance = new IGB4.Components.Controls.ButtonStandard();
+        ThumbInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("ThumbInstance");
+        ThumbInstance.Visual.ElementGueContainingThis = this.Visual;
+        ThumbInstance.Name = "ThumbInstance";
+        FocusedIndicator = new global::Gum.GueDeriving.NineSliceRuntime();
+        FocusedIndicator.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (FocusedIndicator.ElementSave != null) FocusedIndicator.AddStatesAndCategoriesRecursivelyToGue(FocusedIndicator.ElementSave);
+        if (FocusedIndicator.ElementSave != null)
+        {
+            this.FocusedIndicator.Animate = false;
+            this.FocusedIndicator.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.FocusedIndicator.Height = 64f;
+            this.FocusedIndicator.SourceFileName = @"";
+            this.FocusedIndicator.Width = 64f;
+        }
+        FocusedIndicator.AfterFullCreation();
+        FocusedIndicator.Tag = this.Visual.ElementSave?.GetInstance("FocusedIndicator");
+        FocusedIndicator.ElementGueContainingThis = this.Visual;
+        FocusedIndicator.Name = "FocusedIndicator";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         TrackInstance = this.Visual?.GetGraphicalUiElementByName("TrackInstance") as global::Gum.GueDeriving.ContainerRuntime;
         TrackBackground = this.Visual?.GetGraphicalUiElementByName("TrackBackground") as global::Gum.GueDeriving.NineSliceRuntime;
         ThumbInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"ThumbInstance");
         FocusedIndicator = this.Visual?.GetGraphicalUiElementByName("FocusedIndicator") as global::Gum.GueDeriving.NineSliceRuntime;
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Controls/Slider");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.TrackInstance);
+        TrackInstance.AddChild(TrackBackground);
+        TrackInstance.AddChild(ThumbInstance.Visual);
+        this.Visual.AddChild(this.FocusedIndicator);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.TrackInstance.Height = 0f;
+        this.TrackInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.TrackInstance.Width = -32f;
+        this.TrackInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.TrackInstance.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.TrackInstance.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.TrackInstance.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.TrackInstance.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.TrackBackground.Blue = 80;
+        this.TrackBackground.Green = 70;
+        this.TrackBackground.Height = 8f;
+        this.TrackBackground.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.TrackBackground.Red = 70;
+        this.TrackBackground.SourceFileName = @"UISpriteSheet.png";
+        this.TrackBackground.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.TrackBackground.TextureHeight = 24;
+        this.TrackBackground.TextureLeft = 24;
+        this.TrackBackground.TextureTop = 48;
+        this.TrackBackground.TextureWidth = 24;
+        this.TrackBackground.Width = 0f;
+        this.TrackBackground.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.TrackBackground.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.TrackBackground.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.TrackBackground.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.TrackBackground.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.ThumbInstance.Visual.Height = 24f;
+        this.ThumbInstance.Text = @"";
+        this.ThumbInstance.Visual.Width = 32f;
+        this.ThumbInstance.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.ThumbInstance.Visual.XUnits = global::Gum.Converters.GeneralUnitType.Percentage;
+        this.ThumbInstance.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.ThumbInstance.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.FocusedIndicator.Blue = 25;
+        this.FocusedIndicator.Green = 171;
+        this.FocusedIndicator.Height = 2f;
+        this.FocusedIndicator.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.FocusedIndicator.Red = 232;
+        this.FocusedIndicator.SourceFileName = @"UISpriteSheet.png";
+        this.FocusedIndicator.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.FocusedIndicator.TextureHeight = 24;
+        this.FocusedIndicator.TextureLeft = 0;
+        this.FocusedIndicator.TextureTop = 48;
+        this.FocusedIndicator.TextureWidth = 24;
+        this.FocusedIndicator.Visible = false;
+        this.FocusedIndicator.Width = 0f;
+        this.FocusedIndicator.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.FocusedIndicator.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.FocusedIndicator.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.FocusedIndicator.Y = 2f;
+        this.FocusedIndicator.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+        this.FocusedIndicator.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }

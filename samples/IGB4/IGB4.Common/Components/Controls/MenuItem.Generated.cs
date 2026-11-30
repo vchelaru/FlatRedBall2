@@ -44,26 +44,58 @@ partial class MenuItem : global::Gum.Forms.Controls.MenuItem
         Disabled,
     }
 
-    MenuItemCategory? _menuItemCategoryState;
+    private MenuItemCategory? _menuItemCategoryState;
     public new MenuItemCategory? MenuItemCategoryState
     {
         get => _menuItemCategoryState;
         set
         {
             _menuItemCategoryState = value;
-            if(value != null)
+            var appliedDynamically = false;
+            if(!appliedDynamically)
             {
-                if(Visual.Categories.ContainsKey("MenuItemCategory"))
+                switch (value)
                 {
-                    var category = Visual.Categories["MenuItemCategory"];
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
-                }
-                else
-                {
-                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "MenuItemCategory");
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
+                    case MenuItemCategory.Enabled:
+                        this.Background.Blue = 80;
+                        this.Background.Green = 70;
+                        this.Background.Red = 70;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
+                    case MenuItemCategory.Highlighted:
+                        this.Background.Blue = 170;
+                        this.Background.Green = 170;
+                        this.Background.Red = 170;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
+                    case MenuItemCategory.Selected:
+                        this.Background.Blue = 177;
+                        this.Background.Green = 159;
+                        this.Background.Red = 6;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
+                    case MenuItemCategory.Focused:
+                        this.Background.Blue = 80;
+                        this.Background.Green = 70;
+                        this.Background.Red = 70;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
+                    case MenuItemCategory.Disabled:
+                        this.Background.Blue = 80;
+                        this.Background.Green = 70;
+                        this.Background.Red = 70;
+                        this.TextInstance.Blue = 130;
+                        this.TextInstance.Green = 130;
+                        this.TextInstance.Red = 130;
+                        break;
                 }
             }
         }
@@ -77,23 +109,284 @@ partial class MenuItem : global::Gum.Forms.Controls.MenuItem
 
     public MenuItem(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public MenuItem()
+    public MenuItem() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = 0f;
+            this.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+            this.Visual.Width = 0f;
+            this.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+            this.Visual.X = 0f;
+            this.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+            this.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Visual.Y = 0f;
+            this.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+            this.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        Background = new global::Gum.GueDeriving.NineSliceRuntime();
+        Background.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (Background.ElementSave != null) Background.AddStatesAndCategoriesRecursivelyToGue(Background.ElementSave);
+        if (Background.ElementSave != null)
+        {
+            this.Background.Animate = false;
+            this.Background.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.Background.Height = 64f;
+            this.Background.SourceFileName = @"";
+            this.Background.Width = 64f;
+        }
+        Background.AfterFullCreation();
+        Background.Tag = this.Visual.ElementSave?.GetInstance("Background");
+        Background.ElementGueContainingThis = this.Visual;
+        Background.Name = "Background";
+        TextInstance = new global::Gum.GueDeriving.TextRuntime();
+        TextInstance.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (TextInstance.ElementSave != null) TextInstance.AddStatesAndCategoriesRecursivelyToGue(TextInstance.ElementSave);
+        if (TextInstance.ElementSave != null)
+        {
+            this.TextInstance.ExposeChildrenEvents = false;
+            this.TextInstance.CustomFontFile = @"";
+            this.TextInstance.DropshadowAlpha = 255;
+            this.TextInstance.DropshadowBlue = 0;
+            this.TextInstance.DropshadowBlur = 3f;
+            this.TextInstance.DropshadowGreen = 0;
+            this.TextInstance.DropshadowOffsetX = 0f;
+            this.TextInstance.DropshadowOffsetY = 3f;
+            this.TextInstance.DropshadowRed = 0;
+            this.TextInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.TextInstance.FontScale = 1f;
+            this.TextInstance.FontSize = 18;
+            this.TextInstance.HasDropshadow = false;
+            this.TextInstance.Height = 50f;
+            this.TextInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.TextInstance.IsBold = false;
+            this.TextInstance.IsItalic = false;
+            this.TextInstance.LineHeightMultiplier = 1f;
+            this.TextInstance.OutlineThickness = 0;
+            this.TextInstance.Text = @"Hello";
+            this.TextInstance.UseCustomFont = false;
+            this.TextInstance.UseFontSmoothing = true;
+            this.TextInstance.Width = 100f;
+            this.TextInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        TextInstance.AfterFullCreation();
+        TextInstance.Tag = this.Visual.ElementSave?.GetInstance("TextInstance");
+        TextInstance.ElementGueContainingThis = this.Visual;
+        TextInstance.Name = "TextInstance";
+        SubmenuIndicatorInstance = new global::Gum.GueDeriving.TextRuntime();
+        SubmenuIndicatorInstance.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (SubmenuIndicatorInstance.ElementSave != null) SubmenuIndicatorInstance.AddStatesAndCategoriesRecursivelyToGue(SubmenuIndicatorInstance.ElementSave);
+        if (SubmenuIndicatorInstance.ElementSave != null)
+        {
+            this.SubmenuIndicatorInstance.ExposeChildrenEvents = false;
+            this.SubmenuIndicatorInstance.CustomFontFile = @"";
+            this.SubmenuIndicatorInstance.DropshadowAlpha = 255;
+            this.SubmenuIndicatorInstance.DropshadowBlue = 0;
+            this.SubmenuIndicatorInstance.DropshadowBlur = 3f;
+            this.SubmenuIndicatorInstance.DropshadowGreen = 0;
+            this.SubmenuIndicatorInstance.DropshadowOffsetX = 0f;
+            this.SubmenuIndicatorInstance.DropshadowOffsetY = 3f;
+            this.SubmenuIndicatorInstance.DropshadowRed = 0;
+            this.SubmenuIndicatorInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.SubmenuIndicatorInstance.FontScale = 1f;
+            this.SubmenuIndicatorInstance.FontSize = 18;
+            this.SubmenuIndicatorInstance.HasDropshadow = false;
+            this.SubmenuIndicatorInstance.Height = 50f;
+            this.SubmenuIndicatorInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.SubmenuIndicatorInstance.IsBold = false;
+            this.SubmenuIndicatorInstance.IsItalic = false;
+            this.SubmenuIndicatorInstance.LineHeightMultiplier = 1f;
+            this.SubmenuIndicatorInstance.OutlineThickness = 0;
+            this.SubmenuIndicatorInstance.Text = @"Hello";
+            this.SubmenuIndicatorInstance.UseCustomFont = false;
+            this.SubmenuIndicatorInstance.UseFontSmoothing = true;
+            this.SubmenuIndicatorInstance.Width = 100f;
+            this.SubmenuIndicatorInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        SubmenuIndicatorInstance.AfterFullCreation();
+        SubmenuIndicatorInstance.Tag = this.Visual.ElementSave?.GetInstance("SubmenuIndicatorInstance");
+        SubmenuIndicatorInstance.ElementGueContainingThis = this.Visual;
+        SubmenuIndicatorInstance.Name = "SubmenuIndicatorInstance";
+        ContainerInstance = new global::Gum.GueDeriving.ContainerRuntime();
+        ContainerInstance.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (ContainerInstance.ElementSave != null) ContainerInstance.AddStatesAndCategoriesRecursivelyToGue(ContainerInstance.ElementSave);
+        if (ContainerInstance.ElementSave != null)
+        {
+            this.ContainerInstance.IsRenderTarget = false;
+        }
+        ContainerInstance.AfterFullCreation();
+        ContainerInstance.Tag = this.Visual.ElementSave?.GetInstance("ContainerInstance");
+        ContainerInstance.ElementGueContainingThis = this.Visual;
+        ContainerInstance.Name = "ContainerInstance";
+        SubItemContainerInstance = new global::Gum.GueDeriving.ContainerRuntime();
+        SubItemContainerInstance.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (SubItemContainerInstance.ElementSave != null) SubItemContainerInstance.AddStatesAndCategoriesRecursivelyToGue(SubItemContainerInstance.ElementSave);
+        if (SubItemContainerInstance.ElementSave != null)
+        {
+            this.SubItemContainerInstance.IsRenderTarget = false;
+        }
+        SubItemContainerInstance.AfterFullCreation();
+        SubItemContainerInstance.Tag = this.Visual.ElementSave?.GetInstance("SubItemContainerInstance");
+        SubItemContainerInstance.ElementGueContainingThis = this.Visual;
+        SubItemContainerInstance.Name = "SubItemContainerInstance";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.NineSliceRuntime;
         TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
         SubmenuIndicatorInstance = this.Visual?.GetGraphicalUiElementByName("SubmenuIndicatorInstance") as global::Gum.GueDeriving.TextRuntime;
         ContainerInstance = this.Visual?.GetGraphicalUiElementByName("ContainerInstance") as global::Gum.GueDeriving.ContainerRuntime;
         SubItemContainerInstance = this.Visual?.GetGraphicalUiElementByName("SubItemContainerInstance") as global::Gum.GueDeriving.ContainerRuntime;
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Controls/MenuItem");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.Background);
+        ContainerInstance.AddChild(TextInstance);
+        ContainerInstance.AddChild(SubmenuIndicatorInstance);
+        this.Visual.AddChild(this.ContainerInstance);
+        this.Visual.AddChild(this.SubItemContainerInstance);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.Background.Blue = 80;
+        this.Background.Green = 70;
+        this.Background.Height = 0f;
+        this.Background.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Background.Red = 70;
+        this.Background.SourceFileName = @"UISpriteSheet.png";
+        this.Background.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.Background.TextureHeight = 24;
+        this.Background.TextureTop = 48;
+        this.Background.TextureWidth = 24;
+        this.Background.Width = 0f;
+        this.Background.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Background.X = 0f;
+        this.Background.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.Background.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.Background.Y = 0f;
+        this.Background.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Background.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.TextInstance.Blue = 255;
+        this.TextInstance.CustomFontFile = @"";
+        this.TextInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+        this.TextInstance.FontScale = 1f;
+        this.TextInstance.FontSize = 14;
+        this.TextInstance.Green = 255;
+        this.TextInstance.Height = 0f;
+        this.TextInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        ((TextRuntime)this.TextInstance).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+        this.TextInstance.IsBold = false;
+        this.TextInstance.IsItalic = false;
+        this.TextInstance.LineHeightMultiplier = 1f;
+        this.TextInstance.Red = 255;
+        this.TextInstance.Text = @"Menu Item";
+        this.TextInstance.UseCustomFont = false;
+        ((TextRuntime)this.TextInstance).VerticalAlignment = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.TextInstance.Width = 2f;
+        this.TextInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.TextInstance.X = 0f;
+        this.TextInstance.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+        this.TextInstance.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+        this.TextInstance.Y = 0f;
+        this.TextInstance.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.TextInstance.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.SubmenuIndicatorInstance.Blue = 255;
+        this.SubmenuIndicatorInstance.CustomFontFile = @"";
+        this.SubmenuIndicatorInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+        this.SubmenuIndicatorInstance.FontScale = 1f;
+        this.SubmenuIndicatorInstance.FontSize = 14;
+        this.SubmenuIndicatorInstance.Green = 255;
+        this.SubmenuIndicatorInstance.Height = 0f;
+        this.SubmenuIndicatorInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        ((TextRuntime)this.SubmenuIndicatorInstance).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+        this.SubmenuIndicatorInstance.IsBold = false;
+        this.SubmenuIndicatorInstance.IsItalic = false;
+        this.SubmenuIndicatorInstance.LineHeightMultiplier = 1f;
+        this.SubmenuIndicatorInstance.Red = 255;
+        this.SubmenuIndicatorInstance.Text = @">";
+        this.SubmenuIndicatorInstance.UseCustomFont = false;
+        ((TextRuntime)this.SubmenuIndicatorInstance).VerticalAlignment = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.SubmenuIndicatorInstance.Width = 2f;
+        this.SubmenuIndicatorInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.SubmenuIndicatorInstance.X = 8f;
+        this.SubmenuIndicatorInstance.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+        this.SubmenuIndicatorInstance.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+        this.SubmenuIndicatorInstance.Y = 0f;
+        this.SubmenuIndicatorInstance.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.SubmenuIndicatorInstance.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.ContainerInstance.ChildrenLayout = global::Gum.Managers.ChildrenLayout.LeftToRightStack;
+        this.ContainerInstance.Height = 0f;
+        this.ContainerInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.ContainerInstance.Width = 0f;
+        this.ContainerInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.SubItemContainerInstance.ChildrenLayout = global::Gum.Managers.ChildrenLayout.TopToBottomStack;
+        this.SubItemContainerInstance.Height = 2f;
+        this.SubItemContainerInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.SubItemContainerInstance.IgnoredByParentSize = true;
+        this.SubItemContainerInstance.Width = 2f;
+        this.SubItemContainerInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.SubItemContainerInstance.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }

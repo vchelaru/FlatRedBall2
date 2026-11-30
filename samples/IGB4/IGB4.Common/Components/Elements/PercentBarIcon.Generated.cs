@@ -57,51 +57,107 @@ partial class PercentBarIcon : global::Gum.Forms.Controls.FrameworkElement
         Accent,
     }
 
-    BarDecorCategory? _barDecorCategoryState;
+    private BarDecorCategory? _barDecorCategoryState;
     public BarDecorCategory? BarDecorCategoryState
     {
         get => _barDecorCategoryState;
         set
         {
             _barDecorCategoryState = value;
-            if(value != null)
+            var appliedDynamically = false;
+            if(!appliedDynamically)
             {
-                if(Visual.Categories.ContainsKey("BarDecorCategory"))
+                switch (value)
                 {
-                    var category = Visual.Categories["BarDecorCategory"];
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
-                }
-                else
-                {
-                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "BarDecorCategory");
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
+                    case BarDecorCategory.None:
+                        this.CautionLinesInstance.Visual.Visible = false;
+                        this.VerticalLinesInstance.Visual.Visible = false;
+                        break;
+                    case BarDecorCategory.CautionLines:
+                        this.CautionLinesInstance.Visual.Visible = true;
+                        this.VerticalLinesInstance.Visual.Visible = false;
+                        break;
+                    case BarDecorCategory.VerticalLines:
+                        this.CautionLinesInstance.Visual.Visible = false;
+                        this.VerticalLinesInstance.Visual.Visible = true;
+                        break;
                 }
             }
         }
     }
 
-    ColorCategory? _colorCategoryState;
+    private ColorCategory? _colorCategoryState;
     public ColorCategory? ColorCategoryState
     {
         get => _colorCategoryState;
         set
         {
             _colorCategoryState = value;
-            if(value != null)
+            var appliedDynamically = false;
+            if(!appliedDynamically)
             {
-                if(Visual.Categories.ContainsKey("ColorCategory"))
+                switch (value)
                 {
-                    var category = Visual.Categories["ColorCategory"];
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
-                }
-                else
-                {
-                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "ColorCategory");
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
+                    case ColorCategory.Black:
+                        this.Bar.Blue = 0;
+                        this.Bar.Green = 0;
+                        this.Bar.Red = 0;
+                        break;
+                    case ColorCategory.DarkGray:
+                        this.Bar.Blue = 80;
+                        this.Bar.Green = 70;
+                        this.Bar.Red = 70;
+                        break;
+                    case ColorCategory.Gray:
+                        this.Bar.Blue = 130;
+                        this.Bar.Green = 130;
+                        this.Bar.Red = 130;
+                        break;
+                    case ColorCategory.LightGray:
+                        this.Bar.Blue = 170;
+                        this.Bar.Green = 170;
+                        this.Bar.Red = 170;
+                        break;
+                    case ColorCategory.White:
+                        this.Bar.Blue = 255;
+                        this.Bar.Green = 255;
+                        this.Bar.Red = 255;
+                        break;
+                    case ColorCategory.PrimaryDark:
+                        this.Bar.Blue = 137;
+                        this.Bar.Green = 120;
+                        this.Bar.Red = 4;
+                        break;
+                    case ColorCategory.Primary:
+                        this.Bar.Blue = 177;
+                        this.Bar.Green = 159;
+                        this.Bar.Red = 6;
+                        break;
+                    case ColorCategory.PrimaryLight:
+                        this.Bar.Blue = 193;
+                        this.Bar.Green = 180;
+                        this.Bar.Red = 74;
+                        break;
+                    case ColorCategory.Success:
+                        this.Bar.Blue = 48;
+                        this.Bar.Green = 167;
+                        this.Bar.Red = 62;
+                        break;
+                    case ColorCategory.Warning:
+                        this.Bar.Blue = 25;
+                        this.Bar.Green = 171;
+                        this.Bar.Red = 232;
+                        break;
+                    case ColorCategory.Danger:
+                        this.Bar.Blue = 41;
+                        this.Bar.Green = 18;
+                        this.Bar.Red = 212;
+                        break;
+                    case ColorCategory.Accent:
+                        this.Bar.Blue = 138;
+                        this.Bar.Green = 48;
+                        this.Bar.Red = 140;
+                        break;
                 }
             }
         }
@@ -133,24 +189,225 @@ partial class PercentBarIcon : global::Gum.Forms.Controls.FrameworkElement
 
     public PercentBarIcon(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public PercentBarIcon()
+    public PercentBarIcon() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = 16f;
+            this.Visual.Width = 128f;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        Background = new global::Gum.GueDeriving.NineSliceRuntime();
+        Background.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (Background.ElementSave != null) Background.AddStatesAndCategoriesRecursivelyToGue(Background.ElementSave);
+        if (Background.ElementSave != null)
+        {
+            this.Background.Animate = false;
+            this.Background.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.Background.Height = 64f;
+            this.Background.SourceFileName = @"";
+            this.Background.Width = 64f;
+        }
+        Background.AfterFullCreation();
+        Background.Tag = this.Visual.ElementSave?.GetInstance("Background");
+        Background.ElementGueContainingThis = this.Visual;
+        Background.Name = "Background";
+        IconInstance = new IGB4.Components.Elements.Icon();
+        IconInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("IconInstance");
+        IconInstance.Visual.ElementGueContainingThis = this.Visual;
+        IconInstance.Name = "IconInstance";
+        BarContainer = new global::Gum.GueDeriving.NineSliceRuntime();
+        BarContainer.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (BarContainer.ElementSave != null) BarContainer.AddStatesAndCategoriesRecursivelyToGue(BarContainer.ElementSave);
+        if (BarContainer.ElementSave != null)
+        {
+            this.BarContainer.Animate = false;
+            this.BarContainer.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.BarContainer.Height = 64f;
+            this.BarContainer.SourceFileName = @"";
+            this.BarContainer.Width = 64f;
+        }
+        BarContainer.AfterFullCreation();
+        BarContainer.Tag = this.Visual.ElementSave?.GetInstance("BarContainer");
+        BarContainer.ElementGueContainingThis = this.Visual;
+        BarContainer.Name = "BarContainer";
+        Bar = new global::Gum.GueDeriving.NineSliceRuntime();
+        Bar.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (Bar.ElementSave != null) Bar.AddStatesAndCategoriesRecursivelyToGue(Bar.ElementSave);
+        if (Bar.ElementSave != null)
+        {
+            this.Bar.Animate = false;
+            this.Bar.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.Bar.Height = 64f;
+            this.Bar.SourceFileName = @"";
+            this.Bar.Width = 64f;
+        }
+        Bar.AfterFullCreation();
+        Bar.Tag = this.Visual.ElementSave?.GetInstance("Bar");
+        Bar.ElementGueContainingThis = this.Visual;
+        Bar.Name = "Bar";
+        CautionLinesInstance = new IGB4.Components.Elements.CautionLines();
+        CautionLinesInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("CautionLinesInstance");
+        CautionLinesInstance.Visual.ElementGueContainingThis = this.Visual;
+        CautionLinesInstance.Name = "CautionLinesInstance";
+        VerticalLinesInstance = new IGB4.Components.Elements.VerticalLines();
+        VerticalLinesInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("VerticalLinesInstance");
+        VerticalLinesInstance.Visual.ElementGueContainingThis = this.Visual;
+        VerticalLinesInstance.Name = "VerticalLinesInstance";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.NineSliceRuntime;
         IconInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"IconInstance");
         BarContainer = this.Visual?.GetGraphicalUiElementByName("BarContainer") as global::Gum.GueDeriving.NineSliceRuntime;
         Bar = this.Visual?.GetGraphicalUiElementByName("Bar") as global::Gum.GueDeriving.NineSliceRuntime;
         CautionLinesInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<CautionLines>(this.Visual,"CautionLinesInstance");
         VerticalLinesInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<VerticalLines>(this.Visual,"VerticalLinesInstance");
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Elements/PercentBarIcon");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.Background);
+        this.Visual.AddChild(this.IconInstance.Visual);
+        this.Visual.AddChild(this.BarContainer);
+        BarContainer.AddChild(Bar);
+        Bar.AddChild(CautionLinesInstance.Visual);
+        Bar.AddChild(VerticalLinesInstance.Visual);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.Background.Blue = 80;
+        this.Background.Green = 70;
+        this.Background.Height = 0f;
+        this.Background.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Background.Red = 70;
+        this.Background.SourceFileName = @"UISpriteSheet.png";
+        this.Background.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.Background.TextureHeight = 24;
+        this.Background.TextureLeft = 24;
+        this.Background.TextureTop = 48;
+        this.Background.TextureWidth = 24;
+        this.Background.Width = 0f;
+        this.Background.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Background.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.Background.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.Background.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Background.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.Danger;
+        this.IconInstance.IconCategoryState = IGB4.Components.Elements.Icon.IconCategory.Heart;
+        this.IconInstance.Visual.Height = -4f;
+        this.IconInstance.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.IconInstance.Visual.Width = 100f;
+        this.IconInstance.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfOtherDimension;
+        this.IconInstance.Visual.X = 2f;
+        this.IconInstance.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.IconInstance.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.BarContainer.Blue = 0;
+        this.BarContainer.Green = 0;
+        this.BarContainer.Height = -4f;
+        this.BarContainer.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.BarContainer.Red = 0;
+        this.BarContainer.SourceFileName = @"UISpriteSheet.png";
+        this.BarContainer.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.BarContainer.TextureHeight = 24;
+        this.BarContainer.TextureLeft = 0;
+        this.BarContainer.TextureTop = 48;
+        this.BarContainer.TextureWidth = 24;
+        this.BarContainer.Width = -18f;
+        this.BarContainer.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.BarContainer.X = -2f;
+        this.BarContainer.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.BarContainer.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.BarContainer.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.BarContainer.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Bar.Height = 0f;
+        this.Bar.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Bar.SourceFileName = @"UISpriteSheet.png";
+        this.Bar.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.Bar.TextureHeight = 24;
+        this.Bar.TextureLeft = 0;
+        this.Bar.TextureTop = 48;
+        this.Bar.TextureWidth = 24;
+        this.Bar.Width = 25f;
+        this.Bar.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Bar.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+        this.Bar.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+        this.Bar.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Bar.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.CautionLinesInstance.ColorCategoryState = IGB4.Components.Elements.CautionLines.ColorCategory.Black;
+        this.CautionLinesInstance.Visual.Height = 0f;
+        this.CautionLinesInstance.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.CautionLinesInstance.LineAlpha = 50;
+        this.CautionLinesInstance.Visual.Visible = false;
+        this.CautionLinesInstance.Visual.Width = 0f;
+        this.CautionLinesInstance.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+
+        this.VerticalLinesInstance.ColorCategoryState = IGB4.Components.Elements.VerticalLines.ColorCategory.Black;
+        this.VerticalLinesInstance.Visual.Height = 0f;
+        this.VerticalLinesInstance.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.VerticalLinesInstance.LineAlpha = 50;
+        this.VerticalLinesInstance.Visual.Visible = false;
+        this.VerticalLinesInstance.Visual.Width = 0f;
+        this.VerticalLinesInstance.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }

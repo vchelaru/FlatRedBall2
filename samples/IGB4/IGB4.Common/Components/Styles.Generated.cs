@@ -60,16 +60,673 @@ partial class Styles : global::Gum.Forms.Controls.FrameworkElement
 
     public Styles(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public Styles()
+    public Styles() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = -0f;
+            this.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+            this.Visual.Width = -0f;
+            this.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+            this.Visual.X = 0f;
+            this.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+            this.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+            this.Visual.Y = 0f;
+            this.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+            this.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        Colors = new global::Gum.GueDeriving.ContainerRuntime();
+        Colors.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (Colors.ElementSave != null) Colors.AddStatesAndCategoriesRecursivelyToGue(Colors.ElementSave);
+        if (Colors.ElementSave != null)
+        {
+            this.Colors.IsRenderTarget = false;
+        }
+        Colors.AfterFullCreation();
+        Colors.Tag = this.Visual.ElementSave?.GetInstance("Colors");
+        Colors.ElementGueContainingThis = this.Visual;
+        Colors.Name = "Colors";
+        Black = new global::Gum.GueDeriving.RectangleRuntime();
+        Black.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (Black.ElementSave != null) Black.AddStatesAndCategoriesRecursivelyToGue(Black.ElementSave);
+        if (Black.ElementSave != null)
+        {
+            if ((object)this.Black is global::Gum.Wireframe.InteractiveGue BlackInteractive) BlackInteractive.ExposeChildrenEvents = false;
+            this.Black.Alpha2 = 255;
+            this.Black.Blue2 = 0;
+            this.Black.DropshadowOffsetY = 3f;
+            this.Black.GradientInnerRadius = 50f;
+            this.Black.GradientOuterRadius = 100f;
+            this.Black.GradientX2 = 100f;
+            this.Black.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Black.GradientY2 = 100f;
+            this.Black.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Black.Green2 = 255;
+            this.Black.Red2 = 255;
+            this.Black.StrokeWidth = 2f;
+        }
+        Black.AfterFullCreation();
+        Black.Tag = this.Visual.ElementSave?.GetInstance("Black");
+        Black.ElementGueContainingThis = this.Visual;
+        Black.Name = "Black";
+        DarkGray = new global::Gum.GueDeriving.RectangleRuntime();
+        DarkGray.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (DarkGray.ElementSave != null) DarkGray.AddStatesAndCategoriesRecursivelyToGue(DarkGray.ElementSave);
+        if (DarkGray.ElementSave != null)
+        {
+            if ((object)this.DarkGray is global::Gum.Wireframe.InteractiveGue DarkGrayInteractive) DarkGrayInteractive.ExposeChildrenEvents = false;
+            this.DarkGray.Alpha2 = 255;
+            this.DarkGray.Blue2 = 0;
+            this.DarkGray.DropshadowOffsetY = 3f;
+            this.DarkGray.GradientInnerRadius = 50f;
+            this.DarkGray.GradientOuterRadius = 100f;
+            this.DarkGray.GradientX2 = 100f;
+            this.DarkGray.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.DarkGray.GradientY2 = 100f;
+            this.DarkGray.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.DarkGray.Green2 = 255;
+            this.DarkGray.Red2 = 255;
+            this.DarkGray.StrokeWidth = 2f;
+        }
+        DarkGray.AfterFullCreation();
+        DarkGray.Tag = this.Visual.ElementSave?.GetInstance("DarkGray");
+        DarkGray.ElementGueContainingThis = this.Visual;
+        DarkGray.Name = "DarkGray";
+        Gray = new global::Gum.GueDeriving.RectangleRuntime();
+        Gray.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (Gray.ElementSave != null) Gray.AddStatesAndCategoriesRecursivelyToGue(Gray.ElementSave);
+        if (Gray.ElementSave != null)
+        {
+            if ((object)this.Gray is global::Gum.Wireframe.InteractiveGue GrayInteractive) GrayInteractive.ExposeChildrenEvents = false;
+            this.Gray.Alpha2 = 255;
+            this.Gray.Blue2 = 0;
+            this.Gray.DropshadowOffsetY = 3f;
+            this.Gray.GradientInnerRadius = 50f;
+            this.Gray.GradientOuterRadius = 100f;
+            this.Gray.GradientX2 = 100f;
+            this.Gray.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Gray.GradientY2 = 100f;
+            this.Gray.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Gray.Green2 = 255;
+            this.Gray.Red2 = 255;
+            this.Gray.StrokeWidth = 2f;
+        }
+        Gray.AfterFullCreation();
+        Gray.Tag = this.Visual.ElementSave?.GetInstance("Gray");
+        Gray.ElementGueContainingThis = this.Visual;
+        Gray.Name = "Gray";
+        LightGray = new global::Gum.GueDeriving.RectangleRuntime();
+        LightGray.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (LightGray.ElementSave != null) LightGray.AddStatesAndCategoriesRecursivelyToGue(LightGray.ElementSave);
+        if (LightGray.ElementSave != null)
+        {
+            if ((object)this.LightGray is global::Gum.Wireframe.InteractiveGue LightGrayInteractive) LightGrayInteractive.ExposeChildrenEvents = false;
+            this.LightGray.Alpha2 = 255;
+            this.LightGray.Blue2 = 0;
+            this.LightGray.DropshadowOffsetY = 3f;
+            this.LightGray.GradientInnerRadius = 50f;
+            this.LightGray.GradientOuterRadius = 100f;
+            this.LightGray.GradientX2 = 100f;
+            this.LightGray.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.LightGray.GradientY2 = 100f;
+            this.LightGray.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.LightGray.Green2 = 255;
+            this.LightGray.Red2 = 255;
+            this.LightGray.StrokeWidth = 2f;
+        }
+        LightGray.AfterFullCreation();
+        LightGray.Tag = this.Visual.ElementSave?.GetInstance("LightGray");
+        LightGray.ElementGueContainingThis = this.Visual;
+        LightGray.Name = "LightGray";
+        White = new global::Gum.GueDeriving.RectangleRuntime();
+        White.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (White.ElementSave != null) White.AddStatesAndCategoriesRecursivelyToGue(White.ElementSave);
+        if (White.ElementSave != null)
+        {
+            if ((object)this.White is global::Gum.Wireframe.InteractiveGue WhiteInteractive) WhiteInteractive.ExposeChildrenEvents = false;
+            this.White.Alpha2 = 255;
+            this.White.Blue2 = 0;
+            this.White.DropshadowOffsetY = 3f;
+            this.White.GradientInnerRadius = 50f;
+            this.White.GradientOuterRadius = 100f;
+            this.White.GradientX2 = 100f;
+            this.White.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.White.GradientY2 = 100f;
+            this.White.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.White.Green2 = 255;
+            this.White.Red2 = 255;
+            this.White.StrokeWidth = 2f;
+        }
+        White.AfterFullCreation();
+        White.Tag = this.Visual.ElementSave?.GetInstance("White");
+        White.ElementGueContainingThis = this.Visual;
+        White.Name = "White";
+        PrimaryDark = new global::Gum.GueDeriving.RectangleRuntime();
+        PrimaryDark.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (PrimaryDark.ElementSave != null) PrimaryDark.AddStatesAndCategoriesRecursivelyToGue(PrimaryDark.ElementSave);
+        if (PrimaryDark.ElementSave != null)
+        {
+            if ((object)this.PrimaryDark is global::Gum.Wireframe.InteractiveGue PrimaryDarkInteractive) PrimaryDarkInteractive.ExposeChildrenEvents = false;
+            this.PrimaryDark.Alpha2 = 255;
+            this.PrimaryDark.Blue2 = 0;
+            this.PrimaryDark.DropshadowOffsetY = 3f;
+            this.PrimaryDark.GradientInnerRadius = 50f;
+            this.PrimaryDark.GradientOuterRadius = 100f;
+            this.PrimaryDark.GradientX2 = 100f;
+            this.PrimaryDark.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PrimaryDark.GradientY2 = 100f;
+            this.PrimaryDark.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PrimaryDark.Green2 = 255;
+            this.PrimaryDark.Red2 = 255;
+            this.PrimaryDark.StrokeWidth = 2f;
+        }
+        PrimaryDark.AfterFullCreation();
+        PrimaryDark.Tag = this.Visual.ElementSave?.GetInstance("PrimaryDark");
+        PrimaryDark.ElementGueContainingThis = this.Visual;
+        PrimaryDark.Name = "PrimaryDark";
+        Primary = new global::Gum.GueDeriving.RectangleRuntime();
+        Primary.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (Primary.ElementSave != null) Primary.AddStatesAndCategoriesRecursivelyToGue(Primary.ElementSave);
+        if (Primary.ElementSave != null)
+        {
+            if ((object)this.Primary is global::Gum.Wireframe.InteractiveGue PrimaryInteractive) PrimaryInteractive.ExposeChildrenEvents = false;
+            this.Primary.Alpha2 = 255;
+            this.Primary.Blue2 = 0;
+            this.Primary.DropshadowOffsetY = 3f;
+            this.Primary.GradientInnerRadius = 50f;
+            this.Primary.GradientOuterRadius = 100f;
+            this.Primary.GradientX2 = 100f;
+            this.Primary.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Primary.GradientY2 = 100f;
+            this.Primary.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Primary.Green2 = 255;
+            this.Primary.Red2 = 255;
+            this.Primary.StrokeWidth = 2f;
+        }
+        Primary.AfterFullCreation();
+        Primary.Tag = this.Visual.ElementSave?.GetInstance("Primary");
+        Primary.ElementGueContainingThis = this.Visual;
+        Primary.Name = "Primary";
+        PrimaryLight = new global::Gum.GueDeriving.RectangleRuntime();
+        PrimaryLight.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (PrimaryLight.ElementSave != null) PrimaryLight.AddStatesAndCategoriesRecursivelyToGue(PrimaryLight.ElementSave);
+        if (PrimaryLight.ElementSave != null)
+        {
+            if ((object)this.PrimaryLight is global::Gum.Wireframe.InteractiveGue PrimaryLightInteractive) PrimaryLightInteractive.ExposeChildrenEvents = false;
+            this.PrimaryLight.Alpha2 = 255;
+            this.PrimaryLight.Blue2 = 0;
+            this.PrimaryLight.DropshadowOffsetY = 3f;
+            this.PrimaryLight.GradientInnerRadius = 50f;
+            this.PrimaryLight.GradientOuterRadius = 100f;
+            this.PrimaryLight.GradientX2 = 100f;
+            this.PrimaryLight.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PrimaryLight.GradientY2 = 100f;
+            this.PrimaryLight.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PrimaryLight.Green2 = 255;
+            this.PrimaryLight.Red2 = 255;
+            this.PrimaryLight.StrokeWidth = 2f;
+        }
+        PrimaryLight.AfterFullCreation();
+        PrimaryLight.Tag = this.Visual.ElementSave?.GetInstance("PrimaryLight");
+        PrimaryLight.ElementGueContainingThis = this.Visual;
+        PrimaryLight.Name = "PrimaryLight";
+        Success = new global::Gum.GueDeriving.RectangleRuntime();
+        Success.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (Success.ElementSave != null) Success.AddStatesAndCategoriesRecursivelyToGue(Success.ElementSave);
+        if (Success.ElementSave != null)
+        {
+            if ((object)this.Success is global::Gum.Wireframe.InteractiveGue SuccessInteractive) SuccessInteractive.ExposeChildrenEvents = false;
+            this.Success.Alpha2 = 255;
+            this.Success.Blue2 = 0;
+            this.Success.DropshadowOffsetY = 3f;
+            this.Success.GradientInnerRadius = 50f;
+            this.Success.GradientOuterRadius = 100f;
+            this.Success.GradientX2 = 100f;
+            this.Success.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Success.GradientY2 = 100f;
+            this.Success.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Success.Green2 = 255;
+            this.Success.Red2 = 255;
+            this.Success.StrokeWidth = 2f;
+        }
+        Success.AfterFullCreation();
+        Success.Tag = this.Visual.ElementSave?.GetInstance("Success");
+        Success.ElementGueContainingThis = this.Visual;
+        Success.Name = "Success";
+        Warning = new global::Gum.GueDeriving.RectangleRuntime();
+        Warning.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (Warning.ElementSave != null) Warning.AddStatesAndCategoriesRecursivelyToGue(Warning.ElementSave);
+        if (Warning.ElementSave != null)
+        {
+            if ((object)this.Warning is global::Gum.Wireframe.InteractiveGue WarningInteractive) WarningInteractive.ExposeChildrenEvents = false;
+            this.Warning.Alpha2 = 255;
+            this.Warning.Blue2 = 0;
+            this.Warning.DropshadowOffsetY = 3f;
+            this.Warning.GradientInnerRadius = 50f;
+            this.Warning.GradientOuterRadius = 100f;
+            this.Warning.GradientX2 = 100f;
+            this.Warning.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Warning.GradientY2 = 100f;
+            this.Warning.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Warning.Green2 = 255;
+            this.Warning.Red2 = 255;
+            this.Warning.StrokeWidth = 2f;
+        }
+        Warning.AfterFullCreation();
+        Warning.Tag = this.Visual.ElementSave?.GetInstance("Warning");
+        Warning.ElementGueContainingThis = this.Visual;
+        Warning.Name = "Warning";
+        Danger = new global::Gum.GueDeriving.RectangleRuntime();
+        Danger.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (Danger.ElementSave != null) Danger.AddStatesAndCategoriesRecursivelyToGue(Danger.ElementSave);
+        if (Danger.ElementSave != null)
+        {
+            if ((object)this.Danger is global::Gum.Wireframe.InteractiveGue DangerInteractive) DangerInteractive.ExposeChildrenEvents = false;
+            this.Danger.Alpha2 = 255;
+            this.Danger.Blue2 = 0;
+            this.Danger.DropshadowOffsetY = 3f;
+            this.Danger.GradientInnerRadius = 50f;
+            this.Danger.GradientOuterRadius = 100f;
+            this.Danger.GradientX2 = 100f;
+            this.Danger.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Danger.GradientY2 = 100f;
+            this.Danger.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Danger.Green2 = 255;
+            this.Danger.Red2 = 255;
+            this.Danger.StrokeWidth = 2f;
+        }
+        Danger.AfterFullCreation();
+        Danger.Tag = this.Visual.ElementSave?.GetInstance("Danger");
+        Danger.ElementGueContainingThis = this.Visual;
+        Danger.Name = "Danger";
+        Accent = new global::Gum.GueDeriving.RectangleRuntime();
+        Accent.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (Accent.ElementSave != null) Accent.AddStatesAndCategoriesRecursivelyToGue(Accent.ElementSave);
+        if (Accent.ElementSave != null)
+        {
+            if ((object)this.Accent is global::Gum.Wireframe.InteractiveGue AccentInteractive) AccentInteractive.ExposeChildrenEvents = false;
+            this.Accent.Alpha2 = 255;
+            this.Accent.Blue2 = 0;
+            this.Accent.DropshadowOffsetY = 3f;
+            this.Accent.GradientInnerRadius = 50f;
+            this.Accent.GradientOuterRadius = 100f;
+            this.Accent.GradientX2 = 100f;
+            this.Accent.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Accent.GradientY2 = 100f;
+            this.Accent.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.Accent.Green2 = 255;
+            this.Accent.Red2 = 255;
+            this.Accent.StrokeWidth = 2f;
+        }
+        Accent.AfterFullCreation();
+        Accent.Tag = this.Visual.ElementSave?.GetInstance("Accent");
+        Accent.ElementGueContainingThis = this.Visual;
+        Accent.Name = "Accent";
+        Tiny = new global::Gum.GueDeriving.TextRuntime();
+        Tiny.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (Tiny.ElementSave != null) Tiny.AddStatesAndCategoriesRecursivelyToGue(Tiny.ElementSave);
+        if (Tiny.ElementSave != null)
+        {
+            this.Tiny.ExposeChildrenEvents = false;
+            this.Tiny.CustomFontFile = @"";
+            this.Tiny.DropshadowAlpha = 255;
+            this.Tiny.DropshadowBlue = 0;
+            this.Tiny.DropshadowBlur = 3f;
+            this.Tiny.DropshadowGreen = 0;
+            this.Tiny.DropshadowOffsetX = 0f;
+            this.Tiny.DropshadowOffsetY = 3f;
+            this.Tiny.DropshadowRed = 0;
+            this.Tiny.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.Tiny.FontScale = 1f;
+            this.Tiny.FontSize = 18;
+            this.Tiny.HasDropshadow = false;
+            this.Tiny.Height = 50f;
+            this.Tiny.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.Tiny.IsBold = false;
+            this.Tiny.IsItalic = false;
+            this.Tiny.LineHeightMultiplier = 1f;
+            this.Tiny.OutlineThickness = 0;
+            this.Tiny.Text = @"Hello";
+            this.Tiny.UseCustomFont = false;
+            this.Tiny.UseFontSmoothing = true;
+            this.Tiny.Width = 100f;
+            this.Tiny.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        Tiny.AfterFullCreation();
+        Tiny.Tag = this.Visual.ElementSave?.GetInstance("Tiny");
+        Tiny.ElementGueContainingThis = this.Visual;
+        Tiny.Name = "Tiny";
+        Small = new global::Gum.GueDeriving.TextRuntime();
+        Small.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (Small.ElementSave != null) Small.AddStatesAndCategoriesRecursivelyToGue(Small.ElementSave);
+        if (Small.ElementSave != null)
+        {
+            this.Small.ExposeChildrenEvents = false;
+            this.Small.CustomFontFile = @"";
+            this.Small.DropshadowAlpha = 255;
+            this.Small.DropshadowBlue = 0;
+            this.Small.DropshadowBlur = 3f;
+            this.Small.DropshadowGreen = 0;
+            this.Small.DropshadowOffsetX = 0f;
+            this.Small.DropshadowOffsetY = 3f;
+            this.Small.DropshadowRed = 0;
+            this.Small.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.Small.FontScale = 1f;
+            this.Small.FontSize = 18;
+            this.Small.HasDropshadow = false;
+            this.Small.Height = 50f;
+            this.Small.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.Small.IsBold = false;
+            this.Small.IsItalic = false;
+            this.Small.LineHeightMultiplier = 1f;
+            this.Small.OutlineThickness = 0;
+            this.Small.Text = @"Hello";
+            this.Small.UseCustomFont = false;
+            this.Small.UseFontSmoothing = true;
+            this.Small.Width = 100f;
+            this.Small.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        Small.AfterFullCreation();
+        Small.Tag = this.Visual.ElementSave?.GetInstance("Small");
+        Small.ElementGueContainingThis = this.Visual;
+        Small.Name = "Small";
+        Normal = new global::Gum.GueDeriving.TextRuntime();
+        Normal.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (Normal.ElementSave != null) Normal.AddStatesAndCategoriesRecursivelyToGue(Normal.ElementSave);
+        if (Normal.ElementSave != null)
+        {
+            this.Normal.ExposeChildrenEvents = false;
+            this.Normal.CustomFontFile = @"";
+            this.Normal.DropshadowAlpha = 255;
+            this.Normal.DropshadowBlue = 0;
+            this.Normal.DropshadowBlur = 3f;
+            this.Normal.DropshadowGreen = 0;
+            this.Normal.DropshadowOffsetX = 0f;
+            this.Normal.DropshadowOffsetY = 3f;
+            this.Normal.DropshadowRed = 0;
+            this.Normal.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.Normal.FontScale = 1f;
+            this.Normal.FontSize = 18;
+            this.Normal.HasDropshadow = false;
+            this.Normal.Height = 50f;
+            this.Normal.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.Normal.IsBold = false;
+            this.Normal.IsItalic = false;
+            this.Normal.LineHeightMultiplier = 1f;
+            this.Normal.OutlineThickness = 0;
+            this.Normal.Text = @"Hello";
+            this.Normal.UseCustomFont = false;
+            this.Normal.UseFontSmoothing = true;
+            this.Normal.Width = 100f;
+            this.Normal.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        Normal.AfterFullCreation();
+        Normal.Tag = this.Visual.ElementSave?.GetInstance("Normal");
+        Normal.ElementGueContainingThis = this.Visual;
+        Normal.Name = "Normal";
+        Emphasis = new global::Gum.GueDeriving.TextRuntime();
+        Emphasis.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (Emphasis.ElementSave != null) Emphasis.AddStatesAndCategoriesRecursivelyToGue(Emphasis.ElementSave);
+        if (Emphasis.ElementSave != null)
+        {
+            this.Emphasis.ExposeChildrenEvents = false;
+            this.Emphasis.CustomFontFile = @"";
+            this.Emphasis.DropshadowAlpha = 255;
+            this.Emphasis.DropshadowBlue = 0;
+            this.Emphasis.DropshadowBlur = 3f;
+            this.Emphasis.DropshadowGreen = 0;
+            this.Emphasis.DropshadowOffsetX = 0f;
+            this.Emphasis.DropshadowOffsetY = 3f;
+            this.Emphasis.DropshadowRed = 0;
+            this.Emphasis.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.Emphasis.FontScale = 1f;
+            this.Emphasis.FontSize = 18;
+            this.Emphasis.HasDropshadow = false;
+            this.Emphasis.Height = 50f;
+            this.Emphasis.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.Emphasis.IsBold = false;
+            this.Emphasis.IsItalic = false;
+            this.Emphasis.LineHeightMultiplier = 1f;
+            this.Emphasis.OutlineThickness = 0;
+            this.Emphasis.Text = @"Hello";
+            this.Emphasis.UseCustomFont = false;
+            this.Emphasis.UseFontSmoothing = true;
+            this.Emphasis.Width = 100f;
+            this.Emphasis.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        Emphasis.AfterFullCreation();
+        Emphasis.Tag = this.Visual.ElementSave?.GetInstance("Emphasis");
+        Emphasis.ElementGueContainingThis = this.Visual;
+        Emphasis.Name = "Emphasis";
+        Strong = new global::Gum.GueDeriving.TextRuntime();
+        Strong.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (Strong.ElementSave != null) Strong.AddStatesAndCategoriesRecursivelyToGue(Strong.ElementSave);
+        if (Strong.ElementSave != null)
+        {
+            this.Strong.ExposeChildrenEvents = false;
+            this.Strong.CustomFontFile = @"";
+            this.Strong.DropshadowAlpha = 255;
+            this.Strong.DropshadowBlue = 0;
+            this.Strong.DropshadowBlur = 3f;
+            this.Strong.DropshadowGreen = 0;
+            this.Strong.DropshadowOffsetX = 0f;
+            this.Strong.DropshadowOffsetY = 3f;
+            this.Strong.DropshadowRed = 0;
+            this.Strong.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.Strong.FontScale = 1f;
+            this.Strong.FontSize = 18;
+            this.Strong.HasDropshadow = false;
+            this.Strong.Height = 50f;
+            this.Strong.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.Strong.IsBold = false;
+            this.Strong.IsItalic = false;
+            this.Strong.LineHeightMultiplier = 1f;
+            this.Strong.OutlineThickness = 0;
+            this.Strong.Text = @"Hello";
+            this.Strong.UseCustomFont = false;
+            this.Strong.UseFontSmoothing = true;
+            this.Strong.Width = 100f;
+            this.Strong.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        Strong.AfterFullCreation();
+        Strong.Tag = this.Visual.ElementSave?.GetInstance("Strong");
+        Strong.ElementGueContainingThis = this.Visual;
+        Strong.Name = "Strong";
+        H3 = new global::Gum.GueDeriving.TextRuntime();
+        H3.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (H3.ElementSave != null) H3.AddStatesAndCategoriesRecursivelyToGue(H3.ElementSave);
+        if (H3.ElementSave != null)
+        {
+            this.H3.ExposeChildrenEvents = false;
+            this.H3.CustomFontFile = @"";
+            this.H3.DropshadowAlpha = 255;
+            this.H3.DropshadowBlue = 0;
+            this.H3.DropshadowBlur = 3f;
+            this.H3.DropshadowGreen = 0;
+            this.H3.DropshadowOffsetX = 0f;
+            this.H3.DropshadowOffsetY = 3f;
+            this.H3.DropshadowRed = 0;
+            this.H3.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.H3.FontScale = 1f;
+            this.H3.FontSize = 18;
+            this.H3.HasDropshadow = false;
+            this.H3.Height = 50f;
+            this.H3.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.H3.IsBold = false;
+            this.H3.IsItalic = false;
+            this.H3.LineHeightMultiplier = 1f;
+            this.H3.OutlineThickness = 0;
+            this.H3.Text = @"Hello";
+            this.H3.UseCustomFont = false;
+            this.H3.UseFontSmoothing = true;
+            this.H3.Width = 100f;
+            this.H3.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        H3.AfterFullCreation();
+        H3.Tag = this.Visual.ElementSave?.GetInstance("H3");
+        H3.ElementGueContainingThis = this.Visual;
+        H3.Name = "H3";
+        H2 = new global::Gum.GueDeriving.TextRuntime();
+        H2.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (H2.ElementSave != null) H2.AddStatesAndCategoriesRecursivelyToGue(H2.ElementSave);
+        if (H2.ElementSave != null)
+        {
+            this.H2.ExposeChildrenEvents = false;
+            this.H2.CustomFontFile = @"";
+            this.H2.DropshadowAlpha = 255;
+            this.H2.DropshadowBlue = 0;
+            this.H2.DropshadowBlur = 3f;
+            this.H2.DropshadowGreen = 0;
+            this.H2.DropshadowOffsetX = 0f;
+            this.H2.DropshadowOffsetY = 3f;
+            this.H2.DropshadowRed = 0;
+            this.H2.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.H2.FontScale = 1f;
+            this.H2.FontSize = 18;
+            this.H2.HasDropshadow = false;
+            this.H2.Height = 50f;
+            this.H2.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.H2.IsBold = false;
+            this.H2.IsItalic = false;
+            this.H2.LineHeightMultiplier = 1f;
+            this.H2.OutlineThickness = 0;
+            this.H2.Text = @"Hello";
+            this.H2.UseCustomFont = false;
+            this.H2.UseFontSmoothing = true;
+            this.H2.Width = 100f;
+            this.H2.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        H2.AfterFullCreation();
+        H2.Tag = this.Visual.ElementSave?.GetInstance("H2");
+        H2.ElementGueContainingThis = this.Visual;
+        H2.Name = "H2";
+        H1 = new global::Gum.GueDeriving.TextRuntime();
+        H1.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (H1.ElementSave != null) H1.AddStatesAndCategoriesRecursivelyToGue(H1.ElementSave);
+        if (H1.ElementSave != null)
+        {
+            this.H1.ExposeChildrenEvents = false;
+            this.H1.CustomFontFile = @"";
+            this.H1.DropshadowAlpha = 255;
+            this.H1.DropshadowBlue = 0;
+            this.H1.DropshadowBlur = 3f;
+            this.H1.DropshadowGreen = 0;
+            this.H1.DropshadowOffsetX = 0f;
+            this.H1.DropshadowOffsetY = 3f;
+            this.H1.DropshadowRed = 0;
+            this.H1.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.H1.FontScale = 1f;
+            this.H1.FontSize = 18;
+            this.H1.HasDropshadow = false;
+            this.H1.Height = 50f;
+            this.H1.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.H1.IsBold = false;
+            this.H1.IsItalic = false;
+            this.H1.LineHeightMultiplier = 1f;
+            this.H1.OutlineThickness = 0;
+            this.H1.Text = @"Hello";
+            this.H1.UseCustomFont = false;
+            this.H1.UseFontSmoothing = true;
+            this.H1.Width = 100f;
+            this.H1.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        H1.AfterFullCreation();
+        H1.Tag = this.Visual.ElementSave?.GetInstance("H1");
+        H1.ElementGueContainingThis = this.Visual;
+        H1.Name = "H1";
+        TextStyles = new global::Gum.GueDeriving.ContainerRuntime();
+        TextStyles.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (TextStyles.ElementSave != null) TextStyles.AddStatesAndCategoriesRecursivelyToGue(TextStyles.ElementSave);
+        if (TextStyles.ElementSave != null)
+        {
+            this.TextStyles.IsRenderTarget = false;
+        }
+        TextStyles.AfterFullCreation();
+        TextStyles.Tag = this.Visual.ElementSave?.GetInstance("TextStyles");
+        TextStyles.ElementGueContainingThis = this.Visual;
+        TextStyles.Name = "TextStyles";
+        Title = new global::Gum.GueDeriving.TextRuntime();
+        Title.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (Title.ElementSave != null) Title.AddStatesAndCategoriesRecursivelyToGue(Title.ElementSave);
+        if (Title.ElementSave != null)
+        {
+            this.Title.ExposeChildrenEvents = false;
+            this.Title.CustomFontFile = @"";
+            this.Title.DropshadowAlpha = 255;
+            this.Title.DropshadowBlue = 0;
+            this.Title.DropshadowBlur = 3f;
+            this.Title.DropshadowGreen = 0;
+            this.Title.DropshadowOffsetX = 0f;
+            this.Title.DropshadowOffsetY = 3f;
+            this.Title.DropshadowRed = 0;
+            this.Title.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.Title.FontScale = 1f;
+            this.Title.FontSize = 18;
+            this.Title.HasDropshadow = false;
+            this.Title.Height = 50f;
+            this.Title.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.Title.IsBold = false;
+            this.Title.IsItalic = false;
+            this.Title.LineHeightMultiplier = 1f;
+            this.Title.OutlineThickness = 0;
+            this.Title.Text = @"Hello";
+            this.Title.UseCustomFont = false;
+            this.Title.UseFontSmoothing = true;
+            this.Title.Width = 100f;
+            this.Title.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        Title.AfterFullCreation();
+        Title.Tag = this.Visual.ElementSave?.GetInstance("Title");
+        Title.ElementGueContainingThis = this.Visual;
+        Title.Name = "Title";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         Colors = this.Visual?.GetGraphicalUiElementByName("Colors") as global::Gum.GueDeriving.ContainerRuntime;
         Black = this.Visual?.GetGraphicalUiElementByName("Black") as global::Gum.GueDeriving.RectangleRuntime;
         DarkGray = this.Visual?.GetGraphicalUiElementByName("DarkGray") as global::Gum.GueDeriving.RectangleRuntime;
@@ -93,8 +750,202 @@ partial class Styles : global::Gum.Forms.Controls.FrameworkElement
         H1 = this.Visual?.GetGraphicalUiElementByName("H1") as global::Gum.GueDeriving.TextRuntime;
         TextStyles = this.Visual?.GetGraphicalUiElementByName("TextStyles") as global::Gum.GueDeriving.ContainerRuntime;
         Title = this.Visual?.GetGraphicalUiElementByName("Title") as global::Gum.GueDeriving.TextRuntime;
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Styles");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.Colors);
+        Colors.AddChild(Black);
+        Colors.AddChild(DarkGray);
+        Colors.AddChild(Gray);
+        Colors.AddChild(LightGray);
+        Colors.AddChild(White);
+        Colors.AddChild(PrimaryDark);
+        Colors.AddChild(Primary);
+        Colors.AddChild(PrimaryLight);
+        Colors.AddChild(Success);
+        Colors.AddChild(Warning);
+        Colors.AddChild(Danger);
+        Colors.AddChild(Accent);
+        TextStyles.AddChild(Tiny);
+        TextStyles.AddChild(Small);
+        TextStyles.AddChild(Normal);
+        TextStyles.AddChild(Emphasis);
+        TextStyles.AddChild(Strong);
+        TextStyles.AddChild(H3);
+        TextStyles.AddChild(H2);
+        TextStyles.AddChild(H1);
+        this.Visual.AddChild(this.TextStyles);
+        TextStyles.AddChild(Title);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.Colors.ChildrenLayout = global::Gum.Managers.ChildrenLayout.LeftToRightStack;
+        this.Colors.Height = 69f;
+        this.Colors.StackSpacing = 4f;
+        this.Colors.Width = -0f;
+        this.Colors.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Colors.X = 0f;
+        this.Colors.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.Colors.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.Colors.Y = 0f;
+        this.Colors.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+        this.Colors.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+
+        this.Black.FillBlue = 0;
+        this.Black.FillGreen = 0;
+        this.Black.FillRed = 0;
+        this.Black.IsFilled = true;
+        this.Black.StrokeWidth = 0f;
+
+        this.DarkGray.FillBlue = 80;
+        this.DarkGray.FillGreen = 70;
+        this.DarkGray.FillRed = 70;
+        this.DarkGray.IsFilled = true;
+        this.DarkGray.StrokeWidth = 0f;
+
+        this.Gray.FillBlue = 130;
+        this.Gray.FillGreen = 130;
+        this.Gray.FillRed = 130;
+        this.Gray.IsFilled = true;
+        this.Gray.StrokeWidth = 0f;
+
+        this.LightGray.FillBlue = 170;
+        this.LightGray.FillGreen = 170;
+        this.LightGray.FillRed = 170;
+        this.LightGray.IsFilled = true;
+        this.LightGray.StrokeWidth = 0f;
+
+        this.White.IsFilled = true;
+        this.White.StrokeWidth = 0f;
+
+        this.PrimaryDark.FillBlue = 137;
+        this.PrimaryDark.FillGreen = 120;
+        this.PrimaryDark.FillRed = 4;
+        this.PrimaryDark.IsFilled = true;
+        this.PrimaryDark.StrokeWidth = 0f;
+
+        this.Primary.FillBlue = 177;
+        this.Primary.FillGreen = 159;
+        this.Primary.FillRed = 6;
+        this.Primary.IsFilled = true;
+        this.Primary.StrokeWidth = 0f;
+
+        this.PrimaryLight.FillBlue = 193;
+        this.PrimaryLight.FillGreen = 180;
+        this.PrimaryLight.FillRed = 74;
+        this.PrimaryLight.IsFilled = true;
+        this.PrimaryLight.StrokeWidth = 0f;
+
+        this.Success.FillBlue = 48;
+        this.Success.FillGreen = 167;
+        this.Success.FillRed = 62;
+        this.Success.IsFilled = true;
+        this.Success.StrokeWidth = 0f;
+
+        this.Warning.FillBlue = 25;
+        this.Warning.FillGreen = 171;
+        this.Warning.FillRed = 232;
+        this.Warning.IsFilled = true;
+        this.Warning.StrokeWidth = 0f;
+
+        this.Danger.FillBlue = 41;
+        this.Danger.FillGreen = 18;
+        this.Danger.FillRed = 212;
+        this.Danger.IsFilled = true;
+        this.Danger.StrokeWidth = 0f;
+
+        this.Accent.FillBlue = 138;
+        this.Accent.FillGreen = 48;
+        this.Accent.FillRed = 140;
+        this.Accent.IsFilled = true;
+        this.Accent.StrokeWidth = 0f;
+
+        this.Tiny.FontSize = 10;
+        this.Tiny.Height = 0f;
+        this.Tiny.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.Tiny.Text = @"Tiny";
+        this.Tiny.Width = 0f;
+        this.Tiny.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.Small.FontSize = 12;
+        this.Small.Height = 0f;
+        this.Small.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.Small.Text = @"Small";
+        this.Small.Width = 0f;
+        this.Small.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.Normal.FontSize = 14;
+        this.Normal.Height = 0f;
+        this.Normal.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.Normal.Text = @"Normal";
+        this.Normal.Width = 0f;
+        this.Normal.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.Emphasis.FontSize = 14;
+        this.Emphasis.Height = 0f;
+        this.Emphasis.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.Emphasis.IsItalic = true;
+        this.Emphasis.Text = @"Emphasis";
+        this.Emphasis.Width = 0f;
+        this.Emphasis.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.Strong.FontSize = 14;
+        this.Strong.Height = 0f;
+        this.Strong.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.Strong.IsBold = true;
+        this.Strong.Text = @"Strong";
+        this.Strong.Width = 0f;
+        this.Strong.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.H3.FontSize = 16;
+        this.H3.Height = 0f;
+        this.H3.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.H3.IsBold = true;
+        this.H3.Text = @"H3";
+        this.H3.Width = 0f;
+        this.H3.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.H2.FontSize = 18;
+        this.H2.Height = 0f;
+        this.H2.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.H2.IsBold = true;
+        this.H2.Text = @"H2";
+        this.H2.Width = 0f;
+        this.H2.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.H1.FontSize = 22;
+        this.H1.Height = 0f;
+        this.H1.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.H1.IsBold = true;
+        this.H1.Text = @"H1";
+        this.H1.Width = 0f;
+        this.H1.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.TextStyles.ChildrenLayout = global::Gum.Managers.ChildrenLayout.TopToBottomStack;
+        this.TextStyles.Height = 20f;
+        this.TextStyles.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.TextStyles.Width = 308f;
+        this.TextStyles.Y = 81f;
+
+        this.Title.FontSize = 28;
+        this.Title.Height = 0f;
+        this.Title.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.Title.IsBold = true;
+        this.Title.Text = @"Title";
+        this.Title.Width = 0f;
+        this.Title.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }

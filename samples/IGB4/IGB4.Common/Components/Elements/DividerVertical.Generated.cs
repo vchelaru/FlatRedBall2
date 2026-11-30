@@ -41,21 +41,174 @@ partial class DividerVertical : global::Gum.Forms.Controls.FrameworkElement
 
     public DividerVertical(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public DividerVertical()
+    public DividerVertical() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = 128f;
+            this.Visual.Width = 0f;
+            this.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        AccentTop = new global::Gum.GueDeriving.SpriteRuntime();
+        AccentTop.ElementSave = ObjectFinder.Self.GetStandardElement("Sprite");
+        if (AccentTop.ElementSave != null) AccentTop.AddStatesAndCategoriesRecursivelyToGue(AccentTop.ElementSave);
+        if (AccentTop.ElementSave != null)
+        {
+            this.AccentTop.Animate = false;
+            this.AccentTop.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.AccentTop.SourceFileName = @"";
+        }
+        AccentTop.AfterFullCreation();
+        AccentTop.Tag = this.Visual.ElementSave?.GetInstance("AccentTop");
+        AccentTop.ElementGueContainingThis = this.Visual;
+        AccentTop.Name = "AccentTop";
+        Line = new global::Gum.GueDeriving.SpriteRuntime();
+        Line.ElementSave = ObjectFinder.Self.GetStandardElement("Sprite");
+        if (Line.ElementSave != null) Line.AddStatesAndCategoriesRecursivelyToGue(Line.ElementSave);
+        if (Line.ElementSave != null)
+        {
+            this.Line.Animate = false;
+            this.Line.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.Line.SourceFileName = @"";
+        }
+        Line.AfterFullCreation();
+        Line.Tag = this.Visual.ElementSave?.GetInstance("Line");
+        Line.ElementGueContainingThis = this.Visual;
+        Line.Name = "Line";
+        AccentRight = new global::Gum.GueDeriving.SpriteRuntime();
+        AccentRight.ElementSave = ObjectFinder.Self.GetStandardElement("Sprite");
+        if (AccentRight.ElementSave != null) AccentRight.AddStatesAndCategoriesRecursivelyToGue(AccentRight.ElementSave);
+        if (AccentRight.ElementSave != null)
+        {
+            this.AccentRight.Animate = false;
+            this.AccentRight.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.AccentRight.SourceFileName = @"";
+        }
+        AccentRight.AfterFullCreation();
+        AccentRight.Tag = this.Visual.ElementSave?.GetInstance("AccentRight");
+        AccentRight.ElementGueContainingThis = this.Visual;
+        AccentRight.Name = "AccentRight";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         AccentTop = this.Visual?.GetGraphicalUiElementByName("AccentTop") as global::Gum.GueDeriving.SpriteRuntime;
         Line = this.Visual?.GetGraphicalUiElementByName("Line") as global::Gum.GueDeriving.SpriteRuntime;
         AccentRight = this.Visual?.GetGraphicalUiElementByName("AccentRight") as global::Gum.GueDeriving.SpriteRuntime;
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Elements/DividerVertical");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.AccentTop);
+        this.Visual.AddChild(this.Line);
+        this.Visual.AddChild(this.AccentRight);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.AccentTop.Blue = 130;
+        this.AccentTop.Green = 130;
+        this.AccentTop.Height = 100f;
+        this.AccentTop.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfSourceFile;
+        this.AccentTop.Red = 130;
+        this.AccentTop.SourceFileName = @"UISpriteSheet.png";
+        this.AccentTop.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.AccentTop.TextureHeight = 3;
+        this.AccentTop.TextureLeft = 281;
+        this.AccentTop.TextureTop = 0;
+        this.AccentTop.TextureWidth = 3;
+        this.AccentTop.Width = 100f;
+        this.AccentTop.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.AccentTop.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Line.Blue = 130;
+        this.Line.Green = 130;
+        this.Line.Height = -8f;
+        this.Line.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Line.Red = 130;
+        this.Line.SourceFileName = @"UISpriteSheet.png";
+        this.Line.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.Line.TextureHeight = 1;
+        this.Line.TextureLeft = 281;
+        this.Line.TextureTop = 1;
+        this.Line.TextureWidth = 3;
+        this.Line.Width = 1f;
+        this.Line.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.Line.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.Line.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.Line.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Line.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.AccentRight.Blue = 130;
+        this.AccentRight.Green = 130;
+        this.AccentRight.Height = 100f;
+        this.AccentRight.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfSourceFile;
+        this.AccentRight.Red = 130;
+        this.AccentRight.SourceFileName = @"UISpriteSheet.png";
+        this.AccentRight.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.AccentRight.TextureHeight = 3;
+        this.AccentRight.TextureLeft = 281;
+        this.AccentRight.TextureTop = 0;
+        this.AccentRight.TextureWidth = 3;
+        this.AccentRight.Width = 100f;
+        this.AccentRight.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.AccentRight.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.AccentRight.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.AccentRight.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }
