@@ -13,9 +13,9 @@ namespace IGB4.Components;
 partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
-    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
     #else
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
     #endif
     public static void RegisterRuntimeType()
     {
@@ -23,7 +23,7 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
             var element = ObjectFinder.Self.GetRequiredElementSave("HudGum");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new HudGum(visual);
             return visual;
         });
@@ -43,24 +43,320 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
 
     public HudGum(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public HudGum()
+    public HudGum() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = 0f;
+            this.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+            this.Visual.Width = 0f;
+            this.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        ScoreGroup = new global::Gum.GueDeriving.ContainerRuntime();
+        ScoreGroup.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (ScoreGroup.ElementSave != null) ScoreGroup.AddStatesAndCategoriesRecursivelyToGue(ScoreGroup.ElementSave);
+        if (ScoreGroup.ElementSave != null)
+        {
+            this.ScoreGroup.IsRenderTarget = false;
+        }
+        ScoreGroup.AfterFullCreation();
+        ScoreGroup.Tag = this.Visual.ElementSave?.GetInstance("ScoreGroup");
+        ScoreGroup.ElementGueContainingThis = this.Visual;
+        ScoreGroup.Name = "ScoreGroup";
+        ScoreLabel = new global::Gum.GueDeriving.TextRuntime();
+        ScoreLabel.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (ScoreLabel.ElementSave != null) ScoreLabel.AddStatesAndCategoriesRecursivelyToGue(ScoreLabel.ElementSave);
+        if (ScoreLabel.ElementSave != null)
+        {
+            this.ScoreLabel.ExposeChildrenEvents = false;
+            this.ScoreLabel.CustomFontFile = @"";
+            this.ScoreLabel.DropshadowAlpha = 255;
+            this.ScoreLabel.DropshadowBlue = 0;
+            this.ScoreLabel.DropshadowBlur = 3f;
+            this.ScoreLabel.DropshadowGreen = 0;
+            this.ScoreLabel.DropshadowOffsetX = 0f;
+            this.ScoreLabel.DropshadowOffsetY = 3f;
+            this.ScoreLabel.DropshadowRed = 0;
+            this.ScoreLabel.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.ScoreLabel.FontScale = 1f;
+            this.ScoreLabel.FontSize = 18;
+            this.ScoreLabel.HasDropshadow = false;
+            this.ScoreLabel.Height = 50f;
+            this.ScoreLabel.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.ScoreLabel.IsBold = false;
+            this.ScoreLabel.IsItalic = false;
+            this.ScoreLabel.LineHeightMultiplier = 1f;
+            this.ScoreLabel.OutlineThickness = 0;
+            this.ScoreLabel.Text = @"Hello";
+            this.ScoreLabel.UseCustomFont = false;
+            this.ScoreLabel.UseFontSmoothing = true;
+            this.ScoreLabel.Width = 100f;
+            this.ScoreLabel.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        ScoreLabel.AfterFullCreation();
+        ScoreLabel.Tag = this.Visual.ElementSave?.GetInstance("ScoreLabel");
+        ScoreLabel.ElementGueContainingThis = this.Visual;
+        ScoreLabel.Name = "ScoreLabel";
+        ScoreText = new global::Gum.GueDeriving.TextRuntime();
+        ScoreText.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (ScoreText.ElementSave != null) ScoreText.AddStatesAndCategoriesRecursivelyToGue(ScoreText.ElementSave);
+        if (ScoreText.ElementSave != null)
+        {
+            this.ScoreText.ExposeChildrenEvents = false;
+            this.ScoreText.CustomFontFile = @"";
+            this.ScoreText.DropshadowAlpha = 255;
+            this.ScoreText.DropshadowBlue = 0;
+            this.ScoreText.DropshadowBlur = 3f;
+            this.ScoreText.DropshadowGreen = 0;
+            this.ScoreText.DropshadowOffsetX = 0f;
+            this.ScoreText.DropshadowOffsetY = 3f;
+            this.ScoreText.DropshadowRed = 0;
+            this.ScoreText.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.ScoreText.FontScale = 1f;
+            this.ScoreText.FontSize = 18;
+            this.ScoreText.HasDropshadow = false;
+            this.ScoreText.Height = 50f;
+            this.ScoreText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.ScoreText.IsBold = false;
+            this.ScoreText.IsItalic = false;
+            this.ScoreText.LineHeightMultiplier = 1f;
+            this.ScoreText.OutlineThickness = 0;
+            this.ScoreText.Text = @"Hello";
+            this.ScoreText.UseCustomFont = false;
+            this.ScoreText.UseFontSmoothing = true;
+            this.ScoreText.Width = 100f;
+            this.ScoreText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        ScoreText.AfterFullCreation();
+        ScoreText.Tag = this.Visual.ElementSave?.GetInstance("ScoreText");
+        ScoreText.ElementGueContainingThis = this.Visual;
+        ScoreText.Name = "ScoreText";
+        MultiplierGroup = new global::Gum.GueDeriving.ContainerRuntime();
+        MultiplierGroup.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (MultiplierGroup.ElementSave != null) MultiplierGroup.AddStatesAndCategoriesRecursivelyToGue(MultiplierGroup.ElementSave);
+        if (MultiplierGroup.ElementSave != null)
+        {
+            this.MultiplierGroup.IsRenderTarget = false;
+        }
+        MultiplierGroup.AfterFullCreation();
+        MultiplierGroup.Tag = this.Visual.ElementSave?.GetInstance("MultiplierGroup");
+        MultiplierGroup.ElementGueContainingThis = this.Visual;
+        MultiplierGroup.Name = "MultiplierGroup";
+        MultiplierLabel = new global::Gum.GueDeriving.TextRuntime();
+        MultiplierLabel.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (MultiplierLabel.ElementSave != null) MultiplierLabel.AddStatesAndCategoriesRecursivelyToGue(MultiplierLabel.ElementSave);
+        if (MultiplierLabel.ElementSave != null)
+        {
+            this.MultiplierLabel.ExposeChildrenEvents = false;
+            this.MultiplierLabel.CustomFontFile = @"";
+            this.MultiplierLabel.DropshadowAlpha = 255;
+            this.MultiplierLabel.DropshadowBlue = 0;
+            this.MultiplierLabel.DropshadowBlur = 3f;
+            this.MultiplierLabel.DropshadowGreen = 0;
+            this.MultiplierLabel.DropshadowOffsetX = 0f;
+            this.MultiplierLabel.DropshadowOffsetY = 3f;
+            this.MultiplierLabel.DropshadowRed = 0;
+            this.MultiplierLabel.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.MultiplierLabel.FontScale = 1f;
+            this.MultiplierLabel.FontSize = 18;
+            this.MultiplierLabel.HasDropshadow = false;
+            this.MultiplierLabel.Height = 50f;
+            this.MultiplierLabel.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.MultiplierLabel.IsBold = false;
+            this.MultiplierLabel.IsItalic = false;
+            this.MultiplierLabel.LineHeightMultiplier = 1f;
+            this.MultiplierLabel.OutlineThickness = 0;
+            this.MultiplierLabel.Text = @"Hello";
+            this.MultiplierLabel.UseCustomFont = false;
+            this.MultiplierLabel.UseFontSmoothing = true;
+            this.MultiplierLabel.Width = 100f;
+            this.MultiplierLabel.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        MultiplierLabel.AfterFullCreation();
+        MultiplierLabel.Tag = this.Visual.ElementSave?.GetInstance("MultiplierLabel");
+        MultiplierLabel.ElementGueContainingThis = this.Visual;
+        MultiplierLabel.Name = "MultiplierLabel";
+        MultiplierText = new global::Gum.GueDeriving.TextRuntime();
+        MultiplierText.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (MultiplierText.ElementSave != null) MultiplierText.AddStatesAndCategoriesRecursivelyToGue(MultiplierText.ElementSave);
+        if (MultiplierText.ElementSave != null)
+        {
+            this.MultiplierText.ExposeChildrenEvents = false;
+            this.MultiplierText.CustomFontFile = @"";
+            this.MultiplierText.DropshadowAlpha = 255;
+            this.MultiplierText.DropshadowBlue = 0;
+            this.MultiplierText.DropshadowBlur = 3f;
+            this.MultiplierText.DropshadowGreen = 0;
+            this.MultiplierText.DropshadowOffsetX = 0f;
+            this.MultiplierText.DropshadowOffsetY = 3f;
+            this.MultiplierText.DropshadowRed = 0;
+            this.MultiplierText.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.MultiplierText.FontScale = 1f;
+            this.MultiplierText.FontSize = 18;
+            this.MultiplierText.HasDropshadow = false;
+            this.MultiplierText.Height = 50f;
+            this.MultiplierText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.MultiplierText.IsBold = false;
+            this.MultiplierText.IsItalic = false;
+            this.MultiplierText.LineHeightMultiplier = 1f;
+            this.MultiplierText.OutlineThickness = 0;
+            this.MultiplierText.Text = @"Hello";
+            this.MultiplierText.UseCustomFont = false;
+            this.MultiplierText.UseFontSmoothing = true;
+            this.MultiplierText.Width = 100f;
+            this.MultiplierText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        MultiplierText.AfterFullCreation();
+        MultiplierText.Tag = this.Visual.ElementSave?.GetInstance("MultiplierText");
+        MultiplierText.ElementGueContainingThis = this.Visual;
+        MultiplierText.Name = "MultiplierText";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         ScoreGroup = this.Visual?.GetGraphicalUiElementByName("ScoreGroup") as global::Gum.GueDeriving.ContainerRuntime;
         ScoreLabel = this.Visual?.GetGraphicalUiElementByName("ScoreLabel") as global::Gum.GueDeriving.TextRuntime;
         ScoreText = this.Visual?.GetGraphicalUiElementByName("ScoreText") as global::Gum.GueDeriving.TextRuntime;
         MultiplierGroup = this.Visual?.GetGraphicalUiElementByName("MultiplierGroup") as global::Gum.GueDeriving.ContainerRuntime;
         MultiplierLabel = this.Visual?.GetGraphicalUiElementByName("MultiplierLabel") as global::Gum.GueDeriving.TextRuntime;
         MultiplierText = this.Visual?.GetGraphicalUiElementByName("MultiplierText") as global::Gum.GueDeriving.TextRuntime;
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("HudGum");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.ScoreGroup);
+        ScoreGroup.AddChild(ScoreLabel);
+        ScoreGroup.AddChild(ScoreText);
+        this.Visual.AddChild(this.MultiplierGroup);
+        MultiplierGroup.AddChild(MultiplierLabel);
+        MultiplierGroup.AddChild(MultiplierText);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.ScoreGroup.ChildrenLayout = global::Gum.Managers.ChildrenLayout.TopToBottomStack;
+        this.ScoreGroup.Height = 0f;
+        this.ScoreGroup.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.ScoreGroup.Width = 0f;
+        this.ScoreGroup.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.ScoreGroup.X = 32f;
+        this.ScoreGroup.Y = -41f;
+        this.ScoreGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.ScoreGroup.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.ScoreLabel.Blue = 240;
+        this.ScoreLabel.FontSize = 11;
+        this.ScoreLabel.Green = 162;
+        this.ScoreLabel.Height = 0f;
+        this.ScoreLabel.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.ScoreLabel.Red = 185;
+        this.ScoreLabel.Text = @"SCORE";
+        this.ScoreLabel.Width = 0f;
+        this.ScoreLabel.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.ScoreText.Blue = 232;
+        this.ScoreText.FontSize = 22;
+        this.ScoreText.Green = 239;
+        this.ScoreText.Height = 0f;
+        this.ScoreText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.ScoreText.Red = 241;
+        this.ScoreText.Text = @"0";
+        this.ScoreText.Width = 0f;
+        this.ScoreText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+
+        this.MultiplierGroup.ChildrenLayout = global::Gum.Managers.ChildrenLayout.TopToBottomStack;
+        this.MultiplierGroup.Height = 0f;
+        this.MultiplierGroup.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.MultiplierGroup.Width = 0f;
+        this.MultiplierGroup.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.MultiplierGroup.X = -32f;
+        this.MultiplierGroup.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.MultiplierGroup.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.MultiplierGroup.Y = -41f;
+        this.MultiplierGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.MultiplierGroup.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.MultiplierLabel.Blue = 240;
+        this.MultiplierLabel.FontSize = 11;
+        this.MultiplierLabel.Green = 162;
+        this.MultiplierLabel.Height = 0f;
+        this.MultiplierLabel.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        ((TextRuntime)this.MultiplierLabel).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.MultiplierLabel.Red = 185;
+        this.MultiplierLabel.Text = @"MULTIPLIER";
+        this.MultiplierLabel.Width = 0f;
+        this.MultiplierLabel.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.MultiplierLabel.X = 0f;
+        this.MultiplierLabel.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.MultiplierLabel.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.MultiplierText.Blue = 200;
+        this.MultiplierText.FontSize = 22;
+        this.MultiplierText.Green = 182;
+        this.MultiplierText.Height = 0f;
+        this.MultiplierText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        ((TextRuntime)this.MultiplierText).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.MultiplierText.Red = 247;
+        this.MultiplierText.Text = @"×1.0";
+        this.MultiplierText.Width = 0f;
+        this.MultiplierText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.MultiplierText.X = 0f;
+        this.MultiplierText.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.MultiplierText.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }

@@ -16,9 +16,9 @@ namespace IGB4.Components.Controls;
 partial class Keyboard : global::Gum.Forms.Controls.FrameworkElement
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
-    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
     #else
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
     #endif
     public static void RegisterRuntimeType()
     {
@@ -26,7 +26,7 @@ partial class Keyboard : global::Gum.Forms.Controls.FrameworkElement
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
             var element = ObjectFinder.Self.GetRequiredElementSave("Controls/Keyboard");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new Keyboard(visual);
             return visual;
         });
@@ -43,26 +43,26 @@ partial class Keyboard : global::Gum.Forms.Controls.FrameworkElement
         NoMovement,
     }
 
-    CursorMoveCategory? _cursorMoveCategoryState;
+    private CursorMoveCategory? _cursorMoveCategoryState;
     public CursorMoveCategory? CursorMoveCategoryState
     {
         get => _cursorMoveCategoryState;
         set
         {
             _cursorMoveCategoryState = value;
-            if(value != null)
+            var appliedDynamically = false;
+            if(!appliedDynamically)
             {
-                if(Visual.Categories.ContainsKey("CursorMoveCategory"))
+                switch (value)
                 {
-                    var category = Visual.Categories["CursorMoveCategory"];
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
-                }
-                else
-                {
-                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "CursorMoveCategory");
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
+                    case CursorMoveCategory.LeftRightMoveSupported:
+                        this.KeyLeft.Visual.Visible = true;
+                        this.KeyRight.Visual.Visible = true;
+                        break;
+                    case CursorMoveCategory.NoMovement:
+                        this.KeyLeft.Visual.Visible = false;
+                        this.KeyRight.Visual.Visible = false;
+                        break;
                 }
             }
         }
@@ -131,16 +131,369 @@ partial class Keyboard : global::Gum.Forms.Controls.FrameworkElement
 
     public Keyboard(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public Keyboard()
+    public Keyboard() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = 0f;
+            this.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+            this.Visual.Width = 0f;
+            this.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+            this.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        Row1Keys = new global::Gum.GueDeriving.ContainerRuntime();
+        Row1Keys.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (Row1Keys.ElementSave != null) Row1Keys.AddStatesAndCategoriesRecursivelyToGue(Row1Keys.ElementSave);
+        if (Row1Keys.ElementSave != null)
+        {
+            this.Row1Keys.IsRenderTarget = false;
+        }
+        Row1Keys.AfterFullCreation();
+        Row1Keys.Tag = this.Visual.ElementSave?.GetInstance("Row1Keys");
+        Row1Keys.ElementGueContainingThis = this.Visual;
+        Row1Keys.Name = "Row1Keys";
+        AllRows = new global::Gum.GueDeriving.ContainerRuntime();
+        AllRows.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (AllRows.ElementSave != null) AllRows.AddStatesAndCategoriesRecursivelyToGue(AllRows.ElementSave);
+        if (AllRows.ElementSave != null)
+        {
+            this.AllRows.IsRenderTarget = false;
+        }
+        AllRows.AfterFullCreation();
+        AllRows.Tag = this.Visual.ElementSave?.GetInstance("AllRows");
+        AllRows.ElementGueContainingThis = this.Visual;
+        AllRows.Name = "AllRows";
+        Key1 = new IGB4.Components.Controls.KeyboardKey();
+        Key1.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key1");
+        Key1.Visual.ElementGueContainingThis = this.Visual;
+        Key1.Name = "Key1";
+        KeyQ = new IGB4.Components.Controls.KeyboardKey();
+        KeyQ.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyQ");
+        KeyQ.Visual.ElementGueContainingThis = this.Visual;
+        KeyQ.Name = "KeyQ";
+        KeyA = new IGB4.Components.Controls.KeyboardKey();
+        KeyA.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyA");
+        KeyA.Visual.ElementGueContainingThis = this.Visual;
+        KeyA.Name = "KeyA";
+        KeyZ = new IGB4.Components.Controls.KeyboardKey();
+        KeyZ.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyZ");
+        KeyZ.Visual.ElementGueContainingThis = this.Visual;
+        KeyZ.Name = "KeyZ";
+        KeyParenLeft = new IGB4.Components.Controls.KeyboardKey();
+        KeyParenLeft.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyParenLeft");
+        KeyParenLeft.Visual.ElementGueContainingThis = this.Visual;
+        KeyParenLeft.Name = "KeyParenLeft";
+        KeyW = new IGB4.Components.Controls.KeyboardKey();
+        KeyW.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyW");
+        KeyW.Visual.ElementGueContainingThis = this.Visual;
+        KeyW.Name = "KeyW";
+        KeyS = new IGB4.Components.Controls.KeyboardKey();
+        KeyS.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyS");
+        KeyS.Visual.ElementGueContainingThis = this.Visual;
+        KeyS.Name = "KeyS";
+        KeyX = new IGB4.Components.Controls.KeyboardKey();
+        KeyX.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyX");
+        KeyX.Visual.ElementGueContainingThis = this.Visual;
+        KeyX.Name = "KeyX";
+        KeyParenRight = new IGB4.Components.Controls.KeyboardKey();
+        KeyParenRight.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyParenRight");
+        KeyParenRight.Visual.ElementGueContainingThis = this.Visual;
+        KeyParenRight.Name = "KeyParenRight";
+        KeyE = new IGB4.Components.Controls.KeyboardKey();
+        KeyE.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyE");
+        KeyE.Visual.ElementGueContainingThis = this.Visual;
+        KeyE.Name = "KeyE";
+        KeyD = new IGB4.Components.Controls.KeyboardKey();
+        KeyD.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyD");
+        KeyD.Visual.ElementGueContainingThis = this.Visual;
+        KeyD.Name = "KeyD";
+        KeyC = new IGB4.Components.Controls.KeyboardKey();
+        KeyC.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyC");
+        KeyC.Visual.ElementGueContainingThis = this.Visual;
+        KeyC.Name = "KeyC";
+        KeySpace = new IGB4.Components.Controls.KeyboardKey();
+        KeySpace.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeySpace");
+        KeySpace.Visual.ElementGueContainingThis = this.Visual;
+        KeySpace.Name = "KeySpace";
+        KeyR = new IGB4.Components.Controls.KeyboardKey();
+        KeyR.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyR");
+        KeyR.Visual.ElementGueContainingThis = this.Visual;
+        KeyR.Name = "KeyR";
+        KeyF = new IGB4.Components.Controls.KeyboardKey();
+        KeyF.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyF");
+        KeyF.Visual.ElementGueContainingThis = this.Visual;
+        KeyF.Name = "KeyF";
+        KeyV = new IGB4.Components.Controls.KeyboardKey();
+        KeyV.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyV");
+        KeyV.Visual.ElementGueContainingThis = this.Visual;
+        KeyV.Name = "KeyV";
+        KeyT = new IGB4.Components.Controls.KeyboardKey();
+        KeyT.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyT");
+        KeyT.Visual.ElementGueContainingThis = this.Visual;
+        KeyT.Name = "KeyT";
+        KeyG = new IGB4.Components.Controls.KeyboardKey();
+        KeyG.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyG");
+        KeyG.Visual.ElementGueContainingThis = this.Visual;
+        KeyG.Name = "KeyG";
+        KeyB = new IGB4.Components.Controls.KeyboardKey();
+        KeyB.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyB");
+        KeyB.Visual.ElementGueContainingThis = this.Visual;
+        KeyB.Name = "KeyB";
+        KeyY = new IGB4.Components.Controls.KeyboardKey();
+        KeyY.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyY");
+        KeyY.Visual.ElementGueContainingThis = this.Visual;
+        KeyY.Name = "KeyY";
+        KeyH = new IGB4.Components.Controls.KeyboardKey();
+        KeyH.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyH");
+        KeyH.Visual.ElementGueContainingThis = this.Visual;
+        KeyH.Name = "KeyH";
+        KeyN = new IGB4.Components.Controls.KeyboardKey();
+        KeyN.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyN");
+        KeyN.Visual.ElementGueContainingThis = this.Visual;
+        KeyN.Name = "KeyN";
+        KeyU = new IGB4.Components.Controls.KeyboardKey();
+        KeyU.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyU");
+        KeyU.Visual.ElementGueContainingThis = this.Visual;
+        KeyU.Name = "KeyU";
+        KeyJ = new IGB4.Components.Controls.KeyboardKey();
+        KeyJ.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyJ");
+        KeyJ.Visual.ElementGueContainingThis = this.Visual;
+        KeyJ.Name = "KeyJ";
+        KeyM = new IGB4.Components.Controls.KeyboardKey();
+        KeyM.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyM");
+        KeyM.Visual.ElementGueContainingThis = this.Visual;
+        KeyM.Name = "KeyM";
+        KeyI = new IGB4.Components.Controls.KeyboardKey();
+        KeyI.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyI");
+        KeyI.Visual.ElementGueContainingThis = this.Visual;
+        KeyI.Name = "KeyI";
+        KeyK = new IGB4.Components.Controls.KeyboardKey();
+        KeyK.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyK");
+        KeyK.Visual.ElementGueContainingThis = this.Visual;
+        KeyK.Name = "KeyK";
+        KeyComma = new IGB4.Components.Controls.KeyboardKey();
+        KeyComma.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyComma");
+        KeyComma.Visual.ElementGueContainingThis = this.Visual;
+        KeyComma.Name = "KeyComma";
+        KeyQuestion = new IGB4.Components.Controls.KeyboardKey();
+        KeyQuestion.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyQuestion");
+        KeyQuestion.Visual.ElementGueContainingThis = this.Visual;
+        KeyQuestion.Name = "KeyQuestion";
+        KeyO = new IGB4.Components.Controls.KeyboardKey();
+        KeyO.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyO");
+        KeyO.Visual.ElementGueContainingThis = this.Visual;
+        KeyO.Name = "KeyO";
+        KeyL = new IGB4.Components.Controls.KeyboardKey();
+        KeyL.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyL");
+        KeyL.Visual.ElementGueContainingThis = this.Visual;
+        KeyL.Name = "KeyL";
+        KeyPeriod = new IGB4.Components.Controls.KeyboardKey();
+        KeyPeriod.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyPeriod");
+        KeyPeriod.Visual.ElementGueContainingThis = this.Visual;
+        KeyPeriod.Name = "KeyPeriod";
+        KeyBang = new IGB4.Components.Controls.KeyboardKey();
+        KeyBang.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyBang");
+        KeyBang.Visual.ElementGueContainingThis = this.Visual;
+        KeyBang.Name = "KeyBang";
+        KeyP = new IGB4.Components.Controls.KeyboardKey();
+        KeyP.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyP");
+        KeyP.Visual.ElementGueContainingThis = this.Visual;
+        KeyP.Name = "KeyP";
+        KeyUnderscore = new IGB4.Components.Controls.KeyboardKey();
+        KeyUnderscore.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyUnderscore");
+        KeyUnderscore.Visual.ElementGueContainingThis = this.Visual;
+        KeyUnderscore.Name = "KeyUnderscore";
+        KeyHyphen = new IGB4.Components.Controls.KeyboardKey();
+        KeyHyphen.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyHyphen");
+        KeyHyphen.Visual.ElementGueContainingThis = this.Visual;
+        KeyHyphen.Name = "KeyHyphen";
+        KeyAmpersand = new IGB4.Components.Controls.KeyboardKey();
+        KeyAmpersand.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyAmpersand");
+        KeyAmpersand.Visual.ElementGueContainingThis = this.Visual;
+        KeyAmpersand.Name = "KeyAmpersand";
+        Key2 = new IGB4.Components.Controls.KeyboardKey();
+        Key2.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key2");
+        Key2.Visual.ElementGueContainingThis = this.Visual;
+        Key2.Name = "Key2";
+        Key3 = new IGB4.Components.Controls.KeyboardKey();
+        Key3.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key3");
+        Key3.Visual.ElementGueContainingThis = this.Visual;
+        Key3.Name = "Key3";
+        Key4 = new IGB4.Components.Controls.KeyboardKey();
+        Key4.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key4");
+        Key4.Visual.ElementGueContainingThis = this.Visual;
+        Key4.Name = "Key4";
+        Key5 = new IGB4.Components.Controls.KeyboardKey();
+        Key5.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key5");
+        Key5.Visual.ElementGueContainingThis = this.Visual;
+        Key5.Name = "Key5";
+        Key6 = new IGB4.Components.Controls.KeyboardKey();
+        Key6.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key6");
+        Key6.Visual.ElementGueContainingThis = this.Visual;
+        Key6.Name = "Key6";
+        Key7 = new IGB4.Components.Controls.KeyboardKey();
+        Key7.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key7");
+        Key7.Visual.ElementGueContainingThis = this.Visual;
+        Key7.Name = "Key7";
+        Key8 = new IGB4.Components.Controls.KeyboardKey();
+        Key8.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key8");
+        Key8.Visual.ElementGueContainingThis = this.Visual;
+        Key8.Name = "Key8";
+        Key9 = new IGB4.Components.Controls.KeyboardKey();
+        Key9.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key9");
+        Key9.Visual.ElementGueContainingThis = this.Visual;
+        Key9.Name = "Key9";
+        Key0 = new IGB4.Components.Controls.KeyboardKey();
+        Key0.Visual.Tag = this.Visual.ElementSave?.GetInstance("Key0");
+        Key0.Visual.ElementGueContainingThis = this.Visual;
+        Key0.Name = "Key0";
+        Row2Keys = new global::Gum.GueDeriving.ContainerRuntime();
+        Row2Keys.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (Row2Keys.ElementSave != null) Row2Keys.AddStatesAndCategoriesRecursivelyToGue(Row2Keys.ElementSave);
+        if (Row2Keys.ElementSave != null)
+        {
+            this.Row2Keys.IsRenderTarget = false;
+        }
+        Row2Keys.AfterFullCreation();
+        Row2Keys.Tag = this.Visual.ElementSave?.GetInstance("Row2Keys");
+        Row2Keys.ElementGueContainingThis = this.Visual;
+        Row2Keys.Name = "Row2Keys";
+        Row3Keys = new global::Gum.GueDeriving.ContainerRuntime();
+        Row3Keys.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (Row3Keys.ElementSave != null) Row3Keys.AddStatesAndCategoriesRecursivelyToGue(Row3Keys.ElementSave);
+        if (Row3Keys.ElementSave != null)
+        {
+            this.Row3Keys.IsRenderTarget = false;
+        }
+        Row3Keys.AfterFullCreation();
+        Row3Keys.Tag = this.Visual.ElementSave?.GetInstance("Row3Keys");
+        Row3Keys.ElementGueContainingThis = this.Visual;
+        Row3Keys.Name = "Row3Keys";
+        Row4Keys = new global::Gum.GueDeriving.ContainerRuntime();
+        Row4Keys.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (Row4Keys.ElementSave != null) Row4Keys.AddStatesAndCategoriesRecursivelyToGue(Row4Keys.ElementSave);
+        if (Row4Keys.ElementSave != null)
+        {
+            this.Row4Keys.IsRenderTarget = false;
+        }
+        Row4Keys.AfterFullCreation();
+        Row4Keys.Tag = this.Visual.ElementSave?.GetInstance("Row4Keys");
+        Row4Keys.ElementGueContainingThis = this.Visual;
+        Row4Keys.Name = "Row4Keys";
+        Row5Keys = new global::Gum.GueDeriving.ContainerRuntime();
+        Row5Keys.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
+        if (Row5Keys.ElementSave != null) Row5Keys.AddStatesAndCategoriesRecursivelyToGue(Row5Keys.ElementSave);
+        if (Row5Keys.ElementSave != null)
+        {
+            this.Row5Keys.IsRenderTarget = false;
+        }
+        Row5Keys.AfterFullCreation();
+        Row5Keys.Tag = this.Visual.ElementSave?.GetInstance("Row5Keys");
+        Row5Keys.ElementGueContainingThis = this.Visual;
+        Row5Keys.Name = "Row5Keys";
+        KeyBackspace = new IGB4.Components.Controls.KeyboardKey();
+        KeyBackspace.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyBackspace");
+        KeyBackspace.Visual.ElementGueContainingThis = this.Visual;
+        KeyBackspace.Name = "KeyBackspace";
+        KeyReturn = new IGB4.Components.Controls.KeyboardKey();
+        KeyReturn.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyReturn");
+        KeyReturn.Visual.ElementGueContainingThis = this.Visual;
+        KeyReturn.Name = "KeyReturn";
+        KeyLeft = new IGB4.Components.Controls.KeyboardKey();
+        KeyLeft.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyLeft");
+        KeyLeft.Visual.ElementGueContainingThis = this.Visual;
+        KeyLeft.Name = "KeyLeft";
+        KeyRight = new IGB4.Components.Controls.KeyboardKey();
+        KeyRight.Visual.Tag = this.Visual.ElementSave?.GetInstance("KeyRight");
+        KeyRight.Visual.ElementGueContainingThis = this.Visual;
+        KeyRight.Name = "KeyRight";
+        HighlightRectangle = new global::Gum.GueDeriving.RectangleRuntime();
+        HighlightRectangle.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (HighlightRectangle.ElementSave != null) HighlightRectangle.AddStatesAndCategoriesRecursivelyToGue(HighlightRectangle.ElementSave);
+        if (HighlightRectangle.ElementSave != null)
+        {
+            if ((object)this.HighlightRectangle is global::Gum.Wireframe.InteractiveGue HighlightRectangleInteractive) HighlightRectangleInteractive.ExposeChildrenEvents = false;
+            this.HighlightRectangle.Alpha2 = 255;
+            this.HighlightRectangle.Blue2 = 0;
+            this.HighlightRectangle.DropshadowOffsetY = 3f;
+            this.HighlightRectangle.GradientInnerRadius = 50f;
+            this.HighlightRectangle.GradientOuterRadius = 100f;
+            this.HighlightRectangle.GradientX2 = 100f;
+            this.HighlightRectangle.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.HighlightRectangle.GradientY2 = 100f;
+            this.HighlightRectangle.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.HighlightRectangle.Green2 = 255;
+            this.HighlightRectangle.Red2 = 255;
+            this.HighlightRectangle.StrokeWidth = 2f;
+        }
+        HighlightRectangle.AfterFullCreation();
+        HighlightRectangle.Tag = this.Visual.ElementSave?.GetInstance("HighlightRectangle");
+        HighlightRectangle.ElementGueContainingThis = this.Visual;
+        HighlightRectangle.Name = "HighlightRectangle";
+        IconInstance = new IGB4.Components.Elements.Icon();
+        IconInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("IconInstance");
+        IconInstance.Visual.ElementGueContainingThis = this.Visual;
+        IconInstance.Name = "IconInstance";
+        IconInstance1 = new IGB4.Components.Elements.Icon();
+        IconInstance1.Visual.Tag = this.Visual.ElementSave?.GetInstance("IconInstance1");
+        IconInstance1.Visual.ElementGueContainingThis = this.Visual;
+        IconInstance1.Name = "IconInstance1";
+        IconInstance2 = new IGB4.Components.Elements.Icon();
+        IconInstance2.Visual.Tag = this.Visual.ElementSave?.GetInstance("IconInstance2");
+        IconInstance2.Visual.ElementGueContainingThis = this.Visual;
+        IconInstance2.Name = "IconInstance2";
+        IconInstance3 = new IGB4.Components.Elements.Icon();
+        IconInstance3.Visual.Tag = this.Visual.ElementSave?.GetInstance("IconInstance3");
+        IconInstance3.Visual.ElementGueContainingThis = this.Visual;
+        IconInstance3.Name = "IconInstance3";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         Row1Keys = this.Visual?.GetGraphicalUiElementByName("Row1Keys") as global::Gum.GueDeriving.ContainerRuntime;
         AllRows = this.Visual?.GetGraphicalUiElementByName("AllRows") as global::Gum.GueDeriving.ContainerRuntime;
         Key1 = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<KeyboardKey>(this.Visual,"Key1");
@@ -202,8 +555,577 @@ partial class Keyboard : global::Gum.Forms.Controls.FrameworkElement
         IconInstance1 = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"IconInstance1");
         IconInstance2 = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"IconInstance2");
         IconInstance3 = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"IconInstance3");
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Controls/Keyboard");
+    protected virtual void AssignParents()
+    {
+        AllRows.AddChild(Row1Keys);
+        this.Visual.AddChild(this.AllRows);
+        Row1Keys.AddChild(Key1.Visual);
+        Row2Keys.AddChild(KeyQ.Visual);
+        Row3Keys.AddChild(KeyA.Visual);
+        Row4Keys.AddChild(KeyZ.Visual);
+        Row5Keys.AddChild(KeyParenLeft.Visual);
+        Row2Keys.AddChild(KeyW.Visual);
+        Row3Keys.AddChild(KeyS.Visual);
+        Row4Keys.AddChild(KeyX.Visual);
+        Row5Keys.AddChild(KeyParenRight.Visual);
+        Row2Keys.AddChild(KeyE.Visual);
+        Row3Keys.AddChild(KeyD.Visual);
+        Row4Keys.AddChild(KeyC.Visual);
+        Row5Keys.AddChild(KeySpace.Visual);
+        Row2Keys.AddChild(KeyR.Visual);
+        Row3Keys.AddChild(KeyF.Visual);
+        Row4Keys.AddChild(KeyV.Visual);
+        Row2Keys.AddChild(KeyT.Visual);
+        Row3Keys.AddChild(KeyG.Visual);
+        Row4Keys.AddChild(KeyB.Visual);
+        Row2Keys.AddChild(KeyY.Visual);
+        Row3Keys.AddChild(KeyH.Visual);
+        Row4Keys.AddChild(KeyN.Visual);
+        Row2Keys.AddChild(KeyU.Visual);
+        Row3Keys.AddChild(KeyJ.Visual);
+        Row4Keys.AddChild(KeyM.Visual);
+        Row2Keys.AddChild(KeyI.Visual);
+        Row3Keys.AddChild(KeyK.Visual);
+        Row4Keys.AddChild(KeyComma.Visual);
+        Row5Keys.AddChild(KeyQuestion.Visual);
+        Row2Keys.AddChild(KeyO.Visual);
+        Row3Keys.AddChild(KeyL.Visual);
+        Row4Keys.AddChild(KeyPeriod.Visual);
+        Row5Keys.AddChild(KeyBang.Visual);
+        Row2Keys.AddChild(KeyP.Visual);
+        Row3Keys.AddChild(KeyUnderscore.Visual);
+        Row4Keys.AddChild(KeyHyphen.Visual);
+        Row5Keys.AddChild(KeyAmpersand.Visual);
+        Row1Keys.AddChild(Key2.Visual);
+        Row1Keys.AddChild(Key3.Visual);
+        Row1Keys.AddChild(Key4.Visual);
+        Row1Keys.AddChild(Key5.Visual);
+        Row1Keys.AddChild(Key6.Visual);
+        Row1Keys.AddChild(Key7.Visual);
+        Row1Keys.AddChild(Key8.Visual);
+        Row1Keys.AddChild(Key9.Visual);
+        Row1Keys.AddChild(Key0.Visual);
+        AllRows.AddChild(Row2Keys);
+        AllRows.AddChild(Row3Keys);
+        AllRows.AddChild(Row4Keys);
+        AllRows.AddChild(Row5Keys);
+        this.Visual.AddChild(this.KeyBackspace.Visual);
+        this.Visual.AddChild(this.KeyReturn.Visual);
+        this.Visual.AddChild(this.KeyLeft.Visual);
+        this.Visual.AddChild(this.KeyRight.Visual);
+        this.Visual.AddChild(this.HighlightRectangle);
+        KeyBackspace.AddChild(IconInstance);
+        KeyReturn.AddChild(IconInstance1);
+        KeyLeft.AddChild(IconInstance2);
+        KeyRight.AddChild(IconInstance3);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.Row1Keys.ChildrenLayout = global::Gum.Managers.ChildrenLayout.LeftToRightStack;
+        this.Row1Keys.Height = 20f;
+        this.Row1Keys.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Row1Keys.Width = 0f;
+        this.Row1Keys.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Row1Keys.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.Row1Keys.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.Row1Keys.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+        this.Row1Keys.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+
+        this.AllRows.ChildrenLayout = global::Gum.Managers.ChildrenLayout.TopToBottomStack;
+        this.AllRows.Height = 0f;
+        this.AllRows.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.AllRows.Width = 90f;
+        this.AllRows.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.AllRows.X = 0f;
+        this.AllRows.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+        this.AllRows.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+        this.AllRows.Y = 0f;
+        this.AllRows.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.AllRows.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key1.Visual.Height = 0f;
+        this.Key1.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key1.Text = @"1";
+        this.Key1.Visual.Width = 10f;
+        this.Key1.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key1.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key1.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyQ.Visual.Height = 0f;
+        this.KeyQ.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyQ.Text = @"Q";
+        this.KeyQ.Visual.Width = 10f;
+        this.KeyQ.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyQ.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyQ.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyA.Visual.Height = 0f;
+        this.KeyA.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyA.Text = @"A";
+        this.KeyA.Visual.Width = 10f;
+        this.KeyA.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyA.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyA.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyZ.Visual.Height = 0f;
+        this.KeyZ.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyZ.Text = @"Z";
+        this.KeyZ.Visual.Width = 10f;
+        this.KeyZ.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyZ.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyZ.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyParenLeft.Visual.Height = 0f;
+        this.KeyParenLeft.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyParenLeft.Text = @"(";
+        this.KeyParenLeft.Visual.Width = 10f;
+        this.KeyParenLeft.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyParenLeft.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyParenLeft.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyW.Visual.Height = 0f;
+        this.KeyW.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyW.Text = @"W";
+        this.KeyW.Visual.Width = 10f;
+        this.KeyW.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyW.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyW.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyS.Visual.Height = 0f;
+        this.KeyS.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyS.Text = @"S";
+        this.KeyS.Visual.Width = 10f;
+        this.KeyS.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyS.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyS.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyX.Visual.Height = 0f;
+        this.KeyX.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyX.Text = @"X";
+        this.KeyX.Visual.Width = 10f;
+        this.KeyX.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyX.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyX.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyParenRight.Visual.Height = 0f;
+        this.KeyParenRight.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyParenRight.Text = @")";
+        this.KeyParenRight.Visual.Width = 10f;
+        this.KeyParenRight.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyParenRight.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyParenRight.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyE.Visual.Height = 0f;
+        this.KeyE.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyE.Text = @"E";
+        this.KeyE.Visual.Width = 10f;
+        this.KeyE.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyE.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyE.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyD.Visual.Height = 0f;
+        this.KeyD.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyD.Text = @"D";
+        this.KeyD.Visual.Width = 10f;
+        this.KeyD.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyD.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyD.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyC.Visual.Height = 0f;
+        this.KeyC.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyC.Text = @"C";
+        this.KeyC.Visual.Width = 10f;
+        this.KeyC.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyC.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyC.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeySpace.Visual.Height = 0f;
+        this.KeySpace.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeySpace.Text = @"SPACE";
+        this.KeySpace.Visual.Width = 50f;
+        this.KeySpace.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeySpace.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeySpace.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyR.Visual.Height = 0f;
+        this.KeyR.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyR.Text = @"R";
+        this.KeyR.Visual.Width = 10f;
+        this.KeyR.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyR.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyR.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyF.Visual.Height = 0f;
+        this.KeyF.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyF.Text = @"F";
+        this.KeyF.Visual.Width = 10f;
+        this.KeyF.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyF.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyF.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyV.Visual.Height = 0f;
+        this.KeyV.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyV.Text = @"V";
+        this.KeyV.Visual.Width = 10f;
+        this.KeyV.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyV.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyV.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyT.Visual.Height = 0f;
+        this.KeyT.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyT.Text = @"T";
+        this.KeyT.Visual.Width = 10f;
+        this.KeyT.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyT.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyT.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyG.Visual.Height = 0f;
+        this.KeyG.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyG.Text = @"G";
+        this.KeyG.Visual.Width = 10f;
+        this.KeyG.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyG.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyG.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyB.Visual.Height = 0f;
+        this.KeyB.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyB.Text = @"B";
+        this.KeyB.Visual.Width = 10f;
+        this.KeyB.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyB.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyB.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyY.Visual.Height = 0f;
+        this.KeyY.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyY.Text = @"Y";
+        this.KeyY.Visual.Width = 10f;
+        this.KeyY.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyY.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyY.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyH.Visual.Height = 0f;
+        this.KeyH.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyH.Text = @"H";
+        this.KeyH.Visual.Width = 10f;
+        this.KeyH.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyH.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyH.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyN.Visual.Height = 0f;
+        this.KeyN.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyN.Text = @"N";
+        this.KeyN.Visual.Width = 10f;
+        this.KeyN.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyN.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyN.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyU.Visual.Height = 0f;
+        this.KeyU.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyU.Text = @"U";
+        this.KeyU.Visual.Width = 10f;
+        this.KeyU.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyU.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyU.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyJ.Visual.Height = 0f;
+        this.KeyJ.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyJ.Text = @"J";
+        this.KeyJ.Visual.Width = 10f;
+        this.KeyJ.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyJ.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyJ.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyM.Visual.Height = 0f;
+        this.KeyM.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyM.Text = @"M";
+        this.KeyM.Visual.Width = 10f;
+        this.KeyM.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyM.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyM.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyI.Visual.Height = 0f;
+        this.KeyI.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyI.Text = @"I";
+        this.KeyI.Visual.Width = 10f;
+        this.KeyI.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyI.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyI.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyK.Visual.Height = 0f;
+        this.KeyK.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyK.Text = @"K";
+        this.KeyK.Visual.Width = 10f;
+        this.KeyK.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyK.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyK.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyComma.Visual.Height = 0f;
+        this.KeyComma.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyComma.Text = @",";
+        this.KeyComma.Visual.Width = 10f;
+        this.KeyComma.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyComma.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyComma.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyQuestion.Visual.Height = 0f;
+        this.KeyQuestion.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyQuestion.Text = @"?";
+        this.KeyQuestion.Visual.Width = 10f;
+        this.KeyQuestion.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyQuestion.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyQuestion.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyO.Visual.Height = 0f;
+        this.KeyO.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyO.Text = @"O";
+        this.KeyO.Visual.Width = 10f;
+        this.KeyO.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyO.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyO.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyL.Visual.Height = 0f;
+        this.KeyL.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyL.Text = @"L";
+        this.KeyL.Visual.Width = 10f;
+        this.KeyL.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyL.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyL.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyPeriod.Visual.Height = 0f;
+        this.KeyPeriod.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyPeriod.Text = @".";
+        this.KeyPeriod.Visual.Width = 10f;
+        this.KeyPeriod.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyPeriod.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyPeriod.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyBang.Visual.Height = 0f;
+        this.KeyBang.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyBang.Text = @"!";
+        this.KeyBang.Visual.Width = 10f;
+        this.KeyBang.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyBang.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyBang.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyP.Visual.Height = 0f;
+        this.KeyP.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyP.Text = @"P";
+        this.KeyP.Visual.Width = 10f;
+        this.KeyP.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyP.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyP.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyUnderscore.Visual.Height = 0f;
+        this.KeyUnderscore.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyUnderscore.Text = @"_";
+        this.KeyUnderscore.Visual.Width = 10f;
+        this.KeyUnderscore.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyUnderscore.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyUnderscore.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyHyphen.Visual.Height = 0f;
+        this.KeyHyphen.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyHyphen.Text = @"-";
+        this.KeyHyphen.Visual.Width = 10f;
+        this.KeyHyphen.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyHyphen.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyHyphen.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.KeyAmpersand.Visual.Height = 0f;
+        this.KeyAmpersand.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.KeyAmpersand.Text = @"&";
+        this.KeyAmpersand.Visual.Width = 10f;
+        this.KeyAmpersand.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyAmpersand.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.KeyAmpersand.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key2.Visual.Height = 0f;
+        this.Key2.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key2.Text = @"2";
+        this.Key2.Visual.Width = 10f;
+        this.Key2.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key2.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key2.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key3.Visual.Height = 0f;
+        this.Key3.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key3.Text = @"3";
+        this.Key3.Visual.Width = 10f;
+        this.Key3.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key3.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key3.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key4.Visual.Height = 0f;
+        this.Key4.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key4.Text = @"4";
+        this.Key4.Visual.Width = 10f;
+        this.Key4.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key4.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key4.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key5.Visual.Height = 0f;
+        this.Key5.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key5.Text = @"5";
+        this.Key5.Visual.Width = 10f;
+        this.Key5.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key5.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key5.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key6.Visual.Height = 0f;
+        this.Key6.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key6.Text = @"6";
+        this.Key6.Visual.Width = 10f;
+        this.Key6.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key6.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key6.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key7.Visual.Height = 0f;
+        this.Key7.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key7.Text = @"7";
+        this.Key7.Visual.Width = 10f;
+        this.Key7.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key7.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key7.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key8.Visual.Height = 0f;
+        this.Key8.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key8.Text = @"8";
+        this.Key8.Visual.Width = 10f;
+        this.Key8.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key8.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key8.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key9.Visual.Height = 0f;
+        this.Key9.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key9.Text = @"9";
+        this.Key9.Visual.Width = 10f;
+        this.Key9.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key9.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key9.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Key0.Visual.Height = 0f;
+        this.Key0.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Key0.Text = @"0";
+        this.Key0.Visual.Width = 10f;
+        this.Key0.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Key0.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Key0.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.Row2Keys.ChildrenLayout = global::Gum.Managers.ChildrenLayout.LeftToRightStack;
+        this.Row2Keys.Height = 20f;
+        this.Row2Keys.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Row2Keys.Width = 0f;
+        this.Row2Keys.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+
+        this.Row3Keys.ChildrenLayout = global::Gum.Managers.ChildrenLayout.LeftToRightStack;
+        this.Row3Keys.Height = 20f;
+        this.Row3Keys.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Row3Keys.Width = 0f;
+        this.Row3Keys.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+
+        this.Row4Keys.ChildrenLayout = global::Gum.Managers.ChildrenLayout.LeftToRightStack;
+        this.Row4Keys.Height = 20f;
+        this.Row4Keys.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Row4Keys.Width = 0f;
+        this.Row4Keys.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+
+        this.Row5Keys.ChildrenLayout = global::Gum.Managers.ChildrenLayout.LeftToRightStack;
+        this.Row5Keys.Height = 20f;
+        this.Row5Keys.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.Row5Keys.Width = 0f;
+        this.Row5Keys.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+
+        this.KeyBackspace.Visual.Height = 20f;
+        this.KeyBackspace.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyBackspace.Text = @"";
+        this.KeyBackspace.Visual.Width = 10f;
+        this.KeyBackspace.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyBackspace.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.KeyBackspace.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.KeyReturn.Visual.Height = 40f;
+        this.KeyReturn.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyReturn.Text = @"";
+        this.KeyReturn.Visual.Width = 10f;
+        this.KeyReturn.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyReturn.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.KeyReturn.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.KeyReturn.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.KeyReturn.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.KeyLeft.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyLeft.Text = @"";
+        this.KeyLeft.Visual.Width = 10f;
+        this.KeyLeft.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyLeft.Visual.X = 0f;
+        this.KeyLeft.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.KeyLeft.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.KeyLeft.Visual.Y = 20f;
+        this.KeyLeft.Visual.YUnits = global::Gum.Converters.GeneralUnitType.Percentage;
+
+        this.KeyRight.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyRight.Text = @"";
+        this.KeyRight.Visual.Width = 10f;
+        this.KeyRight.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.PercentageOfParent;
+        this.KeyRight.Visual.X = 0f;
+        this.KeyRight.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.KeyRight.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.KeyRight.Visual.Y = 40f;
+        this.KeyRight.Visual.YUnits = global::Gum.Converters.GeneralUnitType.Percentage;
+
+        this.HighlightRectangle.Height = -6f;
+        this.HighlightRectangle.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.HighlightRectangle.StrokeBlue = 0;
+        this.HighlightRectangle.StrokeGreen = 128;
+        this.HighlightRectangle.StrokeRed = 0;
+        this.HighlightRectangle.Visible = false;
+        this.HighlightRectangle.Width = -6f;
+        this.HighlightRectangle.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.HighlightRectangle.X = 0f;
+        this.HighlightRectangle.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.HighlightRectangle.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.HighlightRectangle.Y = -1f;
+        this.HighlightRectangle.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.HighlightRectangle.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.IconInstance.IconCategoryState = IGB4.Components.Elements.Icon.IconCategory.Delete;
+        this.IconInstance.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.IconInstance.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.IconInstance.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.IconInstance.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.IconInstance1.IconCategoryState = IGB4.Components.Elements.Icon.IconCategory.Enter;
+        this.IconInstance1.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.IconInstance1.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.IconInstance1.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.IconInstance1.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.IconInstance2.IconCategoryState = IGB4.Components.Elements.Icon.IconCategory.Arrow1;
+        this.IconInstance2.Visual.FlipHorizontal = true;
+        this.IconInstance2.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.IconInstance2.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.IconInstance2.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.IconInstance2.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.IconInstance3.IconCategoryState = IGB4.Components.Elements.Icon.IconCategory.Arrow1;
+        this.IconInstance3.Visual.FlipHorizontal = false;
+        this.IconInstance3.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.IconInstance3.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.IconInstance3.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.IconInstance3.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }

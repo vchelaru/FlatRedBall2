@@ -15,9 +15,9 @@ namespace IGB4.Components.Controls;
 partial class ComboBox : global::Gum.Forms.Controls.ComboBox
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
-    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
     #else
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
     #endif
     public static void RegisterRuntimeType()
     {
@@ -25,7 +25,7 @@ partial class ComboBox : global::Gum.Forms.Controls.ComboBox
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
             var element = ObjectFinder.Self.GetRequiredElementSave("Controls/ComboBox");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ComboBox(visual);
             return visual;
         });
@@ -48,26 +48,67 @@ partial class ComboBox : global::Gum.Forms.Controls.ComboBox
         DisabledFocused,
     }
 
-    ComboBoxCategory? _comboBoxCategoryState;
+    private ComboBoxCategory? _comboBoxCategoryState;
     public ComboBoxCategory? ComboBoxCategoryState
     {
         get => _comboBoxCategoryState;
         set
         {
             _comboBoxCategoryState = value;
-            if(value != null)
+            var appliedDynamically = false;
+            if(!appliedDynamically)
             {
-                if(Visual.Categories.ContainsKey("ComboBoxCategory"))
+                switch (value)
                 {
-                    var category = Visual.Categories["ComboBoxCategory"];
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
-                }
-                else
-                {
-                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "ComboBoxCategory");
-                    var state = category.States.Find(item => item.Name == value.ToString());
-                    this.Visual.ApplyState(state);
+                    case ComboBoxCategory.Enabled:
+                        this.FocusedIndicator.Visible = false;
+                        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.Primary;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
+                    case ComboBoxCategory.Disabled:
+                        this.FocusedIndicator.Visible = false;
+                        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.Gray;
+                        this.TextInstance.Blue = 130;
+                        this.TextInstance.Green = 130;
+                        this.TextInstance.Red = 130;
+                        break;
+                    case ComboBoxCategory.Highlighted:
+                        this.FocusedIndicator.Visible = false;
+                        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.PrimaryLight;
+                        this.TextInstance.Blue = 193;
+                        this.TextInstance.Green = 180;
+                        this.TextInstance.Red = 74;
+                        break;
+                    case ComboBoxCategory.Pushed:
+                        this.FocusedIndicator.Visible = false;
+                        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.PrimaryDark;
+                        this.TextInstance.Blue = 137;
+                        this.TextInstance.Green = 120;
+                        this.TextInstance.Red = 4;
+                        break;
+                    case ComboBoxCategory.HighlightedFocused:
+                        this.FocusedIndicator.Visible = true;
+                        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.Primary;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
+                    case ComboBoxCategory.Focused:
+                        this.FocusedIndicator.Visible = true;
+                        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.Primary;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
+                    case ComboBoxCategory.DisabledFocused:
+                        this.FocusedIndicator.Visible = true;
+                        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.Primary;
+                        this.TextInstance.Blue = 255;
+                        this.TextInstance.Green = 255;
+                        this.TextInstance.Red = 255;
+                        break;
                 }
             }
         }
@@ -80,23 +121,238 @@ partial class ComboBox : global::Gum.Forms.Controls.ComboBox
 
     public ComboBox(InteractiveGue visual) : base(visual)
     {
+        InitializeInstancesFromVisual();
+        ReactToGeneratedVisual();
+        CustomInitialize();
     }
-    public ComboBox()
+    public ComboBox() : base(new ContainerRuntime())
     {
 
+        var wasSuspended = global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended;
+        global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
+        try
+        {
+            var elementSave = GetGumElementSave();
+            if (elementSave != null)
+            {
+                this.Visual.Tag = elementSave;
+                this.Visual.ElementSave = elementSave;
+                global::GumRuntime.ElementSaveExtensions.AddStatesAndCategoriesRecursivelyToGue(this.Visual, elementSave);
+            }
+            if (this.Visual.ElementSave != null)
+            {
+                ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
+                 
+            }
+            this.Visual.Height = 24f;
+            this.Visual.Width = 256f;
 
+            InitializeInstances();
 
+            ApplyDefaultVariables();
+            AssignParents();
+            if (elementSave != null)
+            {
+                var referenceGraph = global::GumRuntime.VariableReferenceGraph.GetFor(elementSave);
+                if (referenceGraph.HasRows) referenceGraph.ApplyAll(elementSave, this.Visual);
+            }
+            this.Visual.AfterFullCreation();
+            ReactToGeneratedVisual();
+        }
+        finally
+        {
+            global::Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = wasSuspended;
+        }
+        if (!wasSuspended)
+        {
+            this.Visual.UpdateFontRecursive();
+            this.Visual.UpdateLayout();
+            this.Visual.ReevaluateLiveLayoutReferences();
+        }
+        CustomInitialize();
     }
-    protected override void ReactToVisualChanged()
+    protected virtual void InitializeInstances()
     {
-        base.ReactToVisualChanged();
+        Background = new global::Gum.GueDeriving.NineSliceRuntime();
+        Background.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (Background.ElementSave != null) Background.AddStatesAndCategoriesRecursivelyToGue(Background.ElementSave);
+        if (Background.ElementSave != null)
+        {
+            this.Background.Animate = false;
+            this.Background.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.Background.Height = 64f;
+            this.Background.SourceFileName = @"";
+            this.Background.Width = 64f;
+        }
+        Background.AfterFullCreation();
+        Background.Tag = this.Visual.ElementSave?.GetInstance("Background");
+        Background.ElementGueContainingThis = this.Visual;
+        Background.Name = "Background";
+        TextInstance = new global::Gum.GueDeriving.TextRuntime();
+        TextInstance.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (TextInstance.ElementSave != null) TextInstance.AddStatesAndCategoriesRecursivelyToGue(TextInstance.ElementSave);
+        if (TextInstance.ElementSave != null)
+        {
+            this.TextInstance.ExposeChildrenEvents = false;
+            this.TextInstance.CustomFontFile = @"";
+            this.TextInstance.DropshadowAlpha = 255;
+            this.TextInstance.DropshadowBlue = 0;
+            this.TextInstance.DropshadowBlur = 3f;
+            this.TextInstance.DropshadowGreen = 0;
+            this.TextInstance.DropshadowOffsetX = 0f;
+            this.TextInstance.DropshadowOffsetY = 3f;
+            this.TextInstance.DropshadowRed = 0;
+            this.TextInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.TextInstance.FontScale = 1f;
+            this.TextInstance.FontSize = 18;
+            this.TextInstance.HasDropshadow = false;
+            this.TextInstance.Height = 50f;
+            this.TextInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.TextInstance.IsBold = false;
+            this.TextInstance.IsItalic = false;
+            this.TextInstance.LineHeightMultiplier = 1f;
+            this.TextInstance.OutlineThickness = 0;
+            this.TextInstance.Text = @"Hello";
+            this.TextInstance.UseCustomFont = false;
+            this.TextInstance.UseFontSmoothing = true;
+            this.TextInstance.Width = 100f;
+            this.TextInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        TextInstance.AfterFullCreation();
+        TextInstance.Tag = this.Visual.ElementSave?.GetInstance("TextInstance");
+        TextInstance.ElementGueContainingThis = this.Visual;
+        TextInstance.Name = "TextInstance";
+        ListBoxInstance = new IGB4.Components.Controls.ListBox();
+        ListBoxInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("ListBoxInstance");
+        ListBoxInstance.Visual.ElementGueContainingThis = this.Visual;
+        ListBoxInstance.Name = "ListBoxInstance";
+        IconInstance = new IGB4.Components.Elements.Icon();
+        IconInstance.Visual.Tag = this.Visual.ElementSave?.GetInstance("IconInstance");
+        IconInstance.Visual.ElementGueContainingThis = this.Visual;
+        IconInstance.Name = "IconInstance";
+        FocusedIndicator = new global::Gum.GueDeriving.NineSliceRuntime();
+        FocusedIndicator.ElementSave = ObjectFinder.Self.GetStandardElement("NineSlice");
+        if (FocusedIndicator.ElementSave != null) FocusedIndicator.AddStatesAndCategoriesRecursivelyToGue(FocusedIndicator.ElementSave);
+        if (FocusedIndicator.ElementSave != null)
+        {
+            this.FocusedIndicator.Animate = false;
+            this.FocusedIndicator.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.FocusedIndicator.Height = 64f;
+            this.FocusedIndicator.SourceFileName = @"";
+            this.FocusedIndicator.Width = 64f;
+        }
+        FocusedIndicator.AfterFullCreation();
+        FocusedIndicator.Tag = this.Visual.ElementSave?.GetInstance("FocusedIndicator");
+        FocusedIndicator.ElementGueContainingThis = this.Visual;
+        FocusedIndicator.Name = "FocusedIndicator";
+    }
+    protected virtual void InitializeInstancesFromVisual()
+    {
         Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.NineSliceRuntime;
         TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
         ListBoxInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ListBox>(this.Visual,"ListBoxInstance");
         IconInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"IconInstance");
         FocusedIndicator = this.Visual?.GetGraphicalUiElementByName("FocusedIndicator") as global::Gum.GueDeriving.NineSliceRuntime;
-        CustomInitialize();
     }
-    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("Controls/ComboBox");
+    protected virtual void AssignParents()
+    {
+        this.Visual.AddChild(this.Background);
+        this.Visual.AddChild(this.TextInstance);
+        this.Visual.AddChild(this.ListBoxInstance.Visual);
+        this.Visual.AddChild(this.IconInstance.Visual);
+        this.Visual.AddChild(this.FocusedIndicator);
+    }
+    protected virtual void ApplyDefaultVariables()
+    {
+        this.Background.Blue = 80;
+        this.Background.Green = 70;
+        this.Background.Height = 0f;
+        this.Background.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Background.Red = 70;
+        this.Background.SourceFileName = @"UISpriteSheet.png";
+        this.Background.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.Background.TextureHeight = 24;
+        this.Background.TextureLeft = 0;
+        this.Background.TextureTop = 48;
+        this.Background.TextureWidth = 24;
+        this.Background.Width = 0f;
+        this.Background.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.Background.X = 0f;
+        this.Background.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.Background.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.Background.Y = 0f;
+        this.Background.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.Background.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.TextInstance.Blue = 255;
+        this.TextInstance.CustomFontFile = @"";
+        this.TextInstance.Font = @"Fonts/LiberationSans-Regular.ttf";
+        this.TextInstance.FontScale = 1f;
+        this.TextInstance.FontSize = 14;
+        this.TextInstance.Green = 255;
+        this.TextInstance.Height = 0f;
+        this.TextInstance.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.TextInstance.IsBold = true;
+        this.TextInstance.IsItalic = false;
+        this.TextInstance.LineHeightMultiplier = 1f;
+        this.TextInstance.Red = 255;
+        this.TextInstance.Text = @"Selected Item";
+        this.TextInstance.UseCustomFont = false;
+        ((TextRuntime)this.TextInstance).VerticalAlignment = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.TextInstance.Width = -8f;
+        this.TextInstance.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.TextInstance.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.TextInstance.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.TextInstance.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.TextInstance.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.ListBoxInstance.Visual.Height = 128f;
+        this.ListBoxInstance.Visual.Visible = false;
+        this.ListBoxInstance.Visual.Width = 0f;
+        this.ListBoxInstance.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.ListBoxInstance.Visual.Y = 28f;
+
+        this.IconInstance.ColorCategoryState = IGB4.Components.Elements.Icon.ColorCategory.Primary;
+        this.IconInstance.IconCategoryState = IGB4.Components.Elements.Icon.IconCategory.Arrow2;
+        this.IconInstance.Visual.Height = 0f;
+        this.IconInstance.Visual.Rotation = -90f;
+        this.IconInstance.Visual.Width = 0f;
+        this.IconInstance.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.IconInstance.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.IconInstance.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+        this.IconInstance.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.FocusedIndicator.Blue = 25;
+        this.FocusedIndicator.Green = 171;
+        this.FocusedIndicator.Height = 2f;
+        this.FocusedIndicator.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.FocusedIndicator.Red = 232;
+        this.FocusedIndicator.SourceFileName = @"UISpriteSheet.png";
+        this.FocusedIndicator.TextureAddress = global::Gum.Managers.TextureAddress.Custom;
+        this.FocusedIndicator.TextureHeight = 24;
+        this.FocusedIndicator.TextureLeft = 0;
+        this.FocusedIndicator.TextureTop = 48;
+        this.FocusedIndicator.TextureWidth = 24;
+        this.FocusedIndicator.Visible = false;
+        this.FocusedIndicator.Width = 0f;
+        this.FocusedIndicator.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+        this.FocusedIndicator.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.FocusedIndicator.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.FocusedIndicator.Y = 2f;
+        this.FocusedIndicator.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+        this.FocusedIndicator.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+    }
+    private bool _isGeneratedVisualBuilt;
+    protected override void ReactToVisualChanged()
+    {
+        if (_isGeneratedVisualBuilt) base.ReactToVisualChanged();
+    }
+    private void ReactToGeneratedVisual()
+    {
+        _isGeneratedVisualBuilt = true;
+        ReactToVisualChanged();
+    }
     partial void CustomInitialize();
 }
