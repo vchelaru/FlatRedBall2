@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using FlatRedBall2.BlazorGL;
+using IGB4.Diagnostics;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
@@ -13,7 +15,15 @@ namespace IGB4.BlazorGL
         {
             var builder = WebAssemblyHostBuilder.CreateDefault(args);
             builder.RootComponents.Add<App>("#app");
-            builder.Services.AddSingleton<Func<Game>>(_ => () => new IGB4.Game1());
+            builder.Services.AddSingleton<Func<Game>>(services => () =>
+            {
+                // ?diag=gumctor prints one "[igb4-gumctor] {json}" console line (Console, not Debug:
+                // tools/measure-web.ps1 reads the console, and Debug output is stripped from Release).
+                var query = new Uri(services.GetRequiredService<NavigationManager>().Uri).Query;
+                return GumConstructionBenchmark.IsRequested(query)
+                    ? new IGB4.Game1(json => Console.WriteLine(GumConstructionBenchmark.LinePrefix + json))
+                    : new IGB4.Game1();
+            });
             await builder.Build().RunAsync();
         }
     }

@@ -1,5 +1,20 @@
+using IGB4.Diagnostics;
+
 // Must run before the Game constructor: SDL picks its video driver there.
 FlatRedBall2.Utilities.LinuxVideoDriver.ApplyWaylandFallback();
 
-using var game = new IGB4.Game1();
+// --diag=gumctor times Gum construction for a ball pop, writes the JSON next to the exe, and exits.
+Action<string>? gumConstructionReport = null;
+if (args.Any(GumConstructionBenchmark.IsRequested))
+{
+    gumConstructionReport = json =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "gum-construction.json");
+        File.WriteAllText(path, json);
+        Console.WriteLine(GumConstructionBenchmark.LinePrefix + json);
+        Console.WriteLine($"Written to {path}");
+    };
+}
+
+using var game = new IGB4.Game1(gumConstructionReport);
 game.Run();

@@ -1,4 +1,5 @@
 using FlatRedBall2;
+using IGB4.Diagnostics;
 using IGB4.Screens;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,9 +9,15 @@ namespace IGB4;
 public class Game1 : Game
 {
     private readonly GraphicsDeviceManager _graphics;
+    private readonly Action<string>? _gumConstructionReport;
 
-    public Game1()
+    /// <param name="gumConstructionReport">
+    /// When set, the game runs <see cref="GumConstructionBenchmark"/> instead of starting a screen, hands
+    /// the JSON to this callback, and (on desktop) exits.
+    /// </param>
+    public Game1(Action<string>? gumConstructionReport = null)
     {
+        _gumConstructionReport = gumConstructionReport;
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+; the Reach default crashes at startup.
         _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
@@ -44,11 +51,22 @@ public class Game1 : Game
         // throw on the duplicate gamepad.
         engine.Gum.UseGamepadDefaults();
         engine.Gum.UseKeyboardDefaults();
+        if (_gumConstructionReport != null)
+        {
+            _gumConstructionReport(GumConstructionBenchmark.Run());
+            return;
+        }
         engine.Start<GameScreen>();
     }
 
     protected override void Update(GameTime gameTime)
     {
+        if (_gumConstructionReport != null)
+        {
+            // No screen to update. The browser has no exit; the page just stays blank.
+            if (!OperatingSystem.IsBrowser()) Exit();
+            return;
+        }
         // Esc is the pause key, so it does not exit here.
         FlatRedBallService.Default.Update(gameTime);
         base.Update(gameTime);
