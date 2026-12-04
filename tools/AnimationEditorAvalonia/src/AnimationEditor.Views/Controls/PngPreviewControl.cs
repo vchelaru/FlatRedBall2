@@ -1,4 +1,5 @@
 using AnimationEditor.Core.Diff;
+using AnimationEditor.App.Theming;
 using AnimationEditor.Core.Rendering;
 using Avalonia.Input;
 using SkiaSharp;
@@ -46,6 +47,11 @@ public sealed class PngPreviewControl : TextureViewport
     private const float FocusFitFraction = 0.6f;
     private const float FocusMaxZoom = 8f;
 
+    // Before/after swipe (#2262): the previous revision, drawn left of a screen-space divider.
+    private SKImage? _swipeBefore;
+    private float _swipeFraction = 0.5f;
+    private bool _isDraggingDivider;
+
     // One-shot reveal bounce (#606 / #803). RevealHost owns progress + timer.
     private RevealHost _reveal = null!;
 
@@ -69,6 +75,35 @@ public sealed class PngPreviewControl : TextureViewport
         Marshal.Copy(image.Rgba, 0, bitmap.GetPixels(), image.Rgba.Length);
         ShowDecodedTexture(bitmap);   // takes ownership of the bitmap
     }
+
+    /// <summary>
+    /// Builds an immutable image from decoded revision pixels for <see cref="SetSwipeBefore"/>. Safe to
+    /// call off the UI thread, so a large sheet's 64 MB copy never blocks input.
+    /// </summary>
+    public static SKImage CreateImage(ImageData image)
+    {
+        var info = new SKImageInfo(image.Width, image.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        return SKImage.FromPixelCopy(info, image.Rgba, image.Width * 4);
+    }
+
+    /// <summary>
+    /// Shows <paramref name="before"/> (the previous revision) left of a draggable divider, with the
+    /// current image right of it (#2262). Each image draws at its own pixel size from the same
+    /// top-left origin, so a resized sheet lines up with its old content. Null hides the divider.
+    /// </summary>
+    public void SetSwipeBefore(SKImage? before)
+    {
+        // Dropped, not disposed: a render op on the compositor thread may still be drawing it.
+        _swipeBefore = before;
+        _isDraggingDivider = false;
+        InvalidateVisual();
+    }
+
+    /// <summary>True while a previous revision is shown left of the swipe divider.</summary>
+    public bool IsSwipeActive => _swipeBefore != null;
+
+    /// <summary>Divider position as a fraction of the viewport width (0 = left edge).</summary>
+    public float SwipeFraction => _swipeFraction;
 
     /// <summary>
     /// Replaces the changed-region overlay with <paramref name="regions"/> (texture-space pixels) and
@@ -134,7 +169,40 @@ public sealed class PngPreviewControl : TextureViewport
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
         var pos = e.GetPosition(this);
+        if (IsSwipeActive && SwipeDivider.IsOnDivider((float)pos.X, _swipeFraction, (float)Bounds.Width))
+        {
+            _isDraggingDivider = true;
+            e.Pointer.Capture(this);
+            e.Handled = true;
+            return;
+        }
+
         HitTestUsageRegions(ScreenToTexture((float)pos.X, (float)pos.Y));
+    }
+
+    /// <inheritdoc />
+    protected override void OnEditPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnEditPointerReleased(e);
+        if (!_isDraggingDivider) return;
+        _isDraggingDivider = false;
+        e.Pointer.Capture(null);
+        UpdateDividerCursor((float)e.GetPosition(this).X);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _isDraggingDivider = false;
+    }
+
+    // Resize arrow over the divider, like a GridSplitter; the default arrow elsewhere.
+    private void UpdateDividerCursor(float x)
+    {
+        bool over = _isDraggingDivider ||
+            (IsSwipeActive && SwipeDivider.IsOnDivider(x, _swipeFraction, (float)Bounds.Width));
+        Cursor = over ? new Cursor(StandardCursorType.SizeWestEast) : Cursor.Default;
     }
 
     /// <summary>Test-only: simulates a click at a texture-space point, exercising the same hit test
@@ -155,6 +223,14 @@ public sealed class PngPreviewControl : TextureViewport
     {
         base.OnEditPointerMoved(e);
         var pos = e.GetPosition(this);
+        if (_isDraggingDivider)
+        {
+            _swipeFraction = SwipeDivider.FractionAt((float)pos.X, (float)Bounds.Width);
+            InvalidateVisual();
+            return;
+        }
+
+        UpdateDividerCursor((float)pos.X);
         UpdateHoverUsageRegion(ScreenToTexture((float)pos.X, (float)pos.Y));
     }
 
@@ -253,6 +329,11 @@ public sealed class PngPreviewControl : TextureViewport
         public SKRect? HoverFrameBounds;
         /// <summary>"file (N)" label for <see cref="HoverFrameBounds"/>; null when nothing is hovered.</summary>
         public string? HoverLabel;
+
+        /// <summary>Previous revision for the swipe (#2262); null when the divider is hidden.</summary>
+        public SKImage? SwipeBefore;
+        public float SwipeFraction;
+        public SKColor Background, TextureOutline;
     }
 
     /// <inheritdoc />
@@ -264,6 +345,11 @@ public sealed class PngPreviewControl : TextureViewport
             // Inclusive pixel bounds → half-open rect: a 1-pixel region spans one pixel of width.
             snap.Boxes.Add(new SKRect(r.MinX, r.MinY, r.MaxX + 1, r.MaxY + 1));
         snap.UsageGroups.AddRange(_usageGroups);
+
+        snap.SwipeBefore = _swipeBefore;
+        snap.SwipeFraction = _swipeFraction;
+        snap.Background = Palette.Background;
+        snap.TextureOutline = Palette.TextureOutline;
 
         if (_hoverUsageRegion is { } hover)
         {
@@ -278,13 +364,76 @@ public sealed class PngPreviewControl : TextureViewport
     private static void DrawOverlays(SKCanvas canvas, TextureViewportSnapshot snapshot)
     {
         var s = (DiffSnapshot)snapshot;
+        DrawSwipeBefore(canvas, s);
         DrawDiffOverlay(canvas, s);
         DrawUsageOverlay(canvas, s);
+        DrawSwipeDivider(canvas, s);
 
         // Hover tag (mirrors WireframeControl's "Frame N" notch, #718): drawn last so it sits on
         // top of every fill/outline.
         if (s.HoverFrameBounds.HasValue && s.HoverLabel != null)
             WireframeControl.DrawHoverLabel(canvas, s.TextureRectToScreen(s.HoverFrameBounds.Value), s.HoverLabel);
+    }
+
+    // Repaints the area left of the divider with the previous revision, over the base layer's
+    // current image. Both draw from the same pan origin at their own pixel size, so a resized
+    // sheet keeps its old content aligned top-left.
+    private static void DrawSwipeBefore(SKCanvas canvas, DiffSnapshot s)
+    {
+        if (s.SwipeBefore is not { } before) return;
+
+        var (clip, _) = SwipeDivider.Clips(s.SwipeFraction, (float)s.Width, (float)s.Height);
+        canvas.Save();
+        canvas.ClipRect(new SKRect(clip.Left, clip.Top, clip.Right, clip.Bottom));
+        canvas.Clear(s.Background);
+
+        var dest = s.TextureRectToScreen(new SKRect(0, 0, before.Width, before.Height));
+        // Same sampling rule as the base image: point sampling at 1x and above for pixel art.
+        var sampling = s.Zoom >= 1f
+            ? new SKSamplingOptions(SKFilterMode.Nearest)
+            : new SKSamplingOptions(SKFilterMode.Linear);
+        canvas.DrawImage(before, dest, sampling);
+        using var outline = new SKPaint { Color = s.TextureOutline, Style = SKPaintStyle.Stroke, StrokeWidth = 1f };
+        canvas.DrawRect(dest, outline);
+        canvas.Restore();
+    }
+
+    // Full-height divider: a white line over a dark underlay so it reads on any art, plus a grip
+    // drawn like the wireframe's resize handles, and Before/After tags in the hover-tag style.
+    private static void DrawSwipeDivider(SKCanvas canvas, DiffSnapshot s)
+    {
+        if (s.SwipeBefore is null) return;
+
+        float x = SwipeDivider.DividerX(s.SwipeFraction, (float)s.Width);
+        float h = (float)s.Height;
+        using var underlay = new SKPaint { Color = EditorColors.PendingAddUnderlay, StrokeWidth = 4f, Style = SKPaintStyle.Stroke };
+        using var line = new SKPaint { Color = EditorColors.HandleFill, StrokeWidth = 2f, Style = SKPaintStyle.Stroke };
+        canvas.DrawLine(x, 0, x, h, underlay);
+        canvas.DrawLine(x, 0, x, h, line);
+
+        const float GripHalfW = 5f, GripHalfH = 12f;
+        var grip = new SKRect(x - GripHalfW, h / 2 - GripHalfH, x + GripHalfW, h / 2 + GripHalfH);
+        using var gripFill = new SKPaint { Color = EditorColors.HandleFill, Style = SKPaintStyle.Fill };
+        using var gripStroke = new SKPaint { Color = EditorColors.HandleStroke, Style = SKPaintStyle.Stroke, StrokeWidth = 1f };
+        canvas.DrawRect(grip, gripFill);
+        canvas.DrawRect(grip, gripStroke);
+
+        DrawSideTag(canvas, "Before", x, alignRight: true);
+        DrawSideTag(canvas, "After", x, alignRight: false);
+    }
+
+    private static void DrawSideTag(SKCanvas canvas, string text, float dividerX, bool alignRight)
+    {
+        const float PadX = 5f, PadY = 3f, Gap = 6f, Top = 6f;
+        using var font = new SKFont { Size = 12f };
+        float w = font.MeasureText(text) + PadX * 2f;
+        float h = font.Size + PadY * 2f;
+        float left = alignRight ? dividerX - Gap - w : dividerX + Gap;
+        var rect = new SKRect(left, Top, left + w, Top + h);
+        using var bg = new SKPaint { Color = EditorColors.FrameLabelBackground, IsAntialias = true };
+        canvas.DrawRoundRect(rect, 3f, 3f, bg);
+        using var fg = new SKPaint { Color = EditorColors.FrameLabelText, IsAntialias = true };
+        canvas.DrawText(text, rect.Left + PadX, rect.Bottom - PadY, SKTextAlign.Left, font, fg);
     }
 
     private static void DrawDiffOverlay(SKCanvas canvas, DiffSnapshot s)
