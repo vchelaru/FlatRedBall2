@@ -75,18 +75,22 @@ jobs:
             os: windows-latest
             archive: zip
             asset: AnimationEditor-win-x64.zip
+            aecli_asset: aecli-win-x64.zip
           - rid: linux-x64
             os: ubuntu-latest
             archive: tar.gz
             asset: AnimationEditor-linux-x64.tar.gz
+            aecli_asset: aecli-linux-x64.tar.gz
           - rid: osx-x64
             os: macos-latest
             archive: zip
             asset: AnimationEditor-osx-x64.zip
+            aecli_asset: aecli-osx-x64.zip
           - rid: osx-arm64
             os: macos-latest
             archive: zip
             asset: AnimationEditor-osx-arm64.zip
+            aecli_asset: aecli-osx-arm64.zip
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout code
@@ -175,6 +179,52 @@ jobs:
         with:
           name: ${{ matrix.asset }}
           path: dist/out/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+      # aecli, the command-line tool, ships beside the editor as a plain single-file binary (no
+      # .app bundle). Natives (SkiaSharp for `aecli render`) are bundled and self-extracted.
+      - name: Publish aecli (${{ matrix.rid }}, self-contained single-file, ReadyToRun)
+        run: >
+          dotnet publish
+          tools/AnimationEditorAvalonia/src/AnimationEditor.Cli/AnimationEditor.Cli.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          --self-contained
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:PublishReadyToRun=true
+          -p:Version=${{ needs.meta.outputs.version }}
+          -o dist/aecli
+
+      - name: Mark aecli executable (non-Windows)
+        if: matrix.os != 'windows-latest'
+        run: chmod +x dist/aecli/aecli
+
+      # Apple Silicon refuses to run an unsigned binary; ad-hoc sign like the .app above.
+      - name: Ad-hoc sign aecli (macOS)
+        if: matrix.os == 'macos-latest'
+        run: codesign --force --sign - dist/aecli/aecli
+
+      - name: Package aecli (zip, Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: Compress-Archive -Path dist/aecli/aecli.exe -DestinationPath "dist/out/${{ matrix.aecli_asset }}"
+
+      # Native zip keeps the executable bit (Compress-Archive drops it).
+      - name: Package aecli (zip, macOS)
+        if: matrix.os == 'macos-latest'
+        run: zip -j "dist/out/${{ matrix.aecli_asset }}" dist/aecli/aecli
+
+      - name: Package aecli (tar.gz)
+        if: matrix.archive == 'tar.gz'
+        run: tar -czf "dist/out/${{ matrix.aecli_asset }}" -C dist/aecli aecli
+
+      - name: Upload aecli artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.aecli_asset }}
+          path: dist/out/${{ matrix.aecli_asset }}
           if-no-files-found: error
           retention-days: 7
 
@@ -282,6 +332,10 @@ jobs:
             dist/AnimationEditor-linux-x64.tar.gz
             dist/AnimationEditor-osx-x64.zip
             dist/AnimationEditor-osx-arm64.zip
+            dist/aecli-win-x64.zip
+            dist/aecli-linux-x64.tar.gz
+            dist/aecli-osx-x64.zip
+            dist/aecli-osx-arm64.zip
             dist/FlatRedBall2.AnimationEditor-win-Setup.exe
             dist/FlatRedBall2.AnimationEditor-win-Portable.zip
             dist/FlatRedBall2.AnimationEditor-*-full.nupkg
@@ -327,6 +381,10 @@ jobs:
             dist/AnimationEditor-linux-x64.tar.gz
             dist/AnimationEditor-osx-x64.zip
             dist/AnimationEditor-osx-arm64.zip
+            dist/aecli-win-x64.zip
+            dist/aecli-linux-x64.tar.gz
+            dist/aecli-osx-x64.zip
+            dist/aecli-osx-arm64.zip
             dist/FlatRedBall2.AnimationEditor-win-Setup.exe
             dist/FlatRedBall2.AnimationEditor-win-Portable.zip
             dist/FlatRedBall2.AnimationEditor-*-full.nupkg
