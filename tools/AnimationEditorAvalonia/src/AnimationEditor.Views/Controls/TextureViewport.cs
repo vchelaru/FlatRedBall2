@@ -298,6 +298,9 @@ public class TextureViewport : Control, IZoomTarget, IPanScrollTarget, IWheelInp
     // ActualThemeVariant on every render and whenever the variant changes.
     private CanvasPalette _palette = CanvasPalette.Dark;
 
+    /// <summary>The canvas colors the base layers are drawn with, for subclasses that draw a second image.</summary>
+    private protected CanvasPalette Palette => _palette;
+
     private uint? _canvasBackgroundOverride;
 
     private bool _isPanning;

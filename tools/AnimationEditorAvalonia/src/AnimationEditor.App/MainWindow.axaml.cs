@@ -1728,6 +1728,7 @@ public partial class MainWindow : Window
         // The tab just (re)loaded the current on-disk image into PngPane, so we're no longer showing a
         // historical revision.
         _pngShowingRevision = false;
+        PngPane.SetSwipeBefore(null);
 
         int loadId = ++_blameLoadId;
 
@@ -1820,6 +1821,7 @@ public partial class MainWindow : Window
         if (RevisionList.SelectedItem is not Models.RevisionEntryVm vm)
         {
             PngPane.SetDiffRegions(Array.Empty<PixelRegion>(), frame: false);
+            PngPane.SetSwipeBefore(null);
             if (_pngShowingRevision)
             {
                 _pngShowingRevision = false;
@@ -1834,15 +1836,21 @@ public partial class MainWindow : Window
 
         IReadOnlyList<PixelRegion> regions;
         ImageData? revisionImage;
+        SkiaSharp.SKImage? beforeImage;
         try
         {
-            (regions, revisionImage) = await Task.Run(() =>
+            (regions, revisionImage, beforeImage) = await Task.Run(() =>
             {
                 var r = _blameService.ComputeRegions(vm.Index, tolerance, distance);
                 // Fetch the revision's image only when we're swapping it (a revision select, not a
                 // same-revision slider drag) — keeps the merge-distance drag from reloading the image.
                 var img = frame ? _blameService.GetRevisionImage(vm.Index) : null;
-                return (r, img);
+                // The previous revision for the swipe divider (#2262). ComputeRegions just decoded it
+                // as the diff's "before", so this is a cache hit, and the image is built here so the
+                // UI thread never copies a large sheet. Null for the oldest revision: no divider.
+                var prev = frame ? _blameService.GetRevisionImage(vm.Index + 1) : null;
+                var before = prev is null ? null : Controls.PngPreviewControl.CreateImage(prev);
+                return (r, img, before);
             });
         }
         catch (Exception ex)
@@ -1861,6 +1869,7 @@ public partial class MainWindow : Window
         {
             PngPane.ShowRevisionImage(revisionImage);
             _pngShowingRevision = true;
+            PngPane.SetSwipeBefore(beforeImage);
         }
         PngPane.SetDiffRegions(regions, frame);
     }
