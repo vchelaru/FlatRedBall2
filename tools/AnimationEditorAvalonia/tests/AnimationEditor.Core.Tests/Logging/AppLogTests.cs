@@ -48,7 +48,8 @@ public class AppLogTests
         }
     }
 
-    // Tests build Debug, so this pins the always-on command trail an agent reads back later.
+    // Pins the Debug-only command trail an agent reads back later. AppLog.Event is
+    // [Conditional("DEBUG")], so a Release test run (the release workflow) checks it is absent.
     [Fact]
     public void UndoManager_DoUndoRedo_AreLoggedAsCommandEvents()
     {
@@ -64,10 +65,15 @@ public class AppLogTests
             undo.Redo();
             AppLog.Flush();
 
+#if DEBUG
             var text = File.ReadAllText(logger.CurrentFilePath);
             Assert.Contains("[Debug] [command] Do 'Rename Chain 'AppLogTestsWalk''", text);
             Assert.Contains("[command] Undo 'Rename Chain 'AppLogTestsWalk''", text);
             Assert.Contains("[command] Redo 'Rename Chain 'AppLogTestsWalk''", text);
+#else
+            var text = File.Exists(logger.CurrentFilePath) ? File.ReadAllText(logger.CurrentFilePath) : "";
+            Assert.DoesNotContain("[command]", text);
+#endif
         }
         finally
         {
