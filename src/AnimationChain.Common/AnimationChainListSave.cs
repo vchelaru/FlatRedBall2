@@ -449,6 +449,10 @@ public class AnimationChainListSave
         if (frame.FlipDiagonal) obj["flipDiagonal"] = true;
         if (frame.RelativeX != 0f) obj["relativeX"] = frame.RelativeX;
         if (frame.RelativeY != 0f) obj["relativeY"] = frame.RelativeY;
+        if (frame.OriginalWidth.HasValue) obj["originalWidth"] = frame.OriginalWidth.Value;
+        if (frame.OriginalHeight.HasValue) obj["originalHeight"] = frame.OriginalHeight.Value;
+        if (frame.TrimX.HasValue) obj["trimX"] = frame.TrimX.Value;
+        if (frame.TrimY.HasValue) obj["trimY"] = frame.TrimY.Value;
         if (frame.Red.HasValue) obj["red"] = frame.Red.Value;
         if (frame.Green.HasValue) obj["green"] = frame.Green.Value;
         if (frame.Blue.HasValue) obj["blue"] = frame.Blue.Value;
@@ -602,6 +606,12 @@ public class AnimationChainListSave
         el.Add(new XElement("BottomCoordinate", FloatStr(frame.BottomCoordinate)));
         if (frame.RelativeX != 0f) el.Add(new XElement("RelativeX", FloatStr(frame.RelativeX)));
         if (frame.RelativeY != 0f) el.Add(new XElement("RelativeY", FloatStr(frame.RelativeY)));
+
+        // Trimmed-atlas data (#2266), an FRB2 extension: written only when set, so existing files stay byte-identical.
+        if (frame.OriginalWidth.HasValue) el.Add(new XElement("OriginalWidth", frame.OriginalWidth.Value));
+        if (frame.OriginalHeight.HasValue) el.Add(new XElement("OriginalHeight", frame.OriginalHeight.Value));
+        if (frame.TrimX.HasValue) el.Add(new XElement("TrimX", frame.TrimX.Value));
+        if (frame.TrimY.HasValue) el.Add(new XElement("TrimY", frame.TrimY.Value));
 
         // Per-frame color/alpha channels are game-consumed and optional: write each only when set
         // so frames without color stay byte-identical.
@@ -841,6 +851,10 @@ public class AnimationChainListSave
         frame.FlipDiagonal = BoolEl(el, "FlipDiagonal");
         frame.RelativeX = FloatEl(el, "RelativeX");
         frame.RelativeY = FloatEl(el, "RelativeY");
+        frame.OriginalWidth = IntElNullable(el, "OriginalWidth");
+        frame.OriginalHeight = IntElNullable(el, "OriginalHeight");
+        frame.TrimX = IntElNullable(el, "TrimX");
+        frame.TrimY = IntElNullable(el, "TrimY");
         frame.Red = IntElNullable(el, "Red");
         frame.Green = IntElNullable(el, "Green");
         frame.Blue = IntElNullable(el, "Blue");
@@ -1182,6 +1196,10 @@ public class AnimationChainListSave
             FlipDiagonal = BoolProp(el, "flipDiagonal"),
             RelativeX = FloatProp(el, "relativeX"),
             RelativeY = FloatProp(el, "relativeY"),
+            OriginalWidth = IntPropNullable(el, "originalWidth"),
+            OriginalHeight = IntPropNullable(el, "originalHeight"),
+            TrimX = IntPropNullable(el, "trimX"),
+            TrimY = IntPropNullable(el, "trimY"),
             Red = IntPropNullable(el, "red"),
             Green = IntPropNullable(el, "green"),
             Blue = IntPropNullable(el, "blue"),

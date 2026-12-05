@@ -213,4 +213,19 @@ public class AnimationChainListSaveRoundTripTests
         Assert.Equal("left", frameEvent.Data);
         Assert.NotSame(frameSave.Events[0], frameEvent);
     }
+
+    [Fact]
+    public void ToAnimationChainList_TrimFields_PropagatedToRuntimeFrame()
+    {
+        var frameSave = new AnimationFrameSave { FrameLength = 0.1f, OriginalWidth = 64, OriginalHeight = 48, TrimX = 5, TrimY = 7 };
+        var save = new AnimationChainListSave();
+        save.AnimationChains.Add(new AnimationChainSave { Name = "Walk", Frames = { frameSave } });
+
+        var frame = save.ToAnimationChainList(_ => null)["Walk"]![0];
+
+        Assert.Equal(64, frame.OriginalWidth);
+        Assert.Equal(48, frame.OriginalHeight);
+        Assert.Equal(5, frame.TrimX);
+        Assert.Equal(7, frame.TrimY);
+    }
 }

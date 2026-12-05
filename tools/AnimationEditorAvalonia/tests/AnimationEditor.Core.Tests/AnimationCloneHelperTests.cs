@@ -45,9 +45,18 @@ public class AnimationCloneHelperTests
             Blue = 30,
             Alpha = 40,
             ColorOperation = ColorOperation.Add,
+            OriginalWidth = 64,
+            OriginalHeight = 48,
+            TrimX = 5,
+            TrimY = 7,
         };
 
         var copy = AnimationCloneHelper.CloneFrame(source);
+
+        Assert.Equal(64, copy.OriginalWidth);
+        Assert.Equal(48, copy.OriginalHeight);
+        Assert.Equal(5, copy.TrimX);
+        Assert.Equal(7, copy.TrimY);
 
         Assert.Equal(source.TextureName, copy.TextureName);
         Assert.Equal(source.LeftCoordinate, copy.LeftCoordinate);
