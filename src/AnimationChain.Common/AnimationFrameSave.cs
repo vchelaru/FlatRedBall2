@@ -78,6 +78,24 @@ public class AnimationFrameSave
     public float RelativeY;
 
     /// <summary>
+    /// Trimmed-atlas data (TexturePacker, Aseprite, libGDX): the untrimmed frame's width, in texels. Set all four of
+    /// <see cref="OriginalWidth"/>, <see cref="OriginalHeight"/>, <see cref="TrimX"/> and <see cref="TrimY"/> together or
+    /// none: a partial set is ignored by readers. <c>null</c> (omitted from the file) means the frame is not trimmed.
+    /// The packed texture region is the frame's coordinates; these say how big the frame was before its transparent
+    /// border was cut off. Whole texels, in the unrotated original-frame space: top-left origin, Y down.
+    /// </summary>
+    public int? OriginalWidth;
+
+    /// <summary>The untrimmed frame's height, in texels. See <see cref="OriginalWidth"/>.</summary>
+    public int? OriginalHeight;
+
+    /// <summary>Texels from the original frame's left edge to the packed pixels' left edge. See <see cref="OriginalWidth"/>.</summary>
+    public int? TrimX;
+
+    /// <summary>Texels from the original frame's top edge to the packed pixels' top edge (Y down). See <see cref="OriginalWidth"/>.</summary>
+    public int? TrimY;
+
+    /// <summary>
     /// Optional per-frame red channel, -255..255 (negative values subtract under
     /// <see cref="FlatRedBall2.Animation.ColorOperation.Add"/>). <c>null</c> (the default) is omitted from the
     /// saved <c>.achx</c> and inherits the most recent earlier frame in the same chain that sets it

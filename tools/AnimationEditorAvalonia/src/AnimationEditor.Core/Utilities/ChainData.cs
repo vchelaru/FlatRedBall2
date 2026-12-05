@@ -10,6 +10,8 @@ public enum ChainDataKind
 {
     Flip,
     SpriteOffset,
+    /// <summary>Trimmed-atlas original size and trim offset (#2266).</summary>
+    Trim,
     Color,
     CollisionShape,
     Event,
@@ -34,6 +36,8 @@ public static class ChainData
     [
         (ChainDataKind.Flip, "flip", AnyFrame(f => f.FlipHorizontal || f.FlipVertical || f.FlipDiagonal)),
         (ChainDataKind.SpriteOffset, "sprite offset", AnyFrame(f => f.RelativeX != 0f || f.RelativeY != 0f)),
+        (ChainDataKind.Trim, "atlas trim", AnyFrame(f => f.OriginalWidth is not null || f.OriginalHeight is not null
+            || f.TrimX is not null || f.TrimY is not null)),
         (ChainDataKind.Color, "color", AnyFrame(f => f.Red is not null || f.Green is not null || f.Blue is not null
             || f.Alpha is not null || f.ColorOperation is not null)),
         (ChainDataKind.CollisionShape, "collision shape", AnyFrame(f => f.ShapesSave?.Shapes.Count > 0)),
