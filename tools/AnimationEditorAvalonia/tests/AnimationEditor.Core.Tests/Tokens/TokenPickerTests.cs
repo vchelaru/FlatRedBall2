@@ -35,8 +35,8 @@ public class TokenPickerTests
         return (new TokenDocument(save, AchxPath), frame);
     }
 
-    private static TokenLibrary Library(params (string Path, string Json)[] files) =>
-        TokenLibrary.FromFiles(files.Select(f => DesignTokenFile.Parse(f.Json, f.Path)));
+    private static TokenLibrary Library(params (string Path, string? Json)[] files) =>
+        TokenLibrary.FromText(files);
 
     [Fact]
     public void Build_OneFileUnbound_NoTokenCheckedThenTreeWithoutFileLevel()
@@ -87,5 +87,15 @@ public class TokenPickerTests
         var files = menu.Where(e => e.Kind == TokenPickerKind.Group).ToList();
         files.Select(f => (f.Label, f.Detail)).ShouldBe([("Boss", "Boss.tokens.json"), ("Ui", "Ui.tokens.json")]);
         files[1].Items.Select(e => e.Kind).ShouldBe([TokenPickerKind.Token, TokenPickerKind.Separator, TokenPickerKind.OpenFile]);
+    }
+
+    [Fact]
+    public void Build_MalformedFile_ListedWithOnlyOpenInEditor()
+    {
+        var (doc, _) = Document();
+
+        var menu = TokenPicker.Build(doc, Library((BossPath, BossJson), (@"C:\proj\Ui.tokens.json", """{ "Gap": """)), null);
+
+        menu.Single(e => e.Label == "Ui").Items.Select(e => e.Kind).ShouldBe([TokenPickerKind.Separator, TokenPickerKind.OpenFile]);
     }
 }

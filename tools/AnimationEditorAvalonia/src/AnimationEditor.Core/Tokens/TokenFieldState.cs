@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AmberIndex;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.Tokens;
@@ -36,7 +37,7 @@ public sealed record TokenFieldState(TokenFieldStatus Status, TokenReference? Re
     };
 
     /// <summary>The <c>{Alias:Token.Path}</c> part of <see cref="Caption"/>, or "(mixed)".</summary>
-    public string ReferenceText => Reference?.TokenText ?? "(mixed)";
+    public string ReferenceText => Reference?.ReferenceText ?? "(mixed)";
 
     /// <summary>
     /// The state of <paramref name="property"/> over <paramref name="owners"/>. Any broken binding makes the field

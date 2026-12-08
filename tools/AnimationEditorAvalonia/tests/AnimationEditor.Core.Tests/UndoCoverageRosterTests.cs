@@ -300,7 +300,7 @@ public class UndoCoverageRosterTests
         foreach (var (owner, _) in TokenOwners.All(save).ToList())
             foreach (var property in TokenProperties.Of(owner))
             {
-                TokenBindings.ReferencesOf(owner)!.Add(new TokenReference(property, "T", "Any").ToString());
+                TokenBindings.ReferencesOf(owner)!.Add(new AmberIndex.TokenReference(property, "T", "Any").ToString());
                 bound.Add(new BoundField(owner, property, TokenProperties.Get(owner, property), (owner as PolygonSave)?.Points.Count ?? 0));
             }
         return bound;

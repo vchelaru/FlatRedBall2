@@ -734,8 +734,9 @@ namespace AnimationEditor.Core.CommandsAndState
 
         /// <summary>
         /// The token files found for the open document (see <see cref="TokenFileFinder"/>), loaded. The picker
-        /// lists each file's <c>NumberTokens</c>; the Inspector resolves a field's binding with
-        /// <see cref="TokenResolver.ResolveOwner"/> against it. Replaced by <see cref="RefreshTokens"/>.
+        /// lists each file's number tokens; the Inspector resolves a field's binding with
+        /// <see cref="TokenResolver.ResolveOwner"/> against it. Replaced by <see cref="RefreshTokens"/>, which reads
+        /// the files afresh.
         /// </summary>
         TokenLibrary Tokens { get; }
 

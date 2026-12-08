@@ -32,8 +32,8 @@ public sealed class TokenLockGuard
         var bound = new List<Bound>();
         foreach (var (owner, _) in TokenOwners.All(save))
             foreach (var text in TokenBindings.ReferencesOf(owner)!)
-                if (TokenReference.TryParse(text, out var reference) && TokenProperties.Has(owner, reference.Property))
-                    bound.Add(new Bound(owner, reference.Property, TokenProperties.Get(owner, reference.Property), PointCount(owner)));
+                if (TokenBindings.TryParse(text, out var reference) && reference.Property is { } property && TokenProperties.Has(owner, property))
+                    bound.Add(new Bound(owner, property, TokenProperties.Get(owner, property), PointCount(owner)));
         return bound.Count == 0 ? null : new TokenLockGuard(save, bound, withDocument ? save.ToXmlString() : null);
     }
 

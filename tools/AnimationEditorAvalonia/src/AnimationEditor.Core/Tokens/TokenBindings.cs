@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using AmberIndex;
 using AnimationEditor.Core.Paths;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
@@ -21,8 +23,19 @@ public static class TokenBindings
 {
     /// <summary>The reference binding <paramref name="property"/> of <paramref name="owner"/>, or null when unbound.</summary>
     public static TokenReference? Find(object owner, string property) =>
-        ReferencesOf(owner)?.Select(text => TokenReference.TryParse(text, out var r) ? r : null)
+        ReferencesOf(owner)?.Select(text => TryParse(text, out var r) ? r : null)
             .FirstOrDefault(r => r?.Property == property);
+
+    /// <summary>
+    /// Reads a stored <c>Property = {Alias:Token.Path}</c>. A bare <c>{Alias:Token.Path}</c>, which AmberIndex also reads,
+    /// binds no field, so it is refused: a reference this returns always has a <see cref="TokenReference.Property"/>.
+    /// </summary>
+    public static bool TryParse(string? text, [NotNullWhen(true)] out TokenReference? reference)
+    {
+        if (TokenReference.TryParse(text, out reference) && reference.Property is not null) return true;
+        reference = null;
+        return false;
+    }
 
     /// <summary>
     /// Binds <paramref name="property"/> of <paramref name="owner"/> to <paramref name="tokenPath"/> in the file at
@@ -80,8 +93,8 @@ public static class TokenBindings
     /// <summary>Each referenced token with its reference count, most used first, then in first-use order.</summary>
     public static IReadOnlyList<TokenUsage> Usage(AnimationChainListSave save) =>
         AllReferences(save)
-            .GroupBy(r => (r.Alias, r.TokenPath))
-            .Select((g, order) => (Usage: new TokenUsage(g.Key.Alias, g.Key.TokenPath, g.Count()), Order: order))
+            .GroupBy(r => (r.Alias, r.Path))
+            .Select((g, order) => (Usage: new TokenUsage(g.Key.Alias, g.Key.Path, g.Count()), Order: order))
             .OrderByDescending(x => x.Usage.Count).ThenBy(x => x.Order)
             .Select(x => x.Usage)
             .ToList();
@@ -96,11 +109,11 @@ public static class TokenBindings
 
     private static IEnumerable<TokenReference> AllReferences(AnimationChainListSave save) =>
         TokenOwners.All(save).SelectMany(o => ReferencesOf(o.Owner)!)
-            .Select(text => TokenReference.TryParse(text, out var r) ? r : null)
+            .Select(text => TryParse(text, out var r) ? r : null)
             .OfType<TokenReference>();
 
     private static bool RemoveReference(List<string> references, string property) =>
-        references.RemoveAll(text => TokenReference.TryParse(text, out var r) && r.Property == property) > 0;
+        references.RemoveAll(text => TryParse(text, out var r) && r.Property == property) > 0;
 }
 
 /// <summary>Every frame and shape of a document that can hold token references, with a location for messages.</summary>
