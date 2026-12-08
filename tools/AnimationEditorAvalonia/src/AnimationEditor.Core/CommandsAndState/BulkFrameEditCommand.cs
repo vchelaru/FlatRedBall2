@@ -16,6 +16,7 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         AnimationFrameSave Frame,
         float FrameLength,
         float RelativeX, float RelativeY,
+        int? OriginalWidth, int? OriginalHeight, int? TrimX, int? TrimY,
         float Left, float Right, float Top, float Bottom,
         int? Red, int? Green, int? Blue, int? Alpha,
         ColorOperation? ColorOperation,
@@ -25,6 +26,7 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
     {
         public static FrameFieldSnapshot Capture(AnimationFrameSave f) =>
             new(f, f.FrameLength, f.RelativeX, f.RelativeY,
+                f.OriginalWidth, f.OriginalHeight, f.TrimX, f.TrimY,
                 f.LeftCoordinate, f.RightCoordinate, f.TopCoordinate, f.BottomCoordinate,
                 f.Red, f.Green, f.Blue, f.Alpha, f.ColorOperation,
                 f.SkipOffsetKeyframe, f.SkipColorKeyframe,
@@ -35,6 +37,10 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
             Frame.FrameLength      = FrameLength;
             Frame.RelativeX        = RelativeX;
             Frame.RelativeY        = RelativeY;
+            Frame.OriginalWidth    = OriginalWidth;
+            Frame.OriginalHeight   = OriginalHeight;
+            Frame.TrimX            = TrimX;
+            Frame.TrimY            = TrimY;
             Frame.LeftCoordinate   = Left;
             Frame.RightCoordinate  = Right;
             Frame.TopCoordinate    = Top;

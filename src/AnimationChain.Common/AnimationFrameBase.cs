@@ -42,6 +42,22 @@ public abstract class AnimationFrameBase : IKeyframeFrame
     public float RelativeY;
 
     /// <summary>
+    /// Trimmed-atlas data copied from the file (see <see cref="AnimationFrameSave.OriginalWidth"/>): the untrimmed frame's
+    /// width in texels, or <c>null</c> when the frame is not trimmed. The four trim fields are set together or not at all.
+    /// Data only: a renderer decides whether to use it.
+    /// </summary>
+    public int? OriginalWidth;
+
+    /// <summary>The untrimmed frame's height, in texels, or <c>null</c>. See <see cref="OriginalWidth"/>.</summary>
+    public int? OriginalHeight;
+
+    /// <summary>Texels from the original frame's left edge to the packed pixels' left edge, or <c>null</c>. See <see cref="OriginalWidth"/>.</summary>
+    public int? TrimX;
+
+    /// <summary>Texels from the original frame's top edge to the packed pixels' top edge (Y down), or <c>null</c>. See <see cref="OriginalWidth"/>.</summary>
+    public int? TrimY;
+
+    /// <summary>
     /// Per-frame red color channel (0-255), or <c>null</c> if unset. Whether/how a renderer
     /// applies this (e.g. combined with <see cref="ColorOperation"/>) is that renderer's choice.
     /// See <see cref="Green"/>, <see cref="Blue"/>.

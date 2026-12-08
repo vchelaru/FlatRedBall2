@@ -96,8 +96,8 @@ public class ExportDroppedDataTests
     }
 
     [Theory]
-    [InlineData("PixiJS", "Flip, sprite offset, color, collision shape, event, keyframe, frame length, loop off, ping-pong, reverse can't be stored in a PixiJS spritesheet and were not exported.")]
-    [InlineData("Godot", "Flip, sprite offset, color, collision shape, event, keyframe, ping-pong, reverse can't be stored in a Godot SpriteFrames and were not exported. Flip the AnimatedSprite2D (flip_h/flip_v) instead.")]
+    [InlineData("PixiJS", "Flip, sprite offset, atlas trim, color, collision shape, event, keyframe, frame length, loop off, ping-pong, reverse can't be stored in a PixiJS spritesheet and were not exported.")]
+    [InlineData("Godot", "Flip, sprite offset, atlas trim, color, collision shape, event, keyframe, ping-pong, reverse can't be stored in a Godot SpriteFrames and were not exported. Flip the AnimatedSprite2D (flip_h/flip_v) instead.")]
     public void Export_EverythingNonDefaultInTwoChains_NamesEachDroppedKindOnce(string format, string expected)
     {
         int counter = 100;
