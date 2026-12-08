@@ -12,7 +12,7 @@ public class TokenRebakerTests
     private const string TokenPath = @"C:\proj\Boss.tokens.json";
 
     private static TokenLibrary Library(string json) =>
-        TokenLibrary.FromFiles([DesignTokenFile.Parse(json, TokenPath)]);
+        TokenLibrary.FromText([(TokenPath, json)]);
 
     private static (TokenDocument Doc, AnimationFrameSave Frame, PolygonSave Poly) Document()
     {
@@ -94,6 +94,7 @@ public class TokenRebakerTests
             "Blue = {Boss:Tint}",
             "Bogus = {Boss:Eye.Spread}",
             "not a reference",
+            "{Boss:Eye.Spread}",
         ]);
         doc.Save.TokenFiles.Add(new TokenFileSave { Alias = "Lost", Path = "Lost.tokens.json" });
         poly.TokenReferences.Add("X = {Lost:A}");
@@ -111,10 +112,50 @@ public class TokenRebakerTests
         frame.RelativeX.ShouldBe(7);
         result.Errors.Select(e => e.Error!.Kind).ShouldBe(new List<TokenErrorKind>
         {
-            TokenErrorKind.MissingToken, TokenErrorKind.MissingAlias, TokenErrorKind.CircularAlias,
+            TokenErrorKind.MissingToken, TokenErrorKind.MissingAlias, TokenErrorKind.TokenInError,
             TokenErrorKind.NotANumber, TokenErrorKind.UnknownProperty, TokenErrorKind.MalformedReference,
-            TokenErrorKind.MissingFile,
+            TokenErrorKind.MalformedReference, TokenErrorKind.MissingFile,
         });
+    }
+
+    [Fact]
+    public void Rebake_MalformedJson_ReportsUnreadableFileAndKeepsTheBakedValue()
+    {
+        var (doc, frame, _) = Document();
+        frame.RelativeX = 7;
+        frame.TokenReferences.Add("RelativeX = {Boss:Eye.Spread}");
+
+        var result = TokenRebaker.Rebake(doc, Library("""{ "Eye": { "Spread": """));
+
+        frame.RelativeX.ShouldBe(7);
+        result.Errors.ShouldHaveSingleItem().Error!.Kind.ShouldBe(TokenErrorKind.UnreadableFile);
+    }
+
+    [Fact]
+    public void Rebake_FileGoneSinceFound_ReportsMissingFileWithTheDocumentsAlias()
+    {
+        var (doc, frame, _) = Document();
+        doc.Save.TokenFiles[0].Alias = "Enemy";
+        frame.TokenReferences.Add("RelativeX = {Enemy:Eye.Spread}");
+
+        var result = TokenRebaker.Rebake(doc, TokenLibrary.FromText([(TokenPath, null)]));
+
+        var error = result.Errors.ShouldHaveSingleItem().Error!;
+        error.Kind.ShouldBe(TokenErrorKind.MissingFile);
+        error.Message.ShouldContain("{Enemy:Eye.Spread}");
+        error.Message.ShouldNotContain("{Boss:");
+    }
+
+    [Fact]
+    public void Rebake_StoredPathDiffersInCase_StillFindsTheFile()
+    {
+        var (doc, frame, _) = Document();
+        doc.Save.TokenFiles[0].Path = "BOSS.TOKENS.JSON";
+        frame.TokenReferences.Add("RelativeX = {Boss:Eye.Spread}");
+
+        TokenRebaker.Rebake(doc, Library("""{ "Eye": { "Spread": { "$type": "number", "$value": 24 } } }"""));
+
+        frame.RelativeX.ShouldBe(24);
     }
 
     [Fact]

@@ -26,12 +26,22 @@ public class TokenBindingTests
     [Fact]
     public void TryParse_GumStyleText_ReadsPropertyAliasAndPath()
     {
-        TokenReference.TryParse("RelativeX = {Boss:Shubby.Eye.SpreadRight}", out var reference).ShouldBeTrue();
+        TokenBindings.TryParse("RelativeX = {Boss:Shubby.Eye.SpreadRight}", out var reference).ShouldBeTrue();
 
         reference.Property.ShouldBe("RelativeX");
         reference.Alias.ShouldBe("Boss");
-        reference.TokenPath.ShouldBe("Shubby.Eye.SpreadRight");
+        reference.Path.ShouldBe("Shubby.Eye.SpreadRight");
         reference.ToString().ShouldBe("RelativeX = {Boss:Shubby.Eye.SpreadRight}");
+    }
+
+    [Fact]
+    public void TryParse_BareReference_IsRefusedAndBindsNothing()
+    {
+        var (_, frame, _) = Document();
+        frame.TokenReferences.Add("{Boss:Eye.Spread}");
+
+        TokenBindings.TryParse("{Boss:Eye.Spread}", out _).ShouldBeFalse();
+        TokenLocks.IsBound(frame, "RelativeX").ShouldBeFalse();
     }
 
     [Fact]

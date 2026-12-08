@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AmberIndex;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.Tokens;
@@ -32,19 +33,17 @@ public static class TokenResolver
         ResolvedTokenReference Broken(TokenReference? reference, TokenErrorKind kind, string message) =>
             new(owner, location, text, reference, null, new TokenError(kind, message));
 
-        if (!TokenReference.TryParse(text, out var reference))
+        if (!TokenBindings.TryParse(text, out var reference))
             return Broken(null, TokenErrorKind.MalformedReference, $"'{text}' is not 'Property = {{Alias:Token.Path}}'.");
-        if (!TokenProperties.Has(owner, reference.Property))
-            return Broken(reference, TokenErrorKind.UnknownProperty, $"'{reference.Property}' is not a field a token can set here.");
+        var property = reference.Property!;
+        if (!TokenProperties.Has(owner, property))
+            return Broken(reference, TokenErrorKind.UnknownProperty, $"'{property}' is not a field a token can set here.");
         if (document.Save.TokenFiles.FirstOrDefault(f => f.Alias == reference.Alias) is not { } tokenFile)
             return Broken(reference, TokenErrorKind.MissingAlias, $"No token file has the alias '{reference.Alias}'.");
-        if (library.Get(document.FullPathOf(tokenFile), out var fileError) is not { } file)
-            return new(owner, location, text, reference, null, fileError);
 
-        var resolution = file.Resolve(reference.TokenPath);
-        if (resolution.Error is { } error)
+        if (library.ResolveNumber(document.FullPathOf(tokenFile), reference, out var error) is not { } number)
             return new(owner, location, text, reference, null, error);
-        return new(owner, location, text, reference, TokenProperties.Coerce(owner, reference.Property, resolution.Number!.Value), null);
+        return new(owner, location, text, reference, TokenProperties.Coerce(owner, property, number), null);
     }
 }
 
@@ -72,7 +71,7 @@ public static class TokenRebaker
         foreach (var resolved in TokenResolver.ResolveAll(document, library))
         {
             if (resolved.Error is not null) { errors.Add(resolved); continue; }
-            var property = resolved.Reference!.Property;
+            var property = resolved.Reference!.Property!;
             var current = TokenProperties.Get(resolved.Owner, property);
             if (current != resolved.Value)
                 changes.Add(new TokenRebakeChange(resolved.Owner, resolved.Location, property, resolved.Reference, current, resolved.Value!.Value));

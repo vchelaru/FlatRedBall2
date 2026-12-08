@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Nodes;
+using AmberIndex;
 using AnimationEditor.Core.Paths;
 
 namespace AnimationEditor.Core.Tokens;
@@ -53,7 +52,7 @@ public static class TokenPicker
     {
         var currentPath = current is null ? null : FilePathOfAlias(document, current.Alias);
         bool IsCurrent(string filePath, string tokenPath) =>
-            current is not null && currentPath is not null && current.TokenPath == tokenPath && new FilePath(filePath) == new FilePath(currentPath);
+            current is not null && currentPath is not null && current.Path == tokenPath && new FilePath(filePath) == new FilePath(currentPath);
 
         var entries = new List<TokenPickerEntry> { new(TokenPickerKind.NoToken, "No token", IsChecked: current is null) };
         var files = library.Files;
@@ -62,8 +61,8 @@ public static class TokenPicker
         var used = new List<TokenPickerEntry>();
         foreach (var usage in TokenBindings.Usage(document.Save))
         {
-            if (FilePathOfAlias(document, usage.Alias) is not { } path || library.Get(path, out _) is not { } file) continue;
-            if (file.NumberTokens.FirstOrDefault(t => t.Path == usage.TokenPath) is not { } token) continue;
+            if (FilePathOfAlias(document, usage.Alias) is not { } path || library.Get(path) is not { } file) continue;
+            if (NumberTokens(file.Tokens).FirstOrDefault(t => t.Path == usage.TokenPath) is not { } token) continue;
             var (groups, name) = SplitLast(usage.TokenPath);
             var where = groups.Length == 0 ? null : string.Join('/', groups);
             var detail = many ? (where is null ? usage.Alias : $"{usage.Alias}: {where}") : where;
@@ -110,6 +109,17 @@ public static class TokenPicker
         return (parts[..^1], parts[^1]);
     }
 
+    // A number token as the menu shows it. Detail is the $description, or "= {Shubby.Body.Unit}" for an alias.
+    private sealed record NumberToken(string Path, double Value, string? Detail);
+
+    // The file's tokens that resolve to a number, in document order.
+    private static IEnumerable<NumberToken> NumberTokens(TokenSet tokens)
+    {
+        foreach (var info in tokens.GetTokens("number"))
+            if (tokens.TryGetDouble(info.Path, out var value))
+                yield return new NumberToken(info.Path, value, info.Description ?? (info.ReferencedPath is { } target ? $"= {{{target}}}" : null));
+    }
+
     // A trie of the file's number token paths; a node is a group, a token, or (rarely) both.
     private sealed class Node
     {
@@ -125,19 +135,19 @@ public static class TokenPicker
         }
     }
 
-    private static IEnumerable<TokenPickerEntry> Tree(DesignTokenFile file, Func<string, string, bool> isCurrent)
+    private static IEnumerable<TokenPickerEntry> Tree(TokenFile file, Func<string, string, bool> isCurrent)
     {
         var root = new Node();
-        foreach (var token in file.NumberTokens)
+        foreach (var token in NumberTokens(file.Tokens))
         {
             var node = root;
             foreach (var part in token.Path.Split('.')) node = node.Child(part);
             node.Token = token;
         }
-        return Rows(root, file, isCurrent);
+        return Rows(root, file.FilePath, isCurrent);
     }
 
-    private static IEnumerable<TokenPickerEntry> Rows(Node group, DesignTokenFile file, Func<string, string, bool> isCurrent)
+    private static IEnumerable<TokenPickerEntry> Rows(Node group, string filePath, Func<string, string, bool> isCurrent)
     {
         foreach (var (name, child) in group.Children)
         {
@@ -150,23 +160,9 @@ public static class TokenPicker
                 node = node.Children[0].Node;
             }
             if (node.Token is { } token)
-                yield return TokenRow(label, token, file, isCurrent);
+                yield return new(TokenPickerKind.Token, label, token.Detail, token.Value, filePath, token.Path, isCurrent(filePath, token.Path));
             if (node.Children.Count > 0)
-                yield return new(TokenPickerKind.Group, label, Children: Rows(node, file, isCurrent).ToList());
+                yield return new(TokenPickerKind.Group, label, Children: Rows(node, filePath, isCurrent).ToList());
         }
     }
-
-    private static TokenPickerEntry TokenRow(string label, NumberToken token, DesignTokenFile file, Func<string, string, bool> isCurrent)
-    {
-        var detail = token.Description ?? AliasTextOf(file, token.Path);
-        return new(TokenPickerKind.Token, label, detail, token.Value, file.FilePath, token.Path, isCurrent(file.FilePath, token.Path));
-    }
-
-    // "= {Shubby.Body.Unit}" for a token whose value is a curly-brace alias.
-    private static string? AliasTextOf(DesignTokenFile file, string path) =>
-        file.Tokens.FirstOrDefault(t => t.Path == path)?.Value is JsonValue value
-        && value.GetValueKind() == JsonValueKind.String
-        && value.GetValue<string>() is { } text && text.StartsWith('{')
-            ? $"= {text}"
-            : null;
 }

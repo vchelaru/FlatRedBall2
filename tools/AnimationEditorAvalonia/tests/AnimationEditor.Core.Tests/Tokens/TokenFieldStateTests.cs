@@ -17,7 +17,7 @@ public class TokenFieldStateTests
         chain.Frames.Add(frame);
         var save = new AnimationChainListSave();
         save.AnimationChains.Add(chain);
-        var library = TokenLibrary.FromFiles([DesignTokenFile.Parse("""{ "Eye": { "Spread": { "$type": "number", "$value": 24 } } }""", BossPath)]);
+        var library = TokenLibrary.FromText([(BossPath, """{ "Eye": { "Spread": { "$type": "number", "$value": 24 } } }""")]);
         return (new TokenDocument(save, @"C:\proj\a.achx"), frame, library);
     }
 

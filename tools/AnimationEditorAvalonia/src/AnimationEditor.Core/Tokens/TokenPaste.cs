@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AmberIndex;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.Tokens;
@@ -55,15 +56,15 @@ public static class TokenPaste
 
         foreach (var references in OwnersIn(items).Select(TokenBindings.ReferencesOf).OfType<List<string>>())
             for (int i = 0; i < references.Count; i++)
-                if (TokenReference.TryParse(references[i], out var reference)
+                if (TokenBindings.TryParse(references[i], out var reference)
                     && aliases.TryGetValue(reference.Alias, out var alias) && alias != reference.Alias)
-                    references[i] = (reference with { Alias = alias }).ToString();
+                    references[i] = new TokenReference(reference.Property, alias, reference.Path).ToString();
         return added;
     }
 
     private static HashSet<string> AliasesIn(IEnumerable<object> items) =>
         OwnersIn(items).SelectMany(o => TokenBindings.ReferencesOf(o) ?? [])
-            .Select(text => TokenReference.TryParse(text, out var r) ? r.Alias : null)
+            .Select(text => TokenBindings.TryParse(text, out var r) ? r.Alias : null)
             .OfType<string>()
             .ToHashSet(StringComparer.Ordinal);
 

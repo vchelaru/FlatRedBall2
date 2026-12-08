@@ -65,7 +65,7 @@ public class AppCommandsTokenTests : IDisposable
         _ctx.AppCommands.LoadAnimationChain(path);
 
         _ctx.UndoManager.CanUndo.ShouldBeFalse();
-        _ctx.AppCommands.Tokens.Files.ShouldHaveSingleItem().NumberTokens.Single().Path.ShouldBe("Eye.Spread");
+        _ctx.AppCommands.Tokens.Files.ShouldHaveSingleItem().Tokens.GetTokens("number").Single().Path.ShouldBe("Eye.Spread");
     }
 
     [Fact]
@@ -82,6 +82,26 @@ public class AppCommandsTokenTests : IDisposable
         spy.RaiseSourceChanged(TokenFile);
 
         Frame.RelativeX.ShouldBe(30);
+    }
+
+    [Theory]
+    [InlineData("""{ "Eye": { "Spread": { "$type": "number", "$value": "{Eye.Gone}" } } }""", TokenErrorKind.TokenInError)]
+    [InlineData("""{ "Eye": { "Spread": """, TokenErrorKind.UnreadableFile)]
+    public void SourceChangedOnDisk_TokenNowBroken_ReportsTheErrorAndKeepsTheBakedValue(string brokenJson, TokenErrorKind expected)
+    {
+        var spy = new AppCommandsHotReloadTests.SpyHotReloadWatcher();
+        _ctx.AppCommands.HotReloadWatcher = spy;
+        _ctx.AppCommands.WireHotReloadWatcher();
+        WriteToken(24);
+        _ctx.AppCommands.LoadAnimationChain(WriteAchx(bakedX: 24));
+
+        File.WriteAllText(TokenFile, brokenJson);
+        spy.RaiseSourceChanged(TokenFile);
+
+        Frame.RelativeX.ShouldBe(24);
+        var document = new TokenDocument(_ctx.ProjectManager.AnimationChainListSave!, _ctx.ProjectManager.FileName);
+        TokenFieldState.For(document, _ctx.AppCommands.Tokens, [Frame], "RelativeX").Status.ShouldBe(TokenFieldStatus.Broken);
+        TokenResolver.ResolveAll(document, _ctx.AppCommands.Tokens).ShouldHaveSingleItem().Error!.Kind.ShouldBe(expected);
     }
 
     [Fact]
