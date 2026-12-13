@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FlatRedBall2.Rendering;
 
 namespace Solitaire.Board;
@@ -33,11 +34,11 @@ public readonly record struct HudLayout(float Slot0Left, float Slot1Left, float 
 /// Board geometry, in Gum canvas units (equal to world units at Zoom 1). Cards are always
 /// <see cref="CardWidth"/> x <see cref="CardHeight"/> units; the camera's resolution sets how big
 /// they are on screen. Each shape has a required box (<see cref="RequiredWidth"/> x
-/// <see cref="RequiredHeight"/>): margins, buttons, the card row and <see cref="MinTableauRoom"/>
-/// for the tableau. <see cref="Fit"/> picks the shape whose box gives the biggest cards and pins
-/// the tight axis, so the box touches the window on that axis. Extra height becomes tableau room,
-/// extra width is split evenly as felt on both sides. The tableau room fits the tallest legal
-/// column with every face-up rank readable (<see cref="FanSpacing"/>), so cards shrink to make room.
+/// <see cref="RequiredHeight"/>): margins, buttons, the card row and the tableau room.
+/// <see cref="Fit"/> pins the tight axis of that box, so it touches the window on that axis; extra
+/// height becomes tableau room, extra width is split evenly as felt on both sides. The tableau room
+/// is <see cref="BaseTableauRoom"/> until the tallest actual column needs more at readable offsets
+/// (<see cref="TableauRoomFor"/>), and then the cards shrink just enough for it to fit.
 /// </summary>
 /// <remarks>
 /// Safe margins are fixed in canvas units, sized so they clear a notch, status bar or gesture bar
@@ -59,10 +60,10 @@ public static class BoardLayout
     public const float FaceUpOffset = 34f;
 
     /// <summary>
-    /// Tableau height every shape guarantees: the tallest column Klondike allows (6 face-down cards
-    /// squeezed to <see cref="MinFaceDownOffset"/> under a 13-card face-up run).
+    /// Tableau room the board reserves while every column is short: a dealt column plus a few moves.
+    /// Sets the normal card size.
     /// </summary>
-    public const float MinTableauRoom = CardHeight + 6 * MinFaceDownOffset + 12 * FaceUpOffset;
+    public const float BaseTableauRoom = 240f;
 
     // Portrait: 7 cards + 6 gaps of 8 + 20 margin each side, clear of rounded screen corners.
     public const int PortraitBoardWidth = 648;
@@ -87,8 +88,7 @@ public static class BoardLayout
     // Rail: on each side, notch-clear felt, a round touch button, then the board.
     private const float RailSafeSide = 58f;
     private const float RailTop = 20f;
-    // Round rail button: about 46 CSS px on an 800x360 phone, where cards are smallest.
-    private const float RailButtonSize = 92f;
+    private const float RailButtonSize = TouchButtonHeight;
 
     // Top bar: thin side felt and a compact button row above the board.
     private const float TopBarSide = 24f;
@@ -101,7 +101,7 @@ public static class BoardLayout
     private static float BottomMargin(BoardShape shape) =>
         shape == BoardShape.Portrait ? PortraitSafeBottom : LandscapeBottomMargin;
 
-    /// <summary>Width of the shape's required box: margins, board and (rail) button column.</summary>
+    /// <summary>Width of the shape's required box: margins, board and (rail) buttons.</summary>
     public static float RequiredWidth(BoardShape shape) => shape switch
     {
         BoardShape.Portrait => PortraitBoardWidth,
@@ -110,14 +110,31 @@ public static class BoardLayout
     };
 
     /// <summary>Height of the shape's required box: top margin, buttons, card row, tableau room, bottom margin.</summary>
-    public static float RequiredHeight(BoardShape shape) =>
-        TableauTop(shape) + MinTableauRoom + BottomMargin(shape);
+    public static float RequiredHeight(BoardShape shape, float tableauRoom) =>
+        TableauTop(shape) + tableauRoom + BottomMargin(shape);
+
+    /// <summary>
+    /// Tableau room the columns need: the tallest one with face-down cards at
+    /// <see cref="MinFaceDownOffset"/> and face-up cards at <see cref="FaceUpOffset"/>, and never
+    /// less than <see cref="BaseTableauRoom"/>. Each column is (face-down count, face-up count).
+    /// </summary>
+    public static float TableauRoomFor(IEnumerable<(int FaceDown, int FaceUp)> columns)
+    {
+        float room = BaseTableauRoom;
+        foreach (var (faceDown, faceUp) in columns)
+        {
+            float height = CardHeight + faceDown * MinFaceDownOffset + Math.Max(0, faceUp - 1) * FaceUpOffset;
+            room = MathF.Max(room, height);
+        }
+        return room;
+    }
 
     /// <summary>
     /// Portrait when the window is taller than wide. In landscape, whichever of the rail and top-bar
-    /// shapes makes the cards bigger. Then pins the tight axis of that shape's required box.
+    /// shapes makes the cards bigger at <see cref="BaseTableauRoom"/>, so a growing column never
+    /// flips the shape. Then pins the tight axis of that shape's box with <paramref name="tableauRoom"/>.
     /// </summary>
-    public static BoardFit Fit(float aspectRatio)
+    public static BoardFit Fit(float aspectRatio, float tableauRoom)
     {
         BoardShape shape;
         if (aspectRatio < 1f)
@@ -128,7 +145,7 @@ public static class BoardLayout
                 : BoardShape.LandscapeTopBar;
 
         float width = RequiredWidth(shape);
-        float height = RequiredHeight(shape);
+        float height = RequiredHeight(shape, tableauRoom);
         return aspectRatio < width / height
             ? new BoardFit(shape, DominantAxis.Width, (int)MathF.Ceiling(width))
             : new BoardFit(shape, DominantAxis.Height, (int)MathF.Ceiling(height));
@@ -136,7 +153,7 @@ public static class BoardLayout
 
     // Window pixels per canvas unit for a window 1 px tall, so only the ratio between shapes matters.
     private static float Scale(BoardShape shape, float aspectRatio) =>
-        MathF.Min(aspectRatio / RequiredWidth(shape), 1f / RequiredHeight(shape));
+        MathF.Min(aspectRatio / RequiredWidth(shape), 1f / RequiredHeight(shape, BaseTableauRoom));
 
     public static float ColumnSpacing(BoardShape shape) =>
         shape == BoardShape.Portrait ? PortraitColumnSpacing : LandscapeColumnSpacing;
@@ -202,8 +219,8 @@ public static class BoardLayout
     /// <summary>
     /// Fan offsets for a tableau column in <paramref name="room"/> (tableau top to
     /// <see cref="TableauBottom"/>). Face-up cards always use <see cref="FaceUpOffset"/>; face-down
-    /// cards squeeze toward <see cref="MinFaceDownOffset"/> when the column would overflow. Every
-    /// shape guarantees <see cref="MinTableauRoom"/>, so the tallest column fits.
+    /// cards squeeze toward <see cref="MinFaceDownOffset"/> when the column would overflow. A board
+    /// fitted with <see cref="TableauRoomFor"/> always has room for its tallest column.
     /// </summary>
     public static TableauFan FanSpacing(int faceDownCount, int faceUpCount, float room)
     {

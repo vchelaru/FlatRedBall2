@@ -16,9 +16,9 @@ public class BoardLayoutTests
         public BoardShape Shape => Fit.Shape;
     }
 
-    private static Window Open(float widthPx, float heightPx)
+    private static Window Open(float widthPx, float heightPx, float tableauRoom = BoardLayout.BaseTableauRoom)
     {
-        var fit = BoardLayout.Fit(widthPx / heightPx);
+        var fit = BoardLayout.Fit(widthPx / heightPx, tableauRoom);
         return fit.DominantAxis == DominantAxis.Width
             ? new Window(fit, fit.Resolution, fit.Resolution * heightPx / widthPx, widthPx / fit.Resolution)
             : new Window(fit, fit.Resolution * widthPx / heightPx, fit.Resolution, heightPx / fit.Resolution);
@@ -28,8 +28,7 @@ public class BoardLayoutTests
     [InlineData(800, 360)]
     [InlineData(915, 412)]   // Galaxy landscape
     [InlineData(812, 375)]
-    [InlineData(1254, 569)]  // wide desktop windows are height-bound too
-    [InlineData(1280, 720)]
+    [InlineData(1254, 569)]
     public void Fit_WideLandscape_UsesSideRail(int w, int h)
     {
         Open(w, h).Shape.ShouldBe(BoardShape.LandscapeRail);
@@ -37,6 +36,7 @@ public class BoardLayoutTests
 
     [Theory]
     [InlineData(800, 640)]   // desktop default window
+    [InlineData(1280, 720)]
     public void Fit_SquarishLandscape_UsesTopBar(int w, int h)
     {
         Open(w, h).Shape.ShouldBe(BoardShape.LandscapeTopBar);
@@ -64,7 +64,7 @@ public class BoardLayoutTests
         var win = Open(w, h);
 
         float widthUse = BoardLayout.RequiredWidth(win.Shape) / win.CanvasWidth;
-        float heightUse = BoardLayout.RequiredHeight(win.Shape) / win.CanvasHeight;
+        float heightUse = BoardLayout.RequiredHeight(win.Shape, BoardLayout.BaseTableauRoom) / win.CanvasHeight;
 
         Math.Max(widthUse, heightUse).ShouldBe(1f, 0.001f);
         widthUse.ShouldBeLessThanOrEqualTo(1.001f);
@@ -82,16 +82,61 @@ public class BoardLayoutTests
     [InlineData(450, 800)]
     [InlineData(800, 640)]
     [InlineData(1280, 720)]
-    public void WorstCaseColumn_FitsWithEveryFaceUpRankReadable(int w, int h)
+    public void WorstCaseColumn_ShrinksTheBoardSoItFitsWithEveryFaceUpRankReadable(int w, int h)
     {
-        var win = Open(w, h);
+        // 6 face-down + 13 face-up, the tallest column Klondike allows.
+        float needed = BoardLayout.TableauRoomFor(new[] { (6, 13) });
+        var win = Open(w, h, needed);
         float room = BoardLayout.TableauBottom(win.Shape, win.CanvasHeight) - BoardLayout.TableauTop(win.Shape);
 
-        // 6 face-down + 13 face-up, the tallest column Klondike allows.
         var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room);
 
         (BoardLayout.CardHeight + 6 * fan.FaceDown + 12 * fan.FaceUp).ShouldBeLessThanOrEqualTo(room + 0.01f);
         fan.FaceUp.ShouldBeGreaterThanOrEqualTo(CornerIndexDepth);
+    }
+
+    [Fact]
+    public void TableauRoomFor_FreshDeal_IsTheBaseRoom()
+    {
+        var dealt = new[] { (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1) };
+
+        BoardLayout.TableauRoomFor(dealt).ShouldBe(BoardLayout.BaseTableauRoom);
+    }
+
+    [Fact]
+    public void TableauRoomFor_TallColumn_IsThatColumnAtReadableOffsets()
+    {
+        var columns = new[] { (0, 1), (6, 13), (2, 4) };
+
+        BoardLayout.TableauRoomFor(columns).ShouldBe(
+            BoardLayout.CardHeight + 6 * BoardLayout.MinFaceDownOffset + 12 * BoardLayout.FaceUpOffset);
+    }
+
+    [Fact]
+    public void TableauRoomFor_ColumnsShortenAgain_ReturnsToBaseRoom()
+    {
+        BoardLayout.TableauRoomFor(new[] { (2, 3), (0, 4) }).ShouldBe(BoardLayout.BaseTableauRoom);
+    }
+
+    [Theory]
+    [InlineData(915, 412, 75f)]
+    [InlineData(800, 360, 66f)]
+    public void PhoneLandscape_NormalBoard_KeepsBigCards(int w, int h, float minCardWidthPx)
+    {
+        var win = Open(w, h);
+
+        (BoardLayout.CardWidth * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(minCardWidthPx);
+    }
+
+    [Fact]
+    public void PhoneLandscape_TallColumn_ShrinksCardsOnlyAsMuchAsNeeded()
+    {
+        float big = Open(915, 412).PxPerUnit;
+        float mid = Open(915, 412, BoardLayout.TableauRoomFor(new[] { (3, 8) })).PxPerUnit;
+        float worst = Open(915, 412, BoardLayout.TableauRoomFor(new[] { (6, 13) })).PxPerUnit;
+
+        mid.ShouldBeLessThan(big);
+        worst.ShouldBeLessThan(mid);
     }
 
     [Theory]
@@ -211,16 +256,16 @@ public class BoardLayoutTests
     [Fact]
     public void FanSpacing_ShortColumn_UsesNaturalOffsets()
     {
-        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 1, room: BoardLayout.MinTableauRoom);
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 1, room: BoardLayout.BaseTableauRoom);
 
         fan.FaceDown.ShouldBe(BoardLayout.FaceDownOffset);
         fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
     }
 
     [Fact]
-    public void FanSpacing_WorstCaseColumn_FillsMinTableauRoomExactly()
+    public void FanSpacing_WorstCaseColumn_FillsItsOwnRoomExactly()
     {
-        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room: BoardLayout.MinTableauRoom);
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room: BoardLayout.TableauRoomFor(new[] { (6, 13) }));
 
         fan.FaceDown.ShouldBe(BoardLayout.MinFaceDownOffset, 0.01f);
         fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);

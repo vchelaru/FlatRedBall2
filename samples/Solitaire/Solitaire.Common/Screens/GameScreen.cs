@@ -71,9 +71,19 @@ public class GameScreen : Screen
     // Orientation. The engine raises no resize event a screen can subscribe to, so CustomActivity
     // compares the camera's extents against the ones the board was last laid out for.
     private BoardShape _shape;
+    // Canvas extents the current resolution produces (see UpdateBoardFit).
+    private float _canvasWidth;
+    private float _canvasHeight;
     private float _layoutCanvasWidth;
     private float _layoutCanvasHeight;
     private BoardShape _layoutShape;
+
+    // Tableau room the board is fitted to, eased toward what the tallest column needs.
+    private const double TableauRoomEaseSeconds = 0.25;
+    private float _tableauRoom = BoardLayout.BaseTableauRoom;
+    private float _tableauRoomFrom = BoardLayout.BaseTableauRoom;
+    private float _tableauRoomTo = BoardLayout.BaseTableauRoom;
+    private double _tableauRoomEaseStart;
 
     // Fullscreen is web only, hidden where the browser can't go fullscreen (iPhone Safari).
     private bool _hasFullscreenButton;
@@ -187,8 +197,9 @@ public class GameScreen : Screen
 
     public override void CustomActivity(FrameTime time)
     {
+        UpdateTableauRoom(time.SinceGameStart.TotalSeconds);
         UpdateBoardFit();
-        if (Camera.OrthogonalWidth != _layoutCanvasWidth || Camera.OrthogonalHeight != _layoutCanvasHeight
+        if (_canvasWidth != _layoutCanvasWidth || _canvasHeight != _layoutCanvasHeight
             || _shape != _layoutShape)
         {
             ApplyBoardLayout();
@@ -248,21 +259,60 @@ public class GameScreen : Screen
     // Picks portrait or landscape from the window shape and pins the camera so the whole board
     // fits. Under AspectPolicy.Free the camera's extents keep the window's aspect ratio whichever
     // axis is pinned, so they stand in for the window size (and work headless). New extents take
-    // effect at the next draw; CustomActivity re-lays out the board the frame after.
+    // effect at the next draw, so the board is laid out against the extents the new resolution will
+    // give (_canvasWidth/_canvasHeight); reading the camera instead would lag a frame, which shows
+    // as cards drifting off their slots while the tableau room eases.
     private void UpdateBoardFit()
     {
         if (Camera.OrthogonalHeight <= 0) return;
-        var fit = BoardLayout.Fit(Camera.OrthogonalWidth / (float)Camera.OrthogonalHeight);
+        float aspect = Camera.OrthogonalWidth / (float)Camera.OrthogonalHeight;
+        var fit = BoardLayout.Fit(aspect, _tableauRoom);
         var ds = Engine.DisplaySettings;
         ds.DominantAxis = fit.DominantAxis;
         ds.ResolutionWidth = (int)MathF.Ceiling(BoardLayout.RequiredWidth(fit.Shape));
-        ds.ResolutionHeight = (int)MathF.Ceiling(BoardLayout.RequiredHeight(fit.Shape));
+        ds.ResolutionHeight = (int)MathF.Ceiling(BoardLayout.RequiredHeight(fit.Shape, _tableauRoom));
         _shape = fit.Shape;
+        if (fit.DominantAxis == DominantAxis.Width)
+        {
+            _canvasWidth = ds.ResolutionWidth;
+            _canvasHeight = ds.ResolutionWidth / aspect;
+        }
+        else
+        {
+            _canvasHeight = ds.ResolutionHeight;
+            _canvasWidth = ds.ResolutionHeight * aspect;
+        }
+    }
+
+    // Eases the tableau room toward what the tallest column needs, which shrinks or grows the cards.
+    // A new target is only taken when nothing is being dragged or sliding, so a resize never lands
+    // mid-drag or under a card's move animation; it starts once the drop has settled.
+    private void UpdateTableauRoom(double nowSeconds)
+    {
+        if (_dragRun.Count == 0 && !_cardFactory.Instances.Any(e => e.IsMoving))
+        {
+            float target = BoardLayout.TableauRoomFor(_state.Tableaus.Select(ColumnCounts));
+            if (target != _tableauRoomTo)
+            {
+                _tableauRoomFrom = _tableauRoom;
+                _tableauRoomTo = target;
+                _tableauRoomEaseStart = nowSeconds;
+            }
+        }
+        float t = (float)Math.Clamp((nowSeconds - _tableauRoomEaseStart) / TableauRoomEaseSeconds, 0, 1);
+        float eased = t * t * (3f - 2f * t);
+        _tableauRoom = _tableauRoomFrom + (_tableauRoomTo - _tableauRoomFrom) * eased;
+    }
+
+    private static (int FaceDown, int FaceUp) ColumnCounts(Pile pile)
+    {
+        int faceDown = pile.Cards.Count(c => !c.IsFaceUp);
+        return (faceDown, pile.Count - faceDown);
     }
 
     private void ApplyBoardLayout()
     {
-        float canvasWidth = Camera.OrthogonalWidth;
+        float canvasWidth = _canvasWidth;
         float spacing = BoardLayout.ColumnSpacing(_shape);
 
         _gum.StockWasteContainer.X = BoardLayout.ColumnLeft(_shape, canvasWidth, 0);
@@ -279,8 +329,8 @@ public class GameScreen : Screen
 
         ApplyHudLayout(canvasWidth);
 
-        _layoutCanvasWidth = Camera.OrthogonalWidth;
-        _layoutCanvasHeight = Camera.OrthogonalHeight;
+        _layoutCanvasWidth = _canvasWidth;
+        _layoutCanvasHeight = _canvasHeight;
         _layoutShape = _shape;
     }
 
@@ -446,7 +496,7 @@ public class GameScreen : Screen
     {
         int faceDown = 0;
         foreach (var card in pile.Cards) if (!card.IsFaceUp) faceDown++;
-        float room = BoardLayout.TableauBottom(_shape, Camera.OrthogonalHeight) - BoardLayout.TableauTop(_shape);
+        float room = BoardLayout.TableauBottom(_shape, _layoutCanvasHeight) - BoardLayout.TableauTop(_shape);
         return BoardLayout.FanSpacing(faceDown, pile.Count - faceDown, room);
     }
 
@@ -536,8 +586,8 @@ public class GameScreen : Screen
     {
         float canvasX = slot.AbsoluteLeft + slot.AbsoluteWidth / 2f;
         float canvasY = slot.AbsoluteTop + slot.AbsoluteHeight / 2f;
-        float worldX = canvasX - Camera.OrthogonalWidth / 2f;
-        float worldY = Camera.OrthogonalHeight / 2f - canvasY;
+        float worldX = canvasX - _layoutCanvasWidth / 2f;
+        float worldY = _layoutCanvasHeight / 2f - canvasY;
         return (worldX, worldY);
     }
 
