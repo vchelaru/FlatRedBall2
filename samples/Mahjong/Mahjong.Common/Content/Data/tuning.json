@@ -1,17 +1,17 @@
 {
-  // One full tile step in world units (a tile covers 2x2 half-tile grid units). tileHeight is the
-  // face height: the row step, so each lower row covers the thickness band of the row above. The
-  // band, corner radius and shadow live in the Gum TileGum component and are drawn below the face.
-  "tileWidth": 100,
-  "tileHeight": 112,
+  // Tiles are sized from the layout: the base grid's columns fill boardWidth (world units; the
+  // canvas is 720 wide), shrinking if its rows would be taller than boardMaxHeight.
+  "boardWidth": 660,
+  "boardMaxHeight": 900,
+  // Face height / width. The face height is the row step, so each lower row covers the thickness
+  // band of the row above. The band, corner radius and shadow live in the Gum TileGum component.
+  "tileAspect": 1.12,
   // Gap between neighboring tiles, in world units. 0 = tiles touch, as real tiles do.
   "tileGap": 0,
-  // How far each higher layer is drawn, as a fraction of tileWidth so it scales with tile size.
-  // Negative X = left, positive Y = up. 2px and 5px at a 34px-wide tile.
-  "layerOffsetXRatio": -0.0588,
-  "layerOffsetYRatio": 0.147,
-  // Vertical nudge of the whole board (world units, + is up), to center it between HUD and buttons.
-  "boardOffsetY": 0,
+  // How far each higher layer is drawn straight up, as a fraction of the tile width.
+  "layerLiftRatio": 0.09,
+  // Vertical position of the base grid's center (world units, + is up), between HUD and buttons.
+  "boardOffsetY": 25,
   // Alpha (0-255) of the dark overlay on blocked tiles; the overlay color is TileGum.Dim in Gum.
   "blockedDimAlpha": 64,
   // Color of the icons drawn on the ivory HUD buttons.
