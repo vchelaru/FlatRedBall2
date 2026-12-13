@@ -146,8 +146,16 @@ A Glue project's own display block wins over both — it is applied as the proje
 var newMode = Engine.DisplaySettings.WindowMode == WindowMode.Windowed
     ? WindowMode.FullscreenBorderless
     : WindowMode.Windowed;
-Engine.ApplyWindowSettings(new DisplaySettings { WindowMode = newMode });
+Engine.ApplyWindowSettings(new DisplaySettings
+{
+    WindowMode = newMode,
+    AllowUserResizing = Engine.DisplaySettings.AllowUserResizing,
+});
 ```
+
+The new `DisplaySettings` also carries `AllowUserResizing`, which defaults to `false`; copy the current value or resizing turns off. On the web the same call uses the browser Fullscreen API (`FlatRedBall2.BlazorGL` wires it), `WindowMode` follows the browser when the player leaves with Esc, and `Engine.IsFullscreenSupported` is false where the page can't go fullscreen (iPhone Safari), so hide the toggle there.
+
+**Reacting to resize:** there is no resize event for game code. Under `AspectPolicy.Free`, compare `Camera.OrthogonalWidth/Height` against the last values each `CustomActivity`; the engine updates them at draw, so a change shows up the frame after.
 
 ## Camera Position (Scrolling)
 

@@ -57,6 +57,8 @@ public partial class Index
             // localStorage-backed Engine.Storage; Initialize calls this with EngineInitSettings.StorageName.
             FlatRedBallService.Default.StorageBackendFactory =
                 name => new BrowserStorageBackend(name, new LocalStorageApi());
+            // ApplyWindowSettings(FullscreenBorderless) maps to the browser Fullscreen API.
+            FlatRedBallService.Default.BrowserFullscreen = new BrowserFullscreenApi();
             try
             {
                 _game = GameFactory();

@@ -150,6 +150,13 @@ public class CardEntity : Entity
     /// path; on completion Z settles to <paramref name="z"/>. Stops any in-flight move
     /// tween first to avoid the two-tweens-fighting stacking gotcha.
     /// </summary>
+    /// <summary>Stops an in-flight <see cref="TweenMoveTo"/>, leaving the card where it is.</summary>
+    public void StopMove()
+    {
+        _moveTween?.Stop();
+        _moveTween = null;
+    }
+
     public void TweenMoveTo(float x, float y, float z, TimeSpan duration)
     {
         _moveTween?.Stop();
