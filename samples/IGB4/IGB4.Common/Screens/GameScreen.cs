@@ -25,9 +25,10 @@ public class GameScreen : Screen
     private const int DesignHeight = 900;
     private const float ViewTop = DesignHeight / 2f;
     private const float ShooterY = -330f;
+    private const float FieldBottomY = -378f;
     private const float FrameThickness = 14f;
-    // Gap below the frame. HudGum centers its row 41 px up: this plus half of PlayfieldGum's 62 px bottom band.
-    private const float BottomMargin = 10f;
+    // Must match PlayfieldGum's Field height offset; the HUD pills sit in this band.
+    private const float BottomFrameThickness = 62f;
 
     private GameTuning _tuning = null!;
     private GameSimulation _sim = null!;
@@ -56,7 +57,6 @@ public class GameScreen : Screen
     private int _shownScore = -1;
     private float _shownMultiplier = -1f;
     private Layer _hudLayer = null!;
-    private Playfield _playfield = null!;
     private readonly List<ScorePopup> _popups = new();
 
     private sealed class ScorePopup
@@ -139,26 +139,13 @@ public class GameScreen : Screen
     private void CreatePlayfield()
     {
         float halfField = _tuning.GridWidth * _tuning.BallRadius;
-        _playfield = new Factory<Playfield>(this).Create();
-        _playfield.Z = -1f;
-        _playfield.Visual.Visual.Width = (halfField + FrameThickness) * 2f;
-        LayoutForWindowHeight();
-    }
-
-    // A window taller than the design shows extra world above and below it. The playfield, grid and
-    // shooter stay put: the frame's HUD band follows the true screen bottom (the felt grows down to
-    // meet it), and the HUD's top cap hides the rows waiting above ViewTop.
-    private void LayoutForWindowHeight()
-    {
         float top = ViewTop + 20f;
-        float bottom = Camera.Bottom + BottomMargin;
-        _playfield.Y = (top + bottom) / 2f;
-        _playfield.Visual.Visual.Height = top - bottom;
-        if (_hud != null)
-        {
-            _hud.TopCap.Width = _playfield.Visual.Visual.Width;
-            _hud.TopCap.Height = MathF.Max(0f, Camera.Top - ViewTop);
-        }
+        float bottom = FieldBottomY - BottomFrameThickness;
+        var playfield = new Factory<Playfield>(this).Create();
+        playfield.Z = -1f;
+        playfield.Y = (top + bottom) / 2f;
+        playfield.Visual.Visual.Width = (halfField + FrameThickness) * 2f;
+        playfield.Visual.Visual.Height = top - bottom;
     }
 
     private Ball CreateBall(int color)
@@ -206,7 +193,6 @@ public class GameScreen : Screen
     public override void CustomActivity(FrameTime time)
     {
         RefreshBallAtlas();
-        LayoutForWindowHeight();
         HandlePauseToggle();
         UpdateOverlayInputGate(time);
         UpdateHud();

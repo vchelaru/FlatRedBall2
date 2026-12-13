@@ -35,7 +35,6 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
-    public RectangleRuntime TopCap { get; protected set; }
     public ContainerRuntime ScoreGroup { get; protected set; }
     public TextRuntime ScoreLabel { get; protected set; }
     public TextRuntime ScoreText { get; protected set; }
@@ -102,29 +101,6 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     }
     protected virtual void InitializeInstances()
     {
-        TopCap = new global::Gum.GueDeriving.RectangleRuntime();
-        TopCap.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
-        if (TopCap.ElementSave != null) TopCap.AddStatesAndCategoriesRecursivelyToGue(TopCap.ElementSave);
-        if (TopCap.ElementSave != null)
-        {
-            if ((object)this.TopCap is global::Gum.Wireframe.InteractiveGue TopCapInteractive) TopCapInteractive.ExposeChildrenEvents = false;
-            this.TopCap.Alpha2 = 255;
-            this.TopCap.Blue2 = 0;
-            this.TopCap.DropshadowOffsetY = 3f;
-            this.TopCap.GradientInnerRadius = 50f;
-            this.TopCap.GradientOuterRadius = 100f;
-            this.TopCap.GradientX2 = 100f;
-            this.TopCap.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
-            this.TopCap.GradientY2 = 100f;
-            this.TopCap.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
-            this.TopCap.Green2 = 255;
-            this.TopCap.Red2 = 255;
-            this.TopCap.StrokeWidth = 2f;
-        }
-        TopCap.AfterFullCreation();
-        TopCap.Tag = this.Visual.ElementSave?.GetInstance("TopCap");
-        TopCap.ElementGueContainingThis = this.Visual;
-        TopCap.Name = "TopCap";
         ScoreGroup = new global::Gum.GueDeriving.ContainerRuntime();
         ScoreGroup.ElementSave = ObjectFinder.Self.GetStandardElement("Container");
         if (ScoreGroup.ElementSave != null) ScoreGroup.AddStatesAndCategoriesRecursivelyToGue(ScoreGroup.ElementSave);
@@ -336,7 +312,6 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     }
     protected virtual void InitializeInstancesFromVisual()
     {
-        TopCap = this.Visual?.GetGraphicalUiElementByName("TopCap") as global::Gum.GueDeriving.RectangleRuntime;
         ScoreGroup = this.Visual?.GetGraphicalUiElementByName("ScoreGroup") as global::Gum.GueDeriving.ContainerRuntime;
         ScoreLabel = this.Visual?.GetGraphicalUiElementByName("ScoreLabel") as global::Gum.GueDeriving.TextRuntime;
         ScoreText = this.Visual?.GetGraphicalUiElementByName("ScoreText") as global::Gum.GueDeriving.TextRuntime;
@@ -350,7 +325,6 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("HudGum");
     protected virtual void AssignParents()
     {
-        this.Visual.AddChild(this.TopCap);
         this.Visual.AddChild(this.ScoreGroup);
         ScoreGroup.AddChild(ScoreLabel);
         ScoreGroup.AddChild(ScoreText);
@@ -363,18 +337,6 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     }
     protected virtual void ApplyDefaultVariables()
     {
-        this.TopCap.FillBlue = 92;
-        this.TopCap.FillGreen = 46;
-        this.TopCap.FillRed = 58;
-        this.TopCap.Height = 0f;
-        this.TopCap.IsFilled = true;
-        this.TopCap.StrokeWidth = 0f;
-        this.TopCap.Width = 480f;
-        this.TopCap.X = 0f;
-        this.TopCap.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
-        this.TopCap.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
-        this.TopCap.Y = 0f;
-
         this.ScoreGroup.ChildrenLayout = global::Gum.Managers.ChildrenLayout.TopToBottomStack;
         this.ScoreGroup.Height = 0f;
         this.ScoreGroup.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;

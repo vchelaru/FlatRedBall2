@@ -666,72 +666,6 @@
           "ValueAsString": "Default"
         },
         {
-          "Name": "TopCap.FillBlue",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 92
-        },
-        {
-          "Name": "TopCap.FillGreen",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 46
-        },
-        {
-          "Name": "TopCap.FillRed",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 58
-        },
-        {
-          "Name": "TopCap.Height",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 0
-        },
-        {
-          "Name": "TopCap.IsFilled",
-          "Type": "bool",
-          "SetsValue": true,
-          "ValueAsBool": true
-        },
-        {
-          "Name": "TopCap.StrokeWidth",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 0
-        },
-        {
-          "Name": "TopCap.Width",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 480
-        },
-        {
-          "Name": "TopCap.X",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 0
-        },
-        {
-          "Name": "TopCap.XOrigin",
-          "Type": "HorizontalAlignment",
-          "SetsValue": true,
-          "ValueAsInt": 1
-        },
-        {
-          "Name": "TopCap.XUnits",
-          "Type": "PositionUnitType",
-          "SetsValue": true,
-          "ValueAsInt": 6
-        },
-        {
-          "Name": "TopCap.Y",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 0
-        },
-        {
           "Name": "Width",
           "Type": "float",
           "SetsValue": true,
@@ -749,10 +683,6 @@
   ],
   "Categories": [],
   "Instances": [
-    {
-      "Name": "TopCap",
-      "BaseType": "Rectangle"
-    },
     {
       "Name": "ScoreGroup",
       "BaseType": "Container"
