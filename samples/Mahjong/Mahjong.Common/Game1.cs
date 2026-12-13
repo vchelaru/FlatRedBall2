@@ -57,7 +57,7 @@ public class Game1 : Game
         {
             // Straight into a fixed deal, so the startup report covers the board's load.
             engine.Initialize(this, settings);
-            engine.Start<GameScreen>(s => s.Seed = PerfScript.Seed);
+            engine.Start<GameScreen>(_perf.Configure);
         }
         else
         {

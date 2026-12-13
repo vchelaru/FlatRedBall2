@@ -110,6 +110,7 @@ public class GameScreen : Screen
         }).ToArray());
         // Content edits rebuild the board with the same deal; progress restarts.
         int seed = Seed.Value;
+        if (DiagnosticHideGroup != null) HideForDiagnostics(DiagnosticHideGroup);
         WatchContentDirectory("Content", _ =>
         {
             TileAtlas.Invalidate();
@@ -193,8 +194,10 @@ public class GameScreen : Screen
         return best;
     }
 
-    /// <summary>Hides one group of visuals for a <see cref="Diagnostics.PerfScript"/> run: icons, hud, board or felt.</summary>
-    public void HideForDiagnostics(string group)
+    /// <summary>For a <see cref="Diagnostics.PerfScript"/> run: icons, hud, board or felt, hidden from the first frame.</summary>
+    public string? DiagnosticHideGroup { get; set; }
+
+    private void HideForDiagnostics(string group)
     {
         switch (group)
         {

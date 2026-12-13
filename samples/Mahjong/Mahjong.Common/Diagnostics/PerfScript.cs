@@ -10,7 +10,7 @@ namespace Mahjong.Diagnostics;
 /// Opt-in timing run (<c>?mjdiag</c> on web, <c>--mjdiag</c> on desktop). The game boots straight into a
 /// fixed deal, then measures steady frames, one match and one Restart, and writes ONE
 /// <c>[mahjong-diag] {json}</c> line. Times are CPU time inside Update + Draw, in milliseconds.
-/// <c>mjdiag=&lt;group&gt;</c> hides one group of visuals for the whole run (see <see cref="GameScreen.HideForDiagnostics"/>),
+/// <c>mjdiag=&lt;group&gt;</c> hides one group of visuals for the whole run (see <see cref="GameScreen.DiagnosticHideGroup"/>),
 /// to attribute frame time to it.
 /// </summary>
 public sealed class PerfScript
@@ -31,7 +31,6 @@ public sealed class PerfScript
     private int _frame;
     private double _matchTapMs;
     private readonly string? _hideGroup;
-    private GameScreen? _hiddenOn;
 
     public PerfScript(Action<string> writeLine, string? argOrQuery = null)
     {
@@ -66,6 +65,13 @@ public sealed class PerfScript
 
     public bool IsDone => _phase > 3;
 
+    /// <summary>Sets up a <see cref="GameScreen"/> for the run: the fixed deal and any hidden group.</summary>
+    public void Configure(GameScreen screen)
+    {
+        screen.Seed = Seed;
+        screen.DiagnosticHideGroup = _hideGroup;
+    }
+
     /// <summary>Call before Update. A tick that runs several Updates before one Draw counts them all.</summary>
     public void BeginFrame()
     {
@@ -79,11 +85,6 @@ public sealed class PerfScript
         double ms = _frameWatch.Elapsed.TotalMilliseconds;
         _frameWatch.Reset();
         if (FlatRedBallService.Default.CurrentScreen is not GameScreen screen) return;
-        if (_hideGroup != null && _hiddenOn != screen)
-        {
-            screen.HideForDiagnostics(_hideGroup);
-            _hiddenOn = screen;
-        }
         _frame++;
         switch (_phase)
         {
@@ -106,7 +107,7 @@ public sealed class PerfScript
                 _afterMatch.Add(ms);
                 if (_frame >= AfterFrames)
                 {
-                    screen.RestartScreen(s => s.Seed = Seed);
+                    screen.RestartScreen(Configure);
                     Next();
                 }
                 break;
