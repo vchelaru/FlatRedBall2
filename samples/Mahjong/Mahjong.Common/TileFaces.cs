@@ -33,7 +33,7 @@ internal static class TileFaces
     private static readonly Color Ink = new(0x22, 0x22, 0x22);
 
     /// <summary>Gap between the face edge and the index corner, as a fraction of the face width.</summary>
-    private const float IndexInset = 0.07f;
+    private const float IndexInset = 0.065f;
 
     // Dot centers in a unit square with each dot's color.
     private static readonly (float X, float Y, char C)[][] DotLayouts =
@@ -97,9 +97,9 @@ internal static class TileFaces
         return art.Shapes;
     }
 
-    // Art fitting: the largest art (up to MaxArtScale of the face) that stays ArtMargin inside the rounded face and
-    // clear of the index box, as near the face's center as allowed, sliding right and/or down only as needed.
-    private const float MaxArtScale = 0.86f, MinArtScale = 0.5f, ArtMargin = 0.07f, IndexGap = 0.04f, SampleStep = 0.02f;
+    // Art fitting: the art is centered on the face at the largest size (up to MaxArtScale of the face) that stays
+    // ArtMargin inside the rounded face and clear of the index box.
+    private const float MaxArtScale = 0.86f, MinArtScale = 0.5f, ArtMargin = 0.07f, IndexGap = 0.025f, SampleStep = 0.02f;
 
     private static void FitArt(FaceCanvas art, int kind, float w, float h, float cornerRadius,
         (float Left, float Top, float Right, float Bottom) keepOut)
@@ -115,20 +115,12 @@ internal static class TileFaces
             DrawArt(trial, kind, w * s, h * s);
             var points = FaceShapeGeometry.Points(trial.Shapes, w * SampleStep).ToList();
             var (l, t, r, b) = FaceShapeGeometry.Bounds(points);
-            float centerX = (w - l - r) / 2, centerY = (h - t - b) / 2;
-            float roomX = w - margin - (r + centerX), roomY = h - margin - (b + centerY);
-            if (roomX < 0 || roomY < 0) continue;
-            // Slide right and down independently, in tenths of the room, trying the smallest total slide first.
-            for (int slide = 0; slide <= 20; slide++)
-                for (int i = Math.Max(0, slide - 10); i <= Math.Min(slide, 10); i++)
-                {
-                    float ox = centerX + roomX * i / 10, oy = centerY + roomY * (slide - i) / 10;
-                    if (points.All(p => Clear(p.X + ox, p.Y + oy)))
-                    {
-                        DrawArt(art.Offset(ox, oy), kind, w * s, h * s);
-                        return;
-                    }
-                }
+            float ox = (w - l - r) / 2, oy = (h - t - b) / 2;
+            if (points.All(p => Clear(p.X + ox, p.Y + oy)))
+            {
+                DrawArt(art.Offset(ox, oy), kind, w * s, h * s);
+                return;
+            }
         }
         throw new InvalidOperationException($"Tile kind {kind}'s art does not fit a {w}x{h} face beside its index.");
     }
@@ -147,7 +139,7 @@ internal static class TileFaces
             Suit.Season => Blue,
             _ => Ink,
         };
-        int size = Size(w, label.Length > 1 ? 0.21f : 0.3f);
+        int size = Size(w, label.Length > 1 ? 0.14f : 0.19f);
         // Every index sits with its outer edge (chip, or bare label ink) the same inset from the face's top-left.
         float inset = w * IndexInset;
         // The index's bounding box starts where the corner, inset by that gap, still clears the rounded corner.
@@ -159,7 +151,7 @@ internal static class TileFaces
             return;
         }
         // A pale chip sized to the numeral's ink.
-        float chipH = size * 0.75f + w * 0.09f, chipW = size * 0.55f + w * 0.09f, square = MathF.Max(chipH, chipW);
+        float chipH = size * 0.75f + w * 0.05f, chipW = size * 0.55f + w * 0.05f, square = MathF.Max(chipH, chipW);
         // The diamond is shrunk so its points reach as far as the circle's edge.
         float diamond = square * 0.72f, outlineStroke = w * 0.022f;
         var (halfW, halfH) = chip switch

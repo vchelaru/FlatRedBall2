@@ -7,7 +7,9 @@ public class TileFacesBoundsTests
 {
     // Every face's art stays this far inside the face's rounded outline, and this far from the index's box, as
     // fractions of the face width.
-    private const float InnerMargin = 0.06f, IndexGap = 0.03f;
+    private const float InnerMargin = 0.06f, IndexGap = 0.02f;
+    // How far the art's center may sit from the face's, as a fraction of the face width.
+    private const float CenterTolerance = 0.02f;
 
     // The shipped levels' tile widths (Turtle 44, Crab and Spider 47, Ziggurat and Fortress 55); the face is the
     // tile (height 1.12 x width) minus the 0.12 x width layer lift each way.
@@ -48,6 +50,18 @@ public class TileFacesBoundsTests
             .ToList();
 
         overlapping.ShouldBeEmpty($"kind {kind} on a {w:F0}x{h:F0} face, index box ({left:F1}, {top:F1})-({right:F1}, {bottom:F1})");
+    }
+
+    [Theory]
+    [MemberData(nameof(KindsAndSizes))]
+    public void Shapes_EveryKind_ArtIsCenteredOnTheFace(int kind, float tileWidth)
+    {
+        var (w, h, radius) = Face(tileWidth);
+
+        var (left, top, right, bottom) = FaceShapeGeometry.Bounds(Points(TileFaces.Shapes(kind, w, h, radius).Where(s => !s.IsIndex), w));
+
+        ((left + right) / 2).ShouldBe(w / 2, CenterTolerance * w, $"kind {kind} horizontal center");
+        ((top + bottom) / 2).ShouldBe(h / 2, CenterTolerance * w, $"kind {kind} vertical center");
     }
 
     [Fact]
