@@ -22,6 +22,10 @@ internal sealed class TileAtlas
 
     private static TileAtlas? _cached;
 
+    /// <summary>Atlas builds so far and their total time, for <see cref="Diagnostics.PerfScript"/>.</summary>
+    public static int BakeCount { get; private set; }
+    public static double BakeMilliseconds { get; private set; }
+
     private readonly (float Width, float FaceHeight, int DimAlpha, float Scale) _key;
 
     public RenderTarget2D Texture { get; }
@@ -53,7 +57,10 @@ internal sealed class TileAtlas
         if (_cached != null && _cached._key == (width, faceHeight, dimAlpha, scale) && !_cached.Texture.IsContentLost)
             return _cached;
         _cached?.Texture.Dispose();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         _cached = new TileAtlas(device, width, faceHeight, dimAlpha, scale);
+        BakeCount++;
+        BakeMilliseconds += watch.Elapsed.TotalMilliseconds;
         return _cached;
     }
 

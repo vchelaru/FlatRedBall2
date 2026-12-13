@@ -14,9 +14,10 @@ public class Game1 : Game
     private ScreenshotScript? _screenshots;
 
     /// <param name="perfReport">When set, runs <see cref="PerfScript"/> on a fixed deal and hands it the report line.</param>
-    public Game1(Action<string>? perfReport = null)
+    /// <param name="perfOptions">The query string or argument that requested the run; see <see cref="PerfScript"/>.</param>
+    public Game1(Action<string>? perfReport = null, string? perfOptions = null)
     {
-        if (perfReport != null) _perf = new PerfScript(perfReport);
+        if (perfReport != null) _perf = new PerfScript(perfReport, perfOptions);
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+, which KNI's FL10_0 profile provides.
         _graphics.GraphicsProfile = GraphicsProfile.FL10_0;

@@ -32,6 +32,7 @@ public class GameScreen : Screen
     public int HintsUsed { get; private set; }
     public int ShufflesUsed { get; private set; }
     private Layer _boardLayer = null!;
+    private FeltGum _felt = null!;
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
     public Board Board => _board;
@@ -44,7 +45,7 @@ public class GameScreen : Screen
         var board = _boardLayer = new Layer("Board");
         var hud = new Layer("Hud");
         Layers.AddRange([background, board, hud]);
-        Add(new FeltGum(), background);
+        Add(_felt = new FeltGum(), background);
         _tuning = Tuning.Load();
         using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(LayoutPath)))
         {
@@ -190,6 +191,21 @@ public class GameScreen : Screen
             if (inside && (best == null || tile.Z > best.Z)) best = tile;
         }
         return best;
+    }
+
+    /// <summary>Hides one group of visuals for a <see cref="Diagnostics.PerfScript"/> run: icons, hud, board or felt.</summary>
+    public void HideForDiagnostics(string group)
+    {
+        switch (group)
+        {
+            case "icons":
+                foreach (var button in new[] { _gum.BackButton.IconArt, _gum.SettingsButton.IconArt, _gum.HintButton.IconArt, _gum.UndoButton.IconArt, _gum.ShuffleButton.IconArt })
+                    button.Visible = false;
+                break;
+            case "hud": _gum.IsVisible = false; break;
+            case "board": foreach (var tile in _tiles) tile.IsVisible = false; break;
+            case "felt": _felt.IsVisible = false; break;
+        }
     }
 
     /// <summary>Taps a tile by board index, as a player would. Public for the screenshot script.</summary>

@@ -10,6 +10,8 @@ namespace Mahjong.Diagnostics;
 /// Opt-in timing run (<c>?mjdiag</c> on web, <c>--mjdiag</c> on desktop). The game boots straight into a
 /// fixed deal, then measures steady frames, one match and one Restart, and writes ONE
 /// <c>[mahjong-diag] {json}</c> line. Times are CPU time inside Update + Draw, in milliseconds.
+/// <c>mjdiag=&lt;group&gt;</c> hides one group of visuals for the whole run (see <see cref="GameScreen.HideForDiagnostics"/>),
+/// to attribute frame time to it.
 /// </summary>
 public sealed class PerfScript
 {
@@ -28,8 +30,27 @@ public sealed class PerfScript
     private int _phase;
     private int _frame;
     private double _matchTapMs;
+    private readonly string? _hideGroup;
+    private GameScreen? _hiddenOn;
 
-    public PerfScript(Action<string> writeLine) => _writeLine = writeLine;
+    public PerfScript(Action<string> writeLine, string? argOrQuery = null)
+    {
+        _writeLine = writeLine;
+        _hideGroup = GetHideGroup(argOrQuery);
+    }
+
+    /// <summary>The value of <c>mjdiag=value</c>, or null when the token has none.</summary>
+    public static string? GetHideGroup(string? argOrQuery)
+    {
+        if (string.IsNullOrEmpty(argOrQuery)) return null;
+        foreach (var token in argOrQuery.Split('?', '&'))
+        {
+            var parts = token.TrimStart('-').Split('=', 2);
+            if (parts[0].Equals(Token, StringComparison.OrdinalIgnoreCase) && parts.Length == 2 && parts[1].Length > 0)
+                return parts[1];
+        }
+        return null;
+    }
 
     /// <summary>True when a desktop arg (<c>--mjdiag</c>) or a URL query contains the opt-in.</summary>
     public static bool IsRequested(string? argOrQuery)
@@ -45,13 +66,24 @@ public sealed class PerfScript
 
     public bool IsDone => _phase > 3;
 
-    public void BeginFrame() => _frameWatch.Restart();
+    /// <summary>Call before Update. A tick that runs several Updates before one Draw counts them all.</summary>
+    public void BeginFrame()
+    {
+        if (_frameWatch.IsRunning) _frameWatch.Start();
+        else _frameWatch.Restart();
+    }
 
     /// <summary>Call after Draw. Advances the script one frame.</summary>
     public void EndFrame()
     {
         double ms = _frameWatch.Elapsed.TotalMilliseconds;
+        _frameWatch.Reset();
         if (FlatRedBallService.Default.CurrentScreen is not GameScreen screen) return;
+        if (_hideGroup != null && _hiddenOn != screen)
+        {
+            screen.HideForDiagnostics(_hideGroup);
+            _hiddenOn = screen;
+        }
         _frame++;
         switch (_phase)
         {
@@ -100,6 +132,7 @@ public sealed class PerfScript
     {
         var sorted = _steady.OrderBy(v => v).ToList();
         var sb = new StringBuilder("{");
+        if (_hideGroup != null) sb.Append("\"hidden\":\"").Append(_hideGroup).Append("\",");
         Append(sb, "steadyMeanMs", _steady.Average());
         Append(sb, "steadyP50Ms", sorted[sorted.Count / 2]);
         Append(sb, "steadyP95Ms", sorted[(int)(sorted.Count * 0.95)]);
@@ -109,6 +142,8 @@ public sealed class PerfScript
         Append(sb, "matchFramesMeanMs", _afterMatch.Average());
         Append(sb, "restartFirstFrameMs", _afterRestart[0]);
         Append(sb, "restartNextMaxMs", _afterRestart.Skip(1).Max());
+        Append(sb, "atlasBakes", Rendering.TileAtlas.BakeCount);
+        Append(sb, "atlasBakeMs", Rendering.TileAtlas.BakeMilliseconds);
         sb.Length--;
         sb.Append('}');
         _writeLine(LinePrefix + sb);

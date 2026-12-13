@@ -18,7 +18,7 @@ internal class Program
             // ?mjdiag prints one "[mahjong-diag] {json}" console line (Console, not Debug:
             // tools/measure-web.ps1 reads the console, and Debug output is stripped from Release).
             var query = new Uri(services.GetRequiredService<NavigationManager>().Uri).Query;
-            return PerfScript.IsRequested(query) ? new Mahjong.Game1(Console.WriteLine) : new Mahjong.Game1();
+            return PerfScript.IsRequested(query) ? new Mahjong.Game1(Console.WriteLine, query) : new Mahjong.Game1();
         });
         await builder.Build().RunAsync();
     }
