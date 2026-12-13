@@ -69,6 +69,10 @@ public class Cursor : ICursor
     // press-starts-outside-the-window filter.
     internal (int Width, int Height)? WindowClientSize { get; set; }
 
+    // Maps hardware pointer positions to back-buffer pixels. On the web the browser reports CSS
+    // pixels while the buffer is CSS size times devicePixelRatio; (1,1) everywhere else.
+    internal System.Numerics.Vector2 PointerScale { get; set; } = System.Numerics.Vector2.One;
+
     // Set by the engine each frame from Game.IsActive.
     internal bool IsWindowFocused { get; set; } = true;
 
@@ -145,7 +149,7 @@ public class Cursor : ICursor
             ? new MouseState(_injectedX, _injectedY, _currentMouse.ScrollWheelValue,
                 _injectedPrimary, ButtonState.Released, _injectedSecondary,
                 ButtonState.Released, ButtonState.Released)
-            : FilterForeignPresses(hardwareState);
+            : FilterForeignPresses(ScaleToBuffer(hardwareState));
 
         // ScrollWheelValue is cumulative since startup, so the first frame has no baseline.
         _scrollWheelDelta = _hasUpdated
@@ -163,7 +167,7 @@ public class Cursor : ICursor
             if (first.State != TouchLocationState.Released)
             {
                 _touchActive = true;
-                _touchScreenPos = new Vector2(first.Position.X, first.Position.Y);
+                _touchScreenPos = new Vector2(first.Position.X, first.Position.Y) * PointerScale;
             }
         }
 
@@ -232,6 +236,14 @@ public class Cursor : ICursor
     // another app has focus show up here too. A press belongs to the game only if it starts
     // inside the client area while focused; it then stays owned until release, wherever the
     // mouse goes. Foreign presses read as Released.
+    private MouseState ScaleToBuffer(MouseState hw)
+    {
+        if (PointerScale == System.Numerics.Vector2.One) return hw;
+        return new MouseState((int)MathF.Round(hw.X * PointerScale.X), (int)MathF.Round(hw.Y * PointerScale.Y),
+            hw.ScrollWheelValue, hw.HorizontalScrollWheelValue, hw.RawX, hw.RawY,
+            hw.LeftButton, hw.MiddleButton, hw.RightButton, hw.XButton1, hw.XButton2);
+    }
+
     private MouseState FilterForeignPresses(MouseState hw)
     {
         bool startsInside = IsWindowFocused && (WindowClientSize is not { } size ||

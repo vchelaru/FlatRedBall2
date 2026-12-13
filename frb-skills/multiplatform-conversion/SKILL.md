@@ -60,7 +60,7 @@ Canvas fills the browser; the engine pillarbox/letterboxes the design world to i
 - **Game1**: identical code on Desktop and BlazorGL — set `ResolutionWidth/Height`, `PreferredWindowWidth/Height`, `AllowUserResizing = true`, all on `DisplaySettings`. The engine ignores `PreferredWindowWidth/Height` in the browser (the canvas DOM owns sizing).
 - **Holder + canvas markup**: ships from the `FlatRedBall2.BlazorGL` package's `Pages/Index.razor` — fills viewport via `position: fixed; top: 0; left: 0; right: 0; bottom: 0`. No per-sample Razor needed.
 - **Body CSS** (`wwwroot/index.html`): `margin: 0; overflow: hidden;` — no flex centering needed.
-- **JS**: ships from the package as `_content/FlatRedBall2.BlazorGL/frb-host.js` (referenced via one `<script>` tag in `index.html`). Defines `initRenderJS` and `tickJS`; sets canvas buffer once from holder size.
+- **JS**: ships from the package as `_content/FlatRedBall2.BlazorGL/frb-host.js` (referenced via one `<script>` tag in `index.html`). Defines `initRenderJS` and `tickJS`. The back buffer is CSS size times `devicePixelRatio`, so screen pixels, `Cursor.ScreenPosition` and Gum overlay coordinates are device pixels, not CSS pixels.
 
 ### Pattern B — Fixed-size canvas (legacy)
 
@@ -71,24 +71,9 @@ Canvas locked at exact pixel dimensions; nothing scales. Use only for embeds wit
   - **Holder CSS**: `width: NNNpx; height: MMMpx; flex-shrink: 0;` — explicit dims, won't shrink in flex centering.
   - **Canvas CSS**: `width: NNNpx; height: MMMpx; display: block;` — explicit dims, not `100%` (defense in depth if holder is overridden).
 - **Body CSS**: `display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: auto; background: #222;` — centers the canvas; scrolls when viewport is smaller than the canvas.
-- **JS hooks**: still load `frb-host.js` from the package; add an inline override script that uses the `frbBeforeTick` hook to re-pin canvas dimensions each frame. KNI BlazorGL auto-resizes the drawing buffer when the browser resizes; the per-frame lock undoes that:
+- **JS**: just the package's `frb-host.js`. The CSS size is all that pins the canvas: the engine sets the back buffer to CSS size times `devicePixelRatio` every frame (see the landmine below).
 
-```html
-<script src="_content/FlatRedBall2.BlazorGL/frb-host.js"></script>
-<script>
-    var lockW = 0, lockH = 0;
-    window.frbAfterInit = function (canvas, holder) {
-        lockW = holder.clientWidth;
-        lockH = holder.clientHeight;
-    };
-    window.frbBeforeTick = function () {
-        var c = document.getElementById('theCanvas');
-        if (c) { if (c.width !== lockW) c.width = lockW; if (c.height !== lockH) c.height = lockH; }
-    };
-</script>
-```
-
-All parts must be present together — omit any one and the buffer or viewport drifts on browser resize.
+**Landmine: never write `canvas.width`/`canvas.height` from page JS.** `FlatRedBallService` re-syncs the buffer to the canvas's CSS size times `devicePixelRatio` each frame (`SyncBrowserCanvas`, through `FlatRedBall2.BlazorGL.BrowserCanvasApi`), which also undoes KNI's own resize handler writing `window.innerWidth` into it. A page script that pins the buffer to the CSS size fights that sync and recreates the back buffer every frame.
 
 ## Game code must avoid `System.IO.File` for content
 
@@ -159,7 +144,7 @@ Reference: `templates/frb2-multiplatform/MyGame.BlazorGL`. Each sample's `.Blazo
   It also defines `frbDiagPlatform` and `frbDiagPublish` for the `?diag=perf` opt-in (see the
   `performance` skill); a vendored older copy without them still works but reports platform `unknown`.
   The template's `Index.razor.cs` does not call the probe yet.
-- **Optional loading screen** — `<script src="_content/FlatRedBall2.BlazorGL/boot-screen.js"></script>` before `blazor.webassembly.js` shows the logo, an animated bar and the `_framework/` download size, and removes itself once frames run. It injects its own DOM, chains `frbBeforeTick` in either load order (Pattern B hooks keep working), and shows a message plus a Reload button if boot fails (a first https load can fail with `ERR_CERT_VERIFIER_CHANGED`; see issue #1467). A head that references only `FlatRedBall2.Kni` (the template) vendors it as `wwwroot/boot-screen.js`, since `_content/` is BlazorGL's. Landmine: engine init runs synchronously inside the first real `TickDotNet`, so nothing but the compositor-driven bar can animate during it; there is deliberately no status text, and `frb-host.js` skips the first tick (via `window.frbSkipTick`) so the screen paints once before init blocks the thread.
+- **Optional loading screen** — `<script src="_content/FlatRedBall2.BlazorGL/boot-screen.js"></script>` before `blazor.webassembly.js` shows the logo, an animated bar and the `_framework/` download size, and removes itself once frames run. It injects its own DOM, chains `frbBeforeTick` in either load order, and shows a message plus a Reload button if boot fails (a first https load can fail with `ERR_CERT_VERIFIER_CHANGED`; see issue #1467). A head that references only `FlatRedBall2.Kni` (the template) vendors it as `wwwroot/boot-screen.js`, since `_content/` is BlazorGL's. Landmine: engine init runs synchronously inside the first real `TickDotNet`, so nothing but the compositor-driven bar can animate during it; there is deliberately no status text, and `frb-host.js` skips the first tick (via `window.frbSkipTick`) so the screen paints once before init blocks the thread.
 - **`Properties/launchSettings.json`** — pick a unique launch port (check the other samples' `launchSettings.json`). Concurrent debugging across samples breaks if ports collide.
 
 **Do not duplicate** `App.razor`, `MainLayout.razor`, `_Imports.razor`, `Pages/Index.razor`, or the `tickJS`/`initRenderJS` JS block. They ship from `FlatRedBall2.BlazorGL` and are wired by the `RootComponents.Add<App>` and `frb-host.js` reference above. The package's Index resolves `Func<Game>` from DI on the first tick — that's why `Program.cs` must register it.

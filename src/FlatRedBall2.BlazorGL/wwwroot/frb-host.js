@@ -30,9 +30,7 @@
     }
 })();
 
-// Per-frame loop. window.frbBeforeTick is an optional hook for fixed-canvas pattern users
-// who need to re-pin canvas.width/height each frame (see multiplatform-conversion skill,
-// Pattern B).
+// Per-frame loop. window.frbBeforeTick is an optional per-frame hook (boot-screen.js chains it).
 function tickJS() {
     if (typeof window.frbBeforeTick === 'function') window.frbBeforeTick();
     // Optional hook (boot-screen.js): true skips this frame's tick, so the page paints once
@@ -58,8 +56,13 @@ window.initRenderJS = function (instance) {
     window.theInstance = instance;
     var canvas = document.getElementById('theCanvas');
     var holder = document.getElementById('canvasHolder');
-    canvas.width = holder.clientWidth;
-    canvas.height = holder.clientHeight;
+    // Back buffer = CSS size x devicePixelRatio; the canvas CSS fills the holder, so this sets
+    // resolution only. The engine re-syncs it every frame (FlatRedBallService.SyncBrowserCanvas,
+    // same rounding); setting it here too means the device is created at the final size instead
+    // of being resized, and all pixel-sized content rebuilt, on the first frame.
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
     canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     canvas.tabIndex = 0;
     canvas.focus();

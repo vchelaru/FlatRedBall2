@@ -59,6 +59,8 @@ public partial class Index
                 name => new BrowserStorageBackend(name, new LocalStorageApi());
             // ApplyWindowSettings(FullscreenBorderless) maps to the browser Fullscreen API.
             FlatRedBallService.Default.BrowserFullscreen = new BrowserFullscreenApi();
+            // Keeps the back buffer at CSS size x devicePixelRatio so phones render sharp.
+            FlatRedBallService.Default.BrowserCanvas = new BrowserCanvasApi();
             // A hidden tab or locked phone raises FocusLost (window blur comes from KNI).
             FlatRedBallService.Default.BrowserPageVisibility = new BrowserPageVisibilityApi();
             try
