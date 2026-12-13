@@ -219,6 +219,7 @@ A head that adds `[JSImport]` needs `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 - **The browser keeps some shortcuts.** `frb-host.js` only suppresses arrows, space, and wheel scrolling. Ctrl+S, F5, and similar keys reach the game but also trigger the browser action unless the head calls `preventDefault` on that `keydown`. Ctrl+W, Ctrl+T, and Ctrl+N are reserved by the browser and never reach the page, so don't bind game actions to them.
 - **"The click didn't register" is usually a stalled frame, not lost input.** The first frames after a screen transition can stall for hundreds of milliseconds with nothing drawn. Attribute it before touching input code: a capture-phase JS `pointerdown` timestamp plus a managed `Console.WriteLine` (which shows up in the browser console) tells you whether the press reached the game in the same frame.
 - **Frame timings are not comparable across browsers.** Firefox's clock is coarser and its WebAssembly is often slower on the same frames. See the `performance` skill for measurement discipline.
+- **`Game.IsActive` is false until the page's first click.** KNI tracks only window focus/blur, and a page that loads unfocused (iframe, itch.io embed) never gets a focus event until clicked. For auto-pause use `Screen.CustomFocusLost` (see `screens`), which also covers the tab hidden and phone locked cases through `visibilitychange`.
 
 ## Publishing: AOT vs the interpreter
 

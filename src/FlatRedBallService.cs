@@ -85,6 +85,8 @@ public partial class FlatRedBallService
         Content.LiveRenderables = () => CurrentScreen.RenderList;
         SourceContentRoots = new List<string>(DetectSourceContentRoots(AppContext.BaseDirectory));
         OutputContentRoot = IO.TitleLocation.Default;
+        _focus.Lost += RaiseFocusLost;
+        _focus.Gained += RaiseFocusGained;
     }
 
     /// <summary>
@@ -550,6 +552,8 @@ public partial class FlatRedBallService
         Input.SetCameras((IReadOnlyList<Rendering.Camera>)CurrentScreen.Cameras);
 
         game.Window.ClientSizeChanged += HandleClientSizeChanged;
+        game.Activated += HandleGameActivated;
+        game.Deactivated += HandleGameDeactivated;
 
         StartupTiming.EndPhase();
 
@@ -1378,6 +1382,72 @@ public partial class FlatRedBallService
     /// </summary>
     public bool IsFullscreenSupported => !IsBrowserHost || BrowserFullscreen?.IsEnabled == true;
 
+    /// <summary>
+    /// For host integrations: the browser Page Visibility API, which makes a hidden tab or a locked
+    /// phone raise <see cref="FocusLost"/>. <c>FlatRedBall2.BlazorGL</c> sets it; games do not need
+    /// to. Null on desktop.
+    /// </summary>
+    public Rendering.IBrowserPageVisibilityApi? BrowserPageVisibility
+    {
+        get => _browserPageVisibility;
+        set
+        {
+            if (_browserPageVisibility != null) _browserPageVisibility.VisibilityChanged -= HandlePageVisibilityChanged;
+            _browserPageVisibility = value;
+            if (value != null) value.VisibilityChanged += HandlePageVisibilityChanged;
+        }
+    }
+    private Rendering.IBrowserPageVisibilityApi? _browserPageVisibility;
+
+    private readonly FocusTracker _focus = new();
+
+    /// <summary>
+    /// False while the game is out of focus: window deactivated on desktop; tab hidden, window
+    /// blurred, phone locked or app switched on the web. True at startup even when the page has not
+    /// been clicked yet.
+    /// </summary>
+    public bool IsFocused => _focus.IsFocused;
+
+    /// <summary>
+    /// Raised when <see cref="IsFocused"/> turns false; never at startup. Can run between frames
+    /// (from the platform's event pump), so keep handlers to state changes such as pausing. Screens
+    /// override <see cref="Screen.CustomFocusLost"/> instead, which needs no unsubscribe. Not raised
+    /// in <c>--frb-auto</c> runs, whose windows lose focus routinely.
+    /// </summary>
+    public event Action? FocusLost;
+
+    /// <summary>Raised when <see cref="IsFocused"/> turns true again after <see cref="FocusLost"/>.</summary>
+    public event Action? FocusGained;
+
+    private void HandlePageVisibilityChanged()
+    {
+        var api = _browserPageVisibility;
+        if (api != null && _automationMode == null)
+            _focus.OnPageVisibilityChanged(api.IsVisible, api.HasFocus);
+    }
+
+    private void HandleGameActivated(object? sender, EventArgs e)
+    {
+        if (_automationMode == null) _focus.OnWindowActivationChanged(true);
+    }
+
+    private void HandleGameDeactivated(object? sender, EventArgs e)
+    {
+        if (_automationMode == null) _focus.OnWindowActivationChanged(false);
+    }
+
+    private void RaiseFocusLost()
+    {
+        FocusLost?.Invoke();
+        CurrentScreen.CustomFocusLost();
+    }
+
+    private void RaiseFocusGained()
+    {
+        FocusGained?.Invoke();
+        CurrentScreen.CustomFocusGained();
+    }
+
     /// <summary>The active screen's content loader. Auto-recreated each screen change.</summary>
     public ContentLoader Content { get; } = new ContentLoader();
     /// <summary>Engine clocks and async delay primitives. See <see cref="TimeManager"/>.</summary>
@@ -1570,6 +1640,8 @@ public partial class FlatRedBallService
         _whitePixel?.Dispose();
         _whitePixel = null;
 
+        _game.Activated -= HandleGameActivated;
+        _game.Deactivated -= HandleGameDeactivated;
         _game = null;
         _graphicsManager = null;
         GlueProject = null;

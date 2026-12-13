@@ -278,3 +278,5 @@ public override void CustomActivity(FrameTime time)
 ```
 
 `await`-based delays from `Engine.Time.DelaySeconds` and `DelayUntil` **are** suspended while the screen is paused — screen time freezes, so timed tasks don't fire. `DelayFrames` is not pause-aware; frames always advance. See the `timing` skill for full async delay details.
+
+**Auto-pause on focus loss:** override `Screen.CustomFocusLost()` (usually `PauseThisScreen()` plus the pause menu). It fires on desktop window deactivation and on the web for a hidden tab, a blurred window, a locked phone or an app switch, never at startup, and not in `--frb-auto` runs. Don't poll `Game.IsActive` for this: on the web it is false from the first frame until the first click, so the game would start paused. `Engine.FocusLost`/`FocusGained` and `Engine.IsFocused` are the screen-independent versions.

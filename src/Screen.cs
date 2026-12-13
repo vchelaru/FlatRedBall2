@@ -596,7 +596,8 @@ public class Screen : ILifecycleEvents
 
     /// <summary>
     /// Override to run per-frame screen logic. Called after entity activity, collision, and tween
-    /// advancement have completed for this frame. Skipped while <see cref="IsPaused"/> is <c>true</c>.
+    /// advancement have completed for this frame. Keeps running while <see cref="IsPaused"/> is
+    /// <c>true</c>, so pause-menu logic belongs here.
     /// Do <b>not</b> create entities, factories, or collision relationships here —
     /// use <see cref="CustomInitialize"/> instead.
     /// </summary>
@@ -607,6 +608,21 @@ public class Screen : ILifecycleEvents
     /// entities and content are destroyed — engine subsystems are still valid here.
     /// </summary>
     public virtual void CustomDestroy() { }
+
+    /// <summary>
+    /// Override to react when the game loses focus: window deactivated on desktop; tab hidden, window
+    /// blurred, phone locked or app switched on the web. The usual body is <see cref="PauseThisScreen"/>
+    /// plus showing a pause menu. Never called at startup, even when the game starts unfocused. Runs
+    /// right after <see cref="FlatRedBallService.FocusLost"/>, possibly between frames, and not in
+    /// <c>--frb-auto</c> runs.
+    /// </summary>
+    public virtual void CustomFocusLost() { }
+
+    /// <summary>
+    /// Override to react when the game regains focus after <see cref="CustomFocusLost"/>. Most games
+    /// leave the screen paused here and let the player resume from the pause menu.
+    /// </summary>
+    public virtual void CustomFocusGained() { }
 
     // Navigation
 
