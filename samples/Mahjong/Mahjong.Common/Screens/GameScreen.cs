@@ -3,6 +3,7 @@ using FlatRedBall2.Rendering;
 using Mahjong.Components;
 using Mahjong.Entities;
 using Mahjong.Logic;
+using Mahjong.Rendering;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace Mahjong.Screens;
@@ -31,6 +32,8 @@ public class GameScreen : Screen
     public int HintsUsed { get; private set; }
     public int ShufflesUsed { get; private set; }
     private Layer _boardLayer = null!;
+    private const float MinAtlasScale = 0.25f;
+    private float _atlasScale;
     public Board Board => _board;
     public Deal Deal => _deal;
 
@@ -106,7 +109,11 @@ public class GameScreen : Screen
         }).ToArray());
         // Content edits rebuild the board with the same deal; progress restarts.
         int seed = Seed.Value;
-        WatchContentDirectory("Content", _ => this.RestartScreen(s => s.Seed = seed));
+        WatchContentDirectory("Content", _ =>
+        {
+            TileAtlas.Invalidate();
+            this.RestartScreen(s => s.Seed = seed);
+        });
     }
 
 
@@ -115,6 +122,7 @@ public class GameScreen : Screen
         var positions = Enumerable.Range(0, _board.Count).Select(_board.GetPosition).ToList();
         _geometry = new BoardGeometry(positions, _tuning.BoardWidth, _tuning.BoardMaxHeight,
             _tuning.TileAspect, _tuning.LayerLiftRatio, _tuning.BoardOffsetY);
+        var atlas = GetAtlas();
 
         for (int i = 0; i < _board.Count; i++)
         {
@@ -127,16 +135,30 @@ public class GameScreen : Screen
             tile.Y = tile.RestY;
             // Draw order: layer, then row (top row first, so lower rows cover the band above), then column.
             tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
-            tile.Visual.Width = _geometry.TileWidth - _tuning.TileGap;
-            // The face is the row step; the thickness band (TileGum.Face is band-shorter than the tile) hangs below it.
-            tile.Visual.Height = _geometry.TileHeight - _tuning.TileGap - tile.Visual.Face.Height;
-            TileFaces.Apply(tile.Visual, _board.GetKind(i));
+            tile.UseAtlas(atlas);
+            tile.SetKind(_board.GetKind(i));
+            // Left and bottom edges on whole pixels, so the atlas is sampled 1:1 and stays sharp.
+            foreach (var sprite in tile.Sprites) Camera.SnappedSprites.Add(sprite);
             _tiles.Add(tile);
         }
     }
 
+    private TileAtlas GetAtlas()
+    {
+        _atlasScale = Math.Max(MinAtlasScale, Camera.PixelsPerUnit);
+        return TileAtlas.GetOrCreate(Engine.GraphicsDevice,
+            _geometry.TileWidth - _tuning.TileGap, _geometry.TileHeight - _tuning.TileGap, _tuning.BlockedDimAlpha, _atlasScale);
+    }
+
     public override void CustomActivity(FrameTime time)
     {
+        // The window was resized: re-render the atlas at the new pixel size.
+        if (Math.Max(MinAtlasScale, Camera.PixelsPerUnit) != _atlasScale)
+        {
+            var atlas = GetAtlas();
+            foreach (var tile in _tiles) tile.UseAtlas(atlas);
+        }
+
         if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;
         if (_messageSecondsLeft > 0)
         {
@@ -236,7 +258,7 @@ public class GameScreen : Screen
         }
         ShowMessage(message);
         foreach (var tile in _tiles)
-            if (!_board.IsRemoved(tile.Index)) TileFaces.Apply(tile.Visual, _board.GetKind(tile.Index));
+            if (!_board.IsRemoved(tile.Index)) tile.SetKind(_board.GetKind(tile.Index));
         _hint = null;
         UpdateNoMovesPrompt();
         RefreshTiles();
@@ -263,12 +285,12 @@ public class GameScreen : Screen
         {
             int i = tile.Index;
             if (_board.IsRemoved(i)) continue;
-            tile.Visual.SelectionState =
-                _board.SelectedIndex == i ? TileGum.Selection.Selected
-                : _hint is (int a, int b) && (a == i || b == i) ? TileGum.Selection.Hinted
-                : _hoveredIndex == i ? TileGum.Selection.Hovered
-                : TileGum.Selection.None;
-            tile.Visual.Dim.FillAlpha = _board.IsFree(i) ? 0 : _tuning.BlockedDimAlpha;
+            var look =
+                _board.SelectedIndex == i ? TileLook.Selected
+                : _hint is (int a, int b) && (a == i || b == i) ? TileLook.Hinted
+                : _hoveredIndex == i ? TileLook.Hovered
+                : TileLook.None;
+            tile.SetLook(look, blocked: !_board.IsFree(i));
         }
 
         int moves = _board.AvailableMoveCount;

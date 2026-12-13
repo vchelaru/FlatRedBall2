@@ -5,3 +5,4 @@ Content/obj/
 *.user
 *.suo
 **/wwwroot/content-manifest.json
+**/wwwroot/Content/
