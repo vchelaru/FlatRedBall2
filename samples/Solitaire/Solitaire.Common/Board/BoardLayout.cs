@@ -1,120 +1,216 @@
+using System;
 using FlatRedBall2.Rendering;
 
 namespace Solitaire.Board;
 
+/// <summary>
+/// The board arrangements. <see cref="Portrait"/> puts a button row above the board.
+/// <see cref="LandscapeRail"/> puts a round icon button in the felt on each side of the board (wide phones).
+/// <see cref="LandscapeTopBar"/> puts a compact button row above the board (desktop-shaped windows).
+/// </summary>
+public enum BoardShape { Portrait, LandscapeRail, LandscapeTopBar }
+
 /// <summary>How the camera should be pinned so the whole board fits the window.</summary>
-public readonly record struct BoardFit(bool IsPortrait, DominantAxis DominantAxis, int Resolution);
+public readonly record struct BoardFit(BoardShape Shape, DominantAxis DominantAxis, int Resolution)
+{
+    public bool IsPortrait => Shape == BoardShape.Portrait;
+}
+
+/// <summary>Vertical distance between fanned tableau cards, in canvas units.</summary>
+public readonly record struct TableauFan(float FaceDown, float FaceUp);
 
 /// <summary>
-/// Where the HUD buttons go, in Gum canvas units from the canvas's top-left corner. Slot 0 is at
-/// (<see cref="Left"/>, <see cref="Top"/>); each later slot sits to its left in a row, or under it
-/// when <see cref="IsStacked"/>.
+/// Where the two HUD buttons go, in Gum canvas units from the canvas's top-left corner: slot 0 is
+/// Restart, slot 1 Fullscreen. Without <see cref="ShowsCaption"/> they are round icon buttons.
 /// </summary>
-public readonly record struct HudLayout(bool IsStacked, float Left, float Top, float Width, float Height,
-    float Spacing, int FontSize)
+public readonly record struct HudLayout(float Slot0Left, float Slot1Left, float Top, float Width, float Height,
+    int FontSize, bool ShowsCaption)
 {
-    public float SlotLeft(int slot) => IsStacked ? Left : Left - slot * (Width + Spacing);
-
-    public float SlotTop(int slot) => IsStacked ? Top + slot * (Height + Spacing) : Top;
+    public float SlotLeft(int slot) => slot == 0 ? Slot0Left : Slot1Left;
 }
 
 /// <summary>
-/// Board geometry for both orientations, in Gum canvas units (equal to world units at Zoom 1).
-/// Both layouts use the classic Klondike grid: stock and waste over columns 0-1, foundations over
-/// columns 3-6, tableau below. Portrait packs the columns tighter so the cards stay as wide as the
-/// narrow screen allows, and puts a row of touch-sized buttons above the board, below a safe margin.
+/// Board geometry, in Gum canvas units (equal to world units at Zoom 1). Cards are always
+/// <see cref="CardWidth"/> x <see cref="CardHeight"/> units; the camera's resolution sets how big
+/// they are on screen. Each shape has a required box (<see cref="RequiredWidth"/> x
+/// <see cref="RequiredHeight"/>): margins, buttons, the card row and <see cref="MinTableauRoom"/>
+/// for the tableau. <see cref="Fit"/> picks the shape whose box gives the biggest cards and pins
+/// the tight axis, so the box touches the window on that axis. Extra height becomes tableau room,
+/// extra width is split evenly as felt on both sides. Long tableau columns compress their fan
+/// (<see cref="FanSpacing"/>) instead of the board reserving room for the worst case.
 /// </summary>
 /// <remarks>
-/// Phone sizes are worked out from the portrait design scale: a 375 CSS px wide phone shows the
-/// 624-unit portrait board, about 0.6 CSS px per unit (the web canvas buffer is sized in CSS px).
-/// The safe margins are fixed, not read from CSS <c>env(safe-area-inset-*)</c>.
+/// Safe margins are fixed in canvas units, sized so they clear a notch, status bar or gesture bar
+/// at phone sizes; they are not read from CSS <c>env(safe-area-inset-*)</c>.
 /// </remarks>
 public static class BoardLayout
 {
     public const float CardWidth = 80f;
     public const float CardHeight = 112f;
 
-    public const int LandscapeBoardWidth = 800;
-    public const int LandscapeBoardHeight = 640;
-    // 7 cards + 6 gaps of 8 + 8 margin each side.
-    public const int PortraitBoardWidth = 624;
-    // Room for the safe margin, the button row, the top row and a worst-case tableau column
-    // (6 face-down + 13 face-up).
-    public const int PortraitBoardHeight = 905;
+    public const float FaceDownOffset = 12f;
+    public const float FaceUpOffset = 30f;
+    private const float MinFaceDownOffset = 4f;
+
+    /// <summary>
+    /// Tableau height every shape guarantees: a dealt column plus a few moves before the fan
+    /// starts compressing.
+    /// </summary>
+    public const float MinTableauRoom = 240f;
+
+    // Portrait: 7 cards + 6 gaps of 8 + 20 margin each side, clear of rounded screen corners.
+    public const int PortraitBoardWidth = 648;
+    private const float PortraitColumnSpacing = 8f;
+    private const float PortraitRowGap = 16f;
 
     /// <summary>Space kept clear at the top in portrait for a notch or status bar: about 60 CSS px on a phone.</summary>
-    public const float PortraitSafeTop = 100f;
+    public const float PortraitSafeTop = 104f;
 
-    /// <summary>Space kept clear at the sides in landscape for a notch: about 47 CSS px on a phone.</summary>
-    public const float LandscapeSafeSide = 82f;
+    // Above the home-indicator / gesture bar: about 34 CSS px on a phone.
+    private const float PortraitSafeBottom = 56f;
 
     /// <summary>Touch button height: 48 CSS px on a 375 px wide phone in portrait.</summary>
     public const float TouchButtonHeight = 80f;
 
     private const float HudSpacing = 16f;
-    private const float LandscapeSlotTop = 51f;
+
+    private const float LandscapeColumnSpacing = 16f;
+    private const float LandscapeRowGap = 20f;
+    private const float LandscapeBottomMargin = 28f;
+
+    // Rail: on each side, notch-clear felt, a round touch button, then the board.
+    private const float RailSafeSide = 58f;
+    private const float RailTop = 20f;
+
+    // Top bar: thin side felt and a compact button row above the board.
+    private const float TopBarSide = 24f;
+    private const float TopBarButtonTop = 16f;
     private const float CompactButtonWidth = 140f;
     private const float CompactButtonHeight = 34f;
-    private const float LandscapeButtonWidth = 236f;
+
+    private static float BoardWidth(BoardShape shape) => 7 * CardWidth + 6 * ColumnSpacing(shape);
+
+    private static float BottomMargin(BoardShape shape) =>
+        shape == BoardShape.Portrait ? PortraitSafeBottom : LandscapeBottomMargin;
+
+    /// <summary>Width of the shape's required box: margins, board and (rail) button column.</summary>
+    public static float RequiredWidth(BoardShape shape) => shape switch
+    {
+        BoardShape.Portrait => PortraitBoardWidth,
+        BoardShape.LandscapeRail => 2 * (RailSafeSide + TouchButtonHeight + HudSpacing) + BoardWidth(shape),
+        _ => 2 * TopBarSide + BoardWidth(shape),
+    };
+
+    /// <summary>Height of the shape's required box: top margin, buttons, card row, tableau room, bottom margin.</summary>
+    public static float RequiredHeight(BoardShape shape) =>
+        TableauTop(shape) + MinTableauRoom + BottomMargin(shape);
 
     /// <summary>
-    /// Picks the orientation from the window's aspect ratio (width / height), then pins whichever
-    /// board axis is tight so the whole board is visible; the other axis shows extra felt.
+    /// Portrait when the window is taller than wide. In landscape, whichever of the rail and top-bar
+    /// shapes makes the cards bigger. Then pins the tight axis of that shape's required box.
     /// </summary>
     public static BoardFit Fit(float aspectRatio)
     {
-        bool isPortrait = aspectRatio < 1f;
-        int boardWidth = isPortrait ? PortraitBoardWidth : LandscapeBoardWidth;
-        int boardHeight = isPortrait ? PortraitBoardHeight : LandscapeBoardHeight;
-        return aspectRatio < boardWidth / (float)boardHeight
-            ? new BoardFit(isPortrait, DominantAxis.Width, boardWidth)
-            : new BoardFit(isPortrait, DominantAxis.Height, boardHeight);
+        BoardShape shape;
+        if (aspectRatio < 1f)
+            shape = BoardShape.Portrait;
+        else
+            shape = Scale(BoardShape.LandscapeRail, aspectRatio) > Scale(BoardShape.LandscapeTopBar, aspectRatio)
+                ? BoardShape.LandscapeRail
+                : BoardShape.LandscapeTopBar;
+
+        float width = RequiredWidth(shape);
+        float height = RequiredHeight(shape);
+        return aspectRatio < width / height
+            ? new BoardFit(shape, DominantAxis.Width, (int)MathF.Ceiling(width))
+            : new BoardFit(shape, DominantAxis.Height, (int)MathF.Ceiling(height));
     }
 
-    public static float ColumnSpacing(bool isPortrait) => isPortrait ? 8f : 25f;
+    // Window pixels per canvas unit for a window 1 px tall, so only the ratio between shapes matters.
+    private static float Scale(BoardShape shape, float aspectRatio) =>
+        MathF.Min(aspectRatio / RequiredWidth(shape), 1f / RequiredHeight(shape));
+
+    public static float ColumnSpacing(BoardShape shape) =>
+        shape == BoardShape.Portrait ? PortraitColumnSpacing : LandscapeColumnSpacing;
+
+    /// <summary>Gap between the card row's bottom and the tableau's top.</summary>
+    public static float RowGap(BoardShape shape) =>
+        shape == BoardShape.Portrait ? PortraitRowGap : LandscapeRowGap;
 
     /// <summary>Top edge of the stock, waste and foundation row.</summary>
-    public static float SlotTop(bool isPortrait) =>
-        isPortrait ? PortraitSafeTop + TouchButtonHeight + HudSpacing : LandscapeSlotTop;
+    public static float SlotTop(BoardShape shape) => shape switch
+    {
+        BoardShape.Portrait => PortraitSafeTop + TouchButtonHeight + HudSpacing,
+        BoardShape.LandscapeRail => RailTop,
+        _ => TopBarButtonTop + CompactButtonHeight + TopBarButtonTop,
+    };
 
-    public static float TableauTop(bool isPortrait) => SlotTop(isPortrait) + CardHeight + (isPortrait ? 16f : 29f);
+    public static float TableauTop(BoardShape shape) => SlotTop(shape) + CardHeight + RowGap(shape);
 
-    /// <summary>Left edge of column 0, centering the seven columns in <paramref name="canvasWidth"/>.</summary>
-    public static float LeftMargin(bool isPortrait, float canvasWidth) =>
-        (canvasWidth - (7 * CardWidth + 6 * ColumnSpacing(isPortrait))) / 2f;
+    /// <summary>Lowest a tableau card may reach, above the bottom margin.</summary>
+    public static float TableauBottom(BoardShape shape, float canvasHeight) => canvasHeight - BottomMargin(shape);
+
+    /// <summary>Left edge of column 0, centering the board in <paramref name="canvasWidth"/>.</summary>
+    public static float LeftMargin(BoardShape shape, float canvasWidth) =>
+        (canvasWidth - BoardWidth(shape)) / 2f;
 
     /// <summary>Left edge of column <paramref name="column"/> (0-6).</summary>
-    public static float ColumnLeft(bool isPortrait, float canvasWidth, int column) =>
-        LeftMargin(isPortrait, canvasWidth) + column * (CardWidth + ColumnSpacing(isPortrait));
+    public static float ColumnLeft(BoardShape shape, float canvasWidth, int column) =>
+        LeftMargin(shape, canvasWidth) + column * (CardWidth + ColumnSpacing(shape));
 
     /// <summary>Right edge of column 6, the board's right edge.</summary>
-    public static float BoardRight(bool isPortrait, float canvasWidth) =>
-        ColumnLeft(isPortrait, canvasWidth, 6) + CardWidth;
+    public static float BoardRight(BoardShape shape, float canvasWidth) =>
+        ColumnLeft(shape, canvasWidth, 6) + CardWidth;
 
     /// <summary>
     /// The two HUD buttons (slot 0 is Restart, slot 1 Fullscreen). Portrait: a touch-sized row
-    /// spanning the board's width exactly, below the safe margin. Landscape with room beside the board
-    /// (phones): touch-sized, stacked in the right-hand felt clear of a notch, top-aligned with the
-    /// card row. Otherwise (desktop-shaped windows): a compact row above the board, right-aligned to it.
+    /// spanning the board's width, below the safe margin. Rail: round touch-sized icon buttons,
+    /// Restart left of the board and Fullscreen right of it, top-aligned with the card row. Top bar:
+    /// a compact row above the board, right-aligned to it.
     /// </summary>
-    public static HudLayout Hud(bool isPortrait, float canvasWidth)
+    public static HudLayout Hud(BoardShape shape, float canvasWidth)
     {
-        float boardRight = BoardRight(isPortrait, canvasWidth);
-        if (isPortrait)
+        float boardRight = BoardRight(shape, canvasWidth);
+        switch (shape)
         {
-            float boardWidth = boardRight - LeftMargin(isPortrait: true, canvasWidth);
-            float width = (boardWidth - HudSpacing) / 2f;
-            return new HudLayout(IsStacked: false, Left: boardRight - width, Top: PortraitSafeTop,
-                width, TouchButtonHeight, HudSpacing, FontSize: 28);
+            case BoardShape.Portrait:
+            {
+                float boardWidth = boardRight - LeftMargin(shape, canvasWidth);
+                float width = (boardWidth - HudSpacing) / 2f;
+                return new HudLayout(Slot0Left: boardRight - width, Slot1Left: boardRight - 2 * width - HudSpacing,
+                    Top: PortraitSafeTop, width, TouchButtonHeight, FontSize: 28, ShowsCaption: true);
+            }
+            case BoardShape.LandscapeRail:
+                return new HudLayout(Slot0Left: LeftMargin(shape, canvasWidth) - HudSpacing - TouchButtonHeight,
+                    Slot1Left: boardRight + HudSpacing, Top: RailTop,
+                    TouchButtonHeight, TouchButtonHeight, FontSize: 22, ShowsCaption: false);
+            default:
+                return new HudLayout(Slot0Left: boardRight - CompactButtonWidth,
+                    Slot1Left: boardRight - 2 * CompactButtonWidth - 10f, Top: TopBarButtonTop,
+                    CompactButtonWidth, CompactButtonHeight, FontSize: 14, ShowsCaption: true);
+        }
+    }
+
+    /// <summary>
+    /// Fan offsets for a tableau column so it fits in <paramref name="room"/> (tableau top to
+    /// <see cref="TableauBottom"/>). Natural offsets when they fit; otherwise face-down cards
+    /// squeeze first, then face-up cards share what is left.
+    /// </summary>
+    public static TableauFan FanSpacing(int faceDownCount, int faceUpCount, float room)
+    {
+        int upGaps = Math.Max(0, faceUpCount - 1);
+        float natural = CardHeight + faceDownCount * FaceDownOffset + upGaps * FaceUpOffset;
+        if (natural <= room) return new TableauFan(FaceDownOffset, FaceUpOffset);
+
+        float upNeed = upGaps * FaceUpOffset;
+        if (faceDownCount > 0)
+        {
+            float down = (room - CardHeight - upNeed) / faceDownCount;
+            if (down >= MinFaceDownOffset || upGaps == 0)
+                return new TableauFan(MathF.Max(0f, down), FaceUpOffset);
         }
 
-        float stackedLeft = canvasWidth - LandscapeSafeSide - LandscapeButtonWidth;
-        if (stackedLeft >= boardRight + HudSpacing)
-            return new HudLayout(IsStacked: true, Left: stackedLeft, Top: LandscapeSlotTop,
-                LandscapeButtonWidth, TouchButtonHeight, HudSpacing, FontSize: 22);
-
-        return new HudLayout(IsStacked: false, Left: boardRight - CompactButtonWidth,
-            Top: (LandscapeSlotTop - CompactButtonHeight) / 2f, CompactButtonWidth, CompactButtonHeight,
-            Spacing: 10f, FontSize: 14);
+        float downUsed = faceDownCount * MinFaceDownOffset;
+        return new TableauFan(MinFaceDownOffset, (room - CardHeight - downUsed) / upGaps);
     }
 }
