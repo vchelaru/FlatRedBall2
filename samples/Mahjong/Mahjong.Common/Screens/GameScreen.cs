@@ -201,7 +201,7 @@ public class GameScreen : Screen
     {
         _atlasScale = Math.Max(MinAtlasScale, Camera.PixelsPerUnit);
         return _atlas = TileAtlas.GetOrCreate(Engine.GraphicsDevice,
-            _geometry.TileWidth - _tuning.TileGap, _geometry.TileHeight - _tuning.TileGap, _tuning.BlockedDimAlpha, _atlasScale);
+            _geometry.TileWidth - _tuning.TileGap, _geometry.TileHeight - _tuning.TileGap, _geometry.LayerLift, _tuning.BlockedDimAlpha, _atlasScale);
     }
 
     /// <summary>Screen pixels per world unit for the screen-space felt and HUD: the camera's, without board zoom.</summary>
@@ -612,14 +612,17 @@ public class GameScreen : Screen
     // Each tile's visible outline, kept until a tile is removed or restored (shuffle moves no tiles).
     private readonly Dictionary<int, IReadOnlyList<OutlineEdge>> _outlines = new();
 
-    /// <summary>The outline of the part of <paramref name="tile"/> no later-drawn tile covers, in tile-local units.</summary>
+    /// <summary>
+    /// The outline of the part of <paramref name="tile"/>'s face no later-drawn tile (face or side) covers, in
+    /// tile-local units.
+    /// </summary>
     private IReadOnlyList<OutlineEdge> OutlineOf(Tile tile)
     {
         if (_outlines.TryGetValue(tile.Index, out var cached)) return cached;
-        float w = _atlas.TileWidth, h = _atlas.TileVisualHeight;
+        float w = _atlas.FaceWidth, h = _atlas.FaceHeight;
         var covers = _tiles
             .Where(t => t.Z > tile.Z && !_board.IsRemoved(t.Index))
-            .Select(t => new OutlineRect(t.RestX - tile.RestX, t.RestY - tile.RestY - h, t.RestX - tile.RestX + w, t.RestY - tile.RestY));
+            .SelectMany(t => TileSilhouette.Rects(t.RestX - tile.RestX, t.RestY - tile.RestY, w, h, _atlas.Depth));
         return _outlines[tile.Index] = VisibleOutline.Trace(new OutlineRect(0, -h, w, 0), covers);
     }
 

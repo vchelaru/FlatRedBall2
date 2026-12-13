@@ -88,7 +88,7 @@ public class Tile : Entity
     }
 
     /// <param name="edges">
-    /// The outline of the tile's visible part (<see cref="VisibleOutline"/>) in tile-local units: origin at the
+    /// The outline of the tile's visible face (<see cref="VisibleOutline"/>) in tile-local units: origin at the
     /// tile's top-left, Y up. Only drawn when <paramref name="look"/> has an outline.
     /// </param>
     public void SetLook(TileLook look, bool blocked, IReadOnlyList<OutlineEdge> edges)
@@ -105,7 +105,7 @@ public class Tile : Entity
     // matching side; each tile corner still visible gets that corner of the cell, keeping it rounded.
     private int PlaceOutline(Rectangle cell, IReadOnlyList<OutlineEdge> edges)
     {
-        float w = _atlas.TileWidth, h = _atlas.TileVisualHeight, r = _atlas.OutlineCornerRadius, s = _atlas.Layout.Scale;
+        float w = _atlas.FaceWidth, h = _atlas.FaceHeight, r = _atlas.OutlineCornerRadius, s = _atlas.Layout.Scale;
         // Tile-local point (Y up from the top-left) to texture pixels inside the cell.
         int Px(float x) => cell.X + (int)MathF.Round((TileAtlas.PadLeft + x) * s);
         int Py(float y) => cell.Y + (int)MathF.Round((TileAtlas.PadTop - y) * s);

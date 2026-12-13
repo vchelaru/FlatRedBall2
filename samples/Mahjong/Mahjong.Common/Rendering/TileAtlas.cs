@@ -26,28 +26,48 @@ internal sealed class TileAtlas
     public static int BakeCount { get; private set; }
     public static double BakeMilliseconds { get; private set; }
 
-    private readonly (float Width, float FaceHeight, int DimAlpha, float Scale) _key;
+    private readonly (float Width, float Height, float Depth, int DimAlpha, float Scale) _key;
 
     public RenderTarget2D Texture { get; }
     public TileAtlasLayout Layout { get; }
 
-    /// <summary>The tile visual's full height: the face plus the thickness band below it.</summary>
+    /// <summary>The tile visual's full height: the face plus the side band showing below it.</summary>
     public float TileVisualHeight { get; }
 
     public float TileWidth { get; }
 
+    /// <summary>The face (top surface) size: the tile minus <see cref="Depth"/> each way; the slab behind it is the same size.</summary>
+    public float FaceWidth { get; }
+    public float FaceHeight { get; }
+
+    /// <summary>How far the slab sits right of and below the face: the thickness shown on the right and bottom sides.</summary>
+    public float Depth { get; }
+
     /// <summary>Corner radius of the outline in the highlight cells; <see cref="Entities.Tile"/> cuts its corners from there.</summary>
     public float OutlineCornerRadius { get; }
 
-    private TileAtlas(GraphicsDevice device, float width, float faceHeight, int dimAlpha, float scale)
+    private TileAtlas(GraphicsDevice device, float width, float height, float depth, int dimAlpha, float scale)
     {
-        _key = (width, faceHeight, dimAlpha, scale);
+        _key = (width, height, depth, dimAlpha, scale);
         var tile = new TileGum();
         tile.Width = width;
-        // Face is band-shorter than the tile (RelativeToParent), so the band hangs below the face height.
-        tile.Height = faceHeight - tile.Face.Height;
-        TileVisualHeight = tile.Height;
+        tile.Height = height;
+        // One solid block: the face and everything drawn on it fill the tile minus the depth, and the slab is the
+        // same size shifted right and down by the depth, so the sides show only on the right and bottom.
+        float faceHighlightInset = tile.FaceHighlight.Width - tile.Face.Width;
+        foreach (var part in new GraphicalUiElement[] { tile.Face, tile.FaceArt, tile.Highlight, tile.Dim, tile.Band })
+        {
+            part.Width = -depth;
+            part.Height = -depth;
+        }
+        tile.FaceHighlight.Width = faceHighlightInset - depth;
+        tile.Band.X = depth;
+        tile.Band.Y = depth;
+        TileVisualHeight = height;
         TileWidth = width;
+        FaceWidth = width - depth;
+        FaceHeight = height - depth;
+        Depth = depth;
         OutlineCornerRadius = tile.Highlight.CornerRadius;
         Layout = new TileAtlasLayout(width + PadLeft + PadRight, tile.Height + PadTop + PadBottom, scale, MaxTextureSize);
         Texture = new RenderTarget2D(device, Layout.TextureWidth, Layout.TextureHeight, mipMap: false,
@@ -59,13 +79,14 @@ internal sealed class TileAtlas
     /// Texture pixels per world unit: the camera's pixels per unit, so sprites drawn pixel-snapped sample the
     /// atlas 1:1 and match what Gum would draw directly. Shrinks if the cells would not fit the texture.
     /// </param>
-    public static TileAtlas GetOrCreate(GraphicsDevice device, float width, float faceHeight, int dimAlpha, float scale)
+    /// <param name="depth">The block's side thickness; matches the board's layer lift so stacked tiles line up.</param>
+    public static TileAtlas GetOrCreate(GraphicsDevice device, float width, float height, float depth, int dimAlpha, float scale)
     {
-        if (_cached != null && _cached._key == (width, faceHeight, dimAlpha, scale) && !_cached.Texture.IsContentLost)
+        if (_cached != null && _cached._key == (width, height, depth, dimAlpha, scale) && !_cached.Texture.IsContentLost)
             return _cached;
         _cached?.Texture.Dispose();
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        _cached = new TileAtlas(device, width, faceHeight, dimAlpha, scale);
+        _cached = new TileAtlas(device, width, height, depth, dimAlpha, scale);
         BakeCount++;
         BakeMilliseconds += watch.Elapsed.TotalMilliseconds;
         return _cached;

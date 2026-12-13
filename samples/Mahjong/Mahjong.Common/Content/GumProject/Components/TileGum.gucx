@@ -71,7 +71,7 @@
       <Value xsi:type="xsd:boolean">true</Value>
     </Variable>
     <Variable Type="float" Name="Band.Height" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Band.HeightUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -88,8 +88,14 @@
     <Variable Type="bool" Name="Band.UseGradient" SetsValue="true">
       <Value xsi:type="xsd:boolean">true</Value>
     </Variable>
+    <Variable Type="float" Name="Band.X" SetsValue="true">
+      <Value xsi:type="xsd:float">12</Value>
+    </Variable>
+    <Variable Type="float" Name="Band.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">12</Value>
+    </Variable>
     <Variable Type="float" Name="Band.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Band.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -110,7 +116,7 @@
       <Value xsi:type="xsd:int">40</Value>
     </Variable>
     <Variable Type="float" Name="Dim.Height" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Dim.HeightUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -122,7 +128,7 @@
       <Value xsi:type="xsd:float">0</Value>
     </Variable>
     <Variable Type="float" Name="Dim.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Dim.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -170,7 +176,7 @@
       <Value xsi:type="xsd:int">224</Value>
     </Variable>
     <Variable Type="float" Name="Face.Height" SetsValue="true">
-      <Value xsi:type="xsd:float">-15</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Face.HeightUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -188,19 +194,19 @@
       <Value xsi:type="xsd:boolean">true</Value>
     </Variable>
     <Variable Type="float" Name="Face.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">-6</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Face.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
     </Variable>
     <Variable Type="float" Name="FaceArt.Height" SetsValue="true">
-      <Value xsi:type="xsd:float">-15</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="FaceArt.HeightUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
     </Variable>
     <Variable Type="float" Name="FaceArt.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">-6</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="FaceArt.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -230,7 +236,7 @@
       <Value xsi:type="xsd:float">0</Value>
     </Variable>
     <Variable Type="float" Name="FaceHighlight.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">-24</Value>
+      <Value xsi:type="xsd:float">-30</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="FaceHighlight.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -248,7 +254,7 @@
       <Value xsi:type="xsd:float">11</Value>
     </Variable>
     <Variable Type="float" Name="Highlight.Height" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Highlight.HeightUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -263,7 +269,7 @@
       <Value xsi:type="xsd:boolean">false</Value>
     </Variable>
     <Variable Type="float" Name="Highlight.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-12</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Highlight.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
