@@ -319,13 +319,27 @@ public class Screen : ILifecycleEvents
     public void Add(GraphicalUiElement visual, Layer? layer = null)
         => Cameras[0].Add(visual, layer ?? Layer);
 
-    /// <summary>Removes a Gum element previously added with <see cref="Add(FrameworkElement, Layer?)"/>.</summary>
+    /// <summary>Removes a Forms control. See <see cref="Remove(GraphicalUiElement)"/>.</summary>
     public void Remove(FrameworkElement element)
-        => Cameras[0].Remove(element);
+        => Remove(element.Visual);
 
-    /// <summary>Removes a Gum visual previously added with <see cref="Add(GraphicalUiElement, Layer?)"/>.</summary>
+    /// <summary>
+    /// Removes a Gum visual added with <see cref="Add(GraphicalUiElement, Layer?)"/>,
+    /// <see cref="AddOverlay(GraphicalUiElement)"/>, or <see cref="Camera.Add(GraphicalUiElement, Layer?)"/>
+    /// on any camera. Idempotent: a visual that is not on this screen is ignored, so removing twice is safe.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The visual belongs to an entity; call <see cref="Entity.Remove(GraphicalUiElement)"/> instead.</exception>
     public void Remove(GraphicalUiElement visual)
-        => Cameras[0].Remove(visual);
+    {
+        if (_gumByVisual.TryGetValue(visual, out var renderable))
+        {
+            if (renderable.Parent != null)
+                throw new InvalidOperationException(
+                    "This Gum visual was added to an entity with Entity.Add. Remove it with entity.Remove(visual) instead.");
+            renderable.OwningCamera?.Remove(visual);
+        }
+        _overlayRoot?.Children.Remove(visual);
+    }
 
     // ---------- Overlay (full-window, shared across cameras) ----------
 
@@ -355,13 +369,6 @@ public class Screen : ILifecycleEvents
     /// <summary>Adds a Gum Forms control to the screen-level overlay. See <see cref="AddOverlay(GraphicalUiElement)"/>.</summary>
     public void AddOverlay(FrameworkElement element)
         => AddOverlay(element.Visual);
-
-    /// <summary>Removes a visual previously added with <see cref="AddOverlay(GraphicalUiElement)"/>.</summary>
-    public void RemoveOverlay(GraphicalUiElement visual)
-        => OverlayRoot.Children.Remove(visual);
-
-    /// <summary>Removes a Forms control previously added with <see cref="AddOverlay(FrameworkElement)"/>.</summary>
-    public void RemoveOverlay(FrameworkElement element) => RemoveOverlay(element.Visual);
 
     /// <summary>
     /// Registers an existing Gum root as a screen-level overlay without reparenting it. Unlike

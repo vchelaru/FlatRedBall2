@@ -133,6 +133,48 @@ public class GumHudTests
     }
 
     [Fact]
+    public void Remove_VisualAddedWithAddOverlay_UnparentsFromOverlayRoot()
+    {
+        var screen = new TestScreen();
+        var visual = new ContainerRuntime();
+        screen.AddOverlay(visual);
+
+        screen.Remove(visual);
+
+        screen.OverlayRoot.Children.ShouldNotContain(visual);
+    }
+
+    [Fact]
+    public void Remove_VisualAddedOnSecondCamera_UnparentsAndUnregisters()
+    {
+        var screen = new TestScreen();
+        var second = new Camera();
+        screen.Cameras.Add(second);
+        var visual = new ContainerRuntime();
+        second.Add(visual);
+
+        screen.Remove(visual);
+
+        second.UiRoot.Children.ShouldNotContain(visual);
+        screen.GumRenderables.ShouldNotContain(r => r.Visual == visual);
+    }
+
+    [Fact]
+    public void Remove_VisualAddedToEntity_Throws()
+    {
+        var engine = new FlatRedBallService();
+        engine.Start<TestScreen>();
+        engine.Update(new Microsoft.Xna.Framework.GameTime());
+        var screen = (TestScreen)engine.CurrentScreen;
+        var entity = new Entity();
+        screen.Register(entity);
+        var visual = new ContainerRuntime();
+        entity.Add(visual);
+
+        Should.Throw<System.InvalidOperationException>(() => screen.Remove(visual));
+    }
+
+    [Fact]
     public void Activation_UnifiesGumRootWithActiveScreenOverlayRoot()
     {
         // #659: element.AddToRoot() (-> GumService.Root) and screen.AddOverlay() (-> OverlayRoot)
