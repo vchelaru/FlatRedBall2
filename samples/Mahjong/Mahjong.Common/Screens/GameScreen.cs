@@ -37,6 +37,7 @@ public class GameScreen : Screen
     private FeltGum _felt = null!;
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
+    private TileAtlas _atlas = null!;
     private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] _iconArts = [];
     public Board Board => _board;
     public Deal Deal => _deal;
@@ -171,7 +172,7 @@ public class GameScreen : Screen
     private TileAtlas GetAtlas()
     {
         _atlasScale = Math.Max(MinAtlasScale, Camera.PixelsPerUnit);
-        return TileAtlas.GetOrCreate(Engine.GraphicsDevice,
+        return _atlas = TileAtlas.GetOrCreate(Engine.GraphicsDevice,
             _geometry.TileWidth - _tuning.TileGap, _geometry.TileHeight - _tuning.TileGap, _tuning.BlockedDimAlpha, _atlasScale);
     }
 
@@ -252,6 +253,7 @@ public class GameScreen : Screen
             case TapResult.Matched:
                 _tiles[selectedBefore!.Value].PlayRemove(_tuning);
                 tile.PlayRemove(_tuning);
+                _outlines.Clear();
                 if (_board.IsWon) ShowWin();
                 else UpdateNoMovesPrompt();
                 break;
@@ -272,6 +274,7 @@ public class GameScreen : Screen
         if (_board.IsWon || _board.Undo() is not (int a, int b)) return;
         _tiles[a].Restore();
         _tiles[b].Restore();
+        _outlines.Clear();
         _hint = null;
         UpdateNoMovesPrompt();
         RefreshTiles();
@@ -332,6 +335,20 @@ public class GameScreen : Screen
         catch (Exception e) when (e is FlatRedBall2.IO.StorageException or InvalidOperationException) { }
     }
 
+    // Each tile's visible outline, kept until a tile is removed or restored (shuffle moves no tiles).
+    private readonly Dictionary<int, IReadOnlyList<OutlineEdge>> _outlines = new();
+
+    /// <summary>The outline of the part of <paramref name="tile"/> no later-drawn tile covers, in tile-local units.</summary>
+    private IReadOnlyList<OutlineEdge> OutlineOf(Tile tile)
+    {
+        if (_outlines.TryGetValue(tile.Index, out var cached)) return cached;
+        float w = _atlas.TileWidth, h = _atlas.TileVisualHeight;
+        var covers = _tiles
+            .Where(t => t.Z > tile.Z && !_board.IsRemoved(t.Index))
+            .Select(t => new OutlineRect(t.RestX - tile.RestX, t.RestY - tile.RestY - h, t.RestX - tile.RestX + w, t.RestY - tile.RestY));
+        return _outlines[tile.Index] = VisibleOutline.Trace(new OutlineRect(0, -h, w, 0), covers);
+    }
+
     private void RefreshTiles()
     {
         foreach (var tile in _tiles)
@@ -343,7 +360,7 @@ public class GameScreen : Screen
                 : _hint is (int a, int b) && (a == i || b == i) ? TileLook.Hinted
                 : _hoveredIndex == i ? TileLook.Hovered
                 : TileLook.None;
-            tile.SetLook(look, blocked: !_board.IsFree(i));
+            tile.SetLook(look, blocked: !_board.IsFree(i), look == TileLook.None ? [] : OutlineOf(tile));
         }
 
         int moves = _board.AvailableMoveCount;

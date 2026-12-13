@@ -34,6 +34,11 @@ internal sealed class TileAtlas
     /// <summary>The tile visual's full height: the face plus the thickness band below it.</summary>
     public float TileVisualHeight { get; }
 
+    public float TileWidth { get; }
+
+    /// <summary>Corner radius of the outline in the highlight cells; <see cref="Entities.Tile"/> cuts its corners from there.</summary>
+    public float OutlineCornerRadius { get; }
+
     private TileAtlas(GraphicsDevice device, float width, float faceHeight, int dimAlpha, float scale)
     {
         _key = (width, faceHeight, dimAlpha, scale);
@@ -42,6 +47,8 @@ internal sealed class TileAtlas
         // Face is band-shorter than the tile (RelativeToParent), so the band hangs below the face height.
         tile.Height = faceHeight - tile.Face.Height;
         TileVisualHeight = tile.Height;
+        TileWidth = width;
+        OutlineCornerRadius = tile.Highlight.CornerRadius;
         Layout = new TileAtlasLayout(width + PadLeft + PadRight, tile.Height + PadTop + PadBottom, scale, MaxTextureSize);
         Texture = new RenderTarget2D(device, Layout.TextureWidth, Layout.TextureHeight, mipMap: false,
             SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
