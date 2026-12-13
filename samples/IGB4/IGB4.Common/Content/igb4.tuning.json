@@ -44,7 +44,6 @@
   "ScorePopupStartScale": 0.3,
   "ScorePopupFadeSeconds": 0.4,
   "ScorePopupRise": 40,
-  "ScorePopupStackSpacing": 24,
 
   "OverlayInputDelaySeconds": 0.6
 }

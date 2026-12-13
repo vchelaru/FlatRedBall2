@@ -15,7 +15,7 @@
           "Name": "AmountText.FontSize",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 20
+          "ValueAsInt": 24
         },
         {
           "Name": "AmountText.Green",
@@ -34,6 +34,12 @@
           "Type": "DimensionUnitType",
           "SetsValue": true,
           "ValueAsInt": 4
+        },
+        {
+          "Name": "AmountText.OutlineThickness",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 2
         },
         {
           "Name": "AmountText.Red",
@@ -93,25 +99,31 @@
           "Name": "X",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": 32
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
         },
         {
           "Name": "Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -74
+          "ValueAsFloat": 0
         },
         {
           "Name": "YOrigin",
           "Type": "VerticalAlignment",
           "SetsValue": true,
-          "ValueAsInt": 2
+          "ValueAsInt": 1
         },
         {
           "Name": "YUnits",
           "Type": "PositionUnitType",
           "SetsValue": true,
-          "ValueAsInt": 5
+          "ValueAsInt": 1
         }
       ],
       "VariableLists": []

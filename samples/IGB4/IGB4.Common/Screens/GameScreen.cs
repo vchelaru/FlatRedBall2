@@ -59,14 +59,10 @@ public class GameScreen : Screen
     private sealed class ScorePopup
     {
         public required ScorePopupGum Visual { get; init; }
-        public required int Slot { get; init; }
-        public required float BaseX { get; init; }
-        public required float BaseY { get; init; }
+        /// <summary>World position of the popped group the points came from.</summary>
+        public required Vector2 Anchor { get; init; }
         public float Age { get; set; }
         public float Scale { get; set; } = 1f;
-        // Full-size text bounds, so scaling can grow from the center instead of the top-left.
-        public float FullWidth { get; set; }
-        public float FullHeight { get; set; }
     }
 
     public override DisplaySettings? PreferredDisplaySettings => new()
@@ -178,19 +174,14 @@ public class GameScreen : Screen
         UpdateScorePopups(time.DeltaSeconds);
     }
 
-    private void SpawnScorePopup(int points)
+    private void SpawnScorePopup(int points, Vector2 anchor)
     {
         var visual = new ScorePopupGum();
         visual.AmountText.Text = $"+{points:N0}";
-        // Each live popup holds a slot; a new one takes the lowest free slot so quick awards stack.
         var popup = new ScorePopup
         {
             Visual = visual,
-            Slot = PopupSlots.FirstFree(_popups.Select(p => p.Slot)),
-            BaseX = visual.Visual.X,
-            BaseY = visual.Visual.Y,
-            FullWidth = visual.AmountText.GetAbsoluteWidth(),
-            FullHeight = visual.AmountText.GetAbsoluteHeight(),
+            Anchor = anchor,
             // The tween's first setter call comes a frame later; start small so nothing draws full size first.
             Scale = _tuning.ScorePopupStartScale,
         };
@@ -219,15 +210,14 @@ public class GameScreen : Screen
 
     private void UpdateScorePopup(ScorePopup popup)
     {
-        float t = popup.Age / _tuning.ScorePopupSeconds;
-        // The container is anchored at its left and bottom; shift it so the text grows from its center.
-        float shrink = 1f - popup.Scale;
         var text = popup.Visual.AmountText;
+        // The popup's origin is its center, so scaling grows it in place.
         text.FontScale = popup.Scale;
-        popup.Visual.Visual.X = popup.BaseX + shrink * popup.FullWidth / 2f;
-        // Gum Y is down, and the popup is anchored from the bottom, so rising is a more negative Y.
-        popup.Visual.Visual.Y = popup.BaseY - popup.Slot * _tuning.ScorePopupStackSpacing - _tuning.ScorePopupRise * t
-            - shrink * popup.FullHeight / 2f;
+        // Converted every frame, not once, so the popup stays over its balls when the window resizes.
+        var world = ScorePopupPlacement.WorldPositionAt(popup.Anchor, popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupRise);
+        var canvas = Camera.WorldToCanvas(world);
+        popup.Visual.Visual.X = canvas.X;
+        popup.Visual.Visual.Y = canvas.Y;
         text.Alpha = (int)(255 * PopupFade.Alpha(popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupFadeSeconds));
     }
 
@@ -274,7 +264,10 @@ public class GameScreen : Screen
                 _shotBalls.Remove(landed.Shot.Id);
                 _gridBalls[landed.Resolution.AttachedCell] = ball;
                 if (landed.Points > 0 && landed.Shot.ShooterIndex == 0)
-                    SpawnScorePopup(landed.Points);
+                {
+                    var popped = landed.Resolution.Matched.Select(m => _sim.ToWorld(m.Cell)).ToList();
+                    SpawnScorePopup(landed.Points, ScorePopupPlacement.Anchor(popped));
+                }
                 if (landed.Resolution.IsMatch)
                 {
                     PopFrameProbe.Active?.MarkPop();
@@ -475,7 +468,12 @@ public class GameScreen : Screen
 #if DEBUG
         if (_scrollDebugText == null)
         {
-            _scrollDebugText = new Gum.GueDeriving.TextRuntime { X = 8, Y = 8, FontSize = 18 };
+            _scrollDebugText = new Gum.GueDeriving.TextRuntime
+            {
+                X = 8, Y = 8, FontSize = 18,
+                // A code-made TextRuntime defaults to a system font, which oversampling cannot rebuild on web.
+                Font = "Fonts/LiberationSans-Regular.ttf",
+            };
             Add(_scrollDebugText, _hudLayer);
         }
         _scrollDebugText.Text = $"scroll {_sim.Speed.Current:0.0}  t={_sim.Speed.Elapsed:0}s";

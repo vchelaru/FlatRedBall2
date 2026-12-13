@@ -44,6 +44,9 @@ public class Game1 : Game
                 : "GumProject/GumProject.gumj",
             // Shape-only scene: grouped order saves only two draw calls here, and its overlap checks cost ~5 ms a frame on web.
             GumDrawOrder = GumDrawOrder.Hierarchical,
+            // Rebuild fonts at the drawn size so text stays sharp in a window larger than the
+            // 540x900 design. Every Text font is the bundled .ttf: a system font name breaks on web.
+            UseFontOversampling = true,
         });
         // Inactive unless launched with --frb-auto; stripped from Release builds. Called before the
         // first screen starts so the screen's game seed comes from automation's seeded Random.
