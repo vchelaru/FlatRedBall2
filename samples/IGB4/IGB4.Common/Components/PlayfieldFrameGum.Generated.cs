@@ -38,6 +38,8 @@ partial class PlayfieldFrameGum : global::Gum.Forms.Controls.FrameworkElement
     public RectangleRuntime BandRounded { get; protected set; }
     public RectangleRuntime BandTop { get; protected set; }
     public RectangleRuntime Walls { get; protected set; }
+    public RectangleRuntime WallFootLeft { get; protected set; }
+    public RectangleRuntime WallFootRight { get; protected set; }
 
     public PlayfieldFrameGum(InteractiveGue visual) : base(visual)
     {
@@ -187,6 +189,52 @@ partial class PlayfieldFrameGum : global::Gum.Forms.Controls.FrameworkElement
         Walls.Tag = this.Visual.ElementSave?.GetInstance("Walls");
         Walls.ElementGueContainingThis = this.Visual;
         Walls.Name = "Walls";
+        WallFootLeft = new global::Gum.GueDeriving.RectangleRuntime();
+        WallFootLeft.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (WallFootLeft.ElementSave != null) WallFootLeft.AddStatesAndCategoriesRecursivelyToGue(WallFootLeft.ElementSave);
+        if (WallFootLeft.ElementSave != null)
+        {
+            if ((object)this.WallFootLeft is global::Gum.Wireframe.InteractiveGue WallFootLeftInteractive) WallFootLeftInteractive.ExposeChildrenEvents = false;
+            this.WallFootLeft.Alpha2 = 255;
+            this.WallFootLeft.Blue2 = 0;
+            this.WallFootLeft.DropshadowOffsetY = 3f;
+            this.WallFootLeft.GradientInnerRadius = 50f;
+            this.WallFootLeft.GradientOuterRadius = 100f;
+            this.WallFootLeft.GradientX2 = 100f;
+            this.WallFootLeft.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.WallFootLeft.GradientY2 = 100f;
+            this.WallFootLeft.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.WallFootLeft.Green2 = 255;
+            this.WallFootLeft.Red2 = 255;
+            this.WallFootLeft.StrokeWidth = 2f;
+        }
+        WallFootLeft.AfterFullCreation();
+        WallFootLeft.Tag = this.Visual.ElementSave?.GetInstance("WallFootLeft");
+        WallFootLeft.ElementGueContainingThis = this.Visual;
+        WallFootLeft.Name = "WallFootLeft";
+        WallFootRight = new global::Gum.GueDeriving.RectangleRuntime();
+        WallFootRight.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (WallFootRight.ElementSave != null) WallFootRight.AddStatesAndCategoriesRecursivelyToGue(WallFootRight.ElementSave);
+        if (WallFootRight.ElementSave != null)
+        {
+            if ((object)this.WallFootRight is global::Gum.Wireframe.InteractiveGue WallFootRightInteractive) WallFootRightInteractive.ExposeChildrenEvents = false;
+            this.WallFootRight.Alpha2 = 255;
+            this.WallFootRight.Blue2 = 0;
+            this.WallFootRight.DropshadowOffsetY = 3f;
+            this.WallFootRight.GradientInnerRadius = 50f;
+            this.WallFootRight.GradientOuterRadius = 100f;
+            this.WallFootRight.GradientX2 = 100f;
+            this.WallFootRight.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.WallFootRight.GradientY2 = 100f;
+            this.WallFootRight.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.WallFootRight.Green2 = 255;
+            this.WallFootRight.Red2 = 255;
+            this.WallFootRight.StrokeWidth = 2f;
+        }
+        WallFootRight.AfterFullCreation();
+        WallFootRight.Tag = this.Visual.ElementSave?.GetInstance("WallFootRight");
+        WallFootRight.ElementGueContainingThis = this.Visual;
+        WallFootRight.Name = "WallFootRight";
     }
     protected virtual void InitializeInstancesFromVisual()
     {
@@ -194,6 +242,8 @@ partial class PlayfieldFrameGum : global::Gum.Forms.Controls.FrameworkElement
         BandRounded = this.Visual?.GetGraphicalUiElementByName("BandRounded") as global::Gum.GueDeriving.RectangleRuntime;
         BandTop = this.Visual?.GetGraphicalUiElementByName("BandTop") as global::Gum.GueDeriving.RectangleRuntime;
         Walls = this.Visual?.GetGraphicalUiElementByName("Walls") as global::Gum.GueDeriving.RectangleRuntime;
+        WallFootLeft = this.Visual?.GetGraphicalUiElementByName("WallFootLeft") as global::Gum.GueDeriving.RectangleRuntime;
+        WallFootRight = this.Visual?.GetGraphicalUiElementByName("WallFootRight") as global::Gum.GueDeriving.RectangleRuntime;
     }
     protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("PlayfieldFrameGum");
     protected virtual void AssignParents()
@@ -202,6 +252,8 @@ partial class PlayfieldFrameGum : global::Gum.Forms.Controls.FrameworkElement
         this.Visual.AddChild(this.BandRounded);
         this.Visual.AddChild(this.BandTop);
         this.Visual.AddChild(this.Walls);
+        this.Visual.AddChild(this.WallFootLeft);
+        this.Visual.AddChild(this.WallFootRight);
     }
     protected virtual void ApplyDefaultVariables()
     {
@@ -271,6 +323,39 @@ partial class PlayfieldFrameGum : global::Gum.Forms.Controls.FrameworkElement
         this.Walls.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
         this.Walls.Y = -14f;
         this.Walls.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Top;
+
+        this.WallFootLeft.CornerRadius = 0f;
+        this.WallFootLeft.FillBlue = 92;
+        this.WallFootLeft.FillGreen = 46;
+        this.WallFootLeft.FillRed = 58;
+        this.WallFootLeft.Height = 26f;
+        this.WallFootLeft.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.WallFootLeft.IsFilled = true;
+        this.WallFootLeft.StrokeWidth = 0f;
+        this.WallFootLeft.Width = 14f;
+        this.WallFootLeft.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.WallFootLeft.X = 0f;
+        this.WallFootLeft.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Left;
+        this.WallFootLeft.Y = -48f;
+        this.WallFootLeft.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.WallFootLeft.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.WallFootRight.CornerRadius = 0f;
+        this.WallFootRight.FillBlue = 92;
+        this.WallFootRight.FillGreen = 46;
+        this.WallFootRight.FillRed = 58;
+        this.WallFootRight.Height = 26f;
+        this.WallFootRight.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.WallFootRight.IsFilled = true;
+        this.WallFootRight.StrokeWidth = 0f;
+        this.WallFootRight.Width = 14f;
+        this.WallFootRight.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.WallFootRight.X = 0f;
+        this.WallFootRight.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
+        this.WallFootRight.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+        this.WallFootRight.Y = -48f;
+        this.WallFootRight.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.WallFootRight.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
     }
     private bool _isGeneratedVisualBuilt;
