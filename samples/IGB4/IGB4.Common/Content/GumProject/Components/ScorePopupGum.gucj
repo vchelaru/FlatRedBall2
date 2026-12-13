@@ -51,7 +51,7 @@
           "Name": "AmountText.Text",
           "Type": "string",
           "SetsValue": true,
-          "ValueAsString": "\u002B0"
+          "ValueAsString": "+0"
         },
         {
           "Name": "AmountText.Width",
@@ -64,6 +64,24 @@
           "Type": "DimensionUnitType",
           "SetsValue": true,
           "ValueAsInt": 4
+        },
+        {
+          "Name": "AmountText.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "AmountText.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "ChildrenLayout",
+          "Type": "ChildrenLayout",
+          "SetsValue": true,
+          "ValueAsInt": 1
         },
         {
           "Name": "Height",
@@ -82,6 +100,84 @@
           "Type": "State",
           "Category": "States and Visibility",
           "ValueAsString": "Default"
+        },
+        {
+          "Name": "TagsText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 182
+        },
+        {
+          "Name": "TagsText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 20
+        },
+        {
+          "Name": "TagsText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 236
+        },
+        {
+          "Name": "TagsText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TagsText.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "TagsText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TagsText.OutlineThickness",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "TagsText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "TagsText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "BANK\nSPLIT\nCOMBO x4"
+        },
+        {
+          "Name": "TagsText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TagsText.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "TagsText.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TagsText.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
         },
         {
           "Name": "Width",
@@ -133,6 +229,10 @@
   "Instances": [
     {
       "Name": "AmountText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "TagsText",
       "BaseType": "Text"
     }
   ],

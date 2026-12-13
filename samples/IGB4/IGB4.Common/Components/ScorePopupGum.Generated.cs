@@ -35,6 +35,7 @@ partial class ScorePopupGum : global::Gum.Forms.Controls.FrameworkElement
         });
     }
     public TextRuntime AmountText { get; protected set; }
+    public TextRuntime TagsText { get; protected set; }
 
     public ScorePopupGum(InteractiveGue visual) : base(visual)
     {
@@ -61,6 +62,7 @@ partial class ScorePopupGum : global::Gum.Forms.Controls.FrameworkElement
                 ((global::Gum.GueDeriving.ContainerRuntime)this.Visual).IsRenderTarget = false;
                  
             }
+            this.Visual.ChildrenLayout = global::Gum.Managers.ChildrenLayout.TopToBottomStack;
             this.Visual.Height = 0f;
             this.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
             this.Visual.Width = 0f;
@@ -131,15 +133,51 @@ partial class ScorePopupGum : global::Gum.Forms.Controls.FrameworkElement
         AmountText.Tag = this.Visual.ElementSave?.GetInstance("AmountText");
         AmountText.ElementGueContainingThis = this.Visual;
         AmountText.Name = "AmountText";
+        TagsText = new global::Gum.GueDeriving.TextRuntime();
+        TagsText.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (TagsText.ElementSave != null) TagsText.AddStatesAndCategoriesRecursivelyToGue(TagsText.ElementSave);
+        if (TagsText.ElementSave != null)
+        {
+            this.TagsText.ExposeChildrenEvents = false;
+            this.TagsText.CustomFontFile = @"";
+            this.TagsText.DropshadowAlpha = 255;
+            this.TagsText.DropshadowBlue = 0;
+            this.TagsText.DropshadowBlur = 3f;
+            this.TagsText.DropshadowGreen = 0;
+            this.TagsText.DropshadowOffsetX = 0f;
+            this.TagsText.DropshadowOffsetY = 3f;
+            this.TagsText.DropshadowRed = 0;
+            this.TagsText.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.TagsText.FontScale = 1f;
+            this.TagsText.FontSize = 18;
+            this.TagsText.HasDropshadow = false;
+            this.TagsText.Height = 50f;
+            this.TagsText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.TagsText.IsBold = false;
+            this.TagsText.IsItalic = false;
+            this.TagsText.LineHeightMultiplier = 1f;
+            this.TagsText.OutlineThickness = 0;
+            this.TagsText.Text = @"Hello";
+            this.TagsText.UseCustomFont = false;
+            this.TagsText.UseFontSmoothing = true;
+            this.TagsText.Width = 100f;
+            this.TagsText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        TagsText.AfterFullCreation();
+        TagsText.Tag = this.Visual.ElementSave?.GetInstance("TagsText");
+        TagsText.ElementGueContainingThis = this.Visual;
+        TagsText.Name = "TagsText";
     }
     protected virtual void InitializeInstancesFromVisual()
     {
         AmountText = this.Visual?.GetGraphicalUiElementByName("AmountText") as global::Gum.GueDeriving.TextRuntime;
+        TagsText = this.Visual?.GetGraphicalUiElementByName("TagsText") as global::Gum.GueDeriving.TextRuntime;
     }
     protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("ScorePopupGum");
     protected virtual void AssignParents()
     {
         this.Visual.AddChild(this.AmountText);
+        this.Visual.AddChild(this.TagsText);
     }
     protected virtual void ApplyDefaultVariables()
     {
@@ -153,6 +191,22 @@ partial class ScorePopupGum : global::Gum.Forms.Controls.FrameworkElement
         this.AmountText.Text = @"+0";
         this.AmountText.Width = 0f;
         this.AmountText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.AmountText.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.AmountText.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.TagsText.Blue = 182;
+        this.TagsText.FontSize = 20;
+        this.TagsText.Green = 236;
+        this.TagsText.Height = 0f;
+        this.TagsText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        ((TextRuntime)this.TagsText).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.TagsText.OutlineThickness = 2;
+        this.TagsText.Red = 255;
+        this.TagsText.Text = "BANK\nSPLIT\nCOMBO x4";
+        this.TagsText.Width = 0f;
+        this.TagsText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.TagsText.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.TagsText.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
 
     }
     private bool _isGeneratedVisualBuilt;

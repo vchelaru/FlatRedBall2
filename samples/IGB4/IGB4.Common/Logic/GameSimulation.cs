@@ -27,14 +27,17 @@ public sealed class ShotState
     public required int Color { get; init; }
     public Vector2 Position { get; set; }
     public Vector2 Velocity { get; set; }
+
+    /// <summary>Times the shot has bounced off a side wall. Any bounce makes it a bank shot.</summary>
+    public int WallBounces { get; set; }
 }
 
 public abstract record SimEvent;
 public sealed record RowAdded(int Row) : SimEvent;
 public sealed record ShotFired(ShotState Shot) : SimEvent;
 /// <param name="Impact">Where the shot stopped, in world space.</param>
-/// <param name="Points">Points the shot scored for its shooter; 0 when it only attached.</param>
-public sealed record ShotLanded(ShotState Shot, ShotResolution Resolution, Vector2 Impact, int Points) : SimEvent;
+/// <param name="Score">What the shot scored for its shooter; zero points and no tags when it only attached.</param>
+public sealed record ShotLanded(ShotState Shot, ShotResolution Resolution, Vector2 Impact, ShotScore Score) : SimEvent;
 public sealed record ShotEscaped(ShotState Shot) : SimEvent;
 public sealed record GameEnded(int ShooterIndex) : SimEvent;
 
@@ -172,6 +175,7 @@ public sealed class GameSimulation
             var position = shot.Position + shot.Velocity * deltaSeconds;
             var velocity = shot.Velocity;
             AimMath.ReflectOffWalls(ref position, ref velocity, WallMinX, WallMaxX);
+            if (MathF.Sign(velocity.X) != MathF.Sign(shot.Velocity.X)) shot.WallBounces++;
             shot.Position = position;
             shot.Velocity = velocity;
 
@@ -199,7 +203,9 @@ public sealed class GameSimulation
         }
 
         var resolution = Grid.Attach(cell.Value, shot.Color);
-        int points = Shooters[shot.ShooterIndex].Score.ApplyShot(resolution.Matched.Count, resolution.Unconnected.Count);
-        Events.Add(new ShotLanded(shot, resolution, shot.Position, points));
+        bool split = resolution.IsMatch && ShotBonus.IsSplit(cell.Value, resolution.Matched.Select(m => m.Cell).ToList());
+        var score = Shooters[shot.ShooterIndex].Score.ApplyShot(resolution.Matched.Count, resolution.Unconnected.Count,
+            bank: shot.WallBounces > 0, split);
+        Events.Add(new ShotLanded(shot, resolution, shot.Position, score));
     }
 }
