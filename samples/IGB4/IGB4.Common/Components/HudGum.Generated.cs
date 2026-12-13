@@ -6,6 +6,7 @@ using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
+using IGB4.Components;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace IGB4.Components;
@@ -40,6 +41,7 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     public ContainerRuntime MultiplierGroup { get; protected set; }
     public TextRuntime MultiplierLabel { get; protected set; }
     public TextRuntime MultiplierText { get; protected set; }
+    public PillButtonGum PauseButton { get; protected set; }
 
     public HudGum(InteractiveGue visual) : base(visual)
     {
@@ -255,6 +257,10 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         MultiplierText.Tag = this.Visual.ElementSave?.GetInstance("MultiplierText");
         MultiplierText.ElementGueContainingThis = this.Visual;
         MultiplierText.Name = "MultiplierText";
+        PauseButton = new IGB4.Components.PillButtonGum();
+        PauseButton.Visual.Tag = this.Visual.ElementSave?.GetInstance("PauseButton");
+        PauseButton.Visual.ElementGueContainingThis = this.Visual;
+        PauseButton.Name = "PauseButton";
     }
     protected virtual void InitializeInstancesFromVisual()
     {
@@ -264,6 +270,7 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         MultiplierGroup = this.Visual?.GetGraphicalUiElementByName("MultiplierGroup") as global::Gum.GueDeriving.ContainerRuntime;
         MultiplierLabel = this.Visual?.GetGraphicalUiElementByName("MultiplierLabel") as global::Gum.GueDeriving.TextRuntime;
         MultiplierText = this.Visual?.GetGraphicalUiElementByName("MultiplierText") as global::Gum.GueDeriving.TextRuntime;
+        PauseButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PillButtonGum>(this.Visual,"PauseButton");
     }
     protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("HudGum");
     protected virtual void AssignParents()
@@ -274,6 +281,7 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.Visual.AddChild(this.MultiplierGroup);
         MultiplierGroup.AddChild(MultiplierLabel);
         MultiplierGroup.AddChild(MultiplierText);
+        this.Visual.AddChild(this.PauseButton.Visual);
     }
     protected virtual void ApplyDefaultVariables()
     {
@@ -346,6 +354,16 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.MultiplierText.X = 0f;
         this.MultiplierText.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
         this.MultiplierText.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.PauseButton.Visual.Height = 44f;
+        this.PauseButton.Text = @"II";
+        this.PauseButton.Visual.Width = 64f;
+        this.PauseButton.Visual.X = 0f;
+        this.PauseButton.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.PauseButton.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.PauseButton.Visual.Y = -9f;
+        this.PauseButton.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.PauseButton.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
     }
     private bool _isGeneratedVisualBuilt;

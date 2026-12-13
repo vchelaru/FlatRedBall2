@@ -252,6 +252,60 @@
           "ValueAsInt": 4
         },
         {
+          "Name": "PauseButton.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 44
+        },
+        {
+          "Name": "PauseButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "II"
+        },
+        {
+          "Name": "PauseButton.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 64
+        },
+        {
+          "Name": "PauseButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PauseButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "PauseButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "PauseButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -9
+        },
+        {
+          "Name": "PauseButton.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "PauseButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 5
+        },
+        {
           "Name": "ScoreGroup.ChildrenLayout",
           "Type": "ChildrenLayout",
           "SetsValue": true,
@@ -472,6 +526,10 @@
     {
       "Name": "MultiplierText",
       "BaseType": "Text"
+    },
+    {
+      "Name": "PauseButton",
+      "BaseType": "PillButtonGum"
     }
   ],
   "Events": [],
