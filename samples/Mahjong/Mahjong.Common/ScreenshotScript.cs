@@ -8,7 +8,7 @@ namespace Mahjong;
 /// <summary>
 /// Diagnostic path: <c>--screenshot &lt;folder&gt;</c> saves back-buffer PNGs of the title screen, a game in
 /// progress at the opening zoom (three matches made, one tile selected, a hint shown), the same game fitted and
-/// at max zoom on the selected tile, the window resized to the other orientation (live relayout), then the win
+/// at max zoom on the selected tile, the window resized to the other orientation (live relayout), the pause panel, then the win
 /// overlay, and exits. <c>--level N</c> picks the level (1-based, default 1). At max zoom it also saves <c>faces.png</c>: every tile kind as baked in the atlas. <c>--window WxH</c> sets the starting window size.
 /// </summary>
 internal sealed class ScreenshotScript
@@ -95,9 +95,17 @@ internal sealed class ScreenshotScript
                 break;
             case 5:
                 Save(game, "resized.png");
-                (engine.CurrentScreen as GameScreen)?.PlayOutSolution();
+                if (engine.CurrentScreen is GameScreen game4) game4.ShowPause(true);
                 break;
             case 6:
+                Save(game, "pause.png");
+                if (engine.CurrentScreen is GameScreen game5)
+                {
+                    game5.ShowPause(false);
+                    game5.PlayOutSolution();
+                }
+                break;
+            case 7:
                 Save(game, "win.png");
                 game.Exit();
                 break;

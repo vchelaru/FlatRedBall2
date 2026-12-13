@@ -37,6 +37,10 @@ public class GameScreen : Screen
     private Layer _removingLayer = null!;
     private Factory<MatchBurst> _burstFactory = null!;
     private PixelTextSizer _textSizer = null!;
+
+    // The pause panel's QR code opens the web build, so a player can carry the game to a phone.
+    private const string PlayUrl = "https://vchelaru.github.io/FlatRedBall2/Mahjong/";
+    private QrCodeSprite _playQr = null!;
     private FeltGum _felt = null!;
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
@@ -90,6 +94,7 @@ public class GameScreen : Screen
         _gum.UndoButton.Click += (_, _) => Undo();
         _gum.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
         WirePause();
+        _playQr = new QrCodeSprite(_gum.PauseOverlay.QrCode, PlayUrl);
         WireSettings();
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         DrawIcons();
@@ -210,6 +215,8 @@ public class GameScreen : Screen
     /// <summary>Screen pixels per world unit for the screen-space felt and HUD: the camera's, without board zoom.</summary>
     private float HudScale => Camera.PixelsPerUnit / Camera.Zoom;
 
+    public override void CustomDestroy() => _playQr.Dispose();
+
     public override void CustomActivity(FrameTime time)
     {
         UpdateView(time);
@@ -223,6 +230,7 @@ public class GameScreen : Screen
         }
         if (Math.Max(MinAtlasScale, HudScale) != _iconScale) DrawIcons();
         _textSizer.Update(HudScale);
+        _playQr.Update(Engine.GraphicsDevice, HudScale);
         foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _iconScale);
 
         if (!_board.IsWon && !_gum.PauseOverlay.IsVisible) _elapsedSeconds += time.DeltaSeconds;
@@ -652,6 +660,9 @@ public class GameScreen : Screen
             _gum.StatsText.Text = _settings.ShowPairsAvailable ? $"{_shownTiles} tiles \u00b7 {moves} pairs available" : $"{_shownTiles} tiles";
         }
     }
+
+    /// <summary>Opens or closes the pause panel, for the screenshot script.</summary>
+    public void ShowPause(bool visible) => _gum.PauseOverlay.IsVisible = visible;
 
     /// <summary>Plays the rest of the deal's known solution, for the screenshot script.</summary>
     public void PlayOutSolution()

@@ -41,6 +41,8 @@ partial class PauseOverlayGum : global::Gum.Forms.Controls.FrameworkElement
     public PrimaryButtonGum ResumeButton { get; protected set; }
     public OutlineButtonGum RestartButton { get; protected set; }
     public OutlineButtonGum QuitButton { get; protected set; }
+    public SpriteRuntime QrCode { get; protected set; }
+    public TextRuntime ScanText { get; protected set; }
 
     public PauseOverlayGum(InteractiveGue visual) : base(visual)
     {
@@ -60,6 +62,8 @@ partial class PauseOverlayGum : global::Gum.Forms.Controls.FrameworkElement
         ResumeButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PrimaryButtonGum>(this.Visual,"ResumeButton");
         RestartButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<OutlineButtonGum>(this.Visual,"RestartButton");
         QuitButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<OutlineButtonGum>(this.Visual,"QuitButton");
+        QrCode = this.Visual?.GetGraphicalUiElementByName("QrCode") as global::Gum.GueDeriving.SpriteRuntime;
+        ScanText = this.Visual?.GetGraphicalUiElementByName("ScanText") as global::Gum.GueDeriving.TextRuntime;
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
