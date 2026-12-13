@@ -15,5 +15,11 @@ public class TitleScreen : Screen
         TileFaces.Apply(gum.TileRight, 9);
         gum.PlayButton.Click += (_, _) => MoveToScreen<GameScreen>();
         Add(gum);
+        // Automation-mode view (no-op without --frb-auto): Play button center in canvas units.
+        var play = gum.PlayButton.Visual;
+        Engine.RegisterStateProvider("buttons", () => new[]
+        {
+            new { play.Name, X = play.AbsoluteLeft + play.GetAbsoluteWidth() / 2, Y = play.AbsoluteTop + play.GetAbsoluteHeight() / 2 },
+        });
     }
 }

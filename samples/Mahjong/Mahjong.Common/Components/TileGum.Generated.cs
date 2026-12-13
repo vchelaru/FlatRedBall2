@@ -39,6 +39,7 @@ partial class TileGum : global::Gum.Forms.Controls.FrameworkElement
         None,
         Selected,
         Hinted,
+        Hovered,
     }
 
     Selection? _selectionState;

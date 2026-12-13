@@ -4,6 +4,9 @@
   <BaseType>Container</BaseType>
   <State>
     <Name>Default</Name>
+    <Variable Type="bool" Name="ExposeChildrenEvents" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
     <Variable Type="float" Name="Background.CornerRadius" SetsValue="true">
       <Value xsi:type="xsd:float">44</Value>
     </Variable>
@@ -14,7 +17,7 @@
       <Value xsi:type="xsd:int">2</Value>
     </Variable>
     <Variable Type="bool" Name="Background.IsFilled" SetsValue="true">
-      <Value xsi:type="xsd:boolean">false</Value>
+      <Value xsi:type="xsd:boolean">true</Value>
     </Variable>
     <Variable Type="int" Name="Background.StrokeAlpha" SetsValue="true">
       <Value xsi:type="xsd:int">255</Value>
@@ -88,34 +91,52 @@
     <Variable Type="float" Name="Width" SetsValue="true">
       <Value xsi:type="xsd:float">400</Value>
     </Variable>
+    <Variable Type="int" Name="Background.FillRed" SetsValue="true">
+      <Value xsi:type="xsd:int">15</Value>
+    </Variable>
+    <Variable Type="int" Name="Background.FillGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">110</Value>
+    </Variable>
+    <Variable Type="int" Name="Background.FillBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">86</Value>
+    </Variable>
   </State>
   <Category>
     <Name>ButtonCategory</Name>
     <State>
       <Name>Enabled</Name>
-      <Variable Type="float" Name="Background.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Background.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="TextInstance.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="TextInstance.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Background.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">0</Value>
       </Variable>
     </State>
     <State>
       <Name>Disabled</Name>
-      <Variable Type="float" Name="Background.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Background.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="TextInstance.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="TextInstance.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Background.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">0</Value>
       </Variable>
     </State>
     <State>
       <Name>Highlighted</Name>
-      <Variable Type="float" Name="Background.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Background.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="TextInstance.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="TextInstance.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Background.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">30</Value>
       </Variable>
     </State>
     <State>
@@ -126,32 +147,44 @@
       <Variable Type="float" Name="TextInstance.Y" SetsValue="true">
         <Value xsi:type="xsd:float">3</Value>
       </Variable>
+      <Variable Type="int" Name="Background.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">60</Value>
+      </Variable>
     </State>
     <State>
       <Name>HighlightedFocused</Name>
-      <Variable Type="float" Name="Background.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Background.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="TextInstance.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="TextInstance.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Background.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">30</Value>
       </Variable>
     </State>
     <State>
       <Name>Focused</Name>
-      <Variable Type="float" Name="Background.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Background.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="TextInstance.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="TextInstance.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Background.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">0</Value>
       </Variable>
     </State>
     <State>
       <Name>DisabledFocused</Name>
-      <Variable Type="float" Name="Background.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Background.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="TextInstance.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="TextInstance.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Background.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">0</Value>
       </Variable>
     </State>
   </Category>

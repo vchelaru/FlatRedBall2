@@ -452,6 +452,51 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
     </State>
+    <State>
+      <Name>Hovered</Name>
+      <Variable Type="int" Name="Face.Alpha2" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">216</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">238</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">245</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeAlpha" SetsValue="true">
+        <Value xsi:type="xsd:int">210</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">117</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">199</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeRed" SetsValue="true">
+        <Value xsi:type="xsd:int">250</Value>
+      </Variable>
+      <Variable Type="float" Name="Highlight.StrokeWidth" SetsValue="true">
+        <Value xsi:type="xsd:float">3</Value>
+      </Variable>
+      <Variable Type="bool" Name="Highlight.Visible" SetsValue="true">
+        <Value xsi:type="xsd:boolean">true</Value>
+      </Variable>
+    </State>
   </Category>
   <Instance Name="Band" BaseType="Rectangle" />
   <Instance Name="Face" BaseType="Rectangle" />

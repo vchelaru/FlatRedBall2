@@ -4,6 +4,9 @@
   <BaseType>Container</BaseType>
   <State>
     <Name>Default</Name>
+    <Variable Type="bool" Name="ExposeChildrenEvents" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
     <Variable Type="ButtonCategory" Name="ButtonCategoryState" SetsValue="true">
       <Value xsi:type="xsd:string">Enabled</Value>
     </Variable>
@@ -141,29 +144,83 @@
     <Name>ButtonCategory</Name>
     <State>
       <Name>Enabled</Name>
-      <Variable Type="float" Name="Face.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Face.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="IconArt.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="IconArt.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">254</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">248</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">233</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">224</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">196</Value>
       </Variable>
     </State>
     <State>
       <Name>Disabled</Name>
-      <Variable Type="float" Name="Face.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Face.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="IconArt.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="IconArt.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">254</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">248</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">233</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">224</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">196</Value>
       </Variable>
     </State>
     <State>
       <Name>Highlighted</Name>
-      <Variable Type="float" Name="Face.Y" Category="Position" SetsValue="true">
-        <Value xsi:type="xsd:float">0</Value>
+      <Variable Type="float" Name="Face.Y" SetsValue="true">
+        <Value xsi:type="xsd:float">-3</Value>
       </Variable>
-      <Variable Type="float" Name="IconArt.Y" Category="Position" SetsValue="true">
-        <Value xsi:type="xsd:float">0</Value>
+      <Variable Type="float" Name="IconArt.Y" SetsValue="true">
+        <Value xsi:type="xsd:float">-3</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">245</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">238</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">216</Value>
       </Variable>
     </State>
     <State>
@@ -174,32 +231,104 @@
       <Variable Type="float" Name="IconArt.Y" SetsValue="true">
         <Value xsi:type="xsd:float">4</Value>
       </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">244</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">239</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">225</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">220</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">208</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">176</Value>
+      </Variable>
     </State>
     <State>
       <Name>HighlightedFocused</Name>
-      <Variable Type="float" Name="Face.Y" Category="Position" SetsValue="true">
-        <Value xsi:type="xsd:float">0</Value>
+      <Variable Type="float" Name="Face.Y" SetsValue="true">
+        <Value xsi:type="xsd:float">-3</Value>
       </Variable>
-      <Variable Type="float" Name="IconArt.Y" Category="Position" SetsValue="true">
-        <Value xsi:type="xsd:float">0</Value>
+      <Variable Type="float" Name="IconArt.Y" SetsValue="true">
+        <Value xsi:type="xsd:float">-3</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">245</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">238</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">216</Value>
       </Variable>
     </State>
     <State>
       <Name>Focused</Name>
-      <Variable Type="float" Name="Face.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Face.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="IconArt.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="IconArt.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">254</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">248</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">233</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">224</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">196</Value>
       </Variable>
     </State>
     <State>
       <Name>DisabledFocused</Name>
-      <Variable Type="float" Name="Face.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="Face.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
       </Variable>
-      <Variable Type="float" Name="IconArt.Y" Category="Position" SetsValue="true">
+      <Variable Type="float" Name="IconArt.Y" SetsValue="true">
         <Value xsi:type="xsd:float">0</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">254</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">248</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Red2" SetsValue="true">
+        <Value xsi:type="xsd:int">233</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Green2" SetsValue="true">
+        <Value xsi:type="xsd:int">224</Value>
+      </Variable>
+      <Variable Type="int" Name="Face.Blue2" SetsValue="true">
+        <Value xsi:type="xsd:int">196</Value>
       </Variable>
     </State>
   </Category>

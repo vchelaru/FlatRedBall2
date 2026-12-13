@@ -20,6 +20,7 @@ public class GameScreen : Screen
     private Deal _deal = null!;
     private GameScreenGum _gum = null!;
     private (int A, int B)? _hint;
+    private int _hoveredIndex = -1;
     private double _elapsedSeconds;
     private double _messageSecondsLeft;
     private int _shownTiles = -1, _shownMoves = -1;
@@ -69,6 +70,28 @@ public class GameScreen : Screen
         Add(_gum, hud);
 
         RefreshTiles();
+        // Automation-mode view of the board (no-op without --frb-auto), so a driver can play by clicking.
+        Engine.RegisterStateProvider("board", () => new
+        {
+            Remaining = _board.RemainingCount,
+            Won = _board.IsWon,
+            Moves = _board.AvailableMoveCount,
+            Selected = _board.SelectedIndex ?? -1,
+            Tiles = _tiles.Select(t => new
+            {
+                t.Index, Kind = _board.GetKind(t.Index), Free = _board.IsFree(t.Index), Removed = _board.IsRemoved(t.Index),
+                CenterX = t.RestX + _tuning.TileWidth / 2, CenterY = t.RestY - _tuning.TileHeight / 2,
+            }).ToArray(),
+        });
+        Engine.RegisterStateProvider("buttons", () => new[]
+        {
+            _gum.BackButton, _gum.SettingsButton, _gum.HintButton, _gum.UndoButton, _gum.ShuffleButton,
+            (Gum.Forms.Controls.FrameworkElement)_gum.WinOverlay.ReplayButton, _gum.WinOverlay.MenuButton,
+        }.Select(b => new
+        {
+            b.Visual.Name,
+            X = b.Visual.AbsoluteLeft + b.Visual.GetAbsoluteWidth() / 2, Y = b.Visual.AbsoluteTop + b.Visual.GetAbsoluteHeight() / 2,
+        }).ToArray());
         // Content edits rebuild the board with the same deal; progress restarts.
         int seed = Seed.Value;
         WatchContentDirectory("Content", _ => this.RestartScreen(s => s.Seed = seed));
@@ -116,8 +139,16 @@ public class GameScreen : Screen
         }
 
         var cursor = Engine.Input.Cursor;
-        if (cursor.PrimaryPressed && !_board.IsWon && TileUnder(cursor.WorldPosition) is Tile tile)
-            TapTile(tile);
+        var under = _board.IsWon ? null : TileUnder(cursor.WorldPosition);
+        if (cursor.PrimaryPressed && under != null)
+            TapTile(under);
+
+        int hovered = under != null && _board.IsFree(under.Index) ? under.Index : -1;
+        if (hovered != _hoveredIndex)
+        {
+            _hoveredIndex = hovered;
+            RefreshTiles();
+        }
     }
 
     private Tile? TileUnder(System.Numerics.Vector2 world)
@@ -209,6 +240,7 @@ public class GameScreen : Screen
             tile.Visual.SelectionState =
                 _board.SelectedIndex == i ? TileGum.Selection.Selected
                 : _hint is (int a, int b) && (a == i || b == i) ? TileGum.Selection.Hinted
+                : _hoveredIndex == i ? TileGum.Selection.Hovered
                 : TileGum.Selection.None;
             tile.Visual.Dim.FillAlpha = _board.IsFree(i) ? 0 : _tuning.BlockedDimAlpha;
         }

@@ -24,5 +24,6 @@
   <ItemGroup>
     <!-- The shipped layout is tested too: a hand-edited layout must stay clearable. -->
     <None Include="../Mahjong.Common/Content/Data/*.json" Link="Content/Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Mahjong.Common/Content/GumProject/Components/*.gucx" Link="Content/GumProject/Components/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
