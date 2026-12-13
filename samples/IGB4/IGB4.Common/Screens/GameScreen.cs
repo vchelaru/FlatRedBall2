@@ -202,6 +202,10 @@ public class GameScreen : Screen
     {
         var visual = new ScorePopupGum();
         visual.AmountText.Text = $"+{points:N0}";
+        // On the overlay the font is in screen pixels; see ScorePopupPlacement for why it is rastered large.
+        float pixelsPerUnit = Camera.PixelsPerUnit;
+        visual.AmountText.FontSize = ScorePopupPlacement.OverlayFontSize(visual.AmountText.FontSize, pixelsPerUnit);
+        visual.AmountText.OutlineThickness = (int)MathF.Round(visual.AmountText.OutlineThickness * pixelsPerUnit * ScorePopupPlacement.MaxPopScale);
         var popup = new ScorePopup
         {
             Visual = visual,
@@ -210,7 +214,7 @@ public class GameScreen : Screen
             Scale = _tuning.ScorePopupStartScale,
         };
         _popups.Add(popup);
-        Add(visual, _hudLayer);
+        AddOverlay(visual);
         this.Tween(v => popup.Scale = v, _tuning.ScorePopupStartScale, 1f,
             TimeSpan.FromSeconds(_tuning.ScorePopupScaleInSeconds), InterpolationType.Elastic, Easing.Out);
         UpdateScorePopup(popup);
@@ -236,12 +240,16 @@ public class GameScreen : Screen
     {
         var text = popup.Visual.AmountText;
         // The popup's origin is its center, so scaling grows it in place.
-        text.FontScale = popup.Scale;
+        text.FontScale = ScorePopupPlacement.OverlayFontScale(popup.Scale);
         // Converted every frame, not once, so the popup stays over its balls when the window resizes.
         var world = ScorePopupPlacement.WorldPositionAt(popup.Anchor, popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupRise);
-        var canvas = Camera.WorldToCanvas(world);
-        popup.Visual.Visual.X = canvas.X;
-        popup.Visual.Visual.Y = canvas.Y;
+        var backBuffer = Engine.GraphicsDevice.PresentationParameters;
+        float pixelsPerUnit = Camera.PixelsPerUnit;
+        var screen = ScorePopupPlacement.ViewportToBackBuffer(Camera.WorldToScreen(world),
+            backBuffer.BackBufferWidth, backBuffer.BackBufferHeight,
+            Camera.OrthogonalWidth * pixelsPerUnit, Camera.OrthogonalHeight * pixelsPerUnit);
+        popup.Visual.Visual.X = screen.X;
+        popup.Visual.Visual.Y = screen.Y;
         text.Alpha = (int)(255 * PopupFade.Alpha(popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupFadeSeconds));
     }
 
@@ -422,6 +430,8 @@ public class GameScreen : Screen
     private void SetPaused(bool paused)
     {
         Engine.Input.Cursor.IsRelativeMode = !paused;
+        // The overlay draws above the pause and game-over panels, so popups hide while either is up.
+        foreach (var popup in _popups) popup.Visual.IsVisible = !paused;
         if (paused)
         {
             PauseThisScreen();
@@ -472,6 +482,7 @@ public class GameScreen : Screen
 
     private void ShowGameOverOverlay()
     {
+        foreach (var popup in _popups) popup.Visual.IsVisible = false;
         Engine.Input.Cursor.IsRelativeMode = false;
         PauseThisScreen();
         var score = _sim.Shooters[0].Score;

@@ -3,8 +3,17 @@ using System.Numerics;
 namespace IGB4.Logic;
 
 /// <summary>Where a "+N" score popup sits: over the balls that earned it, rising as it ages.</summary>
+/// <remarks>
+/// The popup is drawn on the screen overlay, where Gum's zoom is 1, so its font is sized in screen
+/// pixels. With oversampling on, Gum rebuilds a text's font whenever <c>FontScale</c> times zoom
+/// passes 1 and changes, and the elastic pop-in changes it every frame. Rastering the font once at
+/// the largest size the pop-in reaches keeps <c>FontScale</c> at or below 1, so it never rebuilds.
+/// </remarks>
 public static class ScorePopupPlacement
 {
+    /// <summary>Upper bound of the elastic pop-in's overshoot, as a multiple of full size.</summary>
+    public const float MaxPopScale = 1.3f;
+
     /// <summary>The centroid of the popped balls' world positions.</summary>
     public static Vector2 Anchor(IReadOnlyList<Vector2> popped)
     {
@@ -16,4 +25,19 @@ public static class ScorePopupPlacement
     /// <summary>World position at <paramref name="age"/>: the anchor plus a linear rise over the lifetime.</summary>
     public static Vector2 WorldPositionAt(Vector2 anchor, float age, float lifetime, float rise) =>
         anchor + new Vector2(0f, rise * age / lifetime);
+
+    /// <summary>Screen-pixel font size for a popup whose full size is <paramref name="endFontSize"/> design units.</summary>
+    public static int OverlayFontSize(float endFontSize, float pixelsPerUnit) =>
+        (int)MathF.Round(endFontSize * pixelsPerUnit * MaxPopScale);
+
+    /// <summary><c>FontScale</c> that draws a font sized by <see cref="OverlayFontSize"/> at <paramref name="popScale"/> of full size.</summary>
+    public static float OverlayFontScale(float popScale) => MathF.Min(popScale, MaxPopScale) / MaxPopScale;
+
+    /// <summary>
+    /// Moves a point from camera-viewport pixels (<c>Camera.WorldToScreen</c>) to back-buffer pixels,
+    /// the overlay's space. The viewport is centered in the back buffer when its aspect is locked.
+    /// </summary>
+    public static Vector2 ViewportToBackBuffer(Vector2 viewportPoint, int backBufferWidth, int backBufferHeight,
+        float viewportWidth, float viewportHeight) =>
+        viewportPoint + new Vector2((backBufferWidth - viewportWidth) / 2f, (backBufferHeight - viewportHeight) / 2f);
 }
