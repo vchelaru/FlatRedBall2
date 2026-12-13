@@ -51,7 +51,7 @@
           "Name": "MultiplierGroup.X",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -32
+          "ValueAsFloat": -48
         },
         {
           "Name": "MultiplierGroup.XOrigin",
@@ -69,13 +69,13 @@
           "Name": "MultiplierGroup.Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -14
+          "ValueAsFloat": -41
         },
         {
           "Name": "MultiplierGroup.YOrigin",
           "Type": "VerticalAlignment",
           "SetsValue": true,
-          "ValueAsInt": 2
+          "ValueAsInt": 1
         },
         {
           "Name": "MultiplierGroup.YUnits",
@@ -177,7 +177,7 @@
           "Name": "MultiplierText.FontSize",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 22
+          "ValueAsInt": 34
         },
         {
           "Name": "MultiplierText.Green",
@@ -255,19 +255,19 @@
           "Name": "PauseButton.Height",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": 44
+          "ValueAsFloat": 40
         },
         {
           "Name": "PauseButton.Text",
           "Type": "string",
           "SetsValue": true,
-          "ValueAsString": "II"
+          "ValueAsString": ""
         },
         {
           "Name": "PauseButton.Width",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": 64
+          "ValueAsFloat": 56
         },
         {
           "Name": "PauseButton.X",
@@ -291,19 +291,199 @@
           "Name": "PauseButton.Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -9
+          "ValueAsFloat": -41
         },
         {
           "Name": "PauseButton.YOrigin",
           "Type": "VerticalAlignment",
           "SetsValue": true,
-          "ValueAsInt": 2
+          "ValueAsInt": 1
         },
         {
           "Name": "PauseButton.YUnits",
           "Type": "PositionUnitType",
           "SetsValue": true,
           "ValueAsInt": 5
+        },
+        {
+          "Name": "PauseIconLeft.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 2.5
+        },
+        {
+          "Name": "PauseIconLeft.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 250
+        },
+        {
+          "Name": "PauseIconLeft.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "PauseIconLeft.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 235
+        },
+        {
+          "Name": "PauseIconLeft.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 18
+        },
+        {
+          "Name": "PauseIconLeft.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "PauseIconLeft.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "PauseButton"
+        },
+        {
+          "Name": "PauseIconLeft.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PauseIconLeft.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 5
+        },
+        {
+          "Name": "PauseIconLeft.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -5
+        },
+        {
+          "Name": "PauseIconLeft.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "PauseIconLeft.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "PauseIconLeft.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PauseIconLeft.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "PauseIconLeft.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "PauseIconRight.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 2.5
+        },
+        {
+          "Name": "PauseIconRight.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 250
+        },
+        {
+          "Name": "PauseIconRight.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 230
+        },
+        {
+          "Name": "PauseIconRight.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 235
+        },
+        {
+          "Name": "PauseIconRight.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 18
+        },
+        {
+          "Name": "PauseIconRight.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "PauseIconRight.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "PauseButton"
+        },
+        {
+          "Name": "PauseIconRight.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PauseIconRight.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 5
+        },
+        {
+          "Name": "PauseIconRight.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 5
+        },
+        {
+          "Name": "PauseIconRight.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "PauseIconRight.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "PauseIconRight.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PauseIconRight.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "PauseIconRight.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
         },
         {
           "Name": "ScoreGroup.ChildrenLayout",
@@ -339,19 +519,19 @@
           "Name": "ScoreGroup.X",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": 32
+          "ValueAsFloat": 48
         },
         {
           "Name": "ScoreGroup.Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -14
+          "ValueAsFloat": -41
         },
         {
           "Name": "ScoreGroup.YOrigin",
           "Type": "VerticalAlignment",
           "SetsValue": true,
-          "ValueAsInt": 2
+          "ValueAsInt": 1
         },
         {
           "Name": "ScoreGroup.YUnits",
@@ -486,6 +666,72 @@
           "ValueAsString": "Default"
         },
         {
+          "Name": "TopCap.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 92
+        },
+        {
+          "Name": "TopCap.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 46
+        },
+        {
+          "Name": "TopCap.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 58
+        },
+        {
+          "Name": "TopCap.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TopCap.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "TopCap.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TopCap.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 480
+        },
+        {
+          "Name": "TopCap.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TopCap.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TopCap.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TopCap.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
           "Name": "Width",
           "Type": "float",
           "SetsValue": true,
@@ -503,6 +749,10 @@
   ],
   "Categories": [],
   "Instances": [
+    {
+      "Name": "TopCap",
+      "BaseType": "Rectangle"
+    },
     {
       "Name": "ScoreGroup",
       "BaseType": "Container"
@@ -530,6 +780,14 @@
     {
       "Name": "PauseButton",
       "BaseType": "PillButtonGum"
+    },
+    {
+      "Name": "PauseIconLeft",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "PauseIconRight",
+      "BaseType": "Rectangle"
     }
   ],
   "Events": [],

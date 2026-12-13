@@ -25,17 +25,16 @@ public class GameScreen : Screen
     private const int DesignHeight = 900;
     private const float ViewTop = DesignHeight / 2f;
     private const float ShooterY = -330f;
-    private const float FieldBottomY = -378f;
     private const float FrameThickness = 14f;
-    // Must match PlayfieldGum's Field height offset; the HUD pills sit in this band.
-    private const float BottomFrameThickness = 62f;
+    // Gap below the frame. HudGum centers its row 41 px up: this plus half of PlayfieldGum's 62 px bottom band.
+    private const float BottomMargin = 10f;
 
     private GameTuning _tuning = null!;
     private GameSimulation _sim = null!;
     private float _stepAccumulator;
     private float _glintTimer;
     private float _lastGridOriginY;
-    private bool _wasActive = true;
+    private readonly FocusPause _focusPause = new();
 
     private BallAtlas _ballAtlas = null!;
     private Factory<Ball> _ballFactory = null!;
@@ -57,6 +56,7 @@ public class GameScreen : Screen
     private int _shownScore = -1;
     private float _shownMultiplier = -1f;
     private Layer _hudLayer = null!;
+    private Playfield _playfield = null!;
     private readonly List<ScorePopup> _popups = new();
 
     private sealed class ScorePopup
@@ -139,13 +139,26 @@ public class GameScreen : Screen
     private void CreatePlayfield()
     {
         float halfField = _tuning.GridWidth * _tuning.BallRadius;
+        _playfield = new Factory<Playfield>(this).Create();
+        _playfield.Z = -1f;
+        _playfield.Visual.Visual.Width = (halfField + FrameThickness) * 2f;
+        LayoutForWindowHeight();
+    }
+
+    // A window taller than the design shows extra world above and below it. The playfield, grid and
+    // shooter stay put: the frame's HUD band follows the true screen bottom (the felt grows down to
+    // meet it), and the HUD's top cap hides the rows waiting above ViewTop.
+    private void LayoutForWindowHeight()
+    {
         float top = ViewTop + 20f;
-        float bottom = FieldBottomY - BottomFrameThickness;
-        var playfield = new Factory<Playfield>(this).Create();
-        playfield.Z = -1f;
-        playfield.Y = (top + bottom) / 2f;
-        playfield.Visual.Visual.Width = (halfField + FrameThickness) * 2f;
-        playfield.Visual.Visual.Height = top - bottom;
+        float bottom = Camera.Bottom + BottomMargin;
+        _playfield.Y = (top + bottom) / 2f;
+        _playfield.Visual.Visual.Height = top - bottom;
+        if (_hud != null)
+        {
+            _hud.TopCap.Width = _playfield.Visual.Visual.Width;
+            _hud.TopCap.Height = MathF.Max(0f, Camera.Top - ViewTop);
+        }
     }
 
     private Ball CreateBall(int color)
@@ -193,6 +206,7 @@ public class GameScreen : Screen
     public override void CustomActivity(FrameTime time)
     {
         RefreshBallAtlas();
+        LayoutForWindowHeight();
         HandlePauseToggle();
         UpdateOverlayInputGate(time);
         UpdateHud();
@@ -456,8 +470,7 @@ public class GameScreen : Screen
         if (_sim.IsGameOver) return;
         // Automation keeps IsActive true, so this never fires in a --frb-auto run.
         bool isActive = Engine.Game.IsActive;
-        bool focusLost = FocusPause.ShouldPause(_wasActive, isActive, canPause: !IsPaused);
-        _wasActive = isActive;
+        bool focusLost = _focusPause.ShouldPause(isActive, canPause: !IsPaused);
         if (focusLost)
         {
             SetPaused(true);
