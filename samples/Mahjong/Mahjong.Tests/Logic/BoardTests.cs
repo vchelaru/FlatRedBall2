@@ -98,4 +98,35 @@ public class BoardTests
         board.FindAvailablePair().ShouldBe((2, 3));
         board.AvailableMoveCount.ShouldBe(1);
     }
+
+    [Fact]
+    public void Tap_TwoDifferentFlowers_Match()
+    {
+        // Plum = 34, chrysanthemum = 36.
+        var board = Create([34, 36], new(0, 0, 0), new(6, 0, 0));
+
+        board.Tap(0);
+
+        board.Tap(1).ShouldBe(TapResult.Matched);
+    }
+
+    [Fact]
+    public void FindAvailablePair_FlowerAndSeasonOnly_NoMove()
+    {
+        // Plum = 34, spring = 38: both bonus tiles, different groups.
+        var board = Create([34, 38], new(0, 0, 0), new(6, 0, 0));
+
+        board.FindAvailablePair().ShouldBeNull();
+        board.AvailableMoveCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public void FindAvailablePair_TwoDifferentSeasons_IsAMove()
+    {
+        // Summer = 39, winter = 41.
+        var board = Create([39, 41], new(0, 0, 0), new(6, 0, 0));
+
+        board.FindAvailablePair().ShouldBe((0, 1));
+        board.AvailableMoveCount.ShouldBe(1);
+    }
 }

@@ -21,4 +21,12 @@ public class TileIndexTests
         TileIndex.For(29).ShouldBe(("W", IndexChip.None));
         TileIndex.For(33).ShouldBe(("Wh", IndexChip.None));
     }
+
+    [Fact]
+    public void For_FlowerAndSeason_SameNumeralDifferentChip()
+    {
+        // Kinds: orchid (flower 2) = 35, summer (season 2) = 39.
+        TileIndex.For(35).ShouldBe(("2", IndexChip.Diamond));
+        TileIndex.For(39).ShouldBe(("2", IndexChip.Outline));
+    }
 }

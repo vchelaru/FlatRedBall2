@@ -36,6 +36,16 @@ public class DealGeneratorTests
     }
 
     [Fact]
+    public void Generate_144Tiles_DealsTheStandardSet()
+    {
+        var positions = Enumerable.Range(0, 144).Select(i => new TilePosition(i % 24 * 2, i / 24 * 2, 0)).ToList();
+
+        var deal = DealGenerator.Generate(positions, 5);
+
+        deal.Kinds.Order().ShouldBe(TileKinds.StandardSet().Order());
+    }
+
+    [Fact]
     public void Generate_SameSeed_SameDeal()
     {
         var positions = Pyramid();

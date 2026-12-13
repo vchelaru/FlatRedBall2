@@ -97,6 +97,8 @@ internal static class TileFaces
             Suit.Bamboo => Green,
             Suit.Characters => Red,
             Suit.Dragon => rank == 1 ? Red : rank == 2 ? Green : Blue,
+            Suit.Flower => Red,
+            Suit.Season => Blue,
             _ => Ink,
         };
         int size = Size(w, label.Length > 1 ? 0.21f : 0.3f);
@@ -113,6 +115,8 @@ internal static class TileFaces
         {
             case IndexChip.Circle: Disc(art, cx, cy, square / 2, fill); break;
             case IndexChip.Capsule: Box(art, cx, cy, chipW, chipH + w * 0.04f, fill, chipW / 2); break;
+            case IndexChip.Diamond: Box(art, cx, cy, square * 0.86f, square * 0.86f, fill, w * 0.02f).Rotation = 45; break;
+            case IndexChip.Outline: Frame(art, cx, cy, square, square, w * 0.022f, Color.Lerp(Ivory, color, 0.45f), w * 0.04f); break;
             default: Box(art, cx, cy, square, square, fill, w * 0.025f); break;
         }
         IndexText(art, label, cx, cy, size, color, pixelScale);
@@ -156,6 +160,135 @@ internal static class TileFaces
                     Frame(art, w / 2, h / 2, w * 0.74f, h * 0.76f, w * 0.06f, Blue, w * 0.03f);
                     Frame(art, w / 2, h / 2, w * 0.54f, h * 0.56f, w * 0.025f, Blue, w * 0.015f);
                 }
+                break;
+            case Suit.Flower: DrawFlower(art, rank, w, h); break;
+            case Suit.Season: DrawSeason(art, rank, w, h); break;
+        }
+    }
+
+    private static readonly Color Bark = new(0x6B, 0x3E, 0x22);
+    private static readonly Color Pink = new(0xE0, 0x4A, 0x6A);
+    private static readonly Color Purple = new(0x7A, 0x3E, 0x9E);
+    private static readonly Color Gold = new(0xE8, 0xA8, 0x1C);
+    private static readonly Color DeepGreen = new(0x16, 0x5E, 0x2E);
+
+    // A pointed leaf or petal centered `dist` from (cx, cy) at screen angle `degrees` (0 = right, Y down), pointing outward.
+    private static void Petal(GraphicalUiElement art, float cx, float cy, float degrees, float dist, float size, Color color)
+    {
+        float a = degrees * MathF.PI / 180;
+        // Teardrop points along its diagonal (-45 degrees at rest).
+        Teardrop(art, cx + MathF.Cos(a) * dist, cy + MathF.Sin(a) * dist, size, -degrees - 45, color);
+    }
+
+    // The four flowers in the traditional painted style: plum, orchid, chrysanthemum, bamboo.
+    private static void DrawFlower(GraphicalUiElement art, int rank, float w, float h)
+    {
+        switch (rank)
+        {
+            case 1:
+                // Plum: a crooked branch with five-petal blossoms.
+                Bar(art, w * 0.18f, h * 0.9f, w * 0.48f, h * 0.55f, w * 0.06f, Bark);
+                Bar(art, w * 0.48f, h * 0.55f, w * 0.82f, h * 0.2f, w * 0.045f, Bark);
+                Bar(art, w * 0.48f, h * 0.55f, w * 0.3f, h * 0.3f, w * 0.035f, Bark);
+                foreach (var (bx, by, s) in new[] { (0.82f, 0.22f, 1f), (0.3f, 0.3f, 0.85f), (0.55f, 0.6f, 1.1f) })
+                {
+                    float x = bx * w, y = by * h, r = w * 0.1f * s;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float a = (i * 72 - 90) * MathF.PI / 180;
+                        Disc(art, x + MathF.Cos(a) * r * 0.75f, y + MathF.Sin(a) * r * 0.75f, r * 0.55f, Pink);
+                    }
+                    Disc(art, x, y, r * 0.3f, Gold);
+                }
+                break;
+            case 2:
+                // Orchid: long arching leaves from one base and a few purple blooms.
+                float baseX = w * 0.45f, baseY = h * 0.92f;
+                foreach (var (tx, ty) in new[] { (0.1f, 0.35f), (0.3f, 0.12f), (0.88f, 0.3f), (0.68f, 0.5f) })
+                {
+                    float mx = (baseX + tx * w) / 2 + (tx < 0.45f ? -w * 0.06f : w * 0.06f), my = (baseY + ty * h) / 2;
+                    Bar(art, baseX, baseY, mx, my, w * 0.04f, Green);
+                    Bar(art, mx, my, tx * w, ty * h, w * 0.025f, Green);
+                }
+                foreach (var (fx, fy) in new[] { (0.62f, 0.22f), (0.45f, 0.4f) })
+                    for (int i = 0; i < 3; i++)
+                        Petal(art, fx * w, fy * h, -150 + i * 60, w * 0.07f, w * 0.13f, Purple);
+                Disc(art, w * 0.62f, h * 0.22f, w * 0.03f, Gold);
+                Disc(art, w * 0.45f, h * 0.4f, w * 0.03f, Gold);
+                break;
+            case 3:
+                // Chrysanthemum: a full head of petals on a leafy stem.
+                Bar(art, w * 0.5f, h * 0.95f, w * 0.5f, h * 0.5f, w * 0.05f, Green);
+                Petal(art, w * 0.5f, h * 0.75f, 200, w * 0.14f, w * 0.18f, DeepGreen);
+                Petal(art, w * 0.5f, h * 0.68f, -20, w * 0.14f, w * 0.18f, DeepGreen);
+                for (int i = 0; i < 16; i++)
+                    Petal(art, w * 0.5f, h * 0.36f, i * 22.5f, w * 0.17f, w * 0.15f, i % 2 == 0 ? Gold : Orange);
+                Disc(art, w * 0.5f, h * 0.36f, w * 0.1f, Orange);
+                break;
+            default:
+                // Bamboo: two jointed stalks with leaves sprouting at the joints.
+                foreach (var (sx, top) in new[] { (0.38f, 0.12f), (0.64f, 0.3f) })
+                {
+                    Box(art, sx * w, (top + 0.95f) / 2 * h, w * 0.09f, (0.95f - top) * h, Green, w * 0.03f);
+                    for (float j = top + 0.2f; j < 0.9f; j += 0.22f)
+                        Box(art, sx * w, j * h, w * 0.11f, h * 0.02f, DeepGreen, h * 0.01f);
+                }
+                Petal(art, w * 0.38f, h * 0.32f, 200, w * 0.15f, w * 0.2f, DeepGreen);
+                Petal(art, w * 0.38f, h * 0.5f, 160, w * 0.14f, w * 0.18f, DeepGreen);
+                Petal(art, w * 0.64f, h * 0.5f, -20, w * 0.15f, w * 0.2f, DeepGreen);
+                Petal(art, w * 0.64f, h * 0.72f, 20, w * 0.14f, w * 0.18f, DeepGreen);
+                break;
+        }
+    }
+
+    // The four seasons as emblems: spring sprout, summer sun, autumn leaf, winter snowflake.
+    private static void DrawSeason(GraphicalUiElement art, int rank, float w, float h)
+    {
+        float cx = w * 0.5f, cy = h * 0.5f;
+        switch (rank)
+        {
+            case 1:
+                // Spring: a sprout with two leaves and a pink bud.
+                Bar(art, cx, h * 0.92f, cx, h * 0.35f, w * 0.05f, Green);
+                Petal(art, cx, h * 0.62f, 205, w * 0.18f, w * 0.26f, Green);
+                Petal(art, cx, h * 0.52f, -25, w * 0.18f, w * 0.26f, DeepGreen);
+                for (int i = 0; i < 3; i++) Petal(art, cx, h * 0.3f, -150 + i * 60, w * 0.06f, w * 0.13f, Pink);
+                break;
+            case 2:
+                // Summer: the sun.
+                for (int i = 0; i < 12; i++)
+                {
+                    float a = i * 30 * MathF.PI / 180, r0 = w * 0.3f, r1 = w * (i % 2 == 0 ? 0.44f : 0.39f);
+                    Bar(art, cx + MathF.Cos(a) * r0, cy + MathF.Sin(a) * r0, cx + MathF.Cos(a) * r1, cy + MathF.Sin(a) * r1, w * 0.05f, Orange);
+                }
+                Disc(art, cx, cy, w * 0.25f, Red);
+                Disc(art, cx, cy, w * 0.18f, Orange);
+                break;
+            case 3:
+                // Autumn: a maple leaf on its stem.
+                Bar(art, cx, h * 0.92f, cx, h * 0.55f, w * 0.04f, Bark);
+                for (int i = 0; i < 5; i++)
+                    Petal(art, cx, h * 0.48f, -90 + (i - 2) * 45, w * 0.17f, w * 0.24f, i % 2 == 0 ? Red : Orange);
+                Disc(art, cx, h * 0.5f, w * 0.1f, Red);
+                break;
+            default:
+                // Winter: a snowflake.
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = (90 + i * 60) * MathF.PI / 180, r = w * 0.4f;
+                    float dx = MathF.Cos(a) * r, dy = MathF.Sin(a) * r;
+                    Bar(art, cx - dx, cy - dy, cx + dx, cy + dy, w * 0.05f, Blue);
+                    foreach (float sign in (float[])[-1, 1])
+                    {
+                        float bx = cx + sign * dx * 0.62f, by = cy + sign * dy * 0.62f;
+                        foreach (float turn in (float[])[-0.6f, 0.6f])
+                        {
+                            float b = a + (sign > 0 ? 0 : MathF.PI) + turn;
+                            Bar(art, bx, by, bx + MathF.Cos(b) * w * 0.12f, by + MathF.Sin(b) * w * 0.12f, w * 0.035f, Blue);
+                        }
+                    }
+                }
+                Disc(art, cx, cy, w * 0.06f, Blue);
                 break;
         }
     }

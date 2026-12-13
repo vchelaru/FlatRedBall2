@@ -45,7 +45,7 @@ public sealed class Board
             SelectedIndex = null;
             return TapResult.Deselected;
         }
-        if (_kinds[selected] != _kinds[index])
+        if (!TileKinds.Matches(_kinds[selected], _kinds[index]))
         {
             SelectedIndex = index;
             return TapResult.SelectionChanged;
@@ -69,15 +69,16 @@ public sealed class Board
         return pair;
     }
 
-    /// <summary>One pair of free tiles with the same kind, or null when no move exists.</summary>
+    /// <summary>One pair of free matching tiles (<see cref="TileKinds.Matches"/>), or null when no move exists.</summary>
     public (int A, int B)? FindAvailablePair()
     {
         var firstFreeByKind = new Dictionary<int, int>();
         for (int i = 0; i < _positions.Length; i++)
         {
             if (!IsFree(i)) continue;
-            if (firstFreeByKind.TryGetValue(_kinds[i], out var other)) return (other, i);
-            firstFreeByKind[_kinds[i]] = i;
+            int group = TileKinds.MatchGroup(_kinds[i]);
+            if (firstFreeByKind.TryGetValue(group, out var other)) return (other, i);
+            firstFreeByKind[group] = i;
         }
         return null;
     }
@@ -89,7 +90,7 @@ public sealed class Board
         {
             var freeByKind = new Dictionary<int, int>();
             for (int i = 0; i < _positions.Length; i++)
-                if (IsFree(i)) freeByKind[_kinds[i]] = freeByKind.GetValueOrDefault(_kinds[i]) + 1;
+                if (IsFree(i)) freeByKind[TileKinds.MatchGroup(_kinds[i])] = freeByKind.GetValueOrDefault(TileKinds.MatchGroup(_kinds[i])) + 1;
             return freeByKind.Values.Sum(c => c * (c - 1) / 2);
         }
     }
@@ -121,7 +122,8 @@ public sealed class Board
     private bool TryRedeal(Random random, out int[] remaining, out int[] kinds, out IReadOnlyList<(int A, int B)> solution)
     {
         remaining = Enumerable.Range(0, _positions.Length).Where(i => !_removed[i]).ToArray();
-        var pairKinds = remaining.Select(i => _kinds[i]).Order().Chunk(2).Select(c => c[0]).ToList();
+        // Sorting keeps each match group contiguous (flowers 34-37, seasons 38-41), so neighbors pair up within a group.
+        var pairKinds = remaining.Select(i => _kinds[i]).Order().Chunk(2).Select(c => (c[0], c[1])).ToList();
         return DealGenerator.TryDeal(_positions, remaining, pairKinds, random, DealGenerator.DefaultAttempts, out kinds, out solution);
     }
 }

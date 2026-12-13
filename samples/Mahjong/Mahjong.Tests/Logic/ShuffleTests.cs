@@ -29,4 +29,22 @@ public class ShuffleTests
         }
         board.IsWon.ShouldBeTrue();
     }
+
+    [Fact]
+    public void Shuffle_DifferentFlowersAndSeasonsLeft_PairsThemByGroup()
+    {
+        // Plum 34, chrysanthemum 36, spring 38, autumn 40: no two share a kind, but they form two pairs.
+        TilePosition[] positions = [new(0, 0, 0), new(6, 0, 0), new(12, 0, 0), new(18, 0, 0)];
+        var board = new Board(positions, [34, 38, 36, 40]);
+
+        var solution = board.Shuffle(new Random(1));
+
+        solution.ShouldNotBeNull();
+        foreach (var (a, b) in solution)
+        {
+            board.Tap(a);
+            board.Tap(b).ShouldBe(TapResult.Matched);
+        }
+        board.IsWon.ShouldBeTrue();
+    }
 }

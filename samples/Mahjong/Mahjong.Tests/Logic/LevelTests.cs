@@ -50,6 +50,25 @@ public class LevelTests
     }
 
     [Fact]
+    public void Turtle_IsTheClassic144TileLayout_AndDealsTheStandardSetSolvably()
+    {
+        var positions = LayoutFile.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Content/Data/Levels/turtle.layout.json"))).Positions;
+
+        positions.Count.ShouldBe(144);
+        positions.Distinct().Count().ShouldBe(144);
+        // Layers of the Turtle: 87, 36, 16, 4 and the single top tile.
+        positions.GroupBy(p => p.Layer).OrderBy(g => g.Key).Select(g => g.Count()).ShouldBe([87, 36, 16, 4, 1]);
+        for (int seed = 0; seed < 20; seed++)
+        {
+            var deal = DealGenerator.Generate(positions, seed);
+            deal.Kinds.Order().ShouldBe(TileKinds.StandardSet().Order());
+            var board = new Board(positions, deal.Kinds);
+            foreach (var (a, b) in deal.Solution) { board.Tap(a); board.Tap(b).ShouldBe(TapResult.Matched); }
+            board.IsWon.ShouldBeTrue();
+        }
+    }
+
+    [Fact]
     public void Next_AdvancesThenWrapsToTheFirstLevel()
     {
         Levels.Next(0).ShouldBe(1);
