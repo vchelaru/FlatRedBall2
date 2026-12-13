@@ -35,7 +35,7 @@ public class GameScreen : Screen
     private float _stepAccumulator;
     private float _glintTimer;
     private float _lastGridOriginY;
-    private bool _wasActive = true;
+    private readonly FocusPause _focusPause = new();
 
     private BallAtlas _ballAtlas = null!;
     private Factory<Ball> _ballFactory = null!;
@@ -456,8 +456,7 @@ public class GameScreen : Screen
         if (_sim.IsGameOver) return;
         // Automation keeps IsActive true, so this never fires in a --frb-auto run.
         bool isActive = Engine.Game.IsActive;
-        bool focusLost = FocusPause.ShouldPause(_wasActive, isActive, canPause: !IsPaused);
-        _wasActive = isActive;
+        bool focusLost = _focusPause.ShouldPause(isActive, canPause: !IsPaused);
         if (focusLost)
         {
             SetPaused(true);

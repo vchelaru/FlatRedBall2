@@ -42,6 +42,8 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
     public TextRuntime MultiplierLabel { get; protected set; }
     public TextRuntime MultiplierText { get; protected set; }
     public PillButtonGum PauseButton { get; protected set; }
+    public RectangleRuntime PauseIconLeft { get; protected set; }
+    public RectangleRuntime PauseIconRight { get; protected set; }
 
     public HudGum(InteractiveGue visual) : base(visual)
     {
@@ -261,6 +263,52 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         PauseButton.Visual.Tag = this.Visual.ElementSave?.GetInstance("PauseButton");
         PauseButton.Visual.ElementGueContainingThis = this.Visual;
         PauseButton.Name = "PauseButton";
+        PauseIconLeft = new global::Gum.GueDeriving.RectangleRuntime();
+        PauseIconLeft.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (PauseIconLeft.ElementSave != null) PauseIconLeft.AddStatesAndCategoriesRecursivelyToGue(PauseIconLeft.ElementSave);
+        if (PauseIconLeft.ElementSave != null)
+        {
+            if ((object)this.PauseIconLeft is global::Gum.Wireframe.InteractiveGue PauseIconLeftInteractive) PauseIconLeftInteractive.ExposeChildrenEvents = false;
+            this.PauseIconLeft.Alpha2 = 255;
+            this.PauseIconLeft.Blue2 = 0;
+            this.PauseIconLeft.DropshadowOffsetY = 3f;
+            this.PauseIconLeft.GradientInnerRadius = 50f;
+            this.PauseIconLeft.GradientOuterRadius = 100f;
+            this.PauseIconLeft.GradientX2 = 100f;
+            this.PauseIconLeft.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PauseIconLeft.GradientY2 = 100f;
+            this.PauseIconLeft.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PauseIconLeft.Green2 = 255;
+            this.PauseIconLeft.Red2 = 255;
+            this.PauseIconLeft.StrokeWidth = 2f;
+        }
+        PauseIconLeft.AfterFullCreation();
+        PauseIconLeft.Tag = this.Visual.ElementSave?.GetInstance("PauseIconLeft");
+        PauseIconLeft.ElementGueContainingThis = this.Visual;
+        PauseIconLeft.Name = "PauseIconLeft";
+        PauseIconRight = new global::Gum.GueDeriving.RectangleRuntime();
+        PauseIconRight.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
+        if (PauseIconRight.ElementSave != null) PauseIconRight.AddStatesAndCategoriesRecursivelyToGue(PauseIconRight.ElementSave);
+        if (PauseIconRight.ElementSave != null)
+        {
+            if ((object)this.PauseIconRight is global::Gum.Wireframe.InteractiveGue PauseIconRightInteractive) PauseIconRightInteractive.ExposeChildrenEvents = false;
+            this.PauseIconRight.Alpha2 = 255;
+            this.PauseIconRight.Blue2 = 0;
+            this.PauseIconRight.DropshadowOffsetY = 3f;
+            this.PauseIconRight.GradientInnerRadius = 50f;
+            this.PauseIconRight.GradientOuterRadius = 100f;
+            this.PauseIconRight.GradientX2 = 100f;
+            this.PauseIconRight.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PauseIconRight.GradientY2 = 100f;
+            this.PauseIconRight.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
+            this.PauseIconRight.Green2 = 255;
+            this.PauseIconRight.Red2 = 255;
+            this.PauseIconRight.StrokeWidth = 2f;
+        }
+        PauseIconRight.AfterFullCreation();
+        PauseIconRight.Tag = this.Visual.ElementSave?.GetInstance("PauseIconRight");
+        PauseIconRight.ElementGueContainingThis = this.Visual;
+        PauseIconRight.Name = "PauseIconRight";
     }
     protected virtual void InitializeInstancesFromVisual()
     {
@@ -271,6 +319,8 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         MultiplierLabel = this.Visual?.GetGraphicalUiElementByName("MultiplierLabel") as global::Gum.GueDeriving.TextRuntime;
         MultiplierText = this.Visual?.GetGraphicalUiElementByName("MultiplierText") as global::Gum.GueDeriving.TextRuntime;
         PauseButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PillButtonGum>(this.Visual,"PauseButton");
+        PauseIconLeft = this.Visual?.GetGraphicalUiElementByName("PauseIconLeft") as global::Gum.GueDeriving.RectangleRuntime;
+        PauseIconRight = this.Visual?.GetGraphicalUiElementByName("PauseIconRight") as global::Gum.GueDeriving.RectangleRuntime;
     }
     protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("HudGum");
     protected virtual void AssignParents()
@@ -282,6 +332,8 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         MultiplierGroup.AddChild(MultiplierLabel);
         MultiplierGroup.AddChild(MultiplierText);
         this.Visual.AddChild(this.PauseButton.Visual);
+        PauseButton.AddChild(PauseIconLeft);
+        PauseButton.AddChild(PauseIconRight);
     }
     protected virtual void ApplyDefaultVariables()
     {
@@ -290,9 +342,9 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.ScoreGroup.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
         this.ScoreGroup.Width = 0f;
         this.ScoreGroup.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
-        this.ScoreGroup.X = 32f;
-        this.ScoreGroup.Y = -14f;
-        this.ScoreGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.ScoreGroup.X = 48f;
+        this.ScoreGroup.Y = -41f;
+        this.ScoreGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
         this.ScoreGroup.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
         this.ScoreLabel.Blue = 240;
@@ -320,11 +372,11 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.MultiplierGroup.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
         this.MultiplierGroup.Width = 0f;
         this.MultiplierGroup.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
-        this.MultiplierGroup.X = -32f;
+        this.MultiplierGroup.X = -48f;
         this.MultiplierGroup.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
         this.MultiplierGroup.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
-        this.MultiplierGroup.Y = -14f;
-        this.MultiplierGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.MultiplierGroup.Y = -41f;
+        this.MultiplierGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
         this.MultiplierGroup.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
         this.MultiplierLabel.Blue = 240;
@@ -342,7 +394,7 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.MultiplierLabel.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
         this.MultiplierText.Blue = 200;
-        this.MultiplierText.FontSize = 22;
+        this.MultiplierText.FontSize = 34;
         this.MultiplierText.Green = 182;
         this.MultiplierText.Height = 0f;
         this.MultiplierText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
@@ -355,15 +407,45 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.MultiplierText.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
         this.MultiplierText.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
-        this.PauseButton.Visual.Height = 44f;
-        this.PauseButton.Text = @"II";
-        this.PauseButton.Visual.Width = 64f;
+        this.PauseButton.Visual.Height = 40f;
+        this.PauseButton.Text = @"";
+        this.PauseButton.Visual.Width = 56f;
         this.PauseButton.Visual.X = 0f;
         this.PauseButton.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
         this.PauseButton.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
-        this.PauseButton.Visual.Y = -9f;
-        this.PauseButton.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
+        this.PauseButton.Visual.Y = -41f;
+        this.PauseButton.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
         this.PauseButton.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+
+        this.PauseIconLeft.CornerRadius = 2.5f;
+        this.PauseIconLeft.FillBlue = 250;
+        this.PauseIconLeft.FillGreen = 230;
+        this.PauseIconLeft.FillRed = 235;
+        this.PauseIconLeft.Height = 18f;
+        this.PauseIconLeft.IsFilled = true;
+        this.PauseIconLeft.StrokeWidth = 0f;
+        this.PauseIconLeft.Width = 5f;
+        this.PauseIconLeft.X = -5f;
+        this.PauseIconLeft.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.PauseIconLeft.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.PauseIconLeft.Y = 0f;
+        this.PauseIconLeft.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.PauseIconLeft.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.PauseIconRight.CornerRadius = 2.5f;
+        this.PauseIconRight.FillBlue = 250;
+        this.PauseIconRight.FillGreen = 230;
+        this.PauseIconRight.FillRed = 235;
+        this.PauseIconRight.Height = 18f;
+        this.PauseIconRight.IsFilled = true;
+        this.PauseIconRight.StrokeWidth = 0f;
+        this.PauseIconRight.Width = 5f;
+        this.PauseIconRight.X = 5f;
+        this.PauseIconRight.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.PauseIconRight.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+        this.PauseIconRight.Y = 0f;
+        this.PauseIconRight.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.PauseIconRight.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
 
     }
     private bool _isGeneratedVisualBuilt;
