@@ -309,6 +309,7 @@ The API differs by type:
 - **Keep gradient shapes from piling up.** Where three or more translucent gradient shapes overlap, the shape renderer's per-layer noise shows as faint streaks, so cover each pixel with one or two. Place world-space pieces inside one `ContainerRuntime` added to an entity; child `X`/`Y` are in Gum units (Y down from the container, so use `-worldY`).
 - **`using RenderingLibrary.Graphics;` makes `Layer` ambiguous.** `HorizontalAlignment`/`VerticalAlignment` live there, and so does a `Layer` that collides with `FlatRedBall2.Rendering.Layer`. Alias the one you use, e.g. `using Layer = FlatRedBall2.Rendering.Layer;`.
 - **Gum runtime types need `SystemManagers.Default`, which only a real `Game` creates.** `new FlatRedBallService().Start<Screen>()` with no `Game` throws `InvalidOperationException` as soon as a screen constructs a `CircleRuntime` or `TextRuntime`, so a headless boot check works only for screens without Gum visuals.
+- **A child container inside a Button component takes the cursor from the Button.** Gum gives hover, push and click to the deepest child that has events, and containers have them by default, so an icon container makes the Button ignore the mouse with no error. Set `ExposeChildrenEvents = false` on the component root.
 
 For headed screenshot diagnostics (zoom sweeps, overlays, full-frame vs smart-crop capture), use the `render-diagnostics` skill.
 
