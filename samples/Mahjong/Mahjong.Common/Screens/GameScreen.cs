@@ -36,6 +36,7 @@ public class GameScreen : Screen
     private Layer _outlineLayer = null!;
     private Layer _removingLayer = null!;
     private Factory<MatchBurst> _burstFactory = null!;
+    private PixelTextSizer _textSizer = null!;
     private FeltGum _felt = null!;
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
@@ -87,6 +88,8 @@ public class GameScreen : Screen
         _gum.NoMovesOverlay.UndoButton.Click += (_, _) => Undo();
         _gum.NoMovesOverlay.RestartButton.Click += (_, _) => this.RestartScreen(s => { s.Seed = dealSeed; s.Level = level; });
         Add(_gum, hud);
+        _textSizer = new PixelTextSizer(_gum.Visual);
+        _textSizer.Update(Camera.PixelsPerUnit);
 
         RefreshTiles();
         // Automation-mode view of the board (no-op without --frb-auto), so a driver can play by clicking.
@@ -190,6 +193,7 @@ public class GameScreen : Screen
             foreach (var tile in _tiles) tile.UseAtlas(atlas);
             DrawIcons();
         }
+        _textSizer.Update(Camera.PixelsPerUnit);
         foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _atlasScale);
 
         if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;

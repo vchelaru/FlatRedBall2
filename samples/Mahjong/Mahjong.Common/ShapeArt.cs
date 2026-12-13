@@ -50,7 +50,8 @@ internal static class ShapeArt
     }
 
     /// <summary>Text centered on (cx, cy) in a box of the given size.</summary>
-    public static TextRuntime Glyph(GraphicalUiElement parent, string text, float cx, float cy, float w, float h, string font, int size, Color color)
+    /// <param name="pixelScale">Pixels per Gum unit the text is drawn at; the font rasterizes at that exact size (<see cref="Rendering.PixelFont"/>).</param>
+    public static TextRuntime Glyph(GraphicalUiElement parent, string text, float cx, float cy, float w, float h, string font, int size, Color color, float pixelScale = 1)
     {
         var t = new TextRuntime
         {
@@ -60,8 +61,9 @@ internal static class ShapeArt
             Width = w, Height = h, X = cx, Y = cy,
             XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Font = font, FontSize = size, Color = color,
+            Font = font, Color = color,
         };
+        (t.FontSize, t.FontScale) = Rendering.PixelFont.Exact(size, pixelScale);
         t.Text = text;
         t.Parent = parent;
         return t;

@@ -6,6 +6,7 @@ namespace Mahjong.Screens;
 public class TitleScreen : Screen
 {
     private int _level;
+    private Rendering.PixelTextSizer _textSizer = null!;
 
     public override void CustomInitialize()
     {
@@ -18,6 +19,8 @@ public class TitleScreen : Screen
         _ = LoadProgressAsync();
         gum.PlayButton.Click += (_, _) => MoveToScreen<GameScreen>(s => s.Level = _level);
         Add(gum);
+        _textSizer = new Rendering.PixelTextSizer(gum.Visual);
+        _textSizer.Update(Camera.PixelsPerUnit);
         // Automation-mode view (no-op without --frb-auto): Play button center in canvas units.
         var play = gum.PlayButton.Visual;
         Engine.RegisterStateProvider("buttons", () => new[]
@@ -27,6 +30,8 @@ public class TitleScreen : Screen
     }
 
     // Play starts at the saved level. The read is async (web storage is), but it finishes long before a click.
+    public override void CustomActivity(FrameTime time) => _textSizer.Update(Camera.PixelsPerUnit);
+
     private async Task LoadProgressAsync()
     {
         try { _level = Levels.ParseProgress(await Engine.Storage.ReadTextAsync(Levels.ProgressKey)); }

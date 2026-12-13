@@ -66,7 +66,11 @@ internal static class TileFaces
          (0.85f, 0.5f, 0, 'G'), (0.15f, 0.85f, 0, 'G'), (0.5f, 0.85f, 0, 'R'), (0.85f, 0.85f, 0, 'G')],
     ];
 
-    public static void Apply(TileGum tile, int kind)
+    /// <param name="pixelScale">
+    /// Pixels per Gum unit the face is rendered at. Text rasterizes at that exact pixel size (see <see cref="PixelFont"/>);
+    /// 1 leaves sizing to Gum, for faces Gum draws live.
+    /// </param>
+    public static void Apply(TileGum tile, int kind, float pixelScale = 1)
     {
         float w = tile.Width;
         float h = tile.Height + tile.FaceArt.Height; // FaceArt is RelativeToParent: Height is -band.
@@ -79,11 +83,11 @@ internal static class TileFaces
         float s = chip != IndexChip.None ? 0.78f : kind == TileKinds.Count - 1 ? 0.76f : 0.84f;
         var box = new ContainerRuntime { Width = 0, Height = 0, X = w * (1 - s) * 0.85f, Y = h * (1 - s) * 0.95f };
         box.Parent = art;
-        DrawArt(box, kind, w * s, h * s);
-        DrawIndex(art, kind, label, chip, w, h);
+        DrawArt(box, kind, w * s, h * s, pixelScale);
+        DrawIndex(art, kind, label, chip, w, h, pixelScale);
     }
 
-    private static void DrawIndex(GraphicalUiElement art, int kind, string label, IndexChip chip, float w, float h)
+    private static void DrawIndex(GraphicalUiElement art, int kind, string label, IndexChip chip, float w, float h, float pixelScale)
     {
         var suit = TileKinds.GetSuit(kind);
         int rank = TileKinds.GetRank(kind);
@@ -98,7 +102,7 @@ internal static class TileFaces
         int size = Size(w, label.Length > 1 ? 0.21f : 0.3f);
         if (chip == IndexChip.None)
         {
-            IndexText(art, label, w * 0.18f, h * 0.16f, size, color);
+            IndexText(art, label, w * 0.18f, h * 0.16f, size, color, pixelScale);
             return;
         }
         // A pale chip sized to the numeral's ink (figure height is 0.75 of the font size).
@@ -111,7 +115,7 @@ internal static class TileFaces
             case IndexChip.Capsule: Box(art, cx, cy, chipW, chipH + w * 0.04f, fill, chipW / 2); break;
             default: Box(art, cx, cy, square, square, fill, w * 0.025f); break;
         }
-        IndexText(art, label, cx, cy, size, color);
+        IndexText(art, label, cx, cy, size, color, pixelScale);
     }
 
     // Ink-center offset of each index glyph from Gum's line-box center, as a fraction of font size (+Y is down),
@@ -125,13 +129,13 @@ internal static class TileFaces
     };
 
     /// <summary>An index label whose ink, not its line box, is centered on (cx, cy).</summary>
-    private static void IndexText(GraphicalUiElement art, string text, float cx, float cy, int size, Color color)
+    private static void IndexText(GraphicalUiElement art, string text, float cx, float cy, int size, Color color, float pixelScale)
     {
         var (dx, dy) = IndexInk[text];
-        Glyph(art, text, cx - dx * size, cy - dy * size, size * 3, size * 2, IndexFont, size, color);
+        Glyph(art, text, cx - dx * size, cy - dy * size, size * 3, size * 2, IndexFont, size, color, pixelScale);
     }
 
-    private static void DrawArt(GraphicalUiElement art, int kind, float w, float h)
+    private static void DrawArt(GraphicalUiElement art, int kind, float w, float h, float pixelScale)
     {
         var rank = TileKinds.GetRank(kind);
         switch (TileKinds.GetSuit(kind))
@@ -139,13 +143,13 @@ internal static class TileFaces
             case Suit.Dots: DrawDots(art, rank, w, h); break;
             case Suit.Bamboo: DrawBamboo(art, rank, w, h); break;
             case Suit.Characters:
-                Glyph(art, Numerals[rank - 1], w / 2, h * 0.29f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Blue);
-                Glyph(art, "萬", w / 2, h * 0.71f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Red);
+                Glyph(art, Numerals[rank - 1], w / 2, h * 0.29f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Blue, pixelScale);
+                Glyph(art, "萬", w / 2, h * 0.71f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Red, pixelScale);
                 break;
-            case Suit.Wind: Glyph(art, Winds[rank - 1], w / 2, h / 2, w, h, CjkFont, Size(w, 0.66f), Blue); break;
+            case Suit.Wind: Glyph(art, Winds[rank - 1], w / 2, h / 2, w, h, CjkFont, Size(w, 0.66f), Blue, pixelScale); break;
             case Suit.Dragon:
-                if (rank == 1) Glyph(art, "中", w / 2, h / 2, w, h, CjkFont, Size(w, 0.7f), Red);
-                else if (rank == 2) Glyph(art, "發", w / 2, h / 2, w, h, CjkFont, Size(w, 0.68f), Green);
+                if (rank == 1) Glyph(art, "中", w / 2, h / 2, w, h, CjkFont, Size(w, 0.7f), Red, pixelScale);
+                else if (rank == 2) Glyph(art, "發", w / 2, h / 2, w, h, CjkFont, Size(w, 0.68f), Green, pixelScale);
                 else
                 {
                     // White dragon: a double blue frame inset about 12% from the edges.

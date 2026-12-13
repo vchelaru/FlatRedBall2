@@ -98,7 +98,7 @@ internal sealed class TileAtlas
             for (int kind = 0; kind < Logic.TileKinds.Count; kind++)
             {
                 Show(tile, TileLook.None, faceArt: true);
-                TileFaces.Apply(tile, kind);
+                TileFaces.Apply(tile, kind, Layout.Scale);
                 Draw(batch, tile, TileAtlasLayout.FaceCell(kind));
             }
             foreach (var look in new[] { TileLook.None, TileLook.Selected, TileLook.Hovered })

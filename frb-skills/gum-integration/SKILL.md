@@ -205,7 +205,8 @@ Rebuilding a font at a new size costs tens of milliseconds and re-rounds every g
 
 ### Two kinds of text resizing
 
-- **The display changes size** (window resize, a phone whose resolution varies per player). Build fonts at the exact drawn size: oversampling does this for `Add()` UI, or `AddOverlay()` renders 1:1.
+- **The display changes size** (window resize, a phone whose resolution varies per player). Build fonts at the exact drawn size: oversampling does this for `Add()` UI when the camera zoom is 1 or more, or `AddOverlay()` renders 1:1.
+- **Landmine: oversampling never rasterizes smaller than `FontSize`.** It requests `FontSize × max(1, FontScale × zoom)`, so a window smaller than the design resolution draws text from a design-size raster scaled down, with ragged, broken strokes. For exact size there, set `FontSize = round(size × zoom)` and `FontScale = 1 / zoom` on each text, and redo it when the zoom changes. Text rendered into a render target through `GumBatch` is not oversampled at all, so set it the same way at the target's scale.
 - **The text animates its size** (a score popup that grows or bounces, an announcement that scales in). Never animate `FontSize`: every new size builds a new font atlas, stalls the frame and jitters the kerning. Set `FontSize` to the animation's end size (or its largest size), and animate `FontScale` from there. A scaled bitmap looks fine in motion, and the letter spacing stays fixed.
 - **Landmine: oversampling rebuilds on `FontScale` too.** It requests `FontSize × FontScale × zoom` and rebuilds each time that moves a pixel, so an animated `FontScale` rebuilds the font every frame (~15–20 ms on web). `TextRuntime.UseFontOversampling` is one static switch, so animated text cannot opt out on its own.
 
