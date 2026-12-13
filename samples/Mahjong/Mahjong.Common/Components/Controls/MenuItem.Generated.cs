@@ -1,0 +1,100 @@
+//Code for Controls/MenuItem (Container)
+using Gum;
+using Gum.Converters;
+using Gum.DataTypes;
+using Gum.GueDeriving;
+using Gum.Managers;
+using Gum.Wireframe;
+using GumRuntime;
+using Mahjong.Components.Elements;
+using RenderingLibrary.Graphics;
+using System.Linq;
+namespace Mahjong.Components.Controls;
+[global::Gum.DataTypes.GumElement("Controls/MenuItem", FormsType = typeof(global::Gum.Forms.Controls.MenuItem))]
+partial class MenuItem : global::Gum.Forms.Controls.MenuItem
+{
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
+    public static void RegisterRuntimeType()
+    {
+        var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
+        {
+            var visual = new global::Gum.GueDeriving.ContainerRuntime();
+            var element = ObjectFinder.Self.GetRequiredElementSave("Controls/MenuItem");
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
+            if(createForms) visual.FormsControlAsObject = new MenuItem(visual);
+            return visual;
+        });
+        global::Gum.Forms.Controls.FrameworkElement.DefaultFormsTemplates[typeof(MenuItem)] = template;
+        global::Gum.Forms.Controls.FrameworkElement.DefaultFormsTemplates[typeof(global::Gum.Forms.Controls.MenuItem)] = template;
+        ElementSaveExtensions.RegisterGueInstantiation("Controls/MenuItem", () => 
+        {
+            var gue = template.CreateContent(null, true) as InteractiveGue;
+            return gue;
+        });
+    }
+    public enum MenuItemCategory
+    {
+        Enabled,
+        Highlighted,
+        Selected,
+        Focused,
+        Disabled,
+    }
+
+    MenuItemCategory? _menuItemCategoryState;
+    public new MenuItemCategory? MenuItemCategoryState
+    {
+        get => _menuItemCategoryState;
+        set
+        {
+            _menuItemCategoryState = value;
+            if(value != null)
+            {
+                if(Visual.Categories.ContainsKey("MenuItemCategory"))
+                {
+                    var category = Visual.Categories["MenuItemCategory"];
+                    var state = category.States.Find(item => item.Name == value.ToString());
+                    this.Visual.ApplyState(state);
+                }
+                else
+                {
+                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "MenuItemCategory");
+                    var state = category.States.Find(item => item.Name == value.ToString());
+                    this.Visual.ApplyState(state);
+                }
+            }
+        }
+    }
+    public NineSliceRuntime Background { get; protected set; }
+    public TextRuntime TextInstance { get; protected set; }
+    public Icon SubmenuIndicatorInstance { get; protected set; }
+    public ContainerRuntime ContainerInstance { get; protected set; }
+    public ContainerRuntime SubItemContainerInstance { get; protected set; }
+
+
+    public MenuItem(InteractiveGue visual) : base(visual)
+    {
+    }
+    public MenuItem()
+    {
+
+
+
+    }
+    protected override void ReactToVisualChanged()
+    {
+        base.ReactToVisualChanged();
+        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.NineSliceRuntime;
+        TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
+        SubmenuIndicatorInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Icon>(this.Visual,"SubmenuIndicatorInstance");
+        ContainerInstance = this.Visual?.GetGraphicalUiElementByName("ContainerInstance") as global::Gum.GueDeriving.ContainerRuntime;
+        SubItemContainerInstance = this.Visual?.GetGraphicalUiElementByName("SubItemContainerInstance") as global::Gum.GueDeriving.ContainerRuntime;
+        CustomInitialize();
+    }
+    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    partial void CustomInitialize();
+}

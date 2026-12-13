@@ -19,10 +19,11 @@ Each sample is a complete runnable game built on the engine — open the source 
 
 | | Game | Play |
 |---|------|------|
-| <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/ShmupSpace.png" alt="ShmupSpace" width="180"> | [**ShmupSpace**](samples/ShmupSpace/)<br>Shoot-em-up | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/ShmupSpace/) |
-| <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/PlatformKing.png" alt="PlatformKing" width="180"> | [**PlatformKing**](samples/PlatformKing/)<br>Platformer | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/PlatformKing/) |
-| <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/Solitaire.png" alt="Solitaire" width="180"> | [**Solitaire**](samples/Solitaire/)<br>Klondike solitaire | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/Solitaire/) |
 | <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/IGB4.png" alt="IGB4" width="180"> | [**IGB4**](samples/IGB4/)<br>Endless hex match-3 shooter | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/IGB4/) |
+| <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/Mahjong.png" alt="Mahjong" width="180"> | [**Mahjong**](samples/Mahjong/)<br>Mahjong solitaire | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/Mahjong/) |
+| <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/Solitaire.png" alt="Solitaire" width="180"> | [**Solitaire**](samples/Solitaire/)<br>Klondike solitaire | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/Solitaire/) |
+| <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/PlatformKing.png" alt="PlatformKing" width="180"> | [**PlatformKing**](samples/PlatformKing/)<br>Platformer | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/PlatformKing/) |
+| <img src="https://vchelaru.github.io/FlatRedBall2/screenshots/ShmupSpace.png" alt="ShmupSpace" width="180"> | [**ShmupSpace**](samples/ShmupSpace/)<br>Shoot-em-up | [▶ Play in browser](https://vchelaru.github.io/FlatRedBall2/ShmupSpace/) |
 
 ## Tools
 

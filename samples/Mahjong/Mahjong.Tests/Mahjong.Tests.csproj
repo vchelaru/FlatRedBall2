@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Mahjong.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="ZXing.Net" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mahjong.Common/Mahjong.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The shipped layout is tested too: a hand-edited layout must stay clearable. -->
+    <None Include="../Mahjong.Common/Content/Data/*.json" Link="Content/Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Mahjong.Common/Content/Data/Levels/*.json" Link="Content/Data/Levels/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Mahjong.Common/Content/GumProject/GumProject.gumx" Link="Content/GumProject/GumProject.gumx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Mahjong.Common/Content/GumProject/Icons/*.*" Link="Content/GumProject/Icons/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Mahjong.Common/Content/GumProject/Components/*.gucx" Link="Content/GumProject/Components/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

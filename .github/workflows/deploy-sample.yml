@@ -6,13 +6,14 @@ on:
       sample:
         description: 'Sample to deploy'
         required: true
-        default: 'ShmupSpace'
+        default: 'IGB4'
         type: choice
         options:
-          - ShmupSpace
-          - PlatformKing
-          - Solitaire
           - IGB4
+          - Mahjong
+          - Solitaire
+          - PlatformKing
+          - ShmupSpace
           - WebRtcLanSpike
 
 jobs:
