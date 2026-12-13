@@ -35,6 +35,7 @@ public class GameScreen : Screen
     private float _stepAccumulator;
     private float _glintTimer;
     private float _lastGridOriginY;
+    private bool _wasActive = true;
 
     private BallAtlas _ballAtlas = null!;
     private Factory<Ball> _ballFactory = null!;
@@ -107,7 +108,11 @@ public class GameScreen : Screen
             guide.Y = state.Position.Y;
             _aimGuides.Add(guide);
 
-            var shooter = shooterFactory.Create(s => s.Tuning = _tuning);
+            var shooter = shooterFactory.Create(s =>
+            {
+                s.Tuning = _tuning;
+                s.IsPointerOverUi = IsPointerOverPauseButton;
+            });
             shooter.X = state.Position.X;
             shooter.Y = state.Position.Y;
             _shooters.Add(shooter);
@@ -163,12 +168,20 @@ public class GameScreen : Screen
 
         _hud = new HudGum();
         Add(_hud, _hudLayer);
+        // Touch has no Esc key. Tapping it again while paused resumes.
+        _hud.PauseButton.Click += (_, _) =>
+        {
+            if (!_sim.IsGameOver) SetPaused(!IsPaused);
+        };
 
         _gameOver = new GameOverGum { IsVisible = false };
         _gameOver.PlayAgainButton.Click += (_, _) => RestartScreen();
         Add(_gameOver, topLayer);
 
         _pause = new PauseGum { IsVisible = false };
+        // The full-screen panel would swallow taps meant for the HUD pause button (tap again to resume).
+        // Its own buttons still take clicks.
+        _pause.Visual.HasEvents = false;
         _pause.ResumeButton.Click += (_, _) => SetPaused(false);
         _pause.RestartButton.Click += (_, _) => RestartScreen();
         Add(_pause, topLayer);
@@ -359,6 +372,8 @@ public class GameScreen : Screen
             var position = _sim.ToWorld(cell);
             ball.X = position.X;
             ball.Y = position.Y;
+            // The grid only scrolls vertically, so its balls can be crisp horizontally.
+            ball.SnapDrawnX(Camera);
         }
         // Pops ride along with the grid they left.
         foreach (var pop in _popFactory.Instances)
@@ -426,9 +441,28 @@ public class GameScreen : Screen
         }
     }
 
+    private bool IsPointerOverPauseButton()
+    {
+        var target = _hud.PauseButton.Visual;
+        for (var over = Gum.Forms.FormsUtilities.Cursor?.VisualOver as Gum.Wireframe.GraphicalUiElement; over != null; over = over.Parent as Gum.Wireframe.GraphicalUiElement)
+        {
+            if (over == target) return true;
+        }
+        return false;
+    }
+
     private void HandlePauseToggle()
     {
         if (_sim.IsGameOver) return;
+        // Automation keeps IsActive true, so this never fires in a --frb-auto run.
+        bool isActive = Engine.Game.IsActive;
+        bool focusLost = FocusPause.ShouldPause(_wasActive, isActive, canPause: !IsPaused);
+        _wasActive = isActive;
+        if (focusLost)
+        {
+            SetPaused(true);
+            return;
+        }
         bool toggle = Engine.Input.Keyboard.WasKeyPressed(Keys.Escape);
         for (int i = 0; i < 4; i++)
             toggle |= Engine.Input.GetGamepad(i).WasButtonJustPressed(Buttons.Start);

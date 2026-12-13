@@ -1,3 +1,4 @@
+using System.Numerics;
 using FlatRedBall2;
 using FlatRedBall2.Rendering;
 using IGB4.Visuals;
@@ -52,8 +53,9 @@ public class Ball : Entity
     {
         _sprite = new Sprite { Texture = Atlas.Texture, TextureScale = null };
         Add(_sprite);
-        // Atlas cells match the on-screen ball size, so whole-pixel placement keeps them as sharp as the render.
-        Engine.CurrentScreen.Camera.SnappedSprites.Add(_sprite);
+        // Not pixel-snapped: hex rows sit at different sub-pixel offsets, so per-sprite rounding steps
+        // each row on a different frame while the grid scrolls. Linear filtering over the atlas
+        // padding draws them at their true sub-pixel position instead.
         _glint = new Sprite
         {
             Texture = Atlas.Texture,
@@ -75,6 +77,26 @@ public class Ball : Entity
     }
 
     public void StartGlint() => _glintAge = 0f;
+
+    /// <summary>
+    /// Keeps the sides of a grid ball crisp: draws its atlas cell one texel per screen pixel and
+    /// shifts the drawn ball (not the entity) by under a pixel so its left edge lands on a whole
+    /// screen pixel. Only for balls that never move horizontally: a moving ball snapped this way
+    /// would step instead of glide. Call every frame after setting X.
+    /// </summary>
+    public void SnapDrawnX(Camera camera)
+    {
+        float pixelsPerUnitX = camera.WorldToScreen(new Vector2(1f, 0f)).X - camera.WorldToScreen(Vector2.Zero).X;
+        if (pixelsPerUnitX <= 0f) return;
+        // The cell was rendered at the on-screen size rounded to whole pixels; drawing it at exactly
+        // that size avoids a sub-pixel stretch that softens every edge.
+        float cellPixels = _sprite.SourceRectangle!.Value.Width;
+        _sprite.Width = cellPixels / pixelsPerUnitX;
+        _sprite.Height = cellPixels / camera.PixelsPerUnit;
+        float centerPixels = camera.WorldToScreen(new Vector2(X, Y)).X;
+        float offsetPixels = PixelSnap.LeftEdgeOffset(centerPixels, _sprite.Width / 2f * pixelsPerUnitX);
+        _sprite.X = offsetPixels / pixelsPerUnitX;
+    }
 
     public override void CustomActivity(FrameTime time)
     {

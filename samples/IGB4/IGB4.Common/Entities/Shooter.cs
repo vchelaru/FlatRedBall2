@@ -24,6 +24,11 @@ public class Shooter : Entity
 
     public GameTuning Tuning { get; set; } = new();
 
+    /// <summary>True while the pointer is over an on-screen button; such presses neither aim nor fire.</summary>
+    public Func<bool>? IsPointerOverUi { get; set; }
+
+    private readonly UiPointerGate _uiGate = new();
+
     public override void CustomInitialize()
     {
         Visual = new ShooterGum();
@@ -65,6 +70,8 @@ public class Shooter : Entity
             WorldPosition: cursor.WorldPosition);
         _lastCursorScreenPosition = cursor.ScreenPosition;
         var intent = PointerAim.Map(pointer, new Vector2(X, Y), clamp);
+        if (_uiGate.IsBlocked(pointer.Pressed, pointer.Released, IsPointerOverUi?.Invoke() ?? false))
+            intent = default;
         if (intent.AimAngle is float pointerAim) _aimAngle = pointerAim;
         if (relative)
         {
