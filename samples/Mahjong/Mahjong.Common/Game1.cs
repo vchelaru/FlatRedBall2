@@ -40,6 +40,10 @@ public class Game1 : Game
         _screenshots = ScreenshotScript.FromArgs(Environment.GetCommandLineArgs());
         var engine = FlatRedBallService.Default;
         engine.EnableAutomationMode();
+        // Skip Gum's all-features shape shader warmup on web (seconds at startup there). The first
+        // frame then compiles only the shader versions it draws with. Must be set before Initialize.
+        if (OperatingSystem.IsBrowser())
+            Gum.Renderables.ShapeRenderer.Self.WarmupFeatures = Apos.Shapes.ShapeFeatures.None;
         var settings = new EngineInitSettings
         {
             GumProjectFile = "GumProject/GumProject.gumx",
