@@ -1,5 +1,6 @@
 using FlatRedBall2;
-using IGB4.Components;
+using FlatRedBall2.Rendering;
+using IGB4.Visuals;
 
 namespace IGB4.Entities;
 
@@ -9,20 +10,22 @@ namespace IGB4.Entities;
 /// </summary>
 public class PopEffect : Entity
 {
-    private BallGum _visual = null!;
+    private Sprite _sprite = null!;
     private float _elapsed;
     private bool _burst;
+    private float _scale = 1f;
 
     public float Delay { get; set; }
     public float Radius { get; set; } = 20f;
     public int ColorIndex { get; set; }
+    public BallAtlas Atlas { get; set; } = null!;
     public GameTuning Tuning { get; set; } = new();
 
     public override void CustomInitialize()
     {
-        _visual = new BallGum { BallColorCategoryState = (BallGum.BallColorCategory)ColorIndex };
-        Add(_visual);
-        SetScale(1f);
+        _sprite = new Sprite { Texture = Atlas.Texture, TextureScale = null };
+        Add(_sprite);
+        RefreshAtlas();
     }
 
     public override void CustomActivity(FrameTime time)
@@ -44,13 +47,22 @@ public class PopEffect : Entity
         }
 
         SetScale(1f + Tuning.PopGrowScale * t);
-        _visual.SetOpacity((1f - t));
+        _sprite.Alpha = 1f - t;
+    }
+
+    /// <summary>Re-reads cell and size after the atlas re-renders at a new scale.</summary>
+    public void RefreshAtlas()
+    {
+        _sprite.SourceRectangle = Atlas.ColorCell(ColorIndex);
+        SetScale(_scale);
     }
 
     private void SetScale(float scale)
     {
-        _visual.Visual.Width = Radius * 2f * scale;
-        _visual.Visual.Height = Radius * 2f * scale;
+        _scale = scale;
+        float size = Atlas.Layout.SpriteSize(Radius * 2f * scale);
+        _sprite.Width = size;
+        _sprite.Height = size;
     }
 
     private void SpawnParticles()
@@ -61,6 +73,7 @@ public class PopEffect : Entity
             var particle = factory.Create(p =>
             {
                 p.ColorIndex = ColorIndex;
+                p.Atlas = Atlas;
                 p.Lifetime = Tuning.PopParticleLifeSeconds;
                 p.Size = Radius * 0.35f;
             });

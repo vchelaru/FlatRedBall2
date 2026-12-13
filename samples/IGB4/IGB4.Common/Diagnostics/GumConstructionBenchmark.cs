@@ -8,9 +8,10 @@ using IGB4.Components;
 namespace IGB4.Diagnostics;
 
 /// <summary>
-/// Times construction of the Gum objects a ball pop creates: one <see cref="BallGum"/> per popped
-/// ball (<c>PopEffect</c>), <see cref="ParticlesPerBall"/> more per ball (<c>PopParticle</c>), and one
-/// <see cref="ScorePopupGum"/> per scoring shot. Opt in with <c>--diag=gumctor</c> (desktop) or
+/// Times Gum construction for a fixed workload: the Gum objects a ball pop built back when balls were
+/// Gum components, one <see cref="BallGum"/> per popped ball, <see cref="ParticlesPerBall"/> more per
+/// ball, and one <see cref="ScorePopupGum"/>. Balls are atlas sprites now (<c>BallAtlas</c>), so only
+/// the popup is still built per pop; the workload stays fixed as a Gum construction baseline. Opt in with <c>--diag=gumctor</c> (desktop) or
 /// <c>?diag=gumctor</c> (web); see <c>samples/IGB4/README.md</c>.
 /// </summary>
 /// <remarks>

@@ -9,6 +9,7 @@ using IGB4.Components;
 using IGB4.Diagnostics;
 using IGB4.Entities;
 using IGB4.Logic;
+using IGB4.Visuals;
 using Microsoft.Xna.Framework.Input;
 using Color = Microsoft.Xna.Framework.Color;
 
@@ -35,6 +36,7 @@ public class GameScreen : Screen
     private float _glintTimer;
     private float _lastGridOriginY;
 
+    private BallAtlas _ballAtlas = null!;
     private Factory<Ball> _ballFactory = null!;
     private Factory<PopEffect> _popFactory = null!;
     private readonly List<Shooter> _shooters = new();
@@ -72,6 +74,8 @@ public class GameScreen : Screen
         PreferredWindowWidth = DesignWidth,
         PreferredWindowHeight = DesignHeight,
         AllowUserResizing = true,
+        // Ball sprites are scaled (next-ball line, pops) and sit between pixels; Point sampling makes them jagged.
+        TextureFilterMode = TextureFilterMode.Linear,
     };
 
     private float VisualRadius => _tuning.BallRadius * _tuning.BallVisualScale;
@@ -88,6 +92,8 @@ public class GameScreen : Screen
         _lastGridOriginY = _sim.GridOriginY;
 
         CreatePlayfield();
+        _ballAtlas = new BallAtlas(Engine.GraphicsDevice, _tuning.ColorCount, VisualRadius * 2f);
+        _ballAtlas.EnsureScale(Camera.PixelsPerUnit);
         _ballFactory = new Factory<Ball>(this);
         _popFactory = new Factory<PopEffect>(this);
         new Factory<PopParticle>(this);
@@ -119,7 +125,11 @@ public class GameScreen : Screen
         Engine.Input.Cursor.IsRelativeMode = true;
     }
 
-    public override void CustomDestroy() => Engine.Input.Cursor.IsRelativeMode = false;
+    public override void CustomDestroy()
+    {
+        Engine.Input.Cursor.IsRelativeMode = false;
+        _ballAtlas.Dispose();
+    }
 
     private void CreatePlayfield()
     {
@@ -135,7 +145,11 @@ public class GameScreen : Screen
 
     private Ball CreateBall(int color)
     {
-        var ball = _ballFactory.Create(b => b.VisualRadius = VisualRadius);
+        var ball = _ballFactory.Create(b =>
+        {
+            b.Atlas = _ballAtlas;
+            b.VisualRadius = VisualRadius;
+        });
         ball.ColorIndex = color;
         return ball;
     }
@@ -162,6 +176,7 @@ public class GameScreen : Screen
 
     public override void CustomActivity(FrameTime time)
     {
+        RefreshBallAtlas();
         HandlePauseToggle();
         UpdateOverlayInputGate(time);
         UpdateHud();
@@ -172,6 +187,15 @@ public class GameScreen : Screen
         StepSimulation(time.DeltaSeconds);
         SyncVisuals(time.DeltaSeconds);
         UpdateScorePopups(time.DeltaSeconds);
+    }
+
+    // Re-renders the balls at the new size when the window is resized, so they stay pixel-sharp.
+    private void RefreshBallAtlas()
+    {
+        if (!_ballAtlas.EnsureScale(Camera.PixelsPerUnit)) return;
+        foreach (var ball in _ballFactory.Instances) ball.RefreshAtlas();
+        foreach (var pop in _popFactory.Instances) pop.RefreshAtlas();
+        foreach (var particle in Engine.GetFactory<PopParticle>().Instances) particle.RefreshAtlas();
     }
 
     private void SpawnScorePopup(int points, Vector2 anchor)
@@ -301,6 +325,7 @@ public class GameScreen : Screen
             {
                 p.Delay = delay;
                 p.ColorIndex = gone.Color;
+                p.Atlas = _ballAtlas;
                 p.Radius = VisualRadius;
                 p.Tuning = _tuning;
             });

@@ -2,7 +2,8 @@
 
 ## Gum construction benchmark (`diag=gumctor`)
 
-Times how long Gum takes to construct the objects a ball pop creates, so a Gum or codegen change can be
+Times how long Gum takes to construct the objects a ball pop created when balls were Gum components
+(they are atlas sprites now, see `IGB4.Common/Visuals/BallAtlas.cs`), so a Gum or codegen change can be
 measured against a baseline. Code: `IGB4.Common/Diagnostics/GumConstructionBenchmark.cs`.
 
 A fixed 10-ball pop builds 80 `BallGum` (per popped ball, one for the `PopEffect` stand-in and seven for
