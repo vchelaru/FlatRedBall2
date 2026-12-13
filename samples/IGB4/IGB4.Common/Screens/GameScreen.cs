@@ -24,6 +24,7 @@ public class GameScreen : Screen
     private const int DesignWidth = 540;
     private const int DesignHeight = 900;
     private const float ViewTop = DesignHeight / 2f;
+    private const string PlayUrl = "https://vchelaru.github.io/FlatRedBall2/IGB4/";
     private const float ShooterY = -330f;
     private const float FieldBottomY = -378f;
     private const float FrameThickness = 14f;
@@ -37,6 +38,8 @@ public class GameScreen : Screen
     private float _lastGridOriginY;
 
     private BallAtlas _ballAtlas = null!;
+    // In the pause menu, so one player can hand the game to another by showing their screen.
+    private QrCodeSprite _playQr = null!;
     private Factory<Ball> _ballFactory = null!;
     private Factory<PopEffect> _popFactory = null!;
     private readonly List<Shooter> _shooters = new();
@@ -57,6 +60,9 @@ public class GameScreen : Screen
     private float _shownMultiplier = -1f;
     private Layer _hudLayer = null!;
     private readonly List<ScorePopup> _popups = new();
+    // ScorePopupGum's authored full size and outline, in design units.
+    private float _popupFontSize;
+    private float _popupOutline;
 
     private sealed class ScorePopup
     {
@@ -67,12 +73,16 @@ public class GameScreen : Screen
         public float Scale { get; set; } = 1f;
     }
 
+    // Desktop --window WxH overrides the starting window size (phone-shaped screenshots).
+    private static readonly (int Width, int Height) StartWindow =
+        WindowSizeArg.Parse(Environment.GetCommandLineArgs()) ?? (DesignWidth, DesignHeight);
+
     public override DisplaySettings? PreferredDisplaySettings => new()
     {
         ResolutionWidth = DesignWidth,
         ResolutionHeight = DesignHeight,
-        PreferredWindowWidth = DesignWidth,
-        PreferredWindowHeight = DesignHeight,
+        PreferredWindowWidth = StartWindow.Width,
+        PreferredWindowHeight = StartWindow.Height,
         AllowUserResizing = true,
         // Ball sprites are scaled (next-ball line, pops) and sit between pixels; Point sampling makes them jagged.
         TextureFilterMode = TextureFilterMode.Linear,
@@ -135,6 +145,7 @@ public class GameScreen : Screen
     {
         Engine.Input.Cursor.IsRelativeMode = false;
         _ballAtlas.Dispose();
+        _playQr.Dispose();
     }
 
     private void CreatePlayfield()
@@ -186,14 +197,20 @@ public class GameScreen : Screen
         _pause.ResumeButton.Click += (_, _) => SetPaused(false);
         _pause.RestartButton.Click += (_, _) => RestartScreen();
         Add(_pause, topLayer);
+        _playQr = new QrCodeSprite(_pause.QrCode, PlayUrl);
 
-        // Builds the popup font now; the first scoring shot would otherwise stall on it.
-        SizePopupFont(new ScorePopupGum());
+        // Builds both popup rasters now; the first scoring shot would otherwise stall on them.
+        var warm = new ScorePopupGum();
+        _popupFontSize = warm.AmountText.FontSize;
+        _popupOutline = warm.AmountText.OutlineThickness;
+        ApplyPopupFont(warm.AmountText, ScorePopupPlacement.MaxPopScale);
+        ApplyPopupFont(new ScorePopupGum().AmountText, 1f);
     }
 
     public override void CustomActivity(FrameTime time)
     {
         RefreshBallAtlas();
+        _playQr.Update(Engine.GraphicsDevice, Camera.PixelsPerUnit);
         HandlePauseToggle();
         UpdateOverlayInputGate(time);
         UpdateHud();
@@ -215,19 +232,20 @@ public class GameScreen : Screen
         foreach (var particle in Engine.GetFactory<PopParticle>().Instances) particle.RefreshAtlas();
     }
 
-    // On the overlay the font is in screen pixels; see ScorePopupPlacement for why it is rastered large.
-    private void SizePopupFont(ScorePopupGum visual)
+    // On the overlay the font is in screen pixels; see ScorePopupPlacement.OverlayFont for the two rasters.
+    // Font setters re-resolve the font even for an equal value, so only changed values are written.
+    private void ApplyPopupFont(Gum.GueDeriving.TextRuntime text, float popScale)
     {
-        float pixelsPerUnit = Camera.PixelsPerUnit;
-        visual.AmountText.FontSize = ScorePopupPlacement.OverlayFontSize(visual.AmountText.FontSize, pixelsPerUnit);
-        visual.AmountText.OutlineThickness = (int)MathF.Round(visual.AmountText.OutlineThickness * pixelsPerUnit * ScorePopupPlacement.MaxPopScale);
+        var font = ScorePopupPlacement.OverlayFont(popScale, _popupFontSize, _popupOutline, Camera.PixelsPerUnit);
+        if (text.FontSize != font.FontSize) text.FontSize = font.FontSize;
+        if (text.OutlineThickness != font.Outline) text.OutlineThickness = font.Outline;
+        text.FontScale = font.FontScale;
     }
 
     private void SpawnScorePopup(int points, Vector2 anchor)
     {
         var visual = new ScorePopupGum();
         visual.AmountText.Text = $"+{points:N0}";
-        SizePopupFont(visual);
         var popup = new ScorePopup
         {
             Visual = visual,
@@ -262,7 +280,7 @@ public class GameScreen : Screen
     {
         var text = popup.Visual.AmountText;
         // The popup's origin is its center, so scaling grows it in place.
-        text.FontScale = ScorePopupPlacement.OverlayFontScale(popup.Scale);
+        ApplyPopupFont(text, popup.Scale);
         // Converted every frame, not once, so the popup stays over its balls when the window resizes.
         var world = ScorePopupPlacement.WorldPositionAt(popup.Anchor, popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupRise);
         var backBuffer = Engine.GraphicsDevice.PresentationParameters;

@@ -393,13 +393,13 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.MultiplierLabel.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
         this.MultiplierLabel.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
-        this.MultiplierText.Blue = 200;
+        this.MultiplierText.Blue = 122;
         this.MultiplierText.FontSize = 34;
-        this.MultiplierText.Green = 182;
+        this.MultiplierText.Green = 226;
         this.MultiplierText.Height = 0f;
         this.MultiplierText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
         ((TextRuntime)this.MultiplierText).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
-        this.MultiplierText.Red = 247;
+        this.MultiplierText.Red = 255;
         this.MultiplierText.Text = @"×1.0";
         this.MultiplierText.Width = 0f;
         this.MultiplierText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;

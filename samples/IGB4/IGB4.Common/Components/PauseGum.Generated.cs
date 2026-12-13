@@ -42,6 +42,8 @@ partial class PauseGum : global::Gum.Forms.Controls.FrameworkElement
     public TextRuntime TitleText { get; protected set; }
     public PillButtonGum ResumeButton { get; protected set; }
     public PillButtonGum RestartButton { get; protected set; }
+    public SpriteRuntime QrCode { get; protected set; }
+    public TextRuntime QrCaption { get; protected set; }
 
     public PauseGum(InteractiveGue visual) : base(visual)
     {
@@ -209,6 +211,53 @@ partial class PauseGum : global::Gum.Forms.Controls.FrameworkElement
         RestartButton.Visual.Tag = this.Visual.ElementSave?.GetInstance("RestartButton");
         RestartButton.Visual.ElementGueContainingThis = this.Visual;
         RestartButton.Name = "RestartButton";
+        QrCode = new global::Gum.GueDeriving.SpriteRuntime();
+        QrCode.ElementSave = ObjectFinder.Self.GetStandardElement("Sprite");
+        if (QrCode.ElementSave != null) QrCode.AddStatesAndCategoriesRecursivelyToGue(QrCode.ElementSave);
+        if (QrCode.ElementSave != null)
+        {
+            this.QrCode.Animate = false;
+            this.QrCode.Blend = global::Gum.RenderingLibrary.Blend.Normal;
+            this.QrCode.SourceFileName = @"";
+        }
+        QrCode.AfterFullCreation();
+        QrCode.Tag = this.Visual.ElementSave?.GetInstance("QrCode");
+        QrCode.ElementGueContainingThis = this.Visual;
+        QrCode.Name = "QrCode";
+        QrCaption = new global::Gum.GueDeriving.TextRuntime();
+        QrCaption.ElementSave = ObjectFinder.Self.GetStandardElement("Text");
+        if (QrCaption.ElementSave != null) QrCaption.AddStatesAndCategoriesRecursivelyToGue(QrCaption.ElementSave);
+        if (QrCaption.ElementSave != null)
+        {
+            this.QrCaption.ExposeChildrenEvents = false;
+            this.QrCaption.CustomFontFile = @"";
+            this.QrCaption.DropshadowAlpha = 255;
+            this.QrCaption.DropshadowBlue = 0;
+            this.QrCaption.DropshadowBlur = 3f;
+            this.QrCaption.DropshadowGreen = 0;
+            this.QrCaption.DropshadowOffsetX = 0f;
+            this.QrCaption.DropshadowOffsetY = 3f;
+            this.QrCaption.DropshadowRed = 0;
+            this.QrCaption.Font = @"Fonts/LiberationSans-Regular.ttf";
+            this.QrCaption.FontScale = 1f;
+            this.QrCaption.FontSize = 18;
+            this.QrCaption.HasDropshadow = false;
+            this.QrCaption.Height = 50f;
+            this.QrCaption.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+            this.QrCaption.IsBold = false;
+            this.QrCaption.IsItalic = false;
+            this.QrCaption.LineHeightMultiplier = 1f;
+            this.QrCaption.OutlineThickness = 0;
+            this.QrCaption.Text = @"Hello";
+            this.QrCaption.UseCustomFont = false;
+            this.QrCaption.UseFontSmoothing = true;
+            this.QrCaption.Width = 100f;
+            this.QrCaption.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        }
+        QrCaption.AfterFullCreation();
+        QrCaption.Tag = this.Visual.ElementSave?.GetInstance("QrCaption");
+        QrCaption.ElementGueContainingThis = this.Visual;
+        QrCaption.Name = "QrCaption";
     }
     protected virtual void InitializeInstancesFromVisual()
     {
@@ -219,6 +268,8 @@ partial class PauseGum : global::Gum.Forms.Controls.FrameworkElement
         TitleText = this.Visual?.GetGraphicalUiElementByName("TitleText") as global::Gum.GueDeriving.TextRuntime;
         ResumeButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PillButtonGum>(this.Visual,"ResumeButton");
         RestartButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PillButtonGum>(this.Visual,"RestartButton");
+        QrCode = this.Visual?.GetGraphicalUiElementByName("QrCode") as global::Gum.GueDeriving.SpriteRuntime;
+        QrCaption = this.Visual?.GetGraphicalUiElementByName("QrCaption") as global::Gum.GueDeriving.TextRuntime;
     }
     protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("PauseGum");
     protected virtual void AssignParents()
@@ -230,6 +281,8 @@ partial class PauseGum : global::Gum.Forms.Controls.FrameworkElement
         Content.AddChild(TitleText);
         Content.AddChild(ResumeButton.Visual);
         Content.AddChild(RestartButton.Visual);
+        Content.AddChild(QrCode);
+        Content.AddChild(QrCaption);
     }
     protected virtual void ApplyDefaultVariables()
     {
@@ -277,11 +330,11 @@ partial class PauseGum : global::Gum.Forms.Controls.FrameworkElement
         this.Content.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
         this.Content.Y = 28f;
 
-        this.TitleText.Blue = 200;
+        this.TitleText.Blue = 232;
         this.TitleText.FontSize = 36;
-        this.TitleText.Green = 182;
+        this.TitleText.Green = 239;
         ((TextRuntime)this.TitleText).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
-        this.TitleText.Red = 247;
+        this.TitleText.Red = 241;
         this.TitleText.Text = @"Paused";
         this.TitleText.Width = 0f;
         this.TitleText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
@@ -295,6 +348,25 @@ partial class PauseGum : global::Gum.Forms.Controls.FrameworkElement
         this.RestartButton.Visual.X = 0f;
         this.RestartButton.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
         this.RestartButton.Visual.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.QrCode.Height = 220f;
+        this.QrCode.HeightUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.QrCode.Width = 220f;
+        this.QrCode.WidthUnits = global::Gum.DataTypes.DimensionUnitType.Absolute;
+        this.QrCode.X = 0f;
+        this.QrCode.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.QrCode.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
+
+        this.QrCaption.Blue = 240;
+        this.QrCaption.FontSize = 18;
+        this.QrCaption.Green = 162;
+        this.QrCaption.Height = 0f;
+        this.QrCaption.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        ((TextRuntime)this.QrCaption).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        this.QrCaption.Red = 185;
+        this.QrCaption.Text = @"Scan to play";
+        this.QrCaption.Width = 0f;
+        this.QrCaption.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
 
     }
     private bool _isGeneratedVisualBuilt;

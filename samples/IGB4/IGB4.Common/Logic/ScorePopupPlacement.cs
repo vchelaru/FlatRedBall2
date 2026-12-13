@@ -6,8 +6,8 @@ namespace IGB4.Logic;
 /// <remarks>
 /// The popup is drawn on the screen overlay, where Gum's zoom is 1, so its font is sized in screen
 /// pixels. With oversampling on, Gum rebuilds a text's font whenever <c>FontScale</c> times zoom
-/// passes 1 and changes, and the elastic pop-in changes it every frame. Rastering the font once at
-/// the largest size the pop-in reaches keeps <c>FontScale</c> at or below 1, so it never rebuilds.
+/// passes 1 and changes, and the elastic pop-in changes it every frame. <see cref="OverlayFont"/> keeps
+/// <c>FontScale</c> at or below 1 by switching between two fixed rasters, so it never rebuilds.
 /// </remarks>
 public static class ScorePopupPlacement
 {
@@ -26,12 +26,21 @@ public static class ScorePopupPlacement
     public static Vector2 WorldPositionAt(Vector2 anchor, float age, float lifetime, float rise) =>
         anchor + new Vector2(0f, rise * age / lifetime);
 
-    /// <summary>Screen-pixel font size for a popup whose full size is <paramref name="endFontSize"/> design units.</summary>
-    public static int OverlayFontSize(float endFontSize, float pixelsPerUnit) =>
-        (int)MathF.Round(endFontSize * pixelsPerUnit * MaxPopScale);
-
-    /// <summary><c>FontScale</c> that draws a font sized by <see cref="OverlayFontSize"/> at <paramref name="popScale"/> of full size.</summary>
-    public static float OverlayFontScale(float popScale) => MathF.Min(popScale, MaxPopScale) / MaxPopScale;
+    /// <summary>
+    /// Font for a popup drawn at <paramref name="popScale"/> of a full size of <paramref name="endFontSize"/> design
+    /// units with a <paramref name="outline"/> design-unit outline. At or below full size it draws from a raster at
+    /// the exact full size in pixels, so at rest the glyphs land 1:1: a raster drawn scaled down blurs thin strokes,
+    /// and at phone sizes the "+" lost its vertical bar and read as "-". Only the elastic overshoot uses a raster
+    /// at the largest size the pop-in reaches. Both rasters stay in Gum's font cache.
+    /// </summary>
+    public static PopupFont OverlayFont(float popScale, float endFontSize, float outline, float pixelsPerUnit)
+    {
+        float rasterScale = popScale <= 1f ? 1f : MaxPopScale;
+        return new PopupFont(
+            FontSize: (int)MathF.Round(endFontSize * pixelsPerUnit * rasterScale),
+            FontScale: MathF.Min(popScale, MaxPopScale) / rasterScale,
+            Outline: (int)MathF.Round(outline * pixelsPerUnit * rasterScale));
+    }
 
     /// <summary>
     /// Moves a point from camera-viewport pixels (<c>Camera.WorldToScreen</c>) to back-buffer pixels,
@@ -41,3 +50,6 @@ public static class ScorePopupPlacement
         float viewportWidth, float viewportHeight) =>
         viewportPoint + new Vector2((backBufferWidth - viewportWidth) / 2f, (backBufferHeight - viewportHeight) / 2f);
 }
+
+/// <summary>Text settings for a score popup: pixel <c>FontSize</c>, <c>FontScale</c>, and pixel <c>OutlineThickness</c>.</summary>
+public readonly record struct PopupFont(int FontSize, float FontScale, int Outline);

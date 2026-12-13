@@ -57,3 +57,7 @@ shows in `updateMs` p95. Pass `-WindowSize` to compare canvas sizes.
 ```
 pwsh tools/measure-web.ps1 -StaticDir <out>/wwwroot -Query '?diag=framestats' -WindowSize '450,800' -RunSeconds 150 -TimeoutSeconds 170 -OutFile <out>/framestats.txt
 ```
+
+## Phone-shaped window (`--window WxH`)
+
+Desktop only: opens the window at that size, e.g. `--window 450x800`, for screenshots of the layout on a phone-shaped canvas. Works with automation mode (`--frb-auto --frb-auto-hide`).

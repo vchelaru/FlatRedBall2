@@ -270,6 +270,120 @@
           "ValueAsInt": 2
         },
         {
+          "Name": "QrCaption.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 240
+        },
+        {
+          "Name": "QrCaption.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 18
+        },
+        {
+          "Name": "QrCaption.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 162
+        },
+        {
+          "Name": "QrCaption.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "QrCaption.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "QrCaption.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "QrCaption.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "QrCaption.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 185
+        },
+        {
+          "Name": "QrCaption.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Scan to play"
+        },
+        {
+          "Name": "QrCaption.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "QrCaption.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "QrCode.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 220
+        },
+        {
+          "Name": "QrCode.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "QrCode.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Content"
+        },
+        {
+          "Name": "QrCode.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 220
+        },
+        {
+          "Name": "QrCode.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "QrCode.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "QrCode.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "QrCode.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
           "Name": "RestartButton.Parent",
           "Type": "string",
           "SetsValue": true,
@@ -339,7 +453,7 @@
           "Name": "TitleText.Blue",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 200
+          "ValueAsInt": 232
         },
         {
           "Name": "TitleText.FontSize",
@@ -351,7 +465,7 @@
           "Name": "TitleText.Green",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 182
+          "ValueAsInt": 239
         },
         {
           "Name": "TitleText.HorizontalAlignment",
@@ -369,7 +483,7 @@
           "Name": "TitleText.Red",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 247
+          "ValueAsInt": 241
         },
         {
           "Name": "TitleText.Text",
@@ -434,6 +548,14 @@
     {
       "Name": "RestartButton",
       "BaseType": "PillButtonGum"
+    },
+    {
+      "Name": "QrCode",
+      "BaseType": "Sprite"
+    },
+    {
+      "Name": "QrCaption",
+      "BaseType": "Text"
     }
   ],
   "Events": [],

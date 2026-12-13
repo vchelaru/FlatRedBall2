@@ -622,11 +622,11 @@ partial class GameOverGum : global::Gum.Forms.Controls.FrameworkElement
         this.Content.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromMiddle;
         this.Content.Y = 28f;
 
-        this.TitleText.Blue = 200;
+        this.TitleText.Blue = 232;
         this.TitleText.FontSize = 36;
-        this.TitleText.Green = 182;
+        this.TitleText.Green = 239;
         ((TextRuntime)this.TitleText).HorizontalAlignment = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
-        this.TitleText.Red = 247;
+        this.TitleText.Red = 241;
         this.TitleText.Text = @"Game Over";
         this.TitleText.Width = 0f;
         this.TitleText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;

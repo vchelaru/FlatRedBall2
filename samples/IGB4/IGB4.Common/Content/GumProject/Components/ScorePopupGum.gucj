@@ -9,19 +9,19 @@
           "Name": "AmountText.Blue",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 200
+          "ValueAsInt": 122
         },
         {
           "Name": "AmountText.FontSize",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 24
+          "ValueAsInt": 30
         },
         {
           "Name": "AmountText.Green",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 182
+          "ValueAsInt": 226
         },
         {
           "Name": "AmountText.Height",
@@ -45,7 +45,7 @@
           "Name": "AmountText.Red",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 247
+          "ValueAsInt": 255
         },
         {
           "Name": "AmountText.Text",
