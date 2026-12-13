@@ -18,7 +18,7 @@ One layout for now, in a data file the human edits: JSON with a name and a list 
 
 ## Look
 
-Target: realistic ivory tiles with visible thickness and a drop shadow, on a radial green felt. The tile is a Gum component (`TileGum`): a rounded ivory face with a diagonal gradient and top highlight over a tan thickness band with a blurred drop shadow. Faces are Gum shapes drawn in code by `TileFaces` (dot rings, bamboo sticks, a leaf for bamboo 1, numeral over a red mark for characters, one letter for winds and dragons, a blue frame for the white dragon), so a sprite atlas later touches one place. Upper layers draw straight up by a fraction of tile width and on top; draw order sorts by layer then row. HUD and action buttons are ivory Gum buttons with thin rounded line icons traced from Lucide (`IconPaths`, drawn by `Icons`).
+Target: realistic ivory tiles with visible thickness and a drop shadow, on a radial green felt. The tile is a Gum component (`TileGum`): a rounded ivory face with a diagonal gradient and top highlight over a tan thickness band with a blurred drop shadow. Faces are Gum shapes drawn in code by `TileFaces` (dot rings, bamboo sticks, a leaf for bamboo 1, numeral over a red mark for characters, one letter for winds and dragons, a blue frame for the white dragon), so a sprite atlas later touches one place. Upper layers draw straight up by a fraction of tile width and on top; draw order sorts by layer then row. HUD and action buttons are ivory Gum buttons with Lucide line icons: the shipped `.svg` files in `Content/GumProject/Icons`, drawn by Gum `SvgRuntime` (`Icons`).
 
 ## Portrait
 

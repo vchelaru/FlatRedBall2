@@ -54,11 +54,15 @@ internal static class ShapeArt
     {
         var t = new TextRuntime
         {
+            // Gum checks the font against the text on every set: clear the default "Hello World" before the
+            // font changes, and set the real text after it.
+            Text = "",
             Width = w, Height = h, X = cx, Y = cy,
             XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Font = font, FontSize = size, Color = color, Text = text,
+            Font = font, FontSize = size, Color = color,
         };
+        t.Text = text;
         t.Parent = parent;
         return t;
     }
