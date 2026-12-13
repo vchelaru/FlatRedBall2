@@ -140,8 +140,8 @@ internal static class TileFaces
             return;
         }
         float mx = w * 0.16f, my = h * 0.1f;
-        float len = (rank == 7 || rank == 9 ? 0.23f : 0.35f) * h;
-        float stickW = len / (rank == 7 || rank == 9 ? 3.6f : 4.4f);
+        float len = (rank == 7 || rank == 9 ? 0.21f : 0.3f) * h;
+        float stickW = len / (rank == 7 || rank == 9 ? 1.9f : rank == 8 ? 3f : 2.2f);
         foreach (var (ux, uy, tilt, c) in BambooLayouts[rank])
             Stick(art, mx + ux * (w - 2 * mx), my + uy * (h - 2 * my), len, stickW, tilt, ColorOf(c));
     }
@@ -155,9 +155,9 @@ internal static class TileFaces
         var joint = Color.Lerp(color, Color.Black, 0.35f);
         Box(parent, ox, oy, width, len, color, width / 2);
         foreach (float k in (float[])[-1f / 6, 1f / 6])
-            Box(parent, ox, oy + k * len, width * 1.25f, width * 0.32f, joint, width * 0.16f);
+            Box(parent, ox, oy + k * len, width * 1.1f, len * 0.07f, joint, len * 0.035f);
         foreach (float k in (float[])[-1f / 3, 0, 1f / 3])
-            Box(parent, ox, oy + k * len, width * 0.24f, len * 0.08f, Ivory, width * 0.12f);
+            Box(parent, ox, oy + k * len, width * 0.18f, len * 0.14f, Ivory, width * 0.09f);
     }
 
     // The one of bamboo: a sparrow on a short perch.
