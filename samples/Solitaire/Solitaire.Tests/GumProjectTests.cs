@@ -38,4 +38,20 @@ public class GumProjectTests
 
         dashed.ShouldBeEmpty();
     }
+
+    // Gum gives hover, push and click to the deepest child with HasEvents. Containers and components
+    // have it by default (shapes and text don't), so a child container such as HudButton's
+    // ContentContainer takes the cursor from the Button unless the root stops it.
+    [Fact]
+    public void ButtonComponentsWithChildContainers_RootDoesNotExposeChildrenEvents()
+    {
+        var buttons = LoadProject().Components
+            .Where(c => c.Behaviors.Any(b => b.BehaviorName == "ButtonBehavior"))
+            .Where(c => c.Instances.Any(i => i.BaseType == "Container" || i.BaseType.Contains('/')))
+            .ToList();
+
+        buttons.ShouldContain(c => c.Name == "Controls/HudButton");
+        foreach (var button in buttons)
+            button.DefaultState.GetValue("ExposeChildrenEvents").ShouldBe(false, button.Name);
+    }
 }

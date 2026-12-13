@@ -149,6 +149,12 @@
           "ValueAsInt": 6
         },
         {
+          "Name": "ExposeChildrenEvents",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
           "Name": "HasEvents",
           "Type": "bool",
           "SetsValue": true,
