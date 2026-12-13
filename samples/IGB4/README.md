@@ -43,3 +43,17 @@ matching shot lands (`landingMs`), the worst frame in the 0.6 s after it, while 
 dotnet run -c Release --project samples/IGB4/IGB4.Desktop -- --diag=popframe
 pwsh tools/measure-web.ps1 -StaticDir <out>/wwwroot -Query '?diag=popframe' -StopPattern '\[igb4-popframe\]' -RunSeconds 150 -TimeoutSeconds 200
 ```
+
+## Frame cost over a game (`diag=framestats`)
+
+Shows whether frames get more expensive as a game goes on. Code: `IGB4.Common/Diagnostics/FrameStatsProbe.cs`.
+The shooter aims at a ball of its loaded color when one is in straight reach (random otherwise), and a
+lost game restarts the screen. Every 300 frames it prints one `[igb4-framestats] {json}` line: frame,
+update and draw ms, draw calls, sprites, textures and batch breaks (each as median, p95, max), allocated KB
+per frame, GC counts, back-buffer size, and the screen's object counts (grid balls, entities, pops,
+particles, score popups, Gum visuals under the overlay root). The aim search runs on firing frames, so it
+shows in `updateMs` p95. Pass `-WindowSize` to compare canvas sizes.
+
+```
+pwsh tools/measure-web.ps1 -StaticDir <out>/wwwroot -Query '?diag=framestats' -WindowSize '450,800' -RunSeconds 150 -TimeoutSeconds 170 -OutFile <out>/framestats.txt
+```

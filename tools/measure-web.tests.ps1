@@ -28,6 +28,13 @@ Test-Case 'browser args: d3d11 has no swiftshader flags' {
     Assert-True ($a -contains '--use-angle=d3d11')
     Assert-True (-not ($a -contains '--enable-unsafe-swiftshader'))
 }
+Test-Case 'browser args: window size defaults to 1280x720 and takes an override' {
+    $a = Get-BrowserArguments -Url 'http://x/' -ProfileDir 'C:\p'
+    Assert-True ($a -contains '--window-size=1280,720')
+    $b = Get-BrowserArguments -Url 'http://x/' -ProfileDir 'C:\p' -WindowSize '450,800'
+    Assert-True ($b -contains '--window-size=450,800')
+    Assert-True (-not ($b -contains '--window-size=1280,720'))
+}
 Test-Case 'quoting: only arguments containing whitespace are quoted' {
     $q = @(ConvertTo-QuotedArgument @('--user-data-dir=C:\Vic Personal\p', '--v=0'))
     Assert-Equal '"--user-data-dir=C:\Vic Personal\p"' $q[0]

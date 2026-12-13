@@ -11,6 +11,9 @@ public class AimGuide : Entity
     private readonly ContainerRuntime _container = new();
     private readonly List<AimDotGum> _dots = new();
 
+    /// <summary>Dots created so far (shown or hidden); read by the frame-stats diagnostic.</summary>
+    public int DotCount => _dots.Count;
+
     public override void CustomInitialize()
     {
         Add(_container);

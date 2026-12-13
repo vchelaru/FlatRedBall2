@@ -13,7 +13,8 @@ function Get-BrowserArguments {
     param(
         [Parameter(Mandatory)][string]$Url,
         [Parameter(Mandatory)][string]$ProfileDir,
-        [ValidateSet('d3d11', 'swiftshader', 'gl', 'metal')][string]$Angle = 'd3d11'
+        [ValidateSet('d3d11', 'swiftshader', 'gl', 'metal')][string]$Angle = 'd3d11',
+        [ValidatePattern('^\d+,\d+$')][string]$WindowSize = '1280,720'
     )
     @(
         '--headless=new'
@@ -24,7 +25,7 @@ function Get-BrowserArguments {
         '--no-default-browser-check'
         '--disable-extensions'
         '--disable-background-networking'
-        '--window-size=1280,720'
+        "--window-size=$WindowSize"
         '--autoplay-policy=no-user-gesture-required'
     ) + $script:AngleBackends[$Angle] + @($Url)
 }

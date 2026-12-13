@@ -16,10 +16,13 @@ public class Game1 : Game
     /// the JSON to this callback, and (on desktop) exits.
     /// </param>
     /// <param name="popFrameReport">When set, runs <see cref="PopFrameProbe"/> and hands it the JSON line.</param>
-    public Game1(Action<string>? gumConstructionReport = null, Action<string>? popFrameReport = null)
+    /// <param name="frameStatsReport">When set, runs <see cref="FrameStatsProbe"/> and hands it each JSON line.</param>
+    public Game1(Action<string>? gumConstructionReport = null, Action<string>? popFrameReport = null,
+        Action<string>? frameStatsReport = null)
     {
         _gumConstructionReport = gumConstructionReport;
         if (popFrameReport != null) PopFrameProbe.Active = new PopFrameProbe(popFrameReport);
+        if (frameStatsReport != null) FrameStatsProbe.Active = new FrameStatsProbe(frameStatsReport);
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+; the Reach default crashes at startup.
         _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
@@ -51,6 +54,7 @@ public class Game1 : Game
         // Inactive unless launched with --frb-auto; stripped from Release builds. Called before the
         // first screen starts so the screen's game seed comes from automation's seeded Random.
         engine.EnableAutomationMode();
+        FrameStatsProbe.Active?.Attach(engine);
         // Lets a gamepad or keyboard click the focused overlay button. Once per app: these add to
         // Gum's static device lists, and a second call (say, from a restarted screen) makes Gum
         // throw on the duplicate gamepad.
@@ -73,6 +77,7 @@ public class Game1 : Game
             return;
         }
         PopFrameProbe.Active?.BeginFrame();
+        FrameStatsProbe.Active?.BeginFrame();
         // Esc is the pause key, so it does not exit here.
         FlatRedBallService.Default.Update(gameTime);
         base.Update(gameTime);
@@ -83,5 +88,6 @@ public class Game1 : Game
         FlatRedBallService.Default.Draw();
         base.Draw(gameTime);
         PopFrameProbe.Active?.EndFrame((float)gameTime.ElapsedGameTime.TotalSeconds);
+        FrameStatsProbe.Active?.EndFrame();
     }
 }
