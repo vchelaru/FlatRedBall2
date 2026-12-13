@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GumProjectSave xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomProperties />
+  <FontRanges>32-126,160-255,19968,19971,19977,20013,20061,20108,20116,20237,20843,20845,21271,21335,22235,26481,30332,33836,35199</FontRanges>
+  <FontSpacingVertical>1</FontSpacingVertical>
+  <FontSpacingHorizontal>1</FontSpacingHorizontal>
+  <UseFontCharacterFile>false</UseFontCharacterFile>
+  <AutoSizeFontOutputs>false</AutoSizeFontOutputs>
+  <Version>9</Version>
+  <DefaultCanvasWidth>720</DefaultCanvasWidth>
+  <DefaultCanvasHeight>1280</DefaultCanvasHeight>
+  <CustomCanvasSizes>
+    <CustomCanvasSize>
+      <Width xsi:nil="true" />
+      <Height xsi:nil="true" />
+      <FriendlyName>Project Default</FriendlyName>
+    </CustomCanvasSize>
+    <CustomCanvasSize>
+      <Width>640</Width>
+      <Height>480</Height>
+      <FriendlyName>480p</FriendlyName>
+    </CustomCanvasSize>
+    <CustomCanvasSize>
+      <Width>1280</Width>
+      <Height>720</Height>
+      <FriendlyName>720p</FriendlyName>
+    </CustomCanvasSize>
+    <CustomCanvasSize>
+      <Width>1280</Width>
+      <Height>800</Height>
+      <FriendlyName>Steam Deck</FriendlyName>
+    </CustomCanvasSize>
+    <CustomCanvasSize>
+      <Width>1920</Width>
+      <Height>1080</Height>
+      <FriendlyName>1080p</FriendlyName>
+    </CustomCanvasSize>
+    <CustomCanvasSize>
+      <Width>3840</Width>
+      <Height>2160</Height>
+      <FriendlyName>4k</FriendlyName>
+    </CustomCanvasSize>
+  </CustomCanvasSizes>
+  <ShowOutlines>true</ShowOutlines>
+  <ShowCanvasOutline>true</ShowCanvasOutline>
+  <ShowRuler>true</ShowRuler>
+  <ShowCheckerBackground>true</ShowCheckerBackground>
+  <TextureFilter>Point</TextureFilter>
+  <ConvertVariablesOnUnitTypeChange>false</ConvertVariablesOnUnitTypeChange>
+  <RestrictToUnitValues>true</RestrictToUnitValues>
+  <SnapToGrid>false</SnapToGrid>
+  <GridSize>16</GridSize>
+  <RestrictFileNamesForAndroid>false</RestrictFileNamesForAndroid>
+  <Guides />
+  <ParentProjectRoot>../</ParentProjectRoot>
+  <ShowLocalizationInGum>true</ShowLocalizationInGum>
+  <CurrentLanguageIndex>0</CurrentLanguageIndex>
+  <ScreenReference Name="GameScreenGum" />
+  <ScreenReference Name="TitleScreenGum" />
+  <ComponentReference Name="Controls/ButtonClose" />
+  <ComponentReference Name="Controls/ButtonConfirm" />
+  <ComponentReference Name="Controls/ButtonDeny" />
+  <ComponentReference Name="Controls/ButtonIcon" />
+  <ComponentReference Name="Controls/ButtonStandard" />
+  <ComponentReference Name="Controls/ButtonStandardIcon" />
+  <ComponentReference Name="Controls/ButtonTab" />
+  <ComponentReference Name="Controls/CheckBox" />
+  <ComponentReference Name="Controls/ColorPickerStandard" />
+  <ComponentReference Name="Controls/ComboBox" />
+  <ComponentReference Name="Controls/DialogBox" />
+  <ComponentReference Name="Controls/ExpanderStandard" />
+  <ComponentReference Name="Controls/ItemsControl" />
+  <ComponentReference Name="Controls/Keyboard" />
+  <ComponentReference Name="Controls/KeyboardKey" />
+  <ComponentReference Name="Controls/Label" />
+  <ComponentReference Name="Controls/ListBox" />
+  <ComponentReference Name="Controls/ListBoxItem" />
+  <ComponentReference Name="Controls/Menu" />
+  <ComponentReference Name="Controls/MenuItem" />
+  <ComponentReference Name="Controls/Panel" />
+  <ComponentReference Name="Controls/PasswordBox" />
+  <ComponentReference Name="Controls/ProgressBar" />
+  <ComponentReference Name="Controls/RadioButton" />
+  <ComponentReference Name="Controls/ScrollBar" />
+  <ComponentReference Name="Controls/ScrollBarButton" />
+  <ComponentReference Name="Controls/ScrollBarThumb" />
+  <ComponentReference Name="Controls/ScrollViewer" />
+  <ComponentReference Name="Controls/SettingsView" />
+  <ComponentReference Name="Controls/Slider" />
+  <ComponentReference Name="Controls/SliderThumb" />
+  <ComponentReference Name="Controls/SplitterStandard" />
+  <ComponentReference Name="Controls/StackPanel" />
+  <ComponentReference Name="Controls/TabControl" />
+  <ComponentReference Name="Controls/TabItem" />
+  <ComponentReference Name="Controls/TabPage" />
+  <ComponentReference Name="Controls/TextBox" />
+  <ComponentReference Name="Controls/Toast" />
+  <ComponentReference Name="Controls/ToggleButton" />
+  <ComponentReference Name="Controls/TreeView" />
+  <ComponentReference Name="Controls/TreeViewItem" />
+  <ComponentReference Name="Controls/TreeViewToggle" />
+  <ComponentReference Name="Controls/UserControl" />
+  <ComponentReference Name="Controls/Window" />
+  <ComponentReference Name="Elements/CautionLines" />
+  <ComponentReference Name="Elements/Divider" />
+  <ComponentReference Name="Elements/DividerHorizontal" />
+  <ComponentReference Name="Elements/DividerVertical" />
+  <ComponentReference Name="Elements/Icon" />
+  <ComponentReference Name="Elements/PercentBar" />
+  <ComponentReference Name="Elements/PercentBarIcon" />
+  <ComponentReference Name="Elements/VerticalLines" />
+  <ComponentReference Name="FeltGum" />
+  <ComponentReference Name="IconButtonGum" />
+  <ComponentReference Name="NoMovesOverlayGum" />
+  <ComponentReference Name="OutlineButtonGum" />
+  <ComponentReference Name="PauseOverlayGum" />
+  <ComponentReference Name="PillButtonGum" />
+  <ComponentReference Name="PrimaryButtonGum" />
+  <ComponentReference Name="RoundButtonGum" />
+  <ComponentReference Name="SettingsOverlayGum" />
+  <ComponentReference Name="Styles" />
+  <ComponentReference Name="TileGum" />
+  <ComponentReference Name="WinOverlayGum" />
+  <StandardElementReference Name="Circle" />
+  <StandardElementReference Name="Component" />
+  <StandardElementReference Name="Container" />
+  <StandardElementReference Name="NineSlice" />
+  <StandardElementReference Name="Polygon" />
+  <StandardElementReference Name="Rectangle" />
+  <StandardElementReference Name="Sprite" />
+  <StandardElementReference Name="Text" />
+  <BehaviorReference Name="ButtonBehavior" SourcePath="" />
+  <BehaviorReference Name="CheckBoxBehavior" SourcePath="" />
+  <BehaviorReference Name="ColorPickerBehavior" SourcePath="" />
+  <BehaviorReference Name="ComboBoxBehavior" SourcePath="" />
+  <BehaviorReference Name="DialogBoxBehavior" SourcePath="" />
+  <BehaviorReference Name="ExpanderBehavior" SourcePath="" />
+  <BehaviorReference Name="InputDeviceSelectionItemBehavior" />
+  <BehaviorReference Name="InputDeviceSelectorBehavior" />
+  <BehaviorReference Name="ItemsControlBehavior" SourcePath="" />
+  <BehaviorReference Name="LabelBehavior" SourcePath="" />
+  <BehaviorReference Name="ListBoxBehavior" SourcePath="" />
+  <BehaviorReference Name="ListBoxItemBehavior" SourcePath="" />
+  <BehaviorReference Name="MenuBehavior" SourcePath="" />
+  <BehaviorReference Name="MenuItemBehavior" SourcePath="" />
+  <BehaviorReference Name="OnScreenKeyboardBehavior" SourcePath="" />
+  <BehaviorReference Name="PanelBehavior" SourcePath="" />
+  <BehaviorReference Name="PasswordBoxBehavior" SourcePath="" />
+  <BehaviorReference Name="PlayerJoinViewBehavior" />
+  <BehaviorReference Name="PlayerJoinViewItemBehavior" />
+  <BehaviorReference Name="ProgressBarBehavior" SourcePath="" />
+  <BehaviorReference Name="RadioButtonBehavior" SourcePath="" />
+  <BehaviorReference Name="ScrollBarBehavior" SourcePath="" />
+  <BehaviorReference Name="ScrollViewerBehavior" SourcePath="" />
+  <BehaviorReference Name="SettingsViewBehavior" />
+  <BehaviorReference Name="SliderBehavior" SourcePath="" />
+  <BehaviorReference Name="SplitterBehavior" SourcePath="" />
+  <BehaviorReference Name="StackPanelBehavior" SourcePath="" />
+  <BehaviorReference Name="TabControlBehavior" SourcePath="" />
+  <BehaviorReference Name="TabItemBehavior" SourcePath="" />
+  <BehaviorReference Name="TabPageBehavior" SourcePath="" />
+  <BehaviorReference Name="TextBoxBehavior" SourcePath="" />
+  <BehaviorReference Name="ToastBehavior" SourcePath="" />
+  <BehaviorReference Name="ToggleBehavior" SourcePath="" />
+  <BehaviorReference Name="TreeViewBehavior" />
+  <BehaviorReference Name="TreeViewItemBehavior" />
+  <BehaviorReference Name="UserControlBehavior" SourcePath="" />
+  <BehaviorReference Name="WindowBehavior" SourcePath="" />
+  <SinglePixelTextureTop xsi:nil="true" />
+  <SinglePixelTextureLeft xsi:nil="true" />
+  <SinglePixelTextureRight xsi:nil="true" />
+  <SinglePixelTextureBottom xsi:nil="true" />
+</GumProjectSave>

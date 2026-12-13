@@ -1,0 +1,41 @@
+{
+  // Tiles are sized from the layout: the base grid's columns fill boardWidth (world units; the
+  // canvas is 720 wide), shrinking if its rows would be taller than boardMaxHeight.
+  "boardWidth": 660,
+  "boardMaxHeight": 900,
+  // Face height / width. The face height is the row step, so each lower row covers the thickness
+  // band of the row above. The band, corner radius and shadow live in the Gum TileGum component.
+  "tileAspect": 1.12,
+  // Gap between neighboring tiles, in world units. 0 = tiles touch, as real tiles do.
+  "tileGap": 0,
+  // How far each higher layer is drawn up and to the left, as a fraction of the tile width.
+  "layerLiftRatio": 0.12,
+  // Each layer below the top is drawn this much darker (0.05 = 5%), so stack height reads at a glance.
+  "layerShadeStep": 0.05,
+  // Vertical position of the base grid's center (world units, + is up), between HUD and buttons.
+  "boardOffsetY": 25,
+  // Alpha (0-255) of the dark overlay on blocked tiles; the overlay color is TileGum.Dim in Gum.
+  "blockedDimAlpha": 64,
+  // Length of the matched-pair removal (anticipation, fly together, fade), in seconds. The burst runs a little past it.
+  "matchSeconds": 0.42,
+  "shakeSeconds": 0.3,
+  "shakeAmplitude": 8,
+  "messageSeconds": 2.0,
+  // Board zoom. Fitted, the board fills the view inside the HUD insets (world units the HUD covers at each
+  // edge; the short side of the window is always 720), with boardMargin of felt around it. Portrait has the
+  // buttons along the bottom; landscape has them in a column on the right and an equal inset on the left, so
+  // the board stays centered on screen.
+  "portraitHud": { "left": 0, "top": 165, "right": 0, "bottom": 215 },
+  "landscapeHud": { "left": 133, "top": 130, "right": 133, "bottom": 0 },
+  "boardMargin": 30,
+  // Tile widths in points (a point is a window pixel). A level opens fitted when fitted tiles are at least
+  // readableTilePoints wide, otherwise zoomed in to startZoomTilePoints. maxZoomTilePoints is the most
+  // zooming in allows; zooming out always reaches the whole board.
+  "readableTilePoints": 30,
+  "startZoomTilePoints": 52,
+  "maxZoomTilePoints": 120,
+  // Zoom factor per mouse-wheel notch.
+  "wheelZoomStep": 1.15,
+  // A press that moves farther than this (points) is a pan, not a tile tap.
+  "tapSlopPoints": 10
+}
