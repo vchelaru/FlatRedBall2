@@ -10,11 +10,11 @@ public sealed class Tuning
 {
     public const string Path = "Content/Data/tuning.json";
 
-    public float TileWidth { get; set; } = 100;
-    public float TileHeight { get; set; } = 112;
+    public float BoardWidth { get; set; } = 660;
+    public float BoardMaxHeight { get; set; } = 900;
+    public float TileAspect { get; set; } = 1.12f;
     public float TileGap { get; set; }
-    public float LayerOffsetXRatio { get; set; } = -0.0588f;
-    public float LayerOffsetYRatio { get; set; } = 0.147f;
+    public float LayerLiftRatio { get; set; } = 0.09f;
     public float BoardOffsetY { get; set; }
     public int BlockedDimAlpha { get; set; } = 64;
     public string IconColor { get; set; } = "#3D6B4F";
@@ -24,8 +24,6 @@ public sealed class Tuning
     public float ShakeAmplitude { get; set; } = 8;
     public float MessageSeconds { get; set; } = 2;
 
-    public float LayerOffsetX => LayerOffsetXRatio * TileWidth;
-    public float LayerOffsetY => LayerOffsetYRatio * TileWidth;
     public Color IconColorValue => ParseHex(IconColor);
 
     public static Tuning Load()

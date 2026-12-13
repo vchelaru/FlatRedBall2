@@ -16,6 +16,7 @@ public class GameScreen : Screen
     private Factory<Tile> _tileFactory = null!;
     private readonly List<Tile> _tiles = new();
     private Tuning _tuning = null!;
+    private BoardGeometry _geometry = null!;
     private Board _board = null!;
     private Deal _deal = null!;
     private GameScreenGum _gum = null!;
@@ -86,7 +87,7 @@ public class GameScreen : Screen
             Tiles = _tiles.Select(t => new
             {
                 t.Index, Kind = _board.GetKind(t.Index), Free = _board.IsFree(t.Index), Removed = _board.IsRemoved(t.Index),
-                CenterX = t.RestX + _tuning.TileWidth / 2, CenterY = t.RestY - _tuning.TileHeight / 2,
+                CenterX = t.RestX + _geometry.TileWidth / 2, CenterY = t.RestY - _geometry.TileHeight / 2,
             }).ToArray(),
         });
         var noMoves = _gum.NoMovesOverlay;
@@ -113,13 +114,8 @@ public class GameScreen : Screen
     private void CreateTiles()
     {
         var positions = Enumerable.Range(0, _board.Count).Select(_board.GetPosition).ToList();
-        int minX = positions.Min(p => p.X), maxX = positions.Max(p => p.X);
-        int minY = positions.Min(p => p.Y), maxY = positions.Max(p => p.Y);
-        float halfW = _tuning.TileWidth / 2, halfH = _tuning.TileHeight / 2;
-        float boardWidth = (maxX - minX + 2) * halfW;
-        float boardHeight = (maxY - minY + 2) * halfH;
-        float left = -boardWidth / 2;
-        float top = boardHeight / 2 + _tuning.BoardOffsetY;
+        _geometry = new BoardGeometry(positions, _tuning.BoardWidth, _tuning.BoardMaxHeight,
+            _tuning.TileAspect, _tuning.LayerLiftRatio, _tuning.BoardOffsetY);
 
         for (int i = 0; i < _board.Count; i++)
         {
@@ -127,15 +123,14 @@ public class GameScreen : Screen
             int index = i;
             var tile = _tileFactory.Create(t => t.Index = index);
             tile.Layer = _boardLayer;
-            tile.RestX = left + (p.X - minX) * halfW + p.Layer * _tuning.LayerOffsetX;
-            tile.RestY = top - (p.Y - minY) * halfH + p.Layer * _tuning.LayerOffsetY;
+            (tile.RestX, tile.RestY) = _geometry.TopLeft(p);
             tile.X = tile.RestX;
             tile.Y = tile.RestY;
             // Draw order: layer, then row (top row first, so lower rows cover the band above), then column.
             tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
-            tile.Visual.Width = _tuning.TileWidth - _tuning.TileGap;
+            tile.Visual.Width = _geometry.TileWidth - _tuning.TileGap;
             // The face is the row step; the thickness band (TileGum.Face is band-shorter than the tile) hangs below it.
-            tile.Visual.Height = _tuning.TileHeight - _tuning.TileGap - tile.Visual.Face.Height;
+            tile.Visual.Height = _geometry.TileHeight - _tuning.TileGap - tile.Visual.Face.Height;
             TileFaces.Apply(tile.Visual, _board.GetKind(i));
             _tiles.Add(tile);
         }
@@ -169,8 +164,8 @@ public class GameScreen : Screen
         foreach (var tile in _tiles)
         {
             if (_board.IsRemoved(tile.Index)) continue;
-            bool inside = world.X >= tile.RestX && world.X <= tile.RestX + _tuning.TileWidth
-                && world.Y <= tile.RestY && world.Y >= tile.RestY - _tuning.TileHeight;
+            bool inside = world.X >= tile.RestX && world.X <= tile.RestX + _geometry.TileWidth
+                && world.Y <= tile.RestY && world.Y >= tile.RestY - _geometry.TileHeight;
             if (inside && (best == null || tile.Z > best.Z)) best = tile;
         }
         return best;
