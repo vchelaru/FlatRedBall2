@@ -16,48 +16,38 @@ public class LevelTests
         LayoutFile.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, Levels.LayoutPath(level))));
 
     [Fact]
-    public void Levels_ShipSixLayouts() => Levels.Count.ShouldBe(6);
-
-    [Theory]
-    [MemberData(nameof(LevelIndices))]
-    public void EveryLevel_IsSixWide_OnWholeCells_WithUpperTilesResting(int level)
+    public void FirstLevel_IsTheClassicTurtle()
     {
-        var positions = Load(level).Positions;
-        var slots = positions.ToHashSet();
-
-        positions.Where(p => p.Layer == 0).Select(p => p.X).Distinct().Count().ShouldBe(6);
-        (positions.Count % 2).ShouldBe(0);
-        foreach (var p in positions)
-        {
-            (p.X % 2, p.Y % 2).ShouldBe((0, 0), $"{p} is off the whole-cell grid");
-            if (p.Layer > 0) slots.ShouldContain(p with { Layer = p.Layer - 1 }, $"{p} has no tile under it");
-        }
+        Load(0).Name.ShouldBe("Turtle");
+        // Layers of the Turtle: 87, 36, 16, 4 and the single top tile.
+        Load(0).Positions.GroupBy(p => p.Layer).OrderBy(g => g.Key).Select(g => g.Count()).ShouldBe([87, 36, 16, 4, 1]);
     }
 
     [Theory]
     [MemberData(nameof(LevelIndices))]
-    public void EveryLevel_IsDealableAndSolvableAcrossSeeds(int level)
+    public void EveryLevel_Is144DistinctTiles_WithUpperTilesFullyResting(int level)
     {
         var positions = Load(level).Positions;
-
-        for (int seed = 0; seed < 50; seed++)
-        {
-            var deal = DealGenerator.Generate(positions, seed);
-            var board = new Board(positions, deal.Kinds);
-            foreach (var (a, b) in deal.Solution) { board.Tap(a); board.Tap(b).ShouldBe(TapResult.Matched); }
-            board.IsWon.ShouldBeTrue();
-        }
-    }
-
-    [Fact]
-    public void Turtle_IsTheClassic144TileLayout_AndDealsTheStandardSetSolvably()
-    {
-        var positions = LayoutFile.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Content/Data/Levels/turtle.layout.json"))).Positions;
 
         positions.Count.ShouldBe(144);
         positions.Distinct().Count().ShouldBe(144);
-        // Layers of the Turtle: 87, 36, 16, 4 and the single top tile.
-        positions.GroupBy(p => p.Layer).OrderBy(g => g.Key).Select(g => g.Count()).ShouldBe([87, 36, 16, 4, 1]);
+        foreach (var p in positions.Where(p => p.Layer > 0))
+        {
+            // Each half-unit quarter of the tile sits on some tile of the layer below.
+            foreach (var (qx, qy) in new[] { (p.X, p.Y), (p.X + 1, p.Y), (p.X, p.Y + 1), (p.X + 1, p.Y + 1) })
+            {
+                positions.ShouldContain(b => b.Layer == p.Layer - 1 && qx >= b.X && qx < b.X + 2 && qy >= b.Y && qy < b.Y + 2,
+                    $"{p} overhangs at ({qx}, {qy})");
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(LevelIndices))]
+    public void EveryLevel_DealsTheStandardSetSolvablyAcrossSeeds(int level)
+    {
+        var positions = Load(level).Positions;
+
         for (int seed = 0; seed < 20; seed++)
         {
             var deal = DealGenerator.Generate(positions, seed);

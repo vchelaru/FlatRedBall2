@@ -3,7 +3,8 @@ namespace Mahjong.Logic;
 /// <summary>
 /// Maps layout cells to world positions. Tiles are sized so the base grid fills <c>boardWidth</c>
 /// (shrinking if its rows would exceed <c>boardMaxHeight</c>), and the base grid is centered on
-/// <c>centerY</c>. Each layer is drawn straight up by <c>layerLiftRatio * TileWidth</c>.
+/// <c>centerY</c>. Each layer is drawn up and to the left by <c>layerLiftRatio * TileWidth</c>, the classic
+/// stacked look: the tile edges on the right and bottom show below it.
 /// </summary>
 public sealed class BoardGeometry
 {
@@ -30,10 +31,13 @@ public sealed class BoardGeometry
     /// <summary>The face height: the row step. The tile's thickness band hangs below it.</summary>
     public float TileHeight { get; }
 
-    /// <summary>How far each layer is drawn above the one below it.</summary>
+    /// <summary>How far each layer is drawn above and to the left of the one below it.</summary>
     public float LayerLift { get; }
+
+    /// <summary>Brightness of a tile on <paramref name="layer"/>: 1 on the top layer, <paramref name="step"/> darker per layer below.</summary>
+    public static float LayerShade(int layer, int topLayer, float step) => 1 - (topLayer - layer) * step;
 
     /// <summary>Top-left corner of the tile's face, in world units (Y up).</summary>
     public (float Left, float Top) TopLeft(TilePosition p) =>
-        (_left + (p.X - _minX) * TileWidth / 2, _top - (p.Y - _minY) * TileHeight / 2 + p.Layer * LayerLift);
+        (_left + (p.X - _minX) * TileWidth / 2 - p.Layer * LayerLift, _top - (p.Y - _minY) * TileHeight / 2 + p.Layer * LayerLift);
 }

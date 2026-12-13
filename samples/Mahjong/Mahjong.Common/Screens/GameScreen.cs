@@ -41,6 +41,16 @@ public class GameScreen : Screen
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
     private TileAtlas _atlas = null!;
+    private float _iconScale;
+    private BoardView? _view;
+    private (int Width, int Height) _viewSize;
+    private TapGesture _tap = null!;
+    private bool _pressOnBoard, _tapReleased;
+    private (System.Numerics.Vector2 Mid, float Distance)? _pinch;
+    private System.Numerics.Vector2 _lastScreen;
+    private int _lastTouchCount;
+    private const float ZoomSettleSeconds = 0.15f;
+    private float _zoomSettleSeconds;
     private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] _iconArts = [];
     public Board Board => _board;
     public Deal Deal => _deal;
@@ -48,16 +58,18 @@ public class GameScreen : Screen
     public override void CustomInitialize()
     {
         Camera.BackgroundColor = LetterboxFelt;
-        var background = new Layer("Background");
+        // The felt and the HUD are screen space: board zoom never moves or scales them.
+        var background = new Layer("Background") { IsScreenSpace = true };
         var board = _boardLayer = new Layer("Board");
         // Selected, hinted and hovered outlines draw above the whole board, so stacked neighbors never cover them.
         var outlines = _outlineLayer = new Layer("Outlines");
         // A matched pair and its burst draw above every outline for the whole removal.
         var removing = _removingLayer = new Layer("Removing");
-        var hud = new Layer("Hud");
+        var hud = new Layer("Hud") { IsScreenSpace = true };
         Layers.AddRange([background, board, outlines, removing, hud]);
         Add(_felt = new FeltGum(), background);
         _tuning = Tuning.Load();
+        _tap = new TapGesture(_tuning.TapSlopPoints);
         using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(Levels.LayoutPath(Level))))
         {
             var layout = LayoutFile.Parse(reader.ReadToEnd());
@@ -89,7 +101,7 @@ public class GameScreen : Screen
         _gum.NoMovesOverlay.RestartButton.Click += (_, _) => this.RestartScreen(s => { s.Seed = dealSeed; s.Level = level; });
         Add(_gum, hud);
         _textSizer = new PixelTextSizer(_gum.Visual);
-        _textSizer.Update(Camera.PixelsPerUnit);
+        _textSizer.Update(HudScale);
 
         RefreshTiles();
         // Automation-mode view of the board (no-op without --frb-auto), so a driver can play by clicking.
@@ -143,6 +155,7 @@ public class GameScreen : Screen
         _geometry = new BoardGeometry(positions, _tuning.BoardWidth, _tuning.BoardMaxHeight,
             _tuning.TileAspect, _tuning.LayerLiftRatio, _tuning.BoardOffsetY);
         var atlas = GetAtlas();
+        int topLayer = positions.Max(p => p.Layer);
 
         for (int i = 0; i < _board.Count; i++)
         {
@@ -157,6 +170,7 @@ public class GameScreen : Screen
             // Draw order: layer, then row (top row first, so lower rows cover the band above), then column.
             tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
             tile.UseAtlas(atlas);
+            tile.Shade = BoardGeometry.LayerShade(p.Layer, topLayer, _tuning.LayerShadeStep);
             tile.SetKind(_board.GetKind(i));
             // Left and bottom edges on whole pixels, so the atlas is sampled 1:1 and stays sharp.
             foreach (var sprite in tile.Sprites) Camera.SnappedSprites.Add(sprite);
@@ -175,7 +189,7 @@ public class GameScreen : Screen
     {
         var arts = IconArts();
         var atlas = IconAtlas.GetOrCreate(Engine.GraphicsDevice,
-            arts.Select(a => (a.Icon, Icons.DrawnSize(a.Art.Width))).ToArray(), Math.Max(MinAtlasScale, Camera.PixelsPerUnit));
+            arts.Select(a => (a.Icon, Icons.DrawnSize(a.Art.Width))).ToArray(), _iconScale = Math.Max(MinAtlasScale, HudScale));
         foreach (var (art, icon) in arts) Icons.Draw(art, icon, atlas);
     }
 
@@ -186,17 +200,23 @@ public class GameScreen : Screen
             _geometry.TileWidth - _tuning.TileGap, _geometry.TileHeight - _tuning.TileGap, _tuning.BlockedDimAlpha, _atlasScale);
     }
 
+    /// <summary>Screen pixels per world unit for the screen-space felt and HUD: the camera's, without board zoom.</summary>
+    private float HudScale => Camera.PixelsPerUnit / Camera.Zoom;
+
     public override void CustomActivity(FrameTime time)
     {
-        // The window was resized: re-render the atlas at the new pixel size.
-        if (Math.Max(MinAtlasScale, Camera.PixelsPerUnit) != _atlasScale)
+        UpdateView(time);
+        // The window was resized or the zoom changed: re-render the atlas at the new pixel size, once the
+        // zoom has settled (until then the old atlas just draws scaled).
+        _zoomSettleSeconds += time.DeltaSeconds;
+        if (Math.Max(MinAtlasScale, Camera.PixelsPerUnit) != _atlasScale && _zoomSettleSeconds >= ZoomSettleSeconds)
         {
             var atlas = GetAtlas();
             foreach (var tile in _tiles) tile.UseAtlas(atlas);
-            DrawIcons();
         }
-        _textSizer.Update(Camera.PixelsPerUnit);
-        foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _atlasScale);
+        if (Math.Max(MinAtlasScale, HudScale) != _iconScale) DrawIcons();
+        _textSizer.Update(HudScale);
+        foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _iconScale);
 
         if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;
         if (_messageSecondsLeft > 0)
@@ -206,8 +226,9 @@ public class GameScreen : Screen
         }
 
         var cursor = Engine.Input.Cursor;
-        var under = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible ? null : TileUnder(cursor.WorldPosition);
-        if (cursor.PrimaryPressed && under != null)
+        var under = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible || _pressOnBoard && _tap.IsDragging
+            ? null : TileUnder(cursor.WorldPosition);
+        if (_tapReleased && under != null)
             TapTile(under);
 
         int hovered = under != null && _board.IsFree(under.Index) ? under.Index : -1;
@@ -216,6 +237,121 @@ public class GameScreen : Screen
             _hoveredIndex = hovered;
             RefreshTiles();
         }
+    }
+
+    /// <summary>
+    /// Board zoom and pan: wheel zoom and drag pan with the mouse, pinch and drag with touch. Sets
+    /// <see cref="_tapReleased"/> when a press on the board ended as a tap rather than a drag or pinch.
+    /// </summary>
+    private void UpdateView(FrameTime time)
+    {
+        var viewSize = (Camera.OrthogonalWidth, Camera.OrthogonalHeight);
+        if (_view == null || viewSize != _viewSize)
+        {
+            _viewSize = viewSize;
+            _view = CreateView();
+        }
+        _view.MaxZoom = _tuning.MaxZoomTilePoints / (_geometry.TileWidth * HudScale);
+        float zoomBefore = _view.Zoom;
+
+        var cursor = Engine.Input.Cursor;
+        var screen = cursor.ScreenPosition;
+        // A HUD control under the cursor takes the press; the full-screen Gum root itself does not count.
+        bool blocked = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible
+            || Gum.Forms.FormsUtilities.Cursor?.WindowOver is { } over && over != _gum.Visual;
+        _tapReleased = false;
+
+        var touches = ReadTouches();
+        if (touches.Count >= 2 && !blocked)
+        {
+            var mid = (touches[0] + touches[1]) / 2;
+            float distance = System.Numerics.Vector2.Distance(touches[0], touches[1]);
+            if (_pinch is { } last && last.Distance > 0)
+            {
+                var pan = Camera.ScreenToWorld(last.Mid) - Camera.ScreenToWorld(mid);
+                _view.Pan(pan.X, pan.Y);
+                _view.ZoomAt(distance / last.Distance, Camera.ScreenToWorld(mid) + pan);
+            }
+            _pinch = (mid, distance);
+            _tap.Cancel();
+        }
+        else
+        {
+            _pinch = null;
+        }
+
+        if (cursor.PrimaryPressed)
+        {
+            _pressOnBoard = !blocked;
+            if (_pressOnBoard) _tap.Press(screen);
+        }
+        else if (cursor.PrimaryDown && _pressOnBoard)
+        {
+            _tap.Move(screen);
+            // A finger lifting or landing moves the primary point between fingers: no pan for that frame.
+            if (_tap.IsDragging && _pinch == null && touches.Count == _lastTouchCount)
+            {
+                var pan = Camera.ScreenToWorld(_lastScreen) - Camera.ScreenToWorld(screen);
+                _view.Pan(pan.X, pan.Y);
+            }
+        }
+        else if (!cursor.PrimaryDown && _pressOnBoard)
+        {
+            _tapReleased = _tap.Release();
+            _pressOnBoard = false;
+        }
+
+        if (cursor.ScrollWheelDelta != 0 && !blocked)
+            _view.ZoomAt(MathF.Pow(_tuning.WheelZoomStep, MathF.Sign(cursor.ScrollWheelDelta)), cursor.WorldPosition);
+
+        _lastScreen = screen;
+        _lastTouchCount = touches.Count;
+        if (_view.Zoom != zoomBefore) _zoomSettleSeconds = 0;
+        Camera.Zoom = _view.Zoom;
+        Camera.X = _view.X;
+        Camera.Y = _view.Y;
+    }
+
+    /// <summary>The board's drawn extent (tile faces, thickness bands and layer lift) plus the margin, fitted.</summary>
+    private BoardView CreateView()
+    {
+        float left = float.MaxValue, right = float.MinValue, top = float.MinValue, bottom = float.MaxValue;
+        foreach (var tile in _tiles)
+        {
+            left = MathF.Min(left, tile.RestX);
+            right = MathF.Max(right, tile.RestX + _geometry.TileWidth);
+            top = MathF.Max(top, tile.RestY);
+            bottom = MathF.Min(bottom, tile.RestY - _atlas.TileVisualHeight);
+        }
+        float m = _tuning.BoardMargin;
+        var view = new BoardView(new BoardRect(left - m, bottom - m, right + m, top + m), Camera.OrthogonalWidth,
+            Camera.OrthogonalHeight, _tuning.HudTopBand, _tuning.HudBottomBand, maxZoom: 1);
+        view.Fit();
+        return view;
+    }
+
+    /// <summary>Zooms the board by <paramref name="factor"/> about a world point, within the zoom limits.</summary>
+    public void ZoomBy(float factor, System.Numerics.Vector2 worldFocus)
+    {
+        _view?.ZoomAt(factor, worldFocus);
+        _zoomSettleSeconds = 0;
+    }
+
+    /// <summary>World-space center of a tile's face.</summary>
+    public System.Numerics.Vector2 TileCenter(int index) =>
+        new(_tiles[index].RestX + _geometry.TileWidth / 2, _tiles[index].RestY - _geometry.TileHeight / 2);
+
+    private readonly List<System.Numerics.Vector2> _touches = new();
+
+    private List<System.Numerics.Vector2> ReadTouches()
+    {
+        _touches.Clear();
+        foreach (var touch in Microsoft.Xna.Framework.Input.Touch.TouchPanel.GetState())
+        {
+            if (touch.State != Microsoft.Xna.Framework.Input.Touch.TouchLocationState.Released)
+                _touches.Add(new(touch.Position.X, touch.Position.Y));
+        }
+        return _touches;
     }
 
     private Tile? TileUnder(System.Numerics.Vector2 world)

@@ -194,6 +194,16 @@ public class Tile : Entity
         IsVisible = true;
     }
 
+    /// <summary>Brightness tint of the body and face (1 = none); lower layers are darker so height reads at a glance.</summary>
+    public float Shade
+    {
+        set
+        {
+            byte v = (byte)MathF.Round(Math.Clamp(value, 0, 1) * 255);
+            _body.Color = _face.Color = new Color(v, v, v);
+        }
+    }
+
     // Scales the body, face and dim about the tile's center and fades them together.
     private void ApplyPose()
     {

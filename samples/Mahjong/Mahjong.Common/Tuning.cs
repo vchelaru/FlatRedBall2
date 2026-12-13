@@ -13,13 +13,20 @@ public sealed class Tuning
     public float BoardMaxHeight { get; set; } = 900;
     public float TileAspect { get; set; } = 1.12f;
     public float TileGap { get; set; }
-    public float LayerLiftRatio { get; set; } = 0.09f;
+    public float LayerLiftRatio { get; set; } = 0.12f;
+    public float LayerShadeStep { get; set; } = 0.05f;
     public float BoardOffsetY { get; set; }
     public int BlockedDimAlpha { get; set; } = 64;
     public float MatchSeconds { get; set; } = 0.42f;
     public float ShakeSeconds { get; set; } = 0.3f;
     public float ShakeAmplitude { get; set; } = 8;
     public float MessageSeconds { get; set; } = 2;
+    public float HudTopBand { get; set; } = 165;
+    public float HudBottomBand { get; set; } = 215;
+    public float BoardMargin { get; set; } = 30;
+    public float MaxZoomTilePoints { get; set; } = 44;
+    public float WheelZoomStep { get; set; } = 1.15f;
+    public float TapSlopPoints { get; set; } = 10;
 
 
     public static Tuning Load()

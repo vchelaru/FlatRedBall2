@@ -7,7 +7,8 @@ namespace Mahjong;
 
 /// <summary>
 /// Diagnostic path: <c>--screenshot &lt;folder&gt;</c> saves back-buffer PNGs of the title screen, a game in
-/// progress (three matches made, one tile selected, a hint shown) and the win overlay, then exits.
+/// progress (three matches made, one tile selected, a hint shown), the same game zoomed in on the selected tile
+/// and the win overlay, then exits.
 /// </summary>
 internal sealed class ScreenshotScript
 {
@@ -64,9 +65,14 @@ internal sealed class ScreenshotScript
                 break;
             case 2:
                 Save(game, "game.png");
-                (engine.CurrentScreen as GameScreen)?.PlayOutSolution();
+                if (engine.CurrentScreen is GameScreen game2 && game2.Board.SelectedIndex is int selected)
+                    game2.ZoomBy(10, game2.TileCenter(selected));
                 break;
             case 3:
+                Save(game, "zoomed.png");
+                (engine.CurrentScreen as GameScreen)?.PlayOutSolution();
+                break;
+            case 4:
                 Save(game, "win.png");
                 game.Exit();
                 break;

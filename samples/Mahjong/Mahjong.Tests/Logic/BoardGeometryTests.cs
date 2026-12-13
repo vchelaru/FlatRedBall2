@@ -38,14 +38,21 @@ public class BoardGeometryTests
     }
 
     [Fact]
-    public void TopLeft_UpperLayer_SitsOnItsCellLiftedStraightUp()
+    public void LayerShade_TopLayerIsUnshaded_EachLayerBelowDarkerByTheStep()
+    {
+        BoardGeometry.LayerShade(layer: 4, topLayer: 4, step: 0.05f).ShouldBe(1f);
+        BoardGeometry.LayerShade(layer: 0, topLayer: 4, step: 0.05f).ShouldBe(0.8f, 0.0001);
+    }
+
+    [Fact]
+    public void TopLeft_UpperLayer_SitsOnItsCellLiftedUpAndLeft()
     {
         var g = new BoardGeometry(TwoByOne, boardWidth: 600, boardMaxHeight: 1000, tileAspect: 1f, layerLiftRatio: 0.1f, centerY: 0);
 
         var baseCell = g.TopLeft(new TilePosition(0, 0, 0));
         var lifted = g.TopLeft(new TilePosition(0, 0, 2));
 
-        lifted.Left.ShouldBe(baseCell.Left);
+        lifted.Left.ShouldBe(baseCell.Left - 2 * 0.1f * 300, 0.001);
         lifted.Top.ShouldBe(baseCell.Top + 2 * 0.1f * 300, 0.001);
     }
 }

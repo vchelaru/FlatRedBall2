@@ -8,7 +8,7 @@
       <Value xsi:type="xsd:int">255</Value>
     </Variable>
     <Variable Type="int" Name="Band.Blue2" SetsValue="true">
-      <Value xsi:type="xsd:int">134</Value>
+      <Value xsi:type="xsd:int">100</Value>
     </Variable>
     <Variable Type="float" Name="Band.CornerRadius" SetsValue="true">
       <Value xsi:type="xsd:float">11</Value>
@@ -38,13 +38,13 @@
       <Value xsi:type="xsd:int">255</Value>
     </Variable>
     <Variable Type="int" Name="Band.FillBlue" SetsValue="true">
-      <Value xsi:type="xsd:int">174</Value>
+      <Value xsi:type="xsd:int">140</Value>
     </Variable>
     <Variable Type="int" Name="Band.FillGreen" SetsValue="true">
-      <Value xsi:type="xsd:int">207</Value>
+      <Value xsi:type="xsd:int">180</Value>
     </Variable>
     <Variable Type="int" Name="Band.FillRed" SetsValue="true">
-      <Value xsi:type="xsd:int">217</Value>
+      <Value xsi:type="xsd:int">196</Value>
     </Variable>
     <Variable Type="float" Name="Band.GradientX1" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
@@ -65,7 +65,7 @@
       <Value xsi:type="xsd:int">3</Value>
     </Variable>
     <Variable Type="int" Name="Band.Green2" SetsValue="true">
-      <Value xsi:type="xsd:int">172</Value>
+      <Value xsi:type="xsd:int">140</Value>
     </Variable>
     <Variable Type="bool" Name="Band.HasDropshadow" SetsValue="true">
       <Value xsi:type="xsd:boolean">true</Value>
@@ -80,7 +80,7 @@
       <Value xsi:type="xsd:boolean">true</Value>
     </Variable>
     <Variable Type="int" Name="Band.Red2" SetsValue="true">
-      <Value xsi:type="xsd:int">184</Value>
+      <Value xsi:type="xsd:int">160</Value>
     </Variable>
     <Variable Type="float" Name="Band.StrokeWidth" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
@@ -188,7 +188,7 @@
       <Value xsi:type="xsd:boolean">true</Value>
     </Variable>
     <Variable Type="float" Name="Face.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-6</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Face.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -200,7 +200,7 @@
       <Value xsi:type="xsd:int">2</Value>
     </Variable>
     <Variable Type="float" Name="FaceArt.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">-6</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="FaceArt.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -230,7 +230,7 @@
       <Value xsi:type="xsd:float">0</Value>
     </Variable>
     <Variable Type="float" Name="FaceHighlight.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">-18</Value>
+      <Value xsi:type="xsd:float">-24</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="FaceHighlight.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>

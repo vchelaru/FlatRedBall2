@@ -12,7 +12,7 @@ public static class Levels
 
     private static readonly string[] Files =
     [
-        "1-pyramid", "2-diamond", "3-towers", "4-ring", "5-bridge", "6-towers-h",
+        "1-turtle", "2-ziggurat", "3-fortress", "4-crab", "5-spider",
     ];
 
     public static int Count => Files.Length;

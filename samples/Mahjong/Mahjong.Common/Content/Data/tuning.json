@@ -8,8 +8,10 @@
   "tileAspect": 1.12,
   // Gap between neighboring tiles, in world units. 0 = tiles touch, as real tiles do.
   "tileGap": 0,
-  // How far each higher layer is drawn straight up, as a fraction of the tile width.
-  "layerLiftRatio": 0.09,
+  // How far each higher layer is drawn up and to the left, as a fraction of the tile width.
+  "layerLiftRatio": 0.12,
+  // Each layer below the top is drawn this much darker (0.05 = 5%), so stack height reads at a glance.
+  "layerShadeStep": 0.05,
   // Vertical position of the base grid's center (world units, + is up), between HUD and buttons.
   "boardOffsetY": 25,
   // Alpha (0-255) of the dark overlay on blocked tiles; the overlay color is TileGum.Dim in Gum.
@@ -18,5 +20,16 @@
   "matchSeconds": 0.42,
   "shakeSeconds": 0.3,
   "shakeAmplitude": 8,
-  "messageSeconds": 2.0
+  "messageSeconds": 2.0,
+  // Board zoom. Each level opens fitted: the board fills the view between the HUD bands (world units
+  // hidden by the top HUD and the bottom buttons), with boardMargin of felt around it.
+  "hudTopBand": 165,
+  "hudBottomBand": 215,
+  "boardMargin": 30,
+  // Zooming in stops once a tile is this many points wide (a point is a window pixel; 44 is the usual touch target).
+  "maxZoomTilePoints": 44,
+  // Zoom factor per mouse-wheel notch.
+  "wheelZoomStep": 1.15,
+  // A press that moves farther than this (points) is a pan, not a tile tap.
+  "tapSlopPoints": 10
 }
