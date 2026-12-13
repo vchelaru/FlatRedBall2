@@ -144,12 +144,9 @@ public class CardEntity : Entity
         _pendingHideCts = null;
     }
 
-    /// <summary>
-    /// Tweens X/Y to the target over <paramref name="duration"/>. Z is lifted for the
-    /// duration of the tween so the moving card draws over stationary cards along its
-    /// path; on completion Z settles to <paramref name="z"/>. Stops any in-flight move
-    /// tween first to avoid the two-tweens-fighting stacking gotcha.
-    /// </summary>
+    /// <summary>True while a <see cref="TweenMoveTo"/> slide is in flight.</summary>
+    public bool IsMoving => _moveTween != null;
+
     /// <summary>Stops an in-flight <see cref="TweenMoveTo"/>, leaving the card where it is.</summary>
     public void StopMove()
     {
@@ -157,6 +154,12 @@ public class CardEntity : Entity
         _moveTween = null;
     }
 
+    /// <summary>
+    /// Tweens X/Y to the target over <paramref name="duration"/>. Z is lifted for the
+    /// duration of the tween so the moving card draws over stationary cards along its
+    /// path; on completion Z settles to <paramref name="z"/>. Stops any in-flight move
+    /// tween first to avoid the two-tweens-fighting stacking gotcha.
+    /// </summary>
     public void TweenMoveTo(float x, float y, float z, TimeSpan duration)
     {
         _moveTween?.Stop();
@@ -180,7 +183,11 @@ public class CardEntity : Entity
         var tween = this.Tween(
             t => { X = fromX + (toX - fromX) * t; Y = fromY + (toY - fromY) * t; },
             0f, 1f, duration, InterpolationType.Quadratic, Easing.Out);
-        tween.Ended += () => Z = finalZ;
+        tween.Ended += () =>
+        {
+            Z = finalZ;
+            if (_moveTween == tween) _moveTween = null;
+        };
         _moveTween = tween;
     }
 }

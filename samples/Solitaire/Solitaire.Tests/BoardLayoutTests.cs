@@ -1,3 +1,4 @@
+using System;
 using FlatRedBall2.Rendering;
 using Shouldly;
 using Solitaire.Board;
@@ -7,80 +8,242 @@ namespace Solitaire.Tests;
 
 public class BoardLayoutTests
 {
-    [Fact]
-    public void Fit_PhonePortrait_PinsPortraitBoardWidth()
+    // A window of widthPx x heightPx as the camera sees it under AspectPolicy.Free: the pinned axis
+    // is the fit's resolution and the other follows the window's aspect ratio. PxPerUnit converts
+    // canvas units to window (CSS) pixels.
+    private readonly record struct Window(BoardFit Fit, float CanvasWidth, float CanvasHeight, float PxPerUnit)
     {
-        // 9:16 phone: width is the tight axis, so the seven columns span the full width.
-        var fit = BoardLayout.Fit(aspectRatio: 9f / 16f);
+        public BoardShape Shape => Fit.Shape;
+    }
 
-        fit.IsPortrait.ShouldBeTrue();
-        fit.DominantAxis.ShouldBe(DominantAxis.Width);
-        fit.Resolution.ShouldBe(BoardLayout.PortraitBoardWidth);
+    private static Window Open(float widthPx, float heightPx, float tableauRoom = BoardLayout.BaseTableauRoom)
+    {
+        var fit = BoardLayout.Fit(widthPx / heightPx, tableauRoom);
+        return fit.DominantAxis == DominantAxis.Width
+            ? new Window(fit, fit.Resolution, fit.Resolution * heightPx / widthPx, widthPx / fit.Resolution)
+            : new Window(fit, fit.Resolution * widthPx / heightPx, fit.Resolution, heightPx / fit.Resolution);
+    }
+
+    [Theory]
+    [InlineData(800, 360)]
+    [InlineData(915, 412)]   // Galaxy landscape
+    [InlineData(812, 375)]
+    [InlineData(1254, 569)]
+    public void Fit_WideLandscape_UsesSideRail(int w, int h)
+    {
+        Open(w, h).Shape.ShouldBe(BoardShape.LandscapeRail);
+    }
+
+    [Theory]
+    [InlineData(800, 640)]   // desktop default window
+    [InlineData(1280, 720)]
+    public void Fit_SquarishLandscape_UsesTopBar(int w, int h)
+    {
+        Open(w, h).Shape.ShouldBe(BoardShape.LandscapeTopBar);
+    }
+
+    [Theory]
+    [InlineData(412, 915)]
+    [InlineData(450, 800)]
+    public void Fit_TallWindow_UsesPortrait(int w, int h)
+    {
+        Open(w, h).Shape.ShouldBe(BoardShape.Portrait);
+    }
+
+    // No dead band: the layout's required box touches the canvas on its tight axis, so the cards are
+    // as big as the window allows.
+    [Theory]
+    [InlineData(800, 360)]
+    [InlineData(915, 412)]
+    [InlineData(412, 915)]
+    [InlineData(450, 800)]
+    [InlineData(800, 640)]
+    [InlineData(1280, 720)]
+    public void Fit_RequiredBoxFillsTheTightAxis(int w, int h)
+    {
+        var win = Open(w, h);
+
+        float widthUse = BoardLayout.RequiredWidth(win.Shape) / win.CanvasWidth;
+        float heightUse = BoardLayout.RequiredHeight(win.Shape, BoardLayout.BaseTableauRoom) / win.CanvasHeight;
+
+        Math.Max(widthUse, heightUse).ShouldBe(1f, 0.001f);
+        widthUse.ShouldBeLessThanOrEqualTo(1.001f);
+        heightUse.ShouldBeLessThanOrEqualTo(1.001f);
+    }
+
+    // The corner rank reaches 32.4 units below a card's top edge (measured from a render).
+    private const float CornerIndexDepth = 32.4f;
+
+    [Theory]
+    [InlineData(800, 360)]
+    [InlineData(915, 412)]
+    [InlineData(1254, 569)]
+    [InlineData(412, 915)]
+    [InlineData(450, 800)]
+    [InlineData(800, 640)]
+    [InlineData(1280, 720)]
+    public void WorstCaseColumn_ShrinksTheBoardSoItFitsWithEveryFaceUpRankReadable(int w, int h)
+    {
+        // 6 face-down + 13 face-up, the tallest column Klondike allows.
+        float needed = BoardLayout.TableauRoomFor(new[] { (6, 13) });
+        var win = Open(w, h, needed);
+        float room = BoardLayout.TableauBottom(win.Shape, win.CanvasHeight) - BoardLayout.TableauTop(win.Shape);
+
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room);
+
+        (BoardLayout.CardHeight + 6 * fan.FaceDown + 12 * fan.FaceUp).ShouldBeLessThanOrEqualTo(room + 0.01f);
+        fan.FaceUp.ShouldBeGreaterThanOrEqualTo(CornerIndexDepth);
     }
 
     [Fact]
-    public void Fit_WideLandscape_PinsLandscapeBoardHeight()
+    public void TableauRoomFor_FreshDeal_IsTheBaseRoom()
     {
-        var fit = BoardLayout.Fit(aspectRatio: 16f / 9f);
+        var dealt = new[] { (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1) };
 
-        fit.IsPortrait.ShouldBeFalse();
-        fit.DominantAxis.ShouldBe(DominantAxis.Height);
-        fit.Resolution.ShouldBe(BoardLayout.LandscapeBoardHeight);
+        BoardLayout.TableauRoomFor(dealt).ShouldBe(BoardLayout.BaseTableauRoom);
     }
 
     [Fact]
-    public void Fit_NarrowLandscape_PinsLandscapeBoardWidthSoColumnsStayOnScreen()
+    public void TableauRoomFor_TallColumn_IsThatColumnAtReadableOffsets()
     {
-        // 700x640 is landscape but narrower than the 800x640 board.
-        var fit = BoardLayout.Fit(aspectRatio: 700f / 640f);
+        var columns = new[] { (0, 1), (6, 13), (2, 4) };
 
-        fit.IsPortrait.ShouldBeFalse();
-        fit.DominantAxis.ShouldBe(DominantAxis.Width);
-        fit.Resolution.ShouldBe(BoardLayout.LandscapeBoardWidth);
+        BoardLayout.TableauRoomFor(columns).ShouldBe(
+            BoardLayout.CardHeight + 6 * BoardLayout.MinFaceDownOffset + 12 * BoardLayout.FaceUpOffset);
     }
 
     [Fact]
-    public void LeftMargin_WiderCanvas_CentersColumns()
+    public void TableauRoomFor_ColumnsShortenAgain_ReturnsToBaseRoom()
     {
-        const float canvasWidth = 1000f;
-        float contentWidth = 7 * BoardLayout.CardWidth + 6 * BoardLayout.ColumnSpacing(isPortrait: false);
-
-        float left = BoardLayout.LeftMargin(isPortrait: false, canvasWidth);
-
-        left.ShouldBe((canvasWidth - contentWidth) / 2f);
+        BoardLayout.TableauRoomFor(new[] { (2, 3), (0, 4) }).ShouldBe(BoardLayout.BaseTableauRoom);
     }
 
-    // A phone at 375 CSS px wide shows the 624-unit portrait board, so one canvas unit is
-    // 375/624 CSS px; the web canvas buffer is sized in CSS px.
+    [Theory]
+    [InlineData(915, 412, 75f)]
+    [InlineData(800, 360, 66f)]
+    public void PhoneLandscape_NormalBoard_KeepsBigCards(int w, int h, float minCardWidthPx)
+    {
+        var win = Open(w, h);
+
+        (BoardLayout.CardWidth * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(minCardWidthPx);
+    }
+
+    [Fact]
+    public void PhoneLandscape_TallColumn_ShrinksCardsOnlyAsMuchAsNeeded()
+    {
+        float big = Open(915, 412).PxPerUnit;
+        float mid = Open(915, 412, BoardLayout.TableauRoomFor(new[] { (3, 8) })).PxPerUnit;
+        float worst = Open(915, 412, BoardLayout.TableauRoomFor(new[] { (6, 13) })).PxPerUnit;
+
+        mid.ShouldBeLessThan(big);
+        worst.ShouldBeLessThan(mid);
+    }
+
+    [Theory]
+    [InlineData(800, 360)]
+    [InlineData(915, 412)]
+    [InlineData(812, 375)]
+    public void Hud_PhoneLandscape_RoundTouchButtonsEitherSideOfBoardClearOfNotch(int w, int h)
+    {
+        var win = Open(w, h);
+        var hud = BoardLayout.Hud(win.Shape, win.CanvasWidth);
+
+        hud.ShowsCaption.ShouldBeFalse();
+        hud.Width.ShouldBe(hud.Height);
+        (hud.Height * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
+        (hud.SlotLeft(0) + hud.Width).ShouldBeLessThan(BoardLayout.LeftMargin(win.Shape, win.CanvasWidth));
+        hud.SlotLeft(1).ShouldBeGreaterThan(BoardLayout.BoardRight(win.Shape, win.CanvasWidth));
+        hud.Top.ShouldBe(BoardLayout.SlotTop(win.Shape));
+        // Clear of a 47 CSS px notch on either side.
+        (hud.SlotLeft(0) * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
+        ((win.CanvasWidth - hud.SlotLeft(1) - hud.Width) * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
+    }
+
+    [Fact]
+    public void PhoneLandscape_BoardCenteredBetweenSymmetricRails()
+    {
+        var win = Open(915, 412);
+        var hud = BoardLayout.Hud(win.Shape, win.CanvasWidth);
+
+        float boardLeft = BoardLayout.LeftMargin(win.Shape, win.CanvasWidth);
+        (win.CanvasWidth - BoardLayout.BoardRight(win.Shape, win.CanvasWidth)).ShouldBe(boardLeft, 0.01f);
+        (win.CanvasWidth - hud.SlotLeft(1) - hud.Width).ShouldBe(hud.SlotLeft(0), 0.01f);
+    }
+
+    [Theory]
+    [InlineData(800, 640)]
+    public void Hud_DesktopLandscape_CompactRowRightAlignedToBoardAboveCards(int w, int h)
+    {
+        var win = Open(w, h);
+        var hud = BoardLayout.Hud(win.Shape, win.CanvasWidth);
+
+        hud.ShowsCaption.ShouldBeTrue();
+        (hud.SlotLeft(0) + hud.Width).ShouldBe(BoardLayout.BoardRight(win.Shape, win.CanvasWidth), 0.01f);
+        hud.Top.ShouldBeGreaterThan(0f);
+        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(win.Shape));
+    }
+
+    [Fact]
+    public void LeftMargin_TopBar_CentersColumns()
+    {
+        var win = Open(800, 640);
+        float boardWidth = BoardLayout.BoardRight(win.Shape, win.CanvasWidth) - BoardLayout.LeftMargin(win.Shape, win.CanvasWidth);
+
+        BoardLayout.LeftMargin(win.Shape, win.CanvasWidth).ShouldBe((win.CanvasWidth - boardWidth) / 2f, 0.01f);
+    }
+
+    // A phone at 375 CSS px wide shows the portrait board width, so one canvas unit is
+    // 375/PortraitBoardWidth CSS px.
     private const float PhonePortraitCssPerUnit = 375f / BoardLayout.PortraitBoardWidth;
+
+    [Fact]
+    public void Portrait_PhoneBoardSpansTheWidth()
+    {
+        var win = Open(412, 915);
+
+        win.CanvasWidth.ShouldBe(BoardLayout.PortraitBoardWidth);
+        (BoardLayout.BoardRight(win.Shape, win.CanvasWidth) - BoardLayout.LeftMargin(win.Shape, win.CanvasWidth))
+            .ShouldBe(BoardLayout.PortraitBoardWidth - 2 * BoardLayout.LeftMargin(win.Shape, win.CanvasWidth), 0.01f);
+    }
+
+    // Rounded screen corners and edge-swipe gestures clip cards hugging the edge.
+    [Fact]
+    public void Portrait_SideMarginClearsRoundedCornersAndExceedsColumnGap()
+    {
+        var win = Open(412, 915);
+        float margin = BoardLayout.LeftMargin(win.Shape, win.CanvasWidth);
+
+        margin.ShouldBeGreaterThan(BoardLayout.ColumnSpacing(win.Shape));
+        (margin * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(12f);
+    }
 
     [Fact]
     public void Hud_Portrait_ButtonsAreTouchSizedOnA375PxPhone()
     {
-        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth: BoardLayout.PortraitBoardWidth);
+        var hud = BoardLayout.Hud(BoardShape.Portrait, canvasWidth: BoardLayout.PortraitBoardWidth);
 
         (hud.Height * PhonePortraitCssPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
     }
 
     [Theory]
-    [InlineData(624f)]  // phone: width pinned
-    [InlineData(822f)]  // 829x913 window: height pinned, felt on both sides of the board
+    [InlineData(BoardLayout.PortraitBoardWidth)]  // phone: width pinned
+    [InlineData(822f)]  // squat portrait window: height pinned, felt on both sides of the board
     public void Hud_Portrait_RowSpansExactlyTheBoardWidth(float canvasWidth)
     {
-        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth);
+        var hud = BoardLayout.Hud(BoardShape.Portrait, canvasWidth);
 
-        hud.IsStacked.ShouldBeFalse();
-        (hud.SlotLeft(0) + hud.Width).ShouldBe(BoardLayout.BoardRight(isPortrait: true, canvasWidth), 0.01f);
-        hud.SlotLeft(1).ShouldBe(BoardLayout.ColumnLeft(isPortrait: true, canvasWidth, 0), 0.01f);
+        hud.ShowsCaption.ShouldBeTrue();
+        (hud.SlotLeft(0) + hud.Width).ShouldBe(BoardLayout.BoardRight(BoardShape.Portrait, canvasWidth), 0.01f);
+        hud.SlotLeft(1).ShouldBe(BoardLayout.ColumnLeft(BoardShape.Portrait, canvasWidth, 0), 0.01f);
     }
 
     [Fact]
     public void Hud_Portrait_RowSitsBelowSafeTopAndAboveTheBoard()
     {
-        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth: BoardLayout.PortraitBoardWidth);
+        var hud = BoardLayout.Hud(BoardShape.Portrait, canvasWidth: BoardLayout.PortraitBoardWidth);
 
         hud.Top.ShouldBeGreaterThanOrEqualTo(BoardLayout.PortraitSafeTop);
-        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(isPortrait: true));
+        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(BoardShape.Portrait));
     }
 
     [Fact]
@@ -91,42 +254,30 @@ public class BoardLayoutTests
     }
 
     [Fact]
-    public void PortraitBoardHeight_HoldsWorstCaseTableauColumn()
+    public void FanSpacing_ShortColumn_UsesNaturalOffsets()
     {
-        // 6 face-down + 13 face-up cards fanned down from the tableau top.
-        float bottom = BoardLayout.TableauTop(isPortrait: true) + 6 * 12f + 12 * 30f + BoardLayout.CardHeight;
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 1, room: BoardLayout.BaseTableauRoom);
 
-        bottom.ShouldBeLessThanOrEqualTo(BoardLayout.PortraitBoardHeight);
+        fan.FaceDown.ShouldBe(BoardLayout.FaceDownOffset);
+        fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
     }
 
     [Fact]
-    public void Hud_PhoneLandscape_StacksTouchButtonsInSideFeltClearOfNotch()
+    public void FanSpacing_WorstCaseColumn_FillsItsOwnRoomExactly()
     {
-        // 812x375 phone: height pinned at 640, so the canvas is 640 * 812/375 wide.
-        float canvasWidth = BoardLayout.LandscapeBoardHeight * 812f / 375f;
-        float cssPerUnit = 375f / BoardLayout.LandscapeBoardHeight;
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room: BoardLayout.TableauRoomFor(new[] { (6, 13) }));
 
-        var hud = BoardLayout.Hud(isPortrait: false, canvasWidth);
-
-        hud.IsStacked.ShouldBeTrue();
-        (hud.Height * cssPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
-        // Clear of a 47 CSS px landscape notch inset.
-        ((canvasWidth - hud.Left - hud.Width) * cssPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
-        hud.Left.ShouldBeGreaterThan(BoardLayout.BoardRight(isPortrait: false, canvasWidth));
-        // Top-aligned with the card row.
-        hud.SlotTop(0).ShouldBe(BoardLayout.SlotTop(isPortrait: false));
+        fan.FaceDown.ShouldBe(BoardLayout.MinFaceDownOffset, 0.01f);
+        fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
     }
 
     [Fact]
-    public void Hud_DesktopLandscape_CompactRowRightAlignedToBoardAboveCards()
+    public void FanSpacing_OnlyFaceDownCardsCompress()
     {
-        float canvasWidth = BoardLayout.LandscapeBoardWidth;
+        // Natural: 112 + 6*12 + 5*34 = 354.
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 6, room: 320f);
 
-        var hud = BoardLayout.Hud(isPortrait: false, canvasWidth);
-
-        hud.IsStacked.ShouldBeFalse();
-        (hud.SlotLeft(0) + hud.Width).ShouldBe(BoardLayout.BoardRight(isPortrait: false, canvasWidth), 0.01f);
-        hud.Top.ShouldBeGreaterThan(0f);
-        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(isPortrait: false));
+        fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
+        fan.FaceDown.ShouldBe((320f - 112f - 5 * 34f) / 6f, 0.01f);
     }
 }
