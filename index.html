@@ -8,7 +8,8 @@
         body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #222; }
         h1 { margin-bottom: 0.25rem; }
         p.lead { color: #555; margin-top: 0; }
-        ul { padding-left: 1.25rem; }
+        ul { list-style: none; padding-left: 0; }
+        li { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
         a { color: #0a66c2; }
         code { background: #f3f3f3; padding: 0.1em 0.35em; border-radius: 3px; }
     </style>
@@ -19,7 +20,11 @@
 
     <h2>Available samples</h2>
     <ul>
-        <li><a href="ShmupSpace/">ShmupSpace</a> — top-down arcade space shooter.</li>
+        <li><a href="IGB4/"><img src="screenshots/IGB4.png" alt="" width="120"></a><a href="IGB4/">IGB4</a> — endless hex match-3 shooter.</li>
+        <li><a href="Mahjong/"><img src="screenshots/Mahjong.png" alt="" width="120"></a><a href="Mahjong/">Mahjong</a> — Mahjong solitaire on the classic Turtle and four more layouts.</li>
+        <li><a href="Solitaire/"><img src="screenshots/Solitaire.png" alt="" width="120"></a><a href="Solitaire/">Solitaire</a> — Klondike solitaire.</li>
+        <li><a href="PlatformKing/"><img src="screenshots/PlatformKing.png" alt="" width="120"></a><a href="PlatformKing/">PlatformKing</a> — platformer.</li>
+        <li><a href="ShmupSpace/"><img src="screenshots/ShmupSpace.png" alt="" width="120"></a><a href="ShmupSpace/">ShmupSpace</a> — top-down arcade space shooter.</li>
     </ul>
 
     <p>Each sample is deployed independently from the <code>gh-pages</code> branch by a manually-triggered GitHub Actions workflow.</p>
