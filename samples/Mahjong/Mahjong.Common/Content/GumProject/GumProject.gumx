@@ -118,6 +118,7 @@
   <ComponentReference Name="Styles" />
   <ComponentReference Name="TileGum" />
   <ComponentReference Name="WinOverlayGum" />
+  <ComponentReference Name="NoMovesOverlayGum" />
   <StandardElementReference Name="Circle" />
   <StandardElementReference Name="Component" />
   <StandardElementReference Name="Container" />
