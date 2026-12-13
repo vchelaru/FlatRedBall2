@@ -49,10 +49,6 @@ public static class Icons
                 TextureAddress = Gum.Managers.TextureAddress.Custom,
                 WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute,
                 HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute,
-                X = art.Width / 2,
-                Y = art.Height / 2,
-                XOrigin = HorizontalAlignment.Center,
-                YOrigin = VerticalAlignment.Center,
             };
             sprite.Parent = art;
         }
@@ -61,5 +57,19 @@ public static class Icons
         sprite.SourceRectangle = cell;
         sprite.Width = cell.Width / atlas.Scale;
         sprite.Height = cell.Height / atlas.Scale;
+        SnapToPixels(art, atlas.Scale);
+    }
+
+    /// <summary>
+    /// Centers the icon sprite in <paramref name="art"/> with its top-left corner on a whole screen pixel, so the
+    /// pre-rendered icon is sampled 1:1. Call every frame: button states move <c>IconArt</c> by fractional pixels.
+    /// </summary>
+    internal static void SnapToPixels(GraphicalUiElement art, float pixelsPerUnit)
+    {
+        if (art.Children.Count != 1 || art.Children[0] is not SpriteRuntime sprite) return;
+        float left = art.AbsoluteLeft + (art.Width - sprite.Width) / 2;
+        float top = art.AbsoluteTop + (art.Height - sprite.Height) / 2;
+        sprite.X = MathF.Round(left * pixelsPerUnit) / pixelsPerUnit - art.AbsoluteLeft;
+        sprite.Y = MathF.Round(top * pixelsPerUnit) / pixelsPerUnit - art.AbsoluteTop;
     }
 }

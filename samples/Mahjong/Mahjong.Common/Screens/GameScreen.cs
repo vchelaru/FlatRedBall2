@@ -35,6 +35,7 @@ public class GameScreen : Screen
     private FeltGum _felt = null!;
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
+    private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] _iconArts = [];
     public Board Board => _board;
     public Deal Deal => _deal;
 
@@ -66,6 +67,7 @@ public class GameScreen : Screen
         _gum.SettingsButton.Click += (_, _) => ShowMessage("No settings yet");
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         DrawIcons();
+        _iconArts = IconArts();
         _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
         int dealSeed = Seed.Value;
         _gum.NoMovesOverlay.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
@@ -142,14 +144,16 @@ public class GameScreen : Screen
         }
     }
 
+    private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] IconArts() =>
+    [
+        (_gum.BackButton.IconArt, HudIcon.Back), (_gum.SettingsButton.IconArt, HudIcon.Settings),
+        (_gum.HintButton.IconArt, HudIcon.Hint), (_gum.UndoButton.IconArt, HudIcon.Undo),
+        (_gum.ShuffleButton.IconArt, HudIcon.Shuffle),
+    ];
+
     private void DrawIcons()
     {
-        var arts = new (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[]
-        {
-            (_gum.BackButton.IconArt, HudIcon.Back), (_gum.SettingsButton.IconArt, HudIcon.Settings),
-            (_gum.HintButton.IconArt, HudIcon.Hint), (_gum.UndoButton.IconArt, HudIcon.Undo),
-            (_gum.ShuffleButton.IconArt, HudIcon.Shuffle),
-        };
+        var arts = IconArts();
         var atlas = IconAtlas.GetOrCreate(Engine.GraphicsDevice,
             arts.Select(a => (a.Icon, Icons.DrawnSize(a.Art.Width))).ToArray(), Math.Max(MinAtlasScale, Camera.PixelsPerUnit));
         foreach (var (art, icon) in arts) Icons.Draw(art, icon, atlas);
@@ -171,6 +175,7 @@ public class GameScreen : Screen
             foreach (var tile in _tiles) tile.UseAtlas(atlas);
             DrawIcons();
         }
+        foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _atlasScale);
 
         if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;
         if (_messageSecondsLeft > 0)
