@@ -1,10 +1,11 @@
 {
-  // Size of one full tile footprint in world units (a tile covers 2x2 half-tile grid units).
-  // The tile's look (corner radius, thickness band, shadow) lives in the Gum TileGum component.
+  // One full tile step in world units (a tile covers 2x2 half-tile grid units). tileHeight is the
+  // face height: the row step, so each lower row covers the thickness band of the row above. The
+  // band, corner radius and shadow live in the Gum TileGum component and are drawn below the face.
   "tileWidth": 100,
-  "tileHeight": 120,
-  // Gap left between neighboring tiles, in world units.
-  "tileGap": 2,
+  "tileHeight": 112,
+  // Gap between neighboring tiles, in world units. 0 = tiles touch, as real tiles do.
+  "tileGap": 0,
   // How far each higher layer is drawn, as a fraction of tileWidth so it scales with tile size.
   // Negative X = left, positive Y = up. 2px and 5px at a 34px-wide tile.
   "layerOffsetXRatio": -0.0588,

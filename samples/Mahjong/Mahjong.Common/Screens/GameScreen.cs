@@ -96,10 +96,11 @@ public class GameScreen : Screen
             tile.RestY = top - (p.Y - minY) * halfH + p.Layer * _tuning.LayerOffsetY;
             tile.X = tile.RestX;
             tile.Y = tile.RestY;
-            // Draw order: layer, then row, then column.
+            // Draw order: layer, then row (top row first, so lower rows cover the band above), then column.
             tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
             tile.Visual.Width = _tuning.TileWidth - _tuning.TileGap;
-            tile.Visual.Height = _tuning.TileHeight - _tuning.TileGap;
+            // The face is the row step; the thickness band (TileGum.Face is band-shorter than the tile) hangs below it.
+            tile.Visual.Height = _tuning.TileHeight - _tuning.TileGap - tile.Visual.Face.Height;
             TileFaces.Apply(tile.Visual, _board.GetKind(i));
             _tiles.Add(tile);
         }
