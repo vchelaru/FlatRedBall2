@@ -149,4 +149,25 @@ public class GameStateTests
             }
         }
     }
+
+    [Fact]
+    public void DealWorstCaseColumn_LastColumnHoldsSixDownAndAFullKingToAceRun()
+    {
+        var game = new GameState();
+        game.DealWorstCaseColumn(new Random(7));
+
+        var column = game.Tableaus[6];
+        column.Count.ShouldBe(19);
+        for (int i = 0; i < 6; i++) column.Cards[i].IsFaceUp.ShouldBeFalse();
+        for (int i = 6; i < 19; i++)
+        {
+            column.Cards[i].IsFaceUp.ShouldBeTrue();
+            ((int)column.Cards[i].Rank).ShouldBe(13 - (i - 6));
+            if (i > 6) Rules.CanPlaceOnTableau(column.Cards[i], column.Cards[i - 1]).ShouldBeTrue();
+        }
+
+        int total = game.Stock.Count + game.Waste.Count;
+        foreach (var t in game.Tableaus) total += t.Count;
+        total.ShouldBe(52);
+    }
 }

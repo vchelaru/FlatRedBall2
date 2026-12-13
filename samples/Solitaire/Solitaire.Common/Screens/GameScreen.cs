@@ -116,6 +116,10 @@ public class GameScreen : Screen
 
         BuildWinOverlay();
 
+        // Automation-only staging (a no-op otherwise): {"cmd":"set","entity":"Board","prop":"StageWorstCase","value":1}
+        // deals the tallest legal tableau column so the layout can be checked against it.
+        Engine.RegisterValueSetter("Board", "StageWorstCase", _ => StartNewGame(_state.DealWorstCaseColumn));
+
         // Iteration aid: any change under Content/ restarts the screen so updated
         // textures, animations, and tilemaps pick up immediately. Same-dimension PNG
         // edits patch the live Texture2D in-place via Engine.Content.TryReload and skip
@@ -148,7 +152,9 @@ public class GameScreen : Screen
         _winOverlay.IsVisible = false;
     }
 
-    private void StartNewGame()
+    private void StartNewGame() => StartNewGame(_state.Deal);
+
+    private void StartNewGame(Action<Random> deal)
     {
         // Tear down the existing 52 entities — Deal() builds a fresh deck of
         // new Card instances, so the entity-to-card map must be rebuilt.
@@ -162,7 +168,7 @@ public class GameScreen : Screen
         _lastClickedEntity = null;
         _visibleWasteCount = 0;
 
-        _state.Deal(Engine.Random);
+        deal(Engine.Random);
 
         SpawnAllCardEntities();
         RebuildVisuals();

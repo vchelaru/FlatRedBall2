@@ -36,8 +36,8 @@ public readonly record struct HudLayout(float Slot0Left, float Slot1Left, float 
 /// <see cref="RequiredHeight"/>): margins, buttons, the card row and <see cref="MinTableauRoom"/>
 /// for the tableau. <see cref="Fit"/> picks the shape whose box gives the biggest cards and pins
 /// the tight axis, so the box touches the window on that axis. Extra height becomes tableau room,
-/// extra width is split evenly as felt on both sides. Long tableau columns compress their fan
-/// (<see cref="FanSpacing"/>) instead of the board reserving room for the worst case.
+/// extra width is split evenly as felt on both sides. The tableau room fits the tallest legal
+/// column with every face-up rank readable (<see cref="FanSpacing"/>), so cards shrink to make room.
 /// </summary>
 /// <remarks>
 /// Safe margins are fixed in canvas units, sized so they clear a notch, status bar or gesture bar
@@ -49,14 +49,20 @@ public static class BoardLayout
     public const float CardHeight = 112f;
 
     public const float FaceDownOffset = 12f;
-    public const float FaceUpOffset = 30f;
-    private const float MinFaceDownOffset = 4f;
+    public const float MinFaceDownOffset = 4f;
 
     /// <summary>
-    /// Tableau height every shape guarantees: a dealt column plus a few moves before the fan
-    /// starts compressing.
+    /// Spacing between fanned face-up cards. Never compressed: the card art's corner rank reaches
+    /// 32.4 units below the card's top edge (a Q's tail at FontSize 26, Y 4), so this keeps every
+    /// face-up rank fully readable.
     /// </summary>
-    public const float MinTableauRoom = 240f;
+    public const float FaceUpOffset = 34f;
+
+    /// <summary>
+    /// Tableau height every shape guarantees: the tallest column Klondike allows (6 face-down cards
+    /// squeezed to <see cref="MinFaceDownOffset"/> under a 13-card face-up run).
+    /// </summary>
+    public const float MinTableauRoom = CardHeight + 6 * MinFaceDownOffset + 12 * FaceUpOffset;
 
     // Portrait: 7 cards + 6 gaps of 8 + 20 margin each side, clear of rounded screen corners.
     public const int PortraitBoardWidth = 648;
@@ -81,6 +87,8 @@ public static class BoardLayout
     // Rail: on each side, notch-clear felt, a round touch button, then the board.
     private const float RailSafeSide = 58f;
     private const float RailTop = 20f;
+    // Round rail button: about 46 CSS px on an 800x360 phone, where cards are smallest.
+    private const float RailButtonSize = 92f;
 
     // Top bar: thin side felt and a compact button row above the board.
     private const float TopBarSide = 24f;
@@ -97,7 +105,7 @@ public static class BoardLayout
     public static float RequiredWidth(BoardShape shape) => shape switch
     {
         BoardShape.Portrait => PortraitBoardWidth,
-        BoardShape.LandscapeRail => 2 * (RailSafeSide + TouchButtonHeight + HudSpacing) + BoardWidth(shape),
+        BoardShape.LandscapeRail => 2 * (RailSafeSide + RailButtonSize + HudSpacing) + BoardWidth(shape),
         _ => 2 * TopBarSide + BoardWidth(shape),
     };
 
@@ -181,9 +189,9 @@ public static class BoardLayout
                     Top: PortraitSafeTop, width, TouchButtonHeight, FontSize: 28, ShowsCaption: true);
             }
             case BoardShape.LandscapeRail:
-                return new HudLayout(Slot0Left: LeftMargin(shape, canvasWidth) - HudSpacing - TouchButtonHeight,
+                return new HudLayout(Slot0Left: LeftMargin(shape, canvasWidth) - HudSpacing - RailButtonSize,
                     Slot1Left: boardRight + HudSpacing, Top: RailTop,
-                    TouchButtonHeight, TouchButtonHeight, FontSize: 22, ShowsCaption: false);
+                    RailButtonSize, RailButtonSize, FontSize: 22, ShowsCaption: false);
             default:
                 return new HudLayout(Slot0Left: boardRight - CompactButtonWidth,
                     Slot1Left: boardRight - 2 * CompactButtonWidth - 10f, Top: TopBarButtonTop,
@@ -192,25 +200,16 @@ public static class BoardLayout
     }
 
     /// <summary>
-    /// Fan offsets for a tableau column so it fits in <paramref name="room"/> (tableau top to
-    /// <see cref="TableauBottom"/>). Natural offsets when they fit; otherwise face-down cards
-    /// squeeze first, then face-up cards share what is left.
+    /// Fan offsets for a tableau column in <paramref name="room"/> (tableau top to
+    /// <see cref="TableauBottom"/>). Face-up cards always use <see cref="FaceUpOffset"/>; face-down
+    /// cards squeeze toward <see cref="MinFaceDownOffset"/> when the column would overflow. Every
+    /// shape guarantees <see cref="MinTableauRoom"/>, so the tallest column fits.
     /// </summary>
     public static TableauFan FanSpacing(int faceDownCount, int faceUpCount, float room)
     {
-        int upGaps = Math.Max(0, faceUpCount - 1);
-        float natural = CardHeight + faceDownCount * FaceDownOffset + upGaps * FaceUpOffset;
-        if (natural <= room) return new TableauFan(FaceDownOffset, FaceUpOffset);
-
-        float upNeed = upGaps * FaceUpOffset;
-        if (faceDownCount > 0)
-        {
-            float down = (room - CardHeight - upNeed) / faceDownCount;
-            if (down >= MinFaceDownOffset || upGaps == 0)
-                return new TableauFan(MathF.Max(0f, down), FaceUpOffset);
-        }
-
-        float downUsed = faceDownCount * MinFaceDownOffset;
-        return new TableauFan(MinFaceDownOffset, (room - CardHeight - downUsed) / upGaps);
+        if (faceDownCount == 0) return new TableauFan(FaceDownOffset, FaceUpOffset);
+        float upHeight = Math.Max(0, faceUpCount - 1) * FaceUpOffset;
+        float down = (room - CardHeight - upHeight) / faceDownCount;
+        return new TableauFan(Math.Clamp(down, MinFaceDownOffset, FaceDownOffset), FaceUpOffset);
     }
 }

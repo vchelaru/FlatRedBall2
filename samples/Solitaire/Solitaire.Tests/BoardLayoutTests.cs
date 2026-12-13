@@ -28,15 +28,16 @@ public class BoardLayoutTests
     [InlineData(800, 360)]
     [InlineData(915, 412)]   // Galaxy landscape
     [InlineData(812, 375)]
-    public void Fit_PhoneLandscape_UsesSideRail(int w, int h)
+    [InlineData(1254, 569)]  // wide desktop windows are height-bound too
+    [InlineData(1280, 720)]
+    public void Fit_WideLandscape_UsesSideRail(int w, int h)
     {
         Open(w, h).Shape.ShouldBe(BoardShape.LandscapeRail);
     }
 
     [Theory]
     [InlineData(800, 640)]   // desktop default window
-    [InlineData(1280, 720)]
-    public void Fit_DesktopLandscape_UsesTopBar(int w, int h)
+    public void Fit_SquarishLandscape_UsesTopBar(int w, int h)
     {
         Open(w, h).Shape.ShouldBe(BoardShape.LandscapeTopBar);
     }
@@ -70,40 +71,27 @@ public class BoardLayoutTests
         heightUse.ShouldBeLessThanOrEqualTo(1.001f);
     }
 
-    [Theory]
-    [InlineData(800, 360)]
-    [InlineData(915, 412)]
-    public void PhoneLandscape_CardsUseMostOfTheHeight(int w, int h)
-    {
-        var win = Open(w, h);
-
-        // The 640-unit board used to make cards 17.5% of the height; the top row plus a dealt
-        // tableau column should now be most of the screen.
-        (BoardLayout.CardHeight * win.PxPerUnit / h).ShouldBeGreaterThanOrEqualTo(0.25f);
-        (BoardLayout.SlotTop(win.Shape) * win.PxPerUnit).ShouldBeLessThanOrEqualTo(24f);
-    }
+    // The corner rank reaches 32.4 units below a card's top edge (measured from a render).
+    private const float CornerIndexDepth = 32.4f;
 
     [Theory]
     [InlineData(800, 360)]
     [InlineData(915, 412)]
-    public void PhoneLandscape_WorstCaseColumnStillFitsAndFansReadably(int w, int h)
+    [InlineData(1254, 569)]
+    [InlineData(412, 915)]
+    [InlineData(450, 800)]
+    [InlineData(800, 640)]
+    [InlineData(1280, 720)]
+    public void WorstCaseColumn_FitsWithEveryFaceUpRankReadable(int w, int h)
     {
         var win = Open(w, h);
         float room = BoardLayout.TableauBottom(win.Shape, win.CanvasHeight) - BoardLayout.TableauTop(win.Shape);
 
-        // 6 face-down + 13 face-up, the longest column Klondike allows.
+        // 6 face-down + 13 face-up, the tallest column Klondike allows.
         var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room);
 
         (BoardLayout.CardHeight + 6 * fan.FaceDown + 12 * fan.FaceUp).ShouldBeLessThanOrEqualTo(room + 0.01f);
-        (fan.FaceUp * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(8f);
-    }
-
-    [Fact]
-    public void DesktopDefaultWindow_CardsDoNotShrink()
-    {
-        var win = Open(800, 640);
-
-        (BoardLayout.CardWidth * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(80f);
+        fan.FaceUp.ShouldBeGreaterThanOrEqualTo(CornerIndexDepth);
     }
 
     [Theory]
@@ -139,7 +127,6 @@ public class BoardLayoutTests
 
     [Theory]
     [InlineData(800, 640)]
-    [InlineData(1280, 720)]
     public void Hud_DesktopLandscape_CompactRowRightAlignedToBoardAboveCards(int w, int h)
     {
         var win = Open(w, h);
@@ -154,7 +141,7 @@ public class BoardLayoutTests
     [Fact]
     public void LeftMargin_TopBar_CentersColumns()
     {
-        var win = Open(1280, 720);
+        var win = Open(800, 640);
         float boardWidth = BoardLayout.BoardRight(win.Shape, win.CanvasWidth) - BoardLayout.LeftMargin(win.Shape, win.CanvasWidth);
 
         BoardLayout.LeftMargin(win.Shape, win.CanvasWidth).ShouldBe((win.CanvasWidth - boardWidth) / 2f, 0.01f);
@@ -230,27 +217,22 @@ public class BoardLayoutTests
         fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
     }
 
-    [Theory]
-    [InlineData(6, 13)]  // worst case
-    [InlineData(0, 13)]
-    [InlineData(4, 8)]
-    public void FanSpacing_LongColumn_CompressesToFitTheRoom(int faceDown, int faceUp)
+    [Fact]
+    public void FanSpacing_WorstCaseColumn_FillsMinTableauRoomExactly()
     {
-        float room = BoardLayout.MinTableauRoom;
-        var fan = BoardLayout.FanSpacing(faceDown, faceUp, room);
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room: BoardLayout.MinTableauRoom);
 
-        float height = BoardLayout.CardHeight + faceDown * fan.FaceDown + (faceUp - 1) * fan.FaceUp;
-        height.ShouldBe(room, 0.01f);
-        fan.FaceUp.ShouldBeGreaterThanOrEqualTo(fan.FaceDown);
+        fan.FaceDown.ShouldBe(BoardLayout.MinFaceDownOffset, 0.01f);
+        fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
     }
 
     [Fact]
-    public void FanSpacing_FaceDownCompressesBeforeFaceUp()
+    public void FanSpacing_OnlyFaceDownCardsCompress()
     {
-        // Natural: 112 + 6*12 + 5*30 = 334. Squeezing face-down cards to the minimum saves 48.
-        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 6, room: 300f);
+        // Natural: 112 + 6*12 + 5*34 = 354.
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 6, room: 320f);
 
         fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
-        fan.FaceDown.ShouldBeLessThan(BoardLayout.FaceDownOffset);
+        fan.FaceDown.ShouldBe((320f - 112f - 5 * 34f) / 6f, 0.01f);
     }
 }
