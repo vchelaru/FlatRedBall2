@@ -21,13 +21,15 @@
   "shakeSeconds": 0.3,
   "shakeAmplitude": 8,
   "messageSeconds": 2.0,
-  // Board zoom. Each level opens fitted: the board fills the view between the HUD bands (world units
+  // Board zoom. Fitted, the board fills the view between the HUD bands (world units
   // hidden by the top HUD and the bottom buttons), with boardMargin of felt around it.
   "hudTopBand": 165,
   "hudBottomBand": 215,
   "boardMargin": 30,
-  // Zooming in stops once a tile is this many points wide (a point is a window pixel; 44 is the usual touch target).
-  "maxZoomTilePoints": 44,
+  // Tile width in points (a point is a window pixel) when a level opens, and the most zooming in allows.
+  // Zooming out always reaches the whole board.
+  "startZoomTilePoints": 52,
+  "maxZoomTilePoints": 120,
   // Zoom factor per mouse-wheel notch.
   "wheelZoomStep": 1.15,
   // A press that moves farther than this (points) is a pan, not a tile tap.

@@ -24,7 +24,8 @@ public sealed class Tuning
     public float HudTopBand { get; set; } = 165;
     public float HudBottomBand { get; set; } = 215;
     public float BoardMargin { get; set; } = 30;
-    public float MaxZoomTilePoints { get; set; } = 44;
+    public float MaxZoomTilePoints { get; set; } = 120;
+    public float StartZoomTilePoints { get; set; } = 52;
     public float WheelZoomStep { get; set; } = 1.15f;
     public float TapSlopPoints { get; set; } = 10;
 

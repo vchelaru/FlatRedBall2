@@ -80,6 +80,28 @@ public class BoardViewTests
     }
 
     [Fact]
+    public void Show_CentersOnTheFocus_AtTheZoom()
+    {
+        var view = Create(maxZoom: 3);
+
+        view.Show(2, new Vector2(50, 25));
+
+        view.Zoom.ShouldBe(2f);
+        view.X.ShouldBe(50f, tolerance: 0.001f);
+    }
+
+    [Fact]
+    public void Show_PastTheLimits_ClampsZoomAndKeepsTheBoardInView()
+    {
+        var view = Create(maxZoom: 3);
+
+        view.Show(10, new Vector2(-1000, 25));
+
+        view.Zoom.ShouldBe(3f);
+        (view.X - 720 / 2f / 3).ShouldBe(-300f, tolerance: 0.001f);
+    }
+
+    [Fact]
     public void Constructor_MaxBelowFit_CannotZoomIn()
     {
         var view = Create(maxZoom: 0.5f);

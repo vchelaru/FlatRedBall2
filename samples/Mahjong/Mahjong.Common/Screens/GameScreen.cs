@@ -246,12 +246,15 @@ public class GameScreen : Screen
     private void UpdateView(FrameTime time)
     {
         var viewSize = (Camera.OrthogonalWidth, Camera.OrthogonalHeight);
-        if (_view == null || viewSize != _viewSize)
+        bool newView = _view == null || viewSize != _viewSize;
+        if (newView)
         {
             _viewSize = viewSize;
             _view = CreateView();
         }
-        _view.MaxZoom = _tuning.MaxZoomTilePoints / (_geometry.TileWidth * HudScale);
+        _view!.MaxZoom = _tuning.MaxZoomTilePoints / (_geometry.TileWidth * HudScale);
+        // Open zoomed in to readable tiles on the free tiles' center; the board runs past the edges.
+        if (newView) _view.Show(_tuning.StartZoomTilePoints / (_geometry.TileWidth * HudScale), FreeTilesCenter());
         float zoomBefore = _view.Zoom;
 
         var cursor = Engine.Input.Cursor;
@@ -328,6 +331,19 @@ public class GameScreen : Screen
             Camera.OrthogonalHeight, _tuning.HudTopBand, _tuning.HudBottomBand, maxZoom: 1);
         view.Fit();
         return view;
+    }
+
+    private System.Numerics.Vector2 FreeTilesCenter()
+    {
+        var free = _tiles.Where(t => !_board.IsRemoved(t.Index) && _board.IsFree(t.Index)).Select(t => TileCenter(t.Index)).ToList();
+        return free.Count == 0 ? System.Numerics.Vector2.Zero : free.Aggregate((a, b) => a + b) / free.Count;
+    }
+
+    /// <summary>Shows the whole board.</summary>
+    public void FitBoard()
+    {
+        _view?.Fit();
+        _zoomSettleSeconds = 0;
     }
 
     /// <summary>Zooms the board by <paramref name="factor"/> about a world point, within the zoom limits.</summary>

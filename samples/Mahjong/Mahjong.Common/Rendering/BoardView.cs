@@ -53,6 +53,15 @@ public sealed class BoardView
         Clamp();
     }
 
+    /// <summary>Zooms to <paramref name="zoom"/> with the play area centered on <paramref name="focus"/>, within the limits.</summary>
+    public void Show(float zoom, Vector2 focus)
+    {
+        Zoom = Math.Clamp(zoom, FitZoom, MaxZoom);
+        X = focus.X;
+        Y = focus.Y - (_bottomBand - _topBand) / 2 / Zoom;
+        Clamp();
+    }
+
     /// <summary>Zooms by <paramref name="factor"/>, keeping the world point <paramref name="focus"/> where it is on screen.</summary>
     public void ZoomAt(float factor, Vector2 focus)
     {
