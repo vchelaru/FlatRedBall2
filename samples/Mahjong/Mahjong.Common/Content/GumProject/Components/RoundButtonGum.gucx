@@ -4,7 +4,7 @@
   <BaseType>Container</BaseType>
   <State>
     <Name>Default</Name>
-    <Variable Type="bool" Name="ExposeChildrenEvents" SetsValue="true">
+    <Variable Type="bool" Name="IconArt.HasEvents" SetsValue="true">
       <Value xsi:type="xsd:boolean">false</Value>
     </Variable>
     <Variable Type="ButtonCategory" Name="ButtonCategoryState" SetsValue="true">
