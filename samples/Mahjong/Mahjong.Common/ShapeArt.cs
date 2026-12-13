@@ -49,6 +49,41 @@ internal static class ShapeArt
         return r;
     }
 
+    /// <summary>Text centered on (cx, cy) in a box of the given size.</summary>
+    public static TextRuntime Glyph(GraphicalUiElement parent, string text, float cx, float cy, float w, float h, string font, int size, Color color)
+    {
+        var t = new TextRuntime
+        {
+            Width = w, Height = h, X = cx, Y = cy,
+            XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Font = font, FontSize = size, Color = color, Text = text,
+        };
+        t.Parent = parent;
+        return t;
+    }
+
+    /// <summary>
+    /// A container placed at (cx, cy) and rotated by <paramref name="degrees"/> (counter-clockwise); its children
+    /// rotate with it, so draw them around (0, 0).
+    /// </summary>
+    public static ContainerRuntime Pivot(GraphicalUiElement parent, float cx, float cy, float degrees)
+    {
+        var c = new ContainerRuntime { Width = 0, Height = 0, X = cx, Y = cy, Rotation = degrees };
+        c.Parent = parent;
+        return c;
+    }
+
+    /// <summary>A teardrop: a square with two opposite corners fully rounded, pointed along its diagonal.</summary>
+    public static RectangleRuntime Teardrop(GraphicalUiElement parent, float cx, float cy, float size, float degrees, Color color)
+    {
+        var r = Box(parent, cx, cy, size, size, color, 1);
+        r.CustomRadiusTopLeft = size * 0.95f;
+        r.CustomRadiusBottomRight = size * 0.95f;
+        r.Rotation = degrees;
+        return r;
+    }
+
     /// <summary>A round-capped line from (x1, y1) to (x2, y2).</summary>
     public static RectangleRuntime Bar(GraphicalUiElement parent, float x1, float y1, float x2, float y2, float thickness, Color color)
     {

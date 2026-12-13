@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <GumProjectSave xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <CustomProperties />
-  <FontRanges>32-126,160-255</FontRanges>
+  <FontRanges>32-126,160-255,19968,19971,19977,20013,20061,20108,20116,20237,20843,20845,21271,21335,22235,26481,30332,33836,35199</FontRanges>
   <FontSpacingVertical>1</FontSpacingVertical>
   <FontSpacingHorizontal>1</FontSpacingHorizontal>
   <UseFontCharacterFile>false</UseFontCharacterFile>
@@ -111,6 +111,7 @@
   <ComponentReference Name="Elements/VerticalLines" />
   <ComponentReference Name="FeltGum" />
   <ComponentReference Name="IconButtonGum" />
+  <ComponentReference Name="NoMovesOverlayGum" />
   <ComponentReference Name="OutlineButtonGum" />
   <ComponentReference Name="PillButtonGum" />
   <ComponentReference Name="PrimaryButtonGum" />
@@ -118,7 +119,6 @@
   <ComponentReference Name="Styles" />
   <ComponentReference Name="TileGum" />
   <ComponentReference Name="WinOverlayGum" />
-  <ComponentReference Name="NoMovesOverlayGum" />
   <StandardElementReference Name="Circle" />
   <StandardElementReference Name="Component" />
   <StandardElementReference Name="Container" />
