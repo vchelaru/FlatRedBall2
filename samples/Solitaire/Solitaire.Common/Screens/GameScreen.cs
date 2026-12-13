@@ -9,7 +9,6 @@ using Gum.Wireframe;
 using System.Numerics;
 using Solitaire.Board;
 using Solitaire.Cards;
-using Solitaire.Components;
 using Solitaire.Components.Controls;
 using Solitaire.Entities;
 using Gum;
@@ -74,9 +73,8 @@ public class GameScreen : Screen
     private float _layoutCanvasHeight;
     private bool _layoutIsPortrait;
 
-    private HudButton _restartButton = null!;
-    // Web only, hidden where the browser can't go fullscreen (iPhone Safari).
-    private HudButton? _fullscreenButton;
+    // Fullscreen is web only, hidden where the browser can't go fullscreen (iPhone Safari).
+    private bool _hasFullscreenButton;
 
     public override void CustomInitialize()
     {
@@ -101,8 +99,8 @@ public class GameScreen : Screen
             _gum.Tableau4, _gum.Tableau5, _gum.Tableau6,
         };
 
-        CreateRestartButton();
-        CreateFullscreenButton();
+        _gum.RestartGameButton.Click += (_, _) => StartNewGame();
+        SetUpFullscreenButton();
 
         UpdateBoardFit();
         ApplyBoardLayout();
@@ -281,8 +279,8 @@ public class GameScreen : Screen
     private void ApplyHudLayout(float canvasWidth)
     {
         var hud = BoardLayout.Hud(_isPortrait, canvasWidth);
-        PlaceHudButton(_restartButton, hud, slot: 0);
-        if (_fullscreenButton != null) PlaceHudButton(_fullscreenButton, hud, slot: 1);
+        PlaceHudButton(_gum.RestartGameButton, hud, slot: 0);
+        PlaceHudButton(_gum.FullscreenButton, hud, slot: 1);
     }
 
     private static void PlaceHudButton(HudButton button, HudLayout hud, int slot)
@@ -292,26 +290,18 @@ public class GameScreen : Screen
         button.SetSize(hud.Width, hud.Height, hud.FontSize);
     }
 
-    private void CreateRestartButton()
-    {
-        _restartButton = new HudButton("../Icons/rotate-ccw.svg") { Text = "Restart Game" };
-        _restartButton.Click += (_, _) => StartNewGame();
-        _gum.AddChild(_restartButton);
-    }
-
     // --- Fullscreen (web) -------------------------------------------------------------
 
-    private void CreateFullscreenButton()
+    private void SetUpFullscreenButton()
     {
-        if (!OperatingSystem.IsBrowser() || !Engine.IsFullscreenSupported) return;
-
-        _fullscreenButton = new HudButton(MaximizeIcon);
-        _gum.AddChild(_fullscreenButton);
+        _hasFullscreenButton = OperatingSystem.IsBrowser() && Engine.IsFullscreenSupported;
+        _gum.FullscreenButton.IsVisible = _hasFullscreenButton;
+        if (!_hasFullscreenButton) return;
         UpdateFullscreenButton();
 
         // Runs in the frame after the tap; the browser still counts the tap as the user gesture
         // that fullscreen requires.
-        _fullscreenButton.Click += (_, _) =>
+        _gum.FullscreenButton.Click += (_, _) =>
         {
             var ds = Engine.DisplaySettings;
             Engine.ApplyWindowSettings(new DisplaySettings
@@ -322,19 +312,17 @@ public class GameScreen : Screen
         };
     }
 
-    private const string MaximizeIcon = "../Icons/maximize.svg";
-    private const string MinimizeIcon = "../Icons/minimize.svg";
-
     private void UpdateFullscreenButton()
     {
-        if (_fullscreenButton is null) return;
+        if (!_hasFullscreenButton) return;
+        var button = _gum.FullscreenButton;
         bool windowed = Engine.DisplaySettings.WindowMode == WindowMode.Windowed;
         string text = windowed ? "Fullscreen" : "Exit Fullscreen";
         // Text and the icon's SourceFile re-parse on every assignment, so only write a change.
-        if (_fullscreenButton.Text != text)
+        if (button.Text != text)
         {
-            _fullscreenButton.Text = text;
-            _fullscreenButton.IconFile = windowed ? MaximizeIcon : MinimizeIcon;
+            button.Text = text;
+            button.IconCategoryState = windowed ? HudButton.IconCategory.Maximize : HudButton.IconCategory.Minimize;
         }
     }
 

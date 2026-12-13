@@ -479,6 +479,90 @@
           "ValueAsFloat": 51
         },
         {
+          "Name": "FullscreenButton.IconCategoryState",
+          "Type": "IconCategory",
+          "SetsValue": true,
+          "ValueAsString": "Maximize"
+        },
+        {
+          "Name": "FullscreenButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Fullscreen"
+        },
+        {
+          "Name": "FullscreenButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "FullscreenButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "FullscreenButton.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "FullscreenButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RestartGameButton.IconCategoryState",
+          "Type": "IconCategory",
+          "SetsValue": true,
+          "ValueAsString": "RotateCcw"
+        },
+        {
+          "Name": "RestartGameButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Restart Game"
+        },
+        {
+          "Name": "RestartGameButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -54
+        },
+        {
+          "Name": "RestartGameButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "RestartGameButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "RestartGameButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 11
+        },
+        {
+          "Name": "RestartGameButton.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "RestartGameButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
           "Name": "StockSlot.CornerRadius",
           "Type": "float",
           "SetsValue": true,
@@ -1313,6 +1397,14 @@
     {
       "Name": "TableauContainer",
       "BaseType": "Container"
+    },
+    {
+      "Name": "RestartGameButton",
+      "BaseType": "Controls/HudButton"
+    },
+    {
+      "Name": "FullscreenButton",
+      "BaseType": "Controls/HudButton"
     }
   ],
   "Events": [],
