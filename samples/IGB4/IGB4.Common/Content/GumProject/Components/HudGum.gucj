@@ -171,7 +171,7 @@
           "Name": "MultiplierText.Blue",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 200
+          "ValueAsInt": 122
         },
         {
           "Name": "MultiplierText.FontSize",
@@ -183,7 +183,7 @@
           "Name": "MultiplierText.Green",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 182
+          "ValueAsInt": 226
         },
         {
           "Name": "MultiplierText.Height",
@@ -213,7 +213,7 @@
           "Name": "MultiplierText.Red",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 247
+          "ValueAsInt": 255
         },
         {
           "Name": "MultiplierText.Text",

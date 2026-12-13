@@ -30,19 +30,25 @@ public class ScorePopupPlacementTests
     }
 
     [Fact]
-    public void OverlayFontSize_DoubleScaleWindow_RastersAtLargestDrawnSize()
+    public void OverlayFont_FullSize_RastersAtExactDrawnSize()
     {
-        // 24 design units at 2 px per unit, times the largest scale the pop-in reaches (1.3).
-        ScorePopupPlacement.OverlayFontSize(endFontSize: 24f, pixelsPerUnit: 2f).ShouldBe(62);
+        // 30 design units at 0.8 px per unit (a 450x800 window) is 24 px, drawn 1:1 so the "+" keeps its stroke.
+        var font = ScorePopupPlacement.OverlayFont(popScale: 1f, endFontSize: 30f, outline: 2f, pixelsPerUnit: 0.8f);
+
+        font.ShouldBe(new PopupFont(FontSize: 24, FontScale: 1f, Outline: 2));
     }
 
     [Fact]
-    public void OverlayFontScale_FullSizeAndOvershoot_NeverExceedsOne()
+    public void OverlayFont_Overshoot_UsesLargestRasterAndNeverScalesAboveOne()
     {
-        // Above 1, Gum would rebuild the oversampled font on every frame of the animation.
-        ScorePopupPlacement.OverlayFontScale(1.3f).ShouldBe(1f, tolerance: 0.0001f);
-        ScorePopupPlacement.OverlayFontScale(0.65f).ShouldBe(0.5f, tolerance: 0.0001f);
-        ScorePopupPlacement.OverlayFontScale(2f).ShouldBe(1f);
+        // Above FontScale 1, Gum would rebuild the oversampled font on every frame of the animation.
+        // 30 units at 2 px per unit times the pop-in's largest scale (1.3) is 78 px.
+        var top = ScorePopupPlacement.OverlayFont(popScale: 1.3f, endFontSize: 30f, outline: 2f, pixelsPerUnit: 2f);
+        var past = ScorePopupPlacement.OverlayFont(popScale: 2f, endFontSize: 30f, outline: 2f, pixelsPerUnit: 2f);
+
+        top.FontSize.ShouldBe(78);
+        top.FontScale.ShouldBe(1f, tolerance: 0.0001f);
+        past.FontScale.ShouldBe(1f);
     }
 
     [Fact]

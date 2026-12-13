@@ -957,7 +957,7 @@
           "Name": "TitleText.Blue",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 200
+          "ValueAsInt": 232
         },
         {
           "Name": "TitleText.FontSize",
@@ -969,7 +969,7 @@
           "Name": "TitleText.Green",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 182
+          "ValueAsInt": 239
         },
         {
           "Name": "TitleText.HorizontalAlignment",
@@ -987,7 +987,7 @@
           "Name": "TitleText.Red",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 247
+          "ValueAsInt": 241
         },
         {
           "Name": "TitleText.Text",

@@ -143,13 +143,13 @@ partial class ScorePopupGum : global::Gum.Forms.Controls.FrameworkElement
     }
     protected virtual void ApplyDefaultVariables()
     {
-        this.AmountText.Blue = 200;
-        this.AmountText.FontSize = 24;
-        this.AmountText.Green = 182;
+        this.AmountText.Blue = 122;
+        this.AmountText.FontSize = 30;
+        this.AmountText.Green = 226;
         this.AmountText.Height = 0f;
         this.AmountText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
         this.AmountText.OutlineThickness = 2;
-        this.AmountText.Red = 247;
+        this.AmountText.Red = 255;
         this.AmountText.Text = @"+0";
         this.AmountText.Width = 0f;
         this.AmountText.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;

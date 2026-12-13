@@ -11,6 +11,7 @@
     <PackageReference Include="nkast.Xna.Framework.Graphics" />
     <PackageReference Include="nkast.Xna.Framework.Game" />
     <PackageReference Include="nkast.Xna.Framework.Input" />
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
 
   <ItemGroup>
