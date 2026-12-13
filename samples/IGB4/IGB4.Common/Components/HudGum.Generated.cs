@@ -283,8 +283,8 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.ScoreGroup.Width = 0f;
         this.ScoreGroup.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
         this.ScoreGroup.X = 32f;
-        this.ScoreGroup.Y = -41f;
-        this.ScoreGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.ScoreGroup.Y = -14f;
+        this.ScoreGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
         this.ScoreGroup.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
         this.ScoreLabel.Blue = 240;
@@ -298,7 +298,7 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.ScoreLabel.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
 
         this.ScoreText.Blue = 232;
-        this.ScoreText.FontSize = 22;
+        this.ScoreText.FontSize = 34;
         this.ScoreText.Green = 239;
         this.ScoreText.Height = 0f;
         this.ScoreText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
@@ -315,8 +315,8 @@ partial class HudGum : global::Gum.Forms.Controls.FrameworkElement
         this.MultiplierGroup.X = -32f;
         this.MultiplierGroup.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Right;
         this.MultiplierGroup.XUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
-        this.MultiplierGroup.Y = -41f;
-        this.MultiplierGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+        this.MultiplierGroup.Y = -14f;
+        this.MultiplierGroup.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
         this.MultiplierGroup.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
 
         this.MultiplierLabel.Blue = 240;

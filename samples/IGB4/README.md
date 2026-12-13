@@ -2,7 +2,8 @@
 
 ## Gum construction benchmark (`diag=gumctor`)
 
-Times how long Gum takes to construct the objects a ball pop creates, so a Gum or codegen change can be
+Times how long Gum takes to construct the objects a ball pop created when balls were Gum components
+(they are atlas sprites now, see `IGB4.Common/Visuals/BallAtlas.cs`), so a Gum or codegen change can be
 measured against a baseline. Code: `IGB4.Common/Diagnostics/GumConstructionBenchmark.cs`.
 
 A fixed 10-ball pop builds 80 `BallGum` (per popped ball, one for the `PopEffect` stand-in and seven for
@@ -28,3 +29,17 @@ Web on the Debug dev server: build `IGB4.BlazorGL`, then pass
 
 Compare `popEventMs.median` and the per-type medians. Cold numbers vary a lot between runs; treat them
 as indicative only.
+
+## Pop frame timing (`diag=popframe`)
+
+Measures real frames while the game plays itself. Code: `IGB4.Common/Diagnostics/PopFrameProbe.cs`.
+The shooter fires as fast as the cooldown allows at seeded random angles, and a lost game restarts the
+screen. Each frame's CPU time (Update start to Draw end) goes into one of three buckets: the frame a
+matching shot lands (`landingMs`), the worst frame in the 0.6 s after it, while the popped balls burst
+(`windowMaxMs`), and frames with no pop nearby (`idleMs`). After 20 pops it prints one
+`[igb4-popframe] {json}` line. `firstLandingMs` includes one-time costs of the first score popup.
+
+```
+dotnet run -c Release --project samples/IGB4/IGB4.Desktop -- --diag=popframe
+pwsh tools/measure-web.ps1 -StaticDir <out>/wwwroot -Query '?diag=popframe' -StopPattern '\[igb4-popframe\]' -RunSeconds 150 -TimeoutSeconds 200
+```

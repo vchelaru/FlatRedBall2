@@ -15,9 +15,11 @@ public class Game1 : Game
     /// When set, the game runs <see cref="GumConstructionBenchmark"/> instead of starting a screen, hands
     /// the JSON to this callback, and (on desktop) exits.
     /// </param>
-    public Game1(Action<string>? gumConstructionReport = null)
+    /// <param name="popFrameReport">When set, runs <see cref="PopFrameProbe"/> and hands it the JSON line.</param>
+    public Game1(Action<string>? gumConstructionReport = null, Action<string>? popFrameReport = null)
     {
         _gumConstructionReport = gumConstructionReport;
+        if (popFrameReport != null) PopFrameProbe.Active = new PopFrameProbe(popFrameReport);
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+; the Reach default crashes at startup.
         _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
@@ -42,6 +44,9 @@ public class Game1 : Game
                 : "GumProject/GumProject.gumj",
             // Shape-only scene: grouped order saves only two draw calls here, and its overlap checks cost ~5 ms a frame on web.
             GumDrawOrder = GumDrawOrder.Hierarchical,
+            // Rebuild fonts at the drawn size so text stays sharp in a window larger than the
+            // 540x900 design. Every Text font is the bundled .ttf: a system font name breaks on web.
+            UseFontOversampling = true,
         });
         // Inactive unless launched with --frb-auto; stripped from Release builds. Called before the
         // first screen starts so the screen's game seed comes from automation's seeded Random.
@@ -67,6 +72,7 @@ public class Game1 : Game
             if (!OperatingSystem.IsBrowser()) Exit();
             return;
         }
+        PopFrameProbe.Active?.BeginFrame();
         // Esc is the pause key, so it does not exit here.
         FlatRedBallService.Default.Update(gameTime);
         base.Update(gameTime);
@@ -76,5 +82,6 @@ public class Game1 : Game
     {
         FlatRedBallService.Default.Draw();
         base.Draw(gameTime);
+        PopFrameProbe.Active?.EndFrame((float)gameTime.ElapsedGameTime.TotalSeconds);
     }
 }

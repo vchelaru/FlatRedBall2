@@ -65,10 +65,11 @@ partial class ScorePopupGum : global::Gum.Forms.Controls.FrameworkElement
             this.Visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
             this.Visual.Width = 0f;
             this.Visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
-            this.Visual.X = 32f;
-            this.Visual.Y = -74f;
-            this.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Bottom;
-            this.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromLarge;
+            this.Visual.X = 0f;
+            this.Visual.XOrigin = global::RenderingLibrary.Graphics.HorizontalAlignment.Center;
+            this.Visual.Y = 0f;
+            this.Visual.YOrigin = global::RenderingLibrary.Graphics.VerticalAlignment.Center;
+            this.Visual.YUnits = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
 
             InitializeInstances();
 
@@ -143,10 +144,11 @@ partial class ScorePopupGum : global::Gum.Forms.Controls.FrameworkElement
     protected virtual void ApplyDefaultVariables()
     {
         this.AmountText.Blue = 200;
-        this.AmountText.FontSize = 20;
+        this.AmountText.FontSize = 24;
         this.AmountText.Green = 182;
         this.AmountText.Height = 0f;
         this.AmountText.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToChildren;
+        this.AmountText.OutlineThickness = 2;
         this.AmountText.Red = 247;
         this.AmountText.Text = @"+0";
         this.AmountText.Width = 0f;

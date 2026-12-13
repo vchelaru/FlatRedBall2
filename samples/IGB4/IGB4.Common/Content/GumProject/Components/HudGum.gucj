@@ -69,13 +69,13 @@
           "Name": "MultiplierGroup.Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -41
+          "ValueAsFloat": -14
         },
         {
           "Name": "MultiplierGroup.YOrigin",
           "Type": "VerticalAlignment",
           "SetsValue": true,
-          "ValueAsInt": 1
+          "ValueAsInt": 2
         },
         {
           "Name": "MultiplierGroup.YUnits",
@@ -291,13 +291,13 @@
           "Name": "ScoreGroup.Y",
           "Type": "float",
           "SetsValue": true,
-          "ValueAsFloat": -41
+          "ValueAsFloat": -14
         },
         {
           "Name": "ScoreGroup.YOrigin",
           "Type": "VerticalAlignment",
           "SetsValue": true,
-          "ValueAsInt": 1
+          "ValueAsInt": 2
         },
         {
           "Name": "ScoreGroup.YUnits",
@@ -375,7 +375,7 @@
           "Name": "ScoreText.FontSize",
           "Type": "int",
           "SetsValue": true,
-          "ValueAsInt": 22
+          "ValueAsInt": 34
         },
         {
           "Name": "ScoreText.Green",

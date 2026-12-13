@@ -6,8 +6,10 @@ using FlatRedBall2.Tweening;
 using FlatRedBall.Glue.StateInterpolation;
 using Gum.Forms.Controls;
 using IGB4.Components;
+using IGB4.Diagnostics;
 using IGB4.Entities;
 using IGB4.Logic;
+using IGB4.Visuals;
 using Microsoft.Xna.Framework.Input;
 using Color = Microsoft.Xna.Framework.Color;
 
@@ -34,6 +36,7 @@ public class GameScreen : Screen
     private float _glintTimer;
     private float _lastGridOriginY;
 
+    private BallAtlas _ballAtlas = null!;
     private Factory<Ball> _ballFactory = null!;
     private Factory<PopEffect> _popFactory = null!;
     private readonly List<Shooter> _shooters = new();
@@ -58,14 +61,10 @@ public class GameScreen : Screen
     private sealed class ScorePopup
     {
         public required ScorePopupGum Visual { get; init; }
-        public required int Slot { get; init; }
-        public required float BaseX { get; init; }
-        public required float BaseY { get; init; }
+        /// <summary>World position of the popped group the points came from.</summary>
+        public required Vector2 Anchor { get; init; }
         public float Age { get; set; }
         public float Scale { get; set; } = 1f;
-        // Full-size text bounds, so scaling can grow from the center instead of the top-left.
-        public float FullWidth { get; set; }
-        public float FullHeight { get; set; }
     }
 
     public override DisplaySettings? PreferredDisplaySettings => new()
@@ -75,6 +74,8 @@ public class GameScreen : Screen
         PreferredWindowWidth = DesignWidth,
         PreferredWindowHeight = DesignHeight,
         AllowUserResizing = true,
+        // Ball sprites are scaled (next-ball line, pops) and sit between pixels; Point sampling makes them jagged.
+        TextureFilterMode = TextureFilterMode.Linear,
     };
 
     private float VisualRadius => _tuning.BallRadius * _tuning.BallVisualScale;
@@ -91,6 +92,8 @@ public class GameScreen : Screen
         _lastGridOriginY = _sim.GridOriginY;
 
         CreatePlayfield();
+        _ballAtlas = new BallAtlas(Engine.GraphicsDevice, _tuning.ColorCount, VisualRadius * 2f);
+        _ballAtlas.EnsureScale(Camera.PixelsPerUnit);
         _ballFactory = new Factory<Ball>(this);
         _popFactory = new Factory<PopEffect>(this);
         new Factory<PopParticle>(this);
@@ -122,7 +125,11 @@ public class GameScreen : Screen
         Engine.Input.Cursor.IsRelativeMode = true;
     }
 
-    public override void CustomDestroy() => Engine.Input.Cursor.IsRelativeMode = false;
+    public override void CustomDestroy()
+    {
+        Engine.Input.Cursor.IsRelativeMode = false;
+        _ballAtlas.Dispose();
+    }
 
     private void CreatePlayfield()
     {
@@ -138,7 +145,11 @@ public class GameScreen : Screen
 
     private Ball CreateBall(int color)
     {
-        var ball = _ballFactory.Create(b => b.VisualRadius = VisualRadius);
+        var ball = _ballFactory.Create(b =>
+        {
+            b.Atlas = _ballAtlas;
+            b.VisualRadius = VisualRadius;
+        });
         ball.ColorIndex = color;
         return ball;
     }
@@ -161,10 +172,14 @@ public class GameScreen : Screen
         _pause.ResumeButton.Click += (_, _) => SetPaused(false);
         _pause.RestartButton.Click += (_, _) => RestartScreen();
         Add(_pause, topLayer);
+
+        // Builds the popup font now; the first scoring shot would otherwise stall on it.
+        SizePopupFont(new ScorePopupGum());
     }
 
     public override void CustomActivity(FrameTime time)
     {
+        RefreshBallAtlas();
         HandlePauseToggle();
         UpdateOverlayInputGate(time);
         UpdateHud();
@@ -177,24 +192,37 @@ public class GameScreen : Screen
         UpdateScorePopups(time.DeltaSeconds);
     }
 
-    private void SpawnScorePopup(int points)
+    // Re-renders the balls at the new size when the window is resized, so they stay pixel-sharp.
+    private void RefreshBallAtlas()
+    {
+        if (!_ballAtlas.EnsureScale(Camera.PixelsPerUnit)) return;
+        foreach (var ball in _ballFactory.Instances) ball.RefreshAtlas();
+        foreach (var pop in _popFactory.Instances) pop.RefreshAtlas();
+        foreach (var particle in Engine.GetFactory<PopParticle>().Instances) particle.RefreshAtlas();
+    }
+
+    // On the overlay the font is in screen pixels; see ScorePopupPlacement for why it is rastered large.
+    private void SizePopupFont(ScorePopupGum visual)
+    {
+        float pixelsPerUnit = Camera.PixelsPerUnit;
+        visual.AmountText.FontSize = ScorePopupPlacement.OverlayFontSize(visual.AmountText.FontSize, pixelsPerUnit);
+        visual.AmountText.OutlineThickness = (int)MathF.Round(visual.AmountText.OutlineThickness * pixelsPerUnit * ScorePopupPlacement.MaxPopScale);
+    }
+
+    private void SpawnScorePopup(int points, Vector2 anchor)
     {
         var visual = new ScorePopupGum();
         visual.AmountText.Text = $"+{points:N0}";
-        // Each live popup holds a slot; a new one takes the lowest free slot so quick awards stack.
+        SizePopupFont(visual);
         var popup = new ScorePopup
         {
             Visual = visual,
-            Slot = PopupSlots.FirstFree(_popups.Select(p => p.Slot)),
-            BaseX = visual.Visual.X,
-            BaseY = visual.Visual.Y,
-            FullWidth = visual.AmountText.GetAbsoluteWidth(),
-            FullHeight = visual.AmountText.GetAbsoluteHeight(),
+            Anchor = anchor,
             // The tween's first setter call comes a frame later; start small so nothing draws full size first.
             Scale = _tuning.ScorePopupStartScale,
         };
         _popups.Add(popup);
-        Add(visual, _hudLayer);
+        AddOverlay(visual);
         this.Tween(v => popup.Scale = v, _tuning.ScorePopupStartScale, 1f,
             TimeSpan.FromSeconds(_tuning.ScorePopupScaleInSeconds), InterpolationType.Elastic, Easing.Out);
         UpdateScorePopup(popup);
@@ -218,15 +246,18 @@ public class GameScreen : Screen
 
     private void UpdateScorePopup(ScorePopup popup)
     {
-        float t = popup.Age / _tuning.ScorePopupSeconds;
-        // The container is anchored at its left and bottom; shift it so the text grows from its center.
-        float shrink = 1f - popup.Scale;
         var text = popup.Visual.AmountText;
-        text.FontScale = popup.Scale;
-        popup.Visual.Visual.X = popup.BaseX + shrink * popup.FullWidth / 2f;
-        // Gum Y is down, and the popup is anchored from the bottom, so rising is a more negative Y.
-        popup.Visual.Visual.Y = popup.BaseY - popup.Slot * _tuning.ScorePopupStackSpacing - _tuning.ScorePopupRise * t
-            - shrink * popup.FullHeight / 2f;
+        // The popup's origin is its center, so scaling grows it in place.
+        text.FontScale = ScorePopupPlacement.OverlayFontScale(popup.Scale);
+        // Converted every frame, not once, so the popup stays over its balls when the window resizes.
+        var world = ScorePopupPlacement.WorldPositionAt(popup.Anchor, popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupRise);
+        var backBuffer = Engine.GraphicsDevice.PresentationParameters;
+        float pixelsPerUnit = Camera.PixelsPerUnit;
+        var screen = ScorePopupPlacement.ViewportToBackBuffer(Camera.WorldToScreen(world),
+            backBuffer.BackBufferWidth, backBuffer.BackBufferHeight,
+            Camera.OrthogonalWidth * pixelsPerUnit, Camera.OrthogonalHeight * pixelsPerUnit);
+        popup.Visual.Visual.X = screen.X;
+        popup.Visual.Visual.Y = screen.Y;
         text.Alpha = (int)(255 * PopupFade.Alpha(popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupFadeSeconds));
     }
 
@@ -240,6 +271,9 @@ public class GameScreen : Screen
             _stepAccumulator -= step;
             for (int i = 0; i < _shooters.Count; i++)
                 _commands[i] = _shooters[i].TakeCommand();
+            // diag=popframe: the probe plays, so pop timing runs without a person.
+            if (PopFrameProbe.Active is { } probe)
+                _commands[0] = probe.NextCommand(_tuning.AimClampDegrees * MathF.PI / 180f);
             _sim.Step(step, _commands);
             foreach (var simEvent in _sim.Events)
                 Apply(simEvent);
@@ -270,9 +304,15 @@ public class GameScreen : Screen
                 _shotBalls.Remove(landed.Shot.Id);
                 _gridBalls[landed.Resolution.AttachedCell] = ball;
                 if (landed.Points > 0 && landed.Shot.ShooterIndex == 0)
-                    SpawnScorePopup(landed.Points);
+                {
+                    var popped = landed.Resolution.Matched.Select(m => _sim.ToWorld(m.Cell)).ToList();
+                    SpawnScorePopup(landed.Points, ScorePopupPlacement.Anchor(popped));
+                }
                 if (landed.Resolution.IsMatch)
+                {
+                    PopFrameProbe.Active?.MarkPop();
                     PopRemoved(landed.Resolution, landed.Impact);
+                }
                 break;
             case ShotEscaped escaped:
                 _shotBalls[escaped.Shot.Id].Destroy();
@@ -301,6 +341,7 @@ public class GameScreen : Screen
             {
                 p.Delay = delay;
                 p.ColorIndex = gone.Color;
+                p.Atlas = _ballAtlas;
                 p.Radius = VisualRadius;
                 p.Tuning = _tuning;
             });
@@ -397,6 +438,8 @@ public class GameScreen : Screen
     private void SetPaused(bool paused)
     {
         Engine.Input.Cursor.IsRelativeMode = !paused;
+        // The overlay draws above the pause and game-over panels, so popups hide while either is up.
+        foreach (var popup in _popups) popup.Visual.IsVisible = !paused;
         if (paused)
         {
             PauseThisScreen();
@@ -436,6 +479,18 @@ public class GameScreen : Screen
 
     private void ShowGameOver()
     {
+        // diag=popframe keeps playing until it has its sample of pops.
+        if (PopFrameProbe.Active is { IsDone: false })
+        {
+            RestartScreen();
+            return;
+        }
+        ShowGameOverOverlay();
+    }
+
+    private void ShowGameOverOverlay()
+    {
+        foreach (var popup in _popups) popup.Visual.IsVisible = false;
         Engine.Input.Cursor.IsRelativeMode = false;
         PauseThisScreen();
         var score = _sim.Shooters[0].Score;
@@ -457,7 +512,12 @@ public class GameScreen : Screen
 #if DEBUG
         if (_scrollDebugText == null)
         {
-            _scrollDebugText = new Gum.GueDeriving.TextRuntime { X = 8, Y = 8, FontSize = 18 };
+            _scrollDebugText = new Gum.GueDeriving.TextRuntime
+            {
+                X = 8, Y = 8, FontSize = 18,
+                // A code-made TextRuntime defaults to a system font, which oversampling cannot rebuild on web.
+                Font = "Fonts/LiberationSans-Regular.ttf",
+            };
             Add(_scrollDebugText, _hudLayer);
         }
         _scrollDebugText.Text = $"scroll {_sim.Speed.Current:0.0}  t={_sim.Speed.Elapsed:0}s";
