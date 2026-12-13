@@ -69,7 +69,7 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
             }
         }
     }
-    public IconButtonGum BackButton { get; protected set; }
+    public IconButtonGum PauseButton { get; protected set; }
     public IconButtonGum SettingsButton { get; protected set; }
     public TextRuntime LevelText { get; protected set; }
     public TextRuntime StatsText { get; protected set; }
@@ -80,6 +80,7 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
     public WinOverlayGum WinOverlay { get; protected set; }
     public NoMovesOverlayGum NoMovesOverlay { get; protected set; }
     public SettingsOverlayGum SettingsOverlay { get; protected set; }
+    public PauseOverlayGum PauseOverlay { get; protected set; }
 
     public GameScreenGum(InteractiveGue visual) : base(visual)
     {
@@ -93,7 +94,7 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        BackButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<IconButtonGum>(this.Visual,"BackButton");
+        PauseButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<IconButtonGum>(this.Visual,"PauseButton");
         SettingsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<IconButtonGum>(this.Visual,"SettingsButton");
         LevelText = this.Visual?.GetGraphicalUiElementByName("LevelText") as global::Gum.GueDeriving.TextRuntime;
         StatsText = this.Visual?.GetGraphicalUiElementByName("StatsText") as global::Gum.GueDeriving.TextRuntime;
@@ -104,6 +105,7 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
         WinOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<WinOverlayGum>(this.Visual,"WinOverlay");
         NoMovesOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<NoMovesOverlayGum>(this.Visual,"NoMovesOverlay");
         SettingsOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<SettingsOverlayGum>(this.Visual,"SettingsOverlay");
+        PauseOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PauseOverlayGum>(this.Visual,"PauseOverlay");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

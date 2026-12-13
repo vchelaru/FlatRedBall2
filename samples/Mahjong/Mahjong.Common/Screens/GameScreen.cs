@@ -86,7 +86,7 @@ public class GameScreen : Screen
         _gum.HintButton.Click += (_, _) => ShowHint();
         _gum.UndoButton.Click += (_, _) => Undo();
         _gum.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
-        _gum.BackButton.Click += (_, _) => MoveToScreen<TitleScreen>();
+        WirePause();
         WireSettings();
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         DrawIcons();
@@ -112,6 +112,8 @@ public class GameScreen : Screen
             Remaining = _board.RemainingCount,
             Prompt = _gum.NoMovesOverlay.IsVisible ? _gum.NoMovesOverlay.ShuffleAvailabilityState?.ToString() : null,
             Won = _board.IsWon,
+            Paused = _gum.PauseOverlay.IsVisible,
+            Elapsed = _elapsedSeconds,
             Moves = _board.AvailableMoveCount,
             Selected = _board.SelectedIndex ?? -1,
             Tiles = _tiles.Select(t => new
@@ -123,13 +125,15 @@ public class GameScreen : Screen
         var noMoves = _gum.NoMovesOverlay;
         (string Name, Gum.Forms.Controls.FrameworkElement Button)[] automationButtons =
         [
-            ("BackButton", _gum.BackButton), ("SettingsButton", _gum.SettingsButton), ("HintButton", _gum.HintButton),
+            ("PauseButton", _gum.PauseButton), ("SettingsButton", _gum.SettingsButton), ("HintButton", _gum.HintButton),
             ("UndoButton", _gum.UndoButton), ("ShuffleButton", _gum.ShuffleButton),
             ("ReplayButton", _gum.WinOverlay.ReplayButton), ("MenuButton", _gum.WinOverlay.MenuButton),
             ("NoMoves.ShuffleButton", noMoves.ShuffleButton), ("NoMoves.UndoButton", noMoves.UndoButton),
             ("NoMoves.RestartButton", noMoves.RestartButton),
             ("Settings.PairsCheckBox", _gum.SettingsOverlay.PairsCheckBox), ("Settings.DimCheckBox", _gum.SettingsOverlay.DimCheckBox),
             ("Settings.DoneButton", _gum.SettingsOverlay.DoneButton),
+            ("Pause.ResumeButton", _gum.PauseOverlay.ResumeButton), ("Pause.RestartButton", _gum.PauseOverlay.RestartButton),
+            ("Pause.QuitButton", _gum.PauseOverlay.QuitButton),
         ];
         Engine.RegisterStateProvider("buttons", () => automationButtons.Select(b => new
         {
@@ -180,7 +184,7 @@ public class GameScreen : Screen
 
     private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] IconArts() =>
     [
-        (_gum.BackButton.IconArt, HudIcon.Back), (_gum.SettingsButton.IconArt, HudIcon.Settings),
+        (_gum.PauseButton.IconArt, HudIcon.Pause), (_gum.SettingsButton.IconArt, HudIcon.Settings),
         (_gum.HintButton.IconArt, HudIcon.Hint), (_gum.UndoButton.IconArt, HudIcon.Undo),
         (_gum.ShuffleButton.IconArt, HudIcon.Shuffle),
     ];
@@ -218,7 +222,8 @@ public class GameScreen : Screen
         _textSizer.Update(HudScale);
         foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _iconScale);
 
-        if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;
+        if (!_board.IsWon && !_gum.PauseOverlay.IsVisible) _elapsedSeconds += time.DeltaSeconds;
+        UpdatePauseOutsideTap();
         if (_messageSecondsLeft > 0)
         {
             _messageSecondsLeft -= time.DeltaSeconds;
@@ -226,7 +231,7 @@ public class GameScreen : Screen
         }
 
         var cursor = Engine.Input.Cursor;
-        var under = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible || _pressOnBoard && _tap.IsDragging
+        var under = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible || _gum.PauseOverlay.IsVisible || _pressOnBoard && _tap.IsDragging
             ? null : TileUnder(cursor.WorldPosition);
         if (_tapReleased && under != null)
             TapTile(under);
@@ -266,7 +271,7 @@ public class GameScreen : Screen
         var cursor = Engine.Input.Cursor;
         var screen = cursor.ScreenPosition;
         // A HUD control under the cursor takes the press; the full-screen Gum root itself does not count.
-        bool blocked = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible
+        bool blocked = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible || _gum.PauseOverlay.IsVisible
             || Gum.Forms.FormsUtilities.Cursor?.WindowOver is { } over && over != _gum.Visual;
         _tapReleased = false;
 
@@ -399,7 +404,7 @@ public class GameScreen : Screen
         switch (group)
         {
             case "icons":
-                foreach (var button in new[] { _gum.BackButton.IconArt, _gum.SettingsButton.IconArt, _gum.HintButton.IconArt, _gum.UndoButton.IconArt, _gum.ShuffleButton.IconArt })
+                foreach (var button in new[] { _gum.PauseButton.IconArt, _gum.SettingsButton.IconArt, _gum.HintButton.IconArt, _gum.UndoButton.IconArt, _gum.ShuffleButton.IconArt })
                     button.Visible = false;
                 break;
             case "hud": _gum.IsVisible = false; break;
@@ -518,6 +523,42 @@ public class GameScreen : Screen
     private bool? _shownPairsSetting;
 
     // The gear opens the settings panel; each checkbox applies and saves at once.
+    // The pause button opens a panel instead of leaving, so a stray tap never throws the game away.
+    private void WirePause()
+    {
+        var pause = _gum.PauseOverlay;
+        int seed = Seed!.Value, level = Level;
+        _gum.PauseButton.Click += (_, _) => pause.IsVisible = true;
+        pause.ResumeButton.Click += (_, _) => pause.IsVisible = false;
+        pause.RestartButton.Click += (_, _) => this.RestartScreen(s => { s.Seed = seed; s.Level = level; });
+        pause.QuitButton.Click += (_, _) => MoveToScreen<TitleScreen>();
+    }
+
+    private bool _pausePressOutside;
+
+    // A tap that starts and ends outside the pause card closes the panel, like Resume.
+    private void UpdatePauseOutsideTap()
+    {
+        var pause = _gum.PauseOverlay;
+        if (!pause.IsVisible) { _pausePressOutside = false; return; }
+        var cursor = Engine.Input.Cursor;
+        if (cursor.PrimaryPressed) _pausePressOutside = !IsOverPauseCard(cursor.ScreenPosition);
+        else if (!cursor.PrimaryDown && _pausePressOutside)
+        {
+            _pausePressOutside = false;
+            if (!IsOverPauseCard(cursor.ScreenPosition)) pause.IsVisible = false;
+        }
+    }
+
+    private bool IsOverPauseCard(System.Numerics.Vector2 screen)
+    {
+        var card = _gum.PauseOverlay.Card;
+        // Gum's canvas is the camera's zoom-1 extents; window pixels map to it by the HUD scale.
+        float x = screen.X / HudScale, y = screen.Y / HudScale;
+        return x >= card.AbsoluteLeft && x <= card.AbsoluteLeft + card.GetAbsoluteWidth()
+            && y >= card.AbsoluteTop && y <= card.AbsoluteTop + card.GetAbsoluteHeight();
+    }
+
     private void WireSettings()
     {
         var panel = _gum.SettingsOverlay;

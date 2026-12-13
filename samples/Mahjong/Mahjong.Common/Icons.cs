@@ -5,7 +5,7 @@ using static Mahjong.ShapeArt;
 
 namespace Mahjong;
 
-public enum HudIcon { Back, Settings, Hint, Undo, Shuffle }
+public enum HudIcon { Pause, Settings, Hint, Undo, Shuffle }
 
 /// <summary>
 /// Lucide icons (ISC, <c>Content/GumProject/Icons/LICENSE</c>) shown inside a HUD button's <c>IconArt</c> container.
@@ -23,7 +23,7 @@ public static class Icons
     /// <summary>The icon's SVG, relative to the Gum project folder.</summary>
     public static string SourceFile(HudIcon icon) => icon switch
     {
-        HudIcon.Back => "Icons/arrow-left.svg",
+        HudIcon.Pause => "Icons/pause.svg",
         HudIcon.Settings => "Icons/settings.svg",
         HudIcon.Hint => "Icons/lightbulb.svg",
         HudIcon.Undo => "Icons/undo-2.svg",

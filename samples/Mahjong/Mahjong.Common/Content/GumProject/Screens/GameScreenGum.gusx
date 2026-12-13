@@ -3,10 +3,10 @@
   <Name>GameScreenGum</Name>
   <State>
     <Name>Default</Name>
-    <Variable Type="float" Name="BackButton.X" SetsValue="true">
+    <Variable Type="float" Name="PauseButton.X" SetsValue="true">
       <Value xsi:type="xsd:float">24</Value>
     </Variable>
-    <Variable Type="float" Name="BackButton.Y" SetsValue="true">
+    <Variable Type="float" Name="PauseButton.Y" SetsValue="true">
       <Value xsi:type="xsd:float">22</Value>
     </Variable>
     <Variable Type="string" Name="HintButton.Text" SetsValue="true">
@@ -228,27 +228,30 @@
     <Variable Type="bool" Name="SettingsOverlay.Visible" SetsValue="true">
       <Value xsi:type="xsd:boolean">false</Value>
     </Variable>
+    <Variable Type="bool" Name="PauseOverlay.Visible" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
   </State>
   <Category>
     <Name>Orientation</Name>
     <State>
       <Name>Portrait</Name>
-      <Variable Type="float" Name="BackButton.X" SetsValue="true">
+      <Variable Type="float" Name="PauseButton.X" SetsValue="true">
         <Value xsi:type="xsd:float">24</Value>
       </Variable>
-      <Variable Type="HorizontalAlignment" Name="BackButton.XOrigin" SetsValue="true">
+      <Variable Type="HorizontalAlignment" Name="PauseButton.XOrigin" SetsValue="true">
         <Value xsi:type="xsd:int">0</Value>
       </Variable>
-      <Variable Type="PositionUnitType" Name="BackButton.XUnits" SetsValue="true">
+      <Variable Type="PositionUnitType" Name="PauseButton.XUnits" SetsValue="true">
         <Value xsi:type="xsd:int">0</Value>
       </Variable>
-      <Variable Type="float" Name="BackButton.Y" SetsValue="true">
+      <Variable Type="float" Name="PauseButton.Y" SetsValue="true">
         <Value xsi:type="xsd:float">24</Value>
       </Variable>
-      <Variable Type="VerticalAlignment" Name="BackButton.YOrigin" SetsValue="true">
+      <Variable Type="VerticalAlignment" Name="PauseButton.YOrigin" SetsValue="true">
         <Value xsi:type="xsd:int">0</Value>
       </Variable>
-      <Variable Type="PositionUnitType" Name="BackButton.YUnits" SetsValue="true">
+      <Variable Type="PositionUnitType" Name="PauseButton.YUnits" SetsValue="true">
         <Value xsi:type="xsd:int">1</Value>
       </Variable>
       <Variable Type="float" Name="SettingsButton.X" SetsValue="true">
@@ -326,22 +329,22 @@
     </State>
     <State>
       <Name>Landscape</Name>
-      <Variable Type="float" Name="BackButton.X" SetsValue="true">
+      <Variable Type="float" Name="PauseButton.X" SetsValue="true">
         <Value xsi:type="xsd:float">31.5</Value>
       </Variable>
-      <Variable Type="HorizontalAlignment" Name="BackButton.XOrigin" SetsValue="true">
+      <Variable Type="HorizontalAlignment" Name="PauseButton.XOrigin" SetsValue="true">
         <Value xsi:type="xsd:int">0</Value>
       </Variable>
-      <Variable Type="PositionUnitType" Name="BackButton.XUnits" SetsValue="true">
+      <Variable Type="PositionUnitType" Name="PauseButton.XUnits" SetsValue="true">
         <Value xsi:type="xsd:int">0</Value>
       </Variable>
-      <Variable Type="float" Name="BackButton.Y" SetsValue="true">
+      <Variable Type="float" Name="PauseButton.Y" SetsValue="true">
         <Value xsi:type="xsd:float">24</Value>
       </Variable>
-      <Variable Type="VerticalAlignment" Name="BackButton.YOrigin" SetsValue="true">
+      <Variable Type="VerticalAlignment" Name="PauseButton.YOrigin" SetsValue="true">
         <Value xsi:type="xsd:int">0</Value>
       </Variable>
-      <Variable Type="PositionUnitType" Name="BackButton.YUnits" SetsValue="true">
+      <Variable Type="PositionUnitType" Name="PauseButton.YUnits" SetsValue="true">
         <Value xsi:type="xsd:int">1</Value>
       </Variable>
       <Variable Type="float" Name="SettingsButton.X" SetsValue="true">
@@ -418,7 +421,7 @@
       </Variable>
     </State>
   </Category>
-  <Instance Name="BackButton" BaseType="IconButtonGum" />
+  <Instance Name="PauseButton" BaseType="IconButtonGum" />
   <Instance Name="SettingsButton" BaseType="IconButtonGum" />
   <Instance Name="LevelText" BaseType="Text" />
   <Instance Name="StatsText" BaseType="Text" />
@@ -429,5 +432,6 @@
   <Instance Name="WinOverlay" BaseType="WinOverlayGum" />
   <Instance Name="NoMovesOverlay" BaseType="NoMovesOverlayGum" />
   <Instance Name="SettingsOverlay" BaseType="SettingsOverlayGum" />
+  <Instance Name="PauseOverlay" BaseType="PauseOverlayGum" />
   <Behaviors />
 </ScreenSave>

@@ -10,7 +10,7 @@ public class HudIconFileTests
     // SvgRuntime has no tint on KNI, so each icon's color lives in its SVG. Lucide ships stroke="currentColor",
     // which nothing resolves here.
     [Theory]
-    [InlineData(HudIcon.Back)]
+    [InlineData(HudIcon.Pause)]
     [InlineData(HudIcon.Settings)]
     [InlineData(HudIcon.Hint)]
     [InlineData(HudIcon.Undo)]
