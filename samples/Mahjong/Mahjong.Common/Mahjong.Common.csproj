@@ -8,5 +8,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../src/FlatRedBall2.csproj" />
+    <InternalsVisibleTo Include="Mahjong.Tests" />
   </ItemGroup>
 </Project>

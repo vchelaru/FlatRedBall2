@@ -41,6 +41,9 @@ public class GameScreen : Screen
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
     private TileAtlas _atlas = null!;
+
+    /// <summary>The tile atlas at the current zoom, for <see cref="ScreenshotScript"/>'s face sheet.</summary>
+    internal TileAtlas Atlas => _atlas;
     private float _iconScale;
     private BoardView? _view;
     private (int Width, int Height) _viewSize;

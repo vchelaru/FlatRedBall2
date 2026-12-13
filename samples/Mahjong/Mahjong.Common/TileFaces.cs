@@ -22,7 +22,7 @@ namespace Mahjong;
 internal static class TileFaces
 {
     private const string CjkFont = "Fonts/NotoSerifSC-Mahjong.ttf";
-    private const string IndexFont = "Fonts/NotoSansSC-Bold-Index.otf";
+    internal const string IndexFont = "Fonts/NotoSansSC-Bold-Index.otf";
     private static readonly string[] Numerals = ["一", "二", "三", "四", "伍", "六", "七", "八", "九"];
     private static readonly string[] Winds = ["東", "南", "西", "北"];
     private static readonly Color Blue = new(0x1F, 0x3F, 0x8F);
@@ -32,19 +32,22 @@ internal static class TileFaces
     private static readonly Color Orange = new(0xE0, 0x7A, 0x1F);
     private static readonly Color Ink = new(0x22, 0x22, 0x22);
 
+    /// <summary>Gap between the face edge and the index corner, as a fraction of the face width.</summary>
+    private const float IndexInset = 0.06f;
+
     // Dot centers in a unit square with each dot's color.
     private static readonly (float X, float Y, char C)[][] DotLayouts =
     [
         [],
         [(0.5f, 0.5f, 'B')],
         [(0.5f, 0.27f, 'G'), (0.5f, 0.73f, 'B')],
-        [(0.18f, 0.16f, 'B'), (0.5f, 0.5f, 'R'), (0.82f, 0.84f, 'G')],
+        [(0.18f, 0.2f, 'B'), (0.5f, 0.5f, 'R'), (0.82f, 0.8f, 'G')],
         [(0.24f, 0.22f, 'B'), (0.76f, 0.22f, 'G'), (0.24f, 0.78f, 'G'), (0.76f, 0.78f, 'B')],
         [(0.2f, 0.18f, 'B'), (0.8f, 0.18f, 'G'), (0.5f, 0.5f, 'R'), (0.2f, 0.82f, 'G'), (0.8f, 0.82f, 'B')],
         [(0.26f, 0.14f, 'G'), (0.74f, 0.14f, 'G'), (0.26f, 0.54f, 'R'), (0.74f, 0.54f, 'R'), (0.26f, 0.88f, 'R'), (0.74f, 0.88f, 'R')],
-        [(0.16f, 0.1f, 'G'), (0.5f, 0.21f, 'G'), (0.84f, 0.32f, 'G'), (0.28f, 0.6f, 'R'), (0.72f, 0.6f, 'R'), (0.28f, 0.9f, 'R'), (0.72f, 0.9f, 'R')],
+        [(0.16f, 0.18f, 'G'), (0.5f, 0.26f, 'G'), (0.84f, 0.34f, 'G'), (0.28f, 0.64f, 'R'), (0.72f, 0.64f, 'R'), (0.28f, 0.92f, 'R'), (0.72f, 0.92f, 'R')],
         [(0.27f, 0.1f, 'B'), (0.73f, 0.1f, 'B'), (0.27f, 0.37f, 'B'), (0.73f, 0.37f, 'B'), (0.27f, 0.63f, 'B'), (0.73f, 0.63f, 'B'), (0.27f, 0.9f, 'B'), (0.73f, 0.9f, 'B')],
-        [(0.16f, 0.12f, 'G'), (0.5f, 0.12f, 'G'), (0.84f, 0.12f, 'G'), (0.16f, 0.5f, 'R'), (0.5f, 0.5f, 'R'), (0.84f, 0.5f, 'R'), (0.16f, 0.88f, 'B'), (0.5f, 0.88f, 'B'), (0.84f, 0.88f, 'B')],
+        [(0.16f, 0.17f, 'G'), (0.5f, 0.17f, 'G'), (0.84f, 0.17f, 'G'), (0.16f, 0.5f, 'R'), (0.5f, 0.5f, 'R'), (0.84f, 0.5f, 'R'), (0.16f, 0.83f, 'B'), (0.5f, 0.83f, 'B'), (0.84f, 0.83f, 'B')],
     ];
 
     private static readonly float[] DotRadius = [0, 0.36f, 0.17f, 0.15f, 0.15f, 0.14f, 0.13f, 0.115f, 0.115f, 0.12f];
@@ -60,8 +63,8 @@ internal static class TileFaces
         [(0.15f, 0.25f, 0, 'B'), (0.5f, 0.25f, 0, 'B'), (0.85f, 0.25f, 0, 'B'), (0.15f, 0.75f, 0, 'G'), (0.5f, 0.75f, 0, 'G'), (0.85f, 0.75f, 0, 'G')],
         [(0.5f, 0.15f, 0, 'R'), (0.15f, 0.5f, 0, 'G'), (0.5f, 0.5f, 0, 'B'), (0.85f, 0.5f, 0, 'G'), (0.15f, 0.85f, 0, 'G'), (0.5f, 0.85f, 0, 'B'), (0.85f, 0.85f, 0, 'G')],
         // Two rows of four: the inner sticks lean together, an M over its mirror (a W).
-        [(0.06f, 0.25f, 0, 'G'), (0.38f, 0.25f, 22, 'G'), (0.62f, 0.25f, -22, 'G'), (0.94f, 0.25f, 0, 'G'),
-         (0.06f, 0.75f, 0, 'G'), (0.38f, 0.75f, -22, 'G'), (0.62f, 0.75f, 22, 'G'), (0.94f, 0.75f, 0, 'G')],
+        [(0.06f, 0.29f, 0, 'G'), (0.38f, 0.29f, 22, 'G'), (0.62f, 0.29f, -22, 'G'), (0.94f, 0.29f, 0, 'G'),
+         (0.06f, 0.79f, 0, 'G'), (0.38f, 0.79f, -22, 'G'), (0.62f, 0.79f, 22, 'G'), (0.94f, 0.79f, 0, 'G')],
         [(0.15f, 0.15f, 0, 'G'), (0.5f, 0.15f, 0, 'R'), (0.85f, 0.15f, 0, 'G'), (0.15f, 0.5f, 0, 'G'), (0.5f, 0.5f, 0, 'R'),
          (0.85f, 0.5f, 0, 'G'), (0.15f, 0.85f, 0, 'G'), (0.5f, 0.85f, 0, 'R'), (0.85f, 0.85f, 0, 'G')],
     ];
@@ -70,24 +73,32 @@ internal static class TileFaces
     /// Pixels per Gum unit the face is rendered at. Text rasterizes at that exact pixel size (see <see cref="PixelFont"/>);
     /// 1 leaves sizing to Gum, for faces Gum draws live.
     /// </param>
-    public static void Apply(TileGum tile, int kind, float pixelScale = 1)
-    {
-        float w = tile.Width;
-        float h = tile.Height + tile.FaceArt.Height; // FaceArt is RelativeToParent: Height is -band.
-        var art = tile.FaceArt;
-        Clear(art);
+    public static void Apply(TileGum tile, int kind, float pixelScale = 1) =>
+        // FaceArt is RelativeToParent (minus the block depth), so the face is the tile plus those negative sizes.
+        Draw(tile.FaceArt, kind, tile.Width + tile.FaceArt.Width, tile.Height + tile.FaceArt.Height, tile.Face.CornerRadius, pixelScale);
 
+    /// <summary>Draws <paramref name="kind"/>'s face into <paramref name="art"/>, a face <paramref name="w"/> by <paramref name="h"/>.</summary>
+    public static void Draw(GraphicalUiElement art, int kind, float w, float h, float cornerRadius, float pixelScale = 1)
+    {
+        Clear(art);
+        foreach (var shape in Shapes(kind, w, h, cornerRadius)) Realize(art, shape, pixelScale);
+    }
+
+    /// <summary>The shapes of <paramref name="kind"/>'s face on a face <paramref name="w"/> by <paramref name="h"/>, Y down.</summary>
+    /// <param name="cornerRadius">The face's corner radius; the index corner keeps clear of its rounding.</param>
+    public static IReadOnlyList<FaceShape> Shapes(int kind, float w, float h, float cornerRadius)
+    {
+        var art = new FaceCanvas();
         var (label, chip) = TileIndex.For(kind);
         // The traditional art shrinks toward the bottom-right to clear the index corner. Chips need the most
         // room; the white dragon's frame fills the face, so it shrinks further to clear its "Wh".
         float s = chip != IndexChip.None ? 0.78f : kind == TileKinds.Count - 1 ? 0.76f : 0.84f;
-        var box = new ContainerRuntime { Width = 0, Height = 0, X = w * (1 - s) * 0.85f, Y = h * (1 - s) * 0.95f };
-        box.Parent = art;
-        DrawArt(box, kind, w * s, h * s, pixelScale);
-        DrawIndex(art, kind, label, chip, w, h, pixelScale);
+        DrawArt(art.Offset(w * (1 - s) * 0.85f, h * (1 - s) * 0.95f), kind, w * s, h * s);
+        DrawIndex(art.ForIndex(), kind, label, chip, w, h, cornerRadius);
+        return art.Shapes;
     }
 
-    private static void DrawIndex(GraphicalUiElement art, int kind, string label, IndexChip chip, float w, float h, float pixelScale)
+    private static void DrawIndex(FaceCanvas art, int kind, string label, IndexChip chip, float w, float h, float cornerRadius)
     {
         var suit = TileKinds.GetSuit(kind);
         int rank = TileKinds.GetRank(kind);
@@ -101,30 +112,44 @@ internal static class TileFaces
             Suit.Season => Blue,
             _ => Ink,
         };
-        int size = Size(w, label.Length > 1 ? 0.21f : 0.3f);
+        int size = Size(w, label.Length > 1 ? 0.17f : 0.24f);
+        // Every index sits with its outer edge (chip, or bare label ink) the same inset from the face's top-left.
+        float inset = w * IndexInset;
+        // The index's bounding box starts where the corner, inset by that gap, still clears the rounded corner.
+        inset += MathF.Max(0, cornerRadius - inset) * (1 - MathF.Sqrt(0.5f));
         if (chip == IndexChip.None)
         {
-            IndexText(art, label, w * 0.18f, h * 0.16f, size, color, pixelScale);
+            // Letters and figures are 0.75 em tall and up to about 0.65 em wide.
+            IndexText(art, label, inset + size * 0.33f * label.Length, inset + size * 0.375f, size, color);
             return;
         }
-        // A pale chip sized to the numeral's ink (figure height is 0.75 of the font size).
-        float cx = w * 0.205f, cy = h * 0.185f;
-        float chipH = size * 0.75f + w * 0.09f, chipW = size * 0.55f + w * 0.09f, square = MathF.Max(chipH, chipW);
+        // A pale chip sized to the numeral's ink.
+        float chipH = size * 0.75f + w * 0.06f, chipW = size * 0.55f + w * 0.06f, square = MathF.Max(chipH, chipW);
+        // The diamond is shrunk so its points reach as far as the circle's edge.
+        float diamond = square * 0.72f, outlineStroke = w * 0.022f;
+        var (halfW, halfH) = chip switch
+        {
+            IndexChip.Capsule => (chipW / 2, (chipH + w * 0.04f) / 2),
+            IndexChip.Diamond => (diamond * MathF.Sqrt(0.5f), diamond * MathF.Sqrt(0.5f)),
+            IndexChip.Outline => ((square + outlineStroke) / 2, (square + outlineStroke) / 2),
+            _ => (square / 2, square / 2),
+        };
+        float cx = inset + halfW, cy = inset + halfH;
         var fill = Color.Lerp(Ivory, color, 0.16f);
         switch (chip)
         {
             case IndexChip.Circle: Disc(art, cx, cy, square / 2, fill); break;
             case IndexChip.Capsule: Box(art, cx, cy, chipW, chipH + w * 0.04f, fill, chipW / 2); break;
-            case IndexChip.Diamond: Box(art, cx, cy, square * 0.86f, square * 0.86f, fill, w * 0.02f).Rotation = 45; break;
-            case IndexChip.Outline: Frame(art, cx, cy, square, square, w * 0.022f, Color.Lerp(Ivory, color, 0.45f), w * 0.04f); break;
+            case IndexChip.Diamond: Box(art, cx, cy, diamond, diamond, fill, w * 0.02f).Rotation = 45; break;
+            case IndexChip.Outline: Frame(art, cx, cy, square, square, outlineStroke, Color.Lerp(Ivory, color, 0.45f), w * 0.04f); break;
             default: Box(art, cx, cy, square, square, fill, w * 0.025f); break;
         }
-        IndexText(art, label, cx, cy, size, color, pixelScale);
+        IndexText(art, label, cx, cy, size, color);
     }
 
     // Ink-center offset of each index glyph from Gum's line-box center, as a fraction of font size (+Y is down),
     // measured from a render of IndexFont. Gum centers the line box, so lining figures sit about 6% low.
-    private static readonly Dictionary<string, (float X, float Y)> IndexInk = new()
+    internal static readonly IReadOnlyDictionary<string, (float X, float Y)> IndexInk = new Dictionary<string, (float X, float Y)>
     {
         ["1"] = (0.032f, 0.060f), ["2"] = (0.012f, 0.052f), ["3"] = (0.000f, 0.052f), ["4"] = (-0.004f, 0.060f),
         ["5"] = (0.008f, 0.052f), ["6"] = (0.012f, 0.052f), ["7"] = (0.016f, 0.060f), ["8"] = (0.028f, 0.052f),
@@ -133,13 +158,13 @@ internal static class TileFaces
     };
 
     /// <summary>An index label whose ink, not its line box, is centered on (cx, cy).</summary>
-    private static void IndexText(GraphicalUiElement art, string text, float cx, float cy, int size, Color color, float pixelScale)
+    private static void IndexText(FaceCanvas art, string text, float cx, float cy, int size, Color color)
     {
         var (dx, dy) = IndexInk[text];
-        Glyph(art, text, cx - dx * size, cy - dy * size, size * 3, size * 2, IndexFont, size, color, pixelScale);
+        Glyph(art, text, cx - dx * size, cy - dy * size, size * 3, size * 2, IndexFont, size, color);
     }
 
-    private static void DrawArt(GraphicalUiElement art, int kind, float w, float h, float pixelScale)
+    private static void DrawArt(FaceCanvas art, int kind, float w, float h)
     {
         var rank = TileKinds.GetRank(kind);
         switch (TileKinds.GetSuit(kind))
@@ -147,18 +172,19 @@ internal static class TileFaces
             case Suit.Dots: DrawDots(art, rank, w, h); break;
             case Suit.Bamboo: DrawBamboo(art, rank, w, h); break;
             case Suit.Characters:
-                Glyph(art, Numerals[rank - 1], w / 2, h * 0.29f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Blue, pixelScale);
-                Glyph(art, "萬", w / 2, h * 0.71f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Red, pixelScale);
+                Glyph(art, Numerals[rank - 1], w / 2, h * 0.29f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Blue);
+                Glyph(art, "萬", w / 2, h * 0.71f, w, h * 0.5f, CjkFont, Size(w, 0.46f), Red);
                 break;
-            case Suit.Wind: Glyph(art, Winds[rank - 1], w / 2, h / 2, w, h, CjkFont, Size(w, 0.66f), Blue, pixelScale); break;
+            case Suit.Wind: Glyph(art, Winds[rank - 1], w / 2, h / 2, w, h, CjkFont, Size(w, 0.66f), Blue); break;
             case Suit.Dragon:
-                if (rank == 1) Glyph(art, "中", w / 2, h / 2, w, h, CjkFont, Size(w, 0.7f), Red, pixelScale);
-                else if (rank == 2) Glyph(art, "發", w / 2, h / 2, w, h, CjkFont, Size(w, 0.68f), Green, pixelScale);
+                if (rank == 1) Glyph(art, "中", w / 2, h / 2, w, h, CjkFont, Size(w, 0.7f), Red);
+                else if (rank == 2) Glyph(art, "發", w / 2, h / 2, w, h, CjkFont, Size(w, 0.68f), Green);
                 else
                 {
-                    // White dragon: a double blue frame inset about 12% from the edges.
-                    Frame(art, w / 2, h / 2, w * 0.74f, h * 0.76f, w * 0.06f, Blue, w * 0.03f);
-                    Frame(art, w / 2, h / 2, w * 0.54f, h * 0.56f, w * 0.025f, Blue, w * 0.015f);
+                    // White dragon: a double blue frame inset about 15% from the edges, its corners rounded to
+                    // follow the face's.
+                    Frame(art, w / 2, h / 2, w * 0.7f, h * 0.72f, w * 0.06f, Blue, w * 0.16f);
+                    Frame(art, w / 2, h / 2, w * 0.5f, h * 0.52f, w * 0.025f, Blue, w * 0.07f);
                 }
                 break;
             case Suit.Flower: DrawFlower(art, rank, w, h); break;
@@ -173,7 +199,7 @@ internal static class TileFaces
     private static readonly Color DeepGreen = new(0x16, 0x5E, 0x2E);
 
     // A pointed leaf or petal centered `dist` from (cx, cy) at screen angle `degrees` (0 = right, Y down), pointing outward.
-    private static void Petal(GraphicalUiElement art, float cx, float cy, float degrees, float dist, float size, Color color)
+    private static void Petal(FaceCanvas art, float cx, float cy, float degrees, float dist, float size, Color color)
     {
         float a = degrees * MathF.PI / 180;
         // Teardrop points along its diagonal (-45 degrees at rest).
@@ -181,7 +207,7 @@ internal static class TileFaces
     }
 
     // The four flowers in the traditional painted style: plum, orchid, chrysanthemum, bamboo.
-    private static void DrawFlower(GraphicalUiElement art, int rank, float w, float h)
+    private static void DrawFlower(FaceCanvas art, int rank, float w, float h)
     {
         switch (rank)
         {
@@ -218,7 +244,7 @@ internal static class TileFaces
                 break;
             case 3:
                 // Chrysanthemum: a full head of petals on a leafy stem.
-                Bar(art, w * 0.5f, h * 0.95f, w * 0.5f, h * 0.5f, w * 0.05f, Green);
+                Bar(art, w * 0.5f, h * 0.9f, w * 0.5f, h * 0.5f, w * 0.05f, Green);
                 Petal(art, w * 0.5f, h * 0.75f, 200, w * 0.14f, w * 0.18f, DeepGreen);
                 Petal(art, w * 0.5f, h * 0.68f, -20, w * 0.14f, w * 0.18f, DeepGreen);
                 for (int i = 0; i < 16; i++)
@@ -229,7 +255,7 @@ internal static class TileFaces
                 // Bamboo: two jointed stalks with leaves sprouting at the joints.
                 foreach (var (sx, top) in new[] { (0.38f, 0.12f), (0.64f, 0.3f) })
                 {
-                    Box(art, sx * w, (top + 0.95f) / 2 * h, w * 0.09f, (0.95f - top) * h, Green, w * 0.03f);
+                    Box(art, sx * w, (top + 0.92f) / 2 * h, w * 0.09f, (0.92f - top) * h, Green, w * 0.03f);
                     for (float j = top + 0.2f; j < 0.9f; j += 0.22f)
                         Box(art, sx * w, j * h, w * 0.11f, h * 0.02f, DeepGreen, h * 0.01f);
                 }
@@ -242,7 +268,7 @@ internal static class TileFaces
     }
 
     // The four seasons as emblems: spring sprout, summer sun, autumn leaf, winter snowflake.
-    private static void DrawSeason(GraphicalUiElement art, int rank, float w, float h)
+    private static void DrawSeason(FaceCanvas art, int rank, float w, float h)
     {
         float cx = w * 0.5f, cy = h * 0.5f;
         switch (rank)
@@ -298,7 +324,7 @@ internal static class TileFaces
 
     private static Color ColorOf(char c) => c switch { 'R' => Red, 'G' => Green, _ => Blue };
 
-    private static void DrawDots(GraphicalUiElement art, int rank, float w, float h)
+    private static void DrawDots(FaceCanvas art, int rank, float w, float h)
     {
         float mx = w * 0.14f, my = h * 0.12f;
         float r = DotRadius[rank] * w;
@@ -311,7 +337,7 @@ internal static class TileFaces
     }
 
     // A dot: outer ring, ivory gap, inner ring, solid center.
-    private static void Pip(GraphicalUiElement art, float cx, float cy, float r, Color color)
+    private static void Pip(FaceCanvas art, float cx, float cy, float r, Color color)
     {
         Ring(art, cx, cy, r * 0.88f, r * 0.24f, color);
         Ring(art, cx, cy, r * 0.5f, r * 0.12f, color);
@@ -319,7 +345,7 @@ internal static class TileFaces
     }
 
     // The one of dots: blue rim, a ring of green petals, a red ring and a red-and-blue center.
-    private static void Medallion(GraphicalUiElement art, float cx, float cy, float r)
+    private static void Medallion(FaceCanvas art, float cx, float cy, float r)
     {
         Ring(art, cx, cy, r * 0.94f, r * 0.12f, Blue);
         const int petals = 12;
@@ -335,7 +361,7 @@ internal static class TileFaces
         Disc(art, cx, cy, r * 0.1f, Blue);
     }
 
-    private static void DrawBamboo(GraphicalUiElement art, int rank, float w, float h)
+    private static void DrawBamboo(FaceCanvas art, int rank, float w, float h)
     {
         if (rank == 1)
         {
@@ -350,21 +376,22 @@ internal static class TileFaces
     }
 
     // A bamboo stick: rounded body in three segments, joints that bulge a little, a light mark in each segment.
-    private static void Stick(GraphicalUiElement art, float cx, float cy, float len, float width, float tilt, Color color)
+    private static void Stick(FaceCanvas art, float cx, float cy, float len, float width, float tilt, Color color)
     {
-        var pivot = tilt == 0 ? null : Pivot(art, cx, cy, tilt);
-        GraphicalUiElement parent = pivot ?? art;
-        float ox = pivot == null ? cx : 0, oy = pivot == null ? cy : 0;
+        // Parts sit `along` the stick's axis; tilting (counter-clockwise, Y down) turns that axis toward +X.
+        float a = tilt * MathF.PI / 180, sin = MathF.Sin(a), cos = MathF.Cos(a);
+        void Part(float along, float w, float h, Color c, float radius) =>
+            Box(art, cx + along * sin, cy + along * cos, w, h, c, radius).Rotation = tilt;
         var joint = Color.Lerp(color, Color.Black, 0.35f);
-        Box(parent, ox, oy, width, len, color, width / 2);
+        Part(0, width, len, color, width / 2);
         foreach (float k in (float[])[-1f / 6, 1f / 6])
-            Box(parent, ox, oy + k * len, width * 1.1f, len * 0.07f, joint, len * 0.035f);
+            Part(k * len, width * 1.1f, len * 0.07f, joint, len * 0.035f);
         foreach (float k in (float[])[-1f / 3, 0, 1f / 3])
-            Box(parent, ox, oy + k * len, width * 0.18f, len * 0.14f, Ivory, width * 0.09f);
+            Part(k * len, width * 0.18f, len * 0.14f, Ivory, width * 0.09f);
     }
 
     // The one of bamboo: a sparrow on a short perch.
-    private static void DrawSparrow(GraphicalUiElement art, float w, float h)
+    private static void DrawSparrow(FaceCanvas art, float w, float h)
     {
         float cx = w * 0.48f, cy = h * 0.56f;
         // Tail: long teardrops fanning up and to the right.

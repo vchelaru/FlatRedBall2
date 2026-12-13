@@ -69,35 +69,58 @@ internal static class ShapeArt
         return t;
     }
 
-    /// <summary>
-    /// A container placed at (cx, cy) and rotated by <paramref name="degrees"/> (counter-clockwise); its children
-    /// rotate with it, so draw them around (0, 0).
-    /// </summary>
-    public static ContainerRuntime Pivot(GraphicalUiElement parent, float cx, float cy, float degrees)
-    {
-        var c = new ContainerRuntime { Width = 0, Height = 0, X = cx, Y = cy, Rotation = degrees };
-        c.Parent = parent;
-        return c;
-    }
+    // The same shapes recorded on a FaceCanvas, so a face's geometry exists without Gum (and can be tested).
+    public static FaceShape Disc(FaceCanvas art, float cx, float cy, float r, Color color) =>
+        art.Add(FaceShapeKind.Disc, cx, cy, r * 2, r * 2, color);
 
-    /// <summary>A teardrop: a square with two opposite corners fully rounded, pointed along its diagonal.</summary>
-    public static RectangleRuntime Teardrop(GraphicalUiElement parent, float cx, float cy, float size, float degrees, Color color)
+    public static FaceShape Ring(FaceCanvas art, float cx, float cy, float r, float thickness, Color color) =>
+        art.Add(FaceShapeKind.Ring, cx, cy, r * 2, r * 2, color, thickness);
+
+    public static FaceShape Box(FaceCanvas art, float cx, float cy, float w, float h, Color color, float radius = 0) =>
+        art.Add(FaceShapeKind.Box, cx, cy, w, h, color, radius: radius);
+
+    public static FaceShape Frame(FaceCanvas art, float cx, float cy, float w, float h, float thickness, Color color, float radius = 0) =>
+        art.Add(FaceShapeKind.Frame, cx, cy, w, h, color, thickness, radius);
+
+    /// <summary>Text centered on (cx, cy) in a box of the given size, <paramref name="size"/> face units tall.</summary>
+    public static FaceShape Glyph(FaceCanvas art, string text, float cx, float cy, float w, float h, string font, int size, Color color) =>
+        art.Add(FaceShapeKind.Glyph, cx, cy, w, h, color, text: text, font: font, fontSize: size);
+
+    public static FaceShape Teardrop(FaceCanvas art, float cx, float cy, float size, float degrees, Color color)
     {
-        var r = Box(parent, cx, cy, size, size, color, 1);
-        r.CustomRadiusTopLeft = size * 0.95f;
-        r.CustomRadiusBottomRight = size * 0.95f;
+        var r = Box(art, cx, cy, size, size, color, 1);
+        r.RadiusTopLeft = size * 0.95f;
+        r.RadiusBottomRight = size * 0.95f;
         r.Rotation = degrees;
         return r;
     }
 
-    /// <summary>A round-capped line from (x1, y1) to (x2, y2).</summary>
-    public static RectangleRuntime Bar(GraphicalUiElement parent, float x1, float y1, float x2, float y2, float thickness, Color color)
+    public static FaceShape Bar(FaceCanvas art, float x1, float y1, float x2, float y2, float thickness, Color color)
     {
         float dx = x2 - x1, dy = y2 - y1;
-        float length = MathF.Sqrt(dx * dx + dy * dy) + thickness;
-        var r = Box(parent, (x1 + x2) / 2, (y1 + y2) / 2, length, thickness, color, thickness / 2);
-        // Gum rotation is counter-clockwise in degrees with Y down, so negate the screen angle.
+        var r = Box(art, (x1 + x2) / 2, (y1 + y2) / 2, MathF.Sqrt(dx * dx + dy * dy) + thickness, thickness, color, thickness / 2);
         r.Rotation = -MathF.Atan2(dy, dx) * 180 / MathF.PI;
         return r;
+    }
+
+    /// <summary>Adds the Gum element for <paramref name="shape"/> to <paramref name="parent"/>.</summary>
+    /// <param name="pixelScale">Pixels per Gum unit glyphs are drawn at (see <see cref="Glyph(GraphicalUiElement, string, float, float, float, float, string, int, Color, float)"/>).</param>
+    public static void Realize(GraphicalUiElement parent, FaceShape shape, float pixelScale)
+    {
+        var (cx, cy, w, h, color) = (shape.Cx, shape.Cy, shape.Width, shape.Height, shape.Color);
+        switch (shape.Kind)
+        {
+            case FaceShapeKind.Disc: Disc(parent, cx, cy, w / 2, color); break;
+            case FaceShapeKind.Ring: Ring(parent, cx, cy, w / 2, shape.Thickness, color); break;
+            case FaceShapeKind.Glyph: Glyph(parent, shape.Text, cx, cy, w, h, shape.Font, shape.FontSize, color, pixelScale); break;
+            default:
+                var r = shape.Kind == FaceShapeKind.Frame
+                    ? Frame(parent, cx, cy, w, h, shape.Thickness, color, shape.CornerRadius)
+                    : Box(parent, cx, cy, w, h, color, shape.CornerRadius);
+                r.Rotation = shape.Rotation;
+                if (shape.RadiusTopLeft is float tl) r.CustomRadiusTopLeft = tl;
+                if (shape.RadiusBottomRight is float br) r.CustomRadiusBottomRight = br;
+                break;
+        }
     }
 }

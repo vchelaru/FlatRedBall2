@@ -9,7 +9,7 @@ namespace Mahjong;
 /// Diagnostic path: <c>--screenshot &lt;folder&gt;</c> saves back-buffer PNGs of the title screen, a game in
 /// progress at the opening zoom (three matches made, one tile selected, a hint shown), the same game fitted and
 /// at max zoom on the selected tile, the window resized to the other orientation (live relayout), then the win
-/// overlay, and exits. <c>--window WxH</c> sets the starting window size.
+/// overlay, and exits. At max zoom it also saves <c>faces.png</c>: every tile kind as baked in the atlas. <c>--window WxH</c> sets the starting window size.
 /// </summary>
 internal sealed class ScreenshotScript
 {
@@ -84,6 +84,7 @@ internal sealed class ScreenshotScript
                 break;
             case 4:
                 Save(game, "zoomed.png");
+                if (engine.CurrentScreen is GameScreen game3) SaveFaceSheet(game, game3.Atlas, "faces.png");
                 // Swap the window to the other orientation; the next shot shows the live relayout.
                 var pp = game.GraphicsDevice.PresentationParameters;
                 ((Game1)game).ResizeWindow(pp.BackBufferHeight, pp.BackBufferWidth);
@@ -97,6 +98,32 @@ internal sealed class ScreenshotScript
                 game.Exit();
                 break;
         }
+    }
+
+    // Every kind's body and face from the atlas, 7 to a row, at the atlas's own pixel size.
+    private void SaveFaceSheet(Game game, Rendering.TileAtlas atlas, string name)
+    {
+        const int columns = 7;
+        var layout = atlas.Layout;
+        int cellW = layout.CellPixelWidth, cellH = layout.CellPixelHeight;
+        int rows = (Logic.TileKinds.Count + columns - 1) / columns;
+        var gd = game.GraphicsDevice;
+        using var target = new RenderTarget2D(gd, cellW * columns, cellH * rows);
+        using var batch = new SpriteBatch(gd);
+        gd.SetRenderTarget(target);
+        gd.Clear(new Color(0x2E, 0x6B, 0x4A));
+        batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        var body = layout.GetCell(Rendering.TileAtlasLayout.BodyCell(Rendering.TileLook.None));
+        for (int kind = 0; kind < Logic.TileKinds.Count; kind++)
+        {
+            var at = new Vector2(kind % columns * cellW, kind / columns * cellH);
+            batch.Draw(atlas.Texture, at, body, Color.White);
+            batch.Draw(atlas.Texture, at, layout.GetCell(Rendering.TileAtlasLayout.FaceCell(kind)), Color.White);
+        }
+        batch.End();
+        gd.SetRenderTarget(null);
+        using var stream = File.Create(Path.Combine(_folder, name));
+        target.SaveAsPng(stream, target.Width, target.Height);
     }
 
     private void Save(Game game, string name)
