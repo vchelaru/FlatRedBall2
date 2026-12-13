@@ -109,6 +109,12 @@
   <ComponentReference Name="Elements/PercentBar" />
   <ComponentReference Name="Elements/PercentBarIcon" />
   <ComponentReference Name="Elements/VerticalLines" />
+  <ComponentReference Name="FeltGum" />
+  <ComponentReference Name="IconButtonGum" />
+  <ComponentReference Name="OutlineButtonGum" />
+  <ComponentReference Name="PillButtonGum" />
+  <ComponentReference Name="PrimaryButtonGum" />
+  <ComponentReference Name="RoundButtonGum" />
   <ComponentReference Name="Styles" />
   <ComponentReference Name="TileGum" />
   <ComponentReference Name="WinOverlayGum" />

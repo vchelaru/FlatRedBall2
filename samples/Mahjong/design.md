@@ -18,7 +18,7 @@ One layout for now, in a data file the human edits: JSON with a name and a list 
 
 ## Look
 
-Target: realistic ivory tiles with visible thickness and a drop shadow, on green felt. Final art will be sprites supplied later. For now the tile is a Gum component: an ivory body plus a darker thickness edge below/right, the face drawn as text (number and suit marker, 東南西北, 中 發, a blue frame for the white dragon). Face rendering sits behind one seam so a sprite atlas later touches one place. Upper layers draw offset up-left a few pixels and on top; draw order sorts by layer then row.
+Target: realistic ivory tiles with visible thickness and a drop shadow, on a radial green felt. The tile is a Gum component (`TileGum`): a rounded ivory face with a diagonal gradient and top highlight over a tan thickness band with a blurred drop shadow. Faces are Gum shapes drawn in code by `TileFaces` (dot rings, bamboo sticks, a leaf for bamboo 1, numeral over a red mark for characters, one letter for winds and dragons, a blue frame for the white dragon), so a sprite atlas later touches one place. Upper layers draw offset up-left by a fraction of tile width and on top; draw order sorts by layer then row. HUD and action buttons are ivory Gum buttons with shape icons (`Icons`).
 
 ## Portrait
 

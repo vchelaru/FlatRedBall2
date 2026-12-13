@@ -1,16 +1,20 @@
 {
   // Size of one full tile footprint in world units (a tile covers 2x2 half-tile grid units).
+  // The tile's look (corner radius, thickness band, shadow) lives in the Gum TileGum component.
   "tileWidth": 100,
-  "tileHeight": 124,
-  // Gap left between neighboring tile bodies, in world units.
+  "tileHeight": 120,
+  // Gap left between neighboring tiles, in world units.
   "tileGap": 2,
-  // How far each higher layer is drawn, in world units. Negative X = left, positive Y = up.
-  "layerOffsetX": -6,
-  "layerOffsetY": 8,
+  // How far each higher layer is drawn, as a fraction of tileWidth so it scales with tile size.
+  // Negative X = left, positive Y = up. 2px and 5px at a 34px-wide tile.
+  "layerOffsetXRatio": -0.0588,
+  "layerOffsetYRatio": 0.147,
   // Vertical nudge of the whole board (world units, + is up), to center it between HUD and buttons.
-  "boardOffsetY": 10,
-  // Darkening on blocked tiles, 0-255.
-  "blockedDimAlpha": 70,
+  "boardOffsetY": 0,
+  // Alpha (0-255) of the dark overlay on blocked tiles; the overlay color is TileGum.Dim in Gum.
+  "blockedDimAlpha": 64,
+  // Color of the icons drawn on the ivory HUD buttons.
+  "iconColor": "#3D6B4F",
   "matchSeconds": 0.18,
   "matchLift": 24,
   "shakeSeconds": 0.3,

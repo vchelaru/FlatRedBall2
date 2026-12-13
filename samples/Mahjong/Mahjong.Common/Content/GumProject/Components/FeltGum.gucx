@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ComponentSave xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>FeltGum</Name>
+  <BaseType>Container</BaseType>
+  <State>
+    <Name>Default</Name>
+    <Variable Type="int" Name="Felt.Alpha2" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="int" Name="Felt.Blue2" SetsValue="true">
+      <Value xsi:type="xsd:int">51</Value>
+    </Variable>
+    <Variable Type="int" Name="Felt.FillAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="int" Name="Felt.FillBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">92</Value>
+    </Variable>
+    <Variable Type="int" Name="Felt.FillGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">138</Value>
+    </Variable>
+    <Variable Type="int" Name="Felt.FillRed" SetsValue="true">
+      <Value xsi:type="xsd:int">46</Value>
+    </Variable>
+    <Variable Type="float" Name="Felt.GradientInnerRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Felt.GradientOuterRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">105</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Felt.GradientOuterRadiusUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="GradientType" Name="Felt.GradientType" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="Felt.GradientX1" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="Felt.GradientX1Units" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Felt.GradientY1" SetsValue="true">
+      <Value xsi:type="xsd:float">45</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="Felt.GradientY1Units" SetsValue="true">
+      <Value xsi:type="xsd:int">3</Value>
+    </Variable>
+    <Variable Type="int" Name="Felt.Green2" SetsValue="true">
+      <Value xsi:type="xsd:int">77</Value>
+    </Variable>
+    <Variable Type="float" Name="Felt.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Felt.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="bool" Name="Felt.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="int" Name="Felt.Red2" SetsValue="true">
+      <Value xsi:type="xsd:int">19</Value>
+    </Variable>
+    <Variable Type="float" Name="Felt.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="bool" Name="Felt.UseGradient" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Felt.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Felt.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="State" Name="State" Category="States and Visibility" SetsValue="false">
+      <Value xsi:type="xsd:string">Default</Value>
+    </Variable>
+    <Variable Type="float" Name="Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+  </State>
+  <Instance Name="Felt" BaseType="Rectangle" />
+  <Behaviors />
+</ComponentSave>
