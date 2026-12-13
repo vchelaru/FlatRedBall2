@@ -8,7 +8,8 @@ namespace Mahjong.Rendering;
 /// <summary>
 /// Shows a <see cref="QrCode"/> in a Gum sprite, drawn at whole pixels per module so a phone camera reads
 /// it cleanly. The sprite's authored width is the largest size it may take; call <see cref="Update"/>
-/// every frame and it re-renders the texture when the window scale changes.
+/// every frame it shows and it re-renders the texture when the window scale changes. The code is built on the
+/// first <see cref="Update"/>, not at construction, so a screen that never shows it never pays for it.
 /// </summary>
 public sealed class QrCodeSprite : IDisposable
 {
@@ -16,7 +17,8 @@ public sealed class QrCodeSprite : IDisposable
     private static readonly Color Dark = new(0x12, 0x18, 0x30);
     private static readonly Color Light = Color.White;
 
-    private readonly QrCode _code;
+    private readonly string _text;
+    private QrCode? _code;
     private readonly SpriteRuntime _sprite;
     private readonly float _maxSize;
     private Texture2D? _texture;
@@ -24,7 +26,7 @@ public sealed class QrCodeSprite : IDisposable
 
     public QrCodeSprite(SpriteRuntime sprite, string text)
     {
-        _code = new QrCode(text);
+        _text = text;
         _sprite = sprite;
         _maxSize = sprite.Width;
     }
@@ -34,6 +36,7 @@ public sealed class QrCodeSprite : IDisposable
     {
         if (pixelsPerUnit == _renderedPixelsPerUnit || pixelsPerUnit <= 0) return;
         _renderedPixelsPerUnit = pixelsPerUnit;
+        _code ??= new QrCode(_text);
 
         int pixelsPerModule = _code.PixelsPerModule(_maxSize * pixelsPerUnit);
         int side = _code.Size * pixelsPerModule;

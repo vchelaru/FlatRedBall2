@@ -48,11 +48,10 @@ public class TileAtlasLayoutTests
     }
 
     [Fact]
-    public void CellIndices_FacesBodiesHighlightsAndDim_AreDistinct()
+    public void CellIndices_FacesBodiesAndDim_AreDistinct()
     {
         var indices = Enumerable.Range(0, TileKinds.Count).Select(TileAtlasLayout.FaceCell)
             .Concat([TileAtlasLayout.BodyCell(TileLook.None), TileAtlasLayout.BodyCell(TileLook.Selected), TileAtlasLayout.BodyCell(TileLook.Hovered)])
-            .Concat([TileAtlasLayout.HighlightCell(TileLook.Selected)!.Value, TileAtlasLayout.HighlightCell(TileLook.Hinted)!.Value, TileAtlasLayout.HighlightCell(TileLook.Hovered)!.Value])
             .Append(TileAtlasLayout.DimCell)
             .ToList();
 
@@ -66,6 +65,5 @@ public class TileAtlasLayoutTests
     {
         // The Hinted state changes only the outline, so it reuses the plain body.
         TileAtlasLayout.BodyCell(TileLook.Hinted).ShouldBe(TileAtlasLayout.BodyCell(TileLook.None));
-        TileAtlasLayout.HighlightCell(TileLook.None).ShouldBeNull();
     }
 }

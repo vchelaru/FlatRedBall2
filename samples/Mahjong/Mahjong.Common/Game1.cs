@@ -12,11 +12,13 @@ public class Game1 : Game
     private readonly GraphicsDeviceManager _graphics;
     private readonly PerfScript? _perf;
     private ScreenshotScript? _screenshots;
+    private readonly StartupProbe? _startup = OperatingSystem.IsBrowser() ? null : StartupProbe.FromArgs(Environment.GetCommandLineArgs());
 
     /// <param name="perfReport">When set, runs <see cref="PerfScript"/> on a fixed deal and hands it the report line.</param>
     /// <param name="perfOptions">The query string or argument that requested the run; see <see cref="PerfScript"/>.</param>
     public Game1(Action<string>? perfReport = null, string? perfOptions = null)
     {
+        _startup?.Mark("Game1 constructor");
         if (perfReport != null) _perf = new PerfScript(perfReport, perfOptions);
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+, which KNI's FL10_0 profile provides.
@@ -42,9 +44,13 @@ public class Game1 : Game
 
     protected override void Initialize()
     {
+        _startup?.Mark("Initialize start");
         base.Initialize();
         _screenshots = ScreenshotScript.FromArgs(Environment.GetCommandLineArgs());
         var engine = FlatRedBallService.Default;
+        // The first screen sizes its fonts and atlas from the camera; fit it to this window shape now, or it
+        // builds them for the constructor's portrait axis and rebuilds them on the first frame.
+        UpdateDominantAxis();
         engine.EnableAutomationMode();
         // Skip Gum's all-features shape shader warmup on web (seconds at startup there). The first
         // frame then compiles only the shader versions it draws with. Must be set before Initialize.
@@ -56,7 +62,7 @@ public class Game1 : Game
             // Smooth text when the 720x1280 design is scaled to the window. Every Gum text names the
             // bundled LiberationSans .ttf, so this also works on web (no OS font store there).
             UseFontOversampling = true,
-            ProfileStartup = _perf != null,
+            ProfileStartup = _perf != null || _startup != null,
             // Saved level progress: files under LocalApplicationData/mahjong on desktop, localStorage on web.
             StorageName = "mahjong",
         };
@@ -76,6 +82,7 @@ public class Game1 : Game
     {
         if (!OperatingSystem.IsBrowser() && Keyboard.GetState().IsKeyDown(Keys.Escape)) Exit();
         _perf?.BeginFrame();
+        _startup?.BeginFrame();
         UpdateDominantAxis();
         FlatRedBallService.Default.Update(gameTime);
         base.Update(gameTime);
@@ -102,6 +109,8 @@ public class Game1 : Game
     {
         FlatRedBallService.Default.Draw();
         _perf?.EndFrame();
+        _startup?.EndFrame();
+        if (_startup?.IsDone == true) Exit();
         if (_perf?.IsDone == true && !OperatingSystem.IsBrowser()) Exit();
         _screenshots?.AfterDraw(this);
         base.Draw(gameTime);

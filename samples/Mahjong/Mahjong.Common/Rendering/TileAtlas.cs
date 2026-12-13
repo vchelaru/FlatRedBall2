@@ -43,8 +43,14 @@ internal sealed class TileAtlas
     /// <summary>How far the slab sits right of and below the face: the thickness shown on the right and bottom sides.</summary>
     public float Depth { get; }
 
-    /// <summary>Corner radius of the outline in the highlight cells; <see cref="Entities.Tile"/> cuts its corners from there.</summary>
+    /// <summary>Corner radius of TileGum's Highlight outline, scaled to this tile.</summary>
     public float OutlineCornerRadius { get; }
+
+    private readonly Dictionary<TileLook, (Color Color, float Width)> _outlineStyles = new();
+
+    /// <summary>TileGum's Highlight stroke for <paramref name="look"/>, or null when the look has no outline.</summary>
+    public (Color Color, float Width)? OutlineStyle(TileLook look) =>
+        _outlineStyles.TryGetValue(look, out var style) ? style : null;
 
     private TileAtlas(GraphicsDevice device, float width, float height, float depth, int dimAlpha, float scale)
     {
@@ -141,8 +147,8 @@ internal sealed class TileAtlas
             }
             foreach (var look in new[] { TileLook.Selected, TileLook.Hinted, TileLook.Hovered })
             {
-                Show(tile, look, highlight: true);
-                Draw(batch, tile, TileAtlasLayout.HighlightCell(look)!.Value);
+                Show(tile, look);
+                _outlineStyles[look] = (tile.Highlight.StrokeColor, tile.Highlight.StrokeWidth);
             }
             Show(tile, TileLook.None, dim: true);
             tile.Dim.FillAlpha = dimAlpha;
@@ -155,7 +161,7 @@ internal sealed class TileAtlas
         }
     }
 
-    private static void Show(TileGum tile, TileLook look, bool body = false, bool faceArt = false, bool highlight = false, bool dim = false)
+    private static void Show(TileGum tile, TileLook look, bool body = false, bool faceArt = false, bool dim = false)
     {
         // The state sets the face gradient and the outline; visibility below picks the layer being baked.
         tile.SelectionState = look switch
@@ -169,7 +175,7 @@ internal sealed class TileAtlas
         tile.Face.Visible = body;
         tile.FaceHighlight.Visible = body;
         tile.FaceArt.Visible = faceArt;
-        tile.Highlight.Visible = highlight;
+        tile.Highlight.Visible = false;
         tile.Dim.Visible = dim;
     }
 

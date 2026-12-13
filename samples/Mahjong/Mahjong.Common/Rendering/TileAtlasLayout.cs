@@ -8,14 +8,13 @@ public enum TileLook { None, Selected, Hinted, Hovered }
 
 /// <summary>
 /// Where each pre-rendered tile layer lives in the atlas texture: one face per kind, the tile body per
-/// highlight (Hinted reuses the plain body; it changes only the outline), the outlines, and the blocked dim.
+/// highlight (Hinted reuses the plain body; it changes only the outline), and the blocked dim.
 /// Every cell has the same size: one tile plus room for its drop shadow, in world units times <see cref="Scale"/>.
 /// </summary>
 public sealed class TileAtlasLayout
 {
     private const int BodyStart = TileKinds.Count;
-    private const int HighlightStart = BodyStart + 3;
-    public const int DimCell = HighlightStart + 3;
+    public const int DimCell = BodyStart + 3;
     public const int CellCount = DimCell + 1;
 
     /// <summary>Texture pixels per world unit.</summary>
@@ -61,14 +60,5 @@ public sealed class TileAtlasLayout
         TileLook.Selected => 1,
         TileLook.Hovered => 2,
         _ => 0,
-    };
-
-    /// <summary>The outline cell, or null for <see cref="TileLook.None"/> (no outline).</summary>
-    public static int? HighlightCell(TileLook look) => look switch
-    {
-        TileLook.Selected => HighlightStart,
-        TileLook.Hinted => HighlightStart + 1,
-        TileLook.Hovered => HighlightStart + 2,
-        _ => null,
     };
 }

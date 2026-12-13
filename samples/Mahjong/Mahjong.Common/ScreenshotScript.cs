@@ -9,7 +9,7 @@ namespace Mahjong;
 /// Diagnostic path: <c>--screenshot &lt;folder&gt;</c> saves back-buffer PNGs of the title screen, a game in
 /// progress at the opening zoom (three matches made, one tile selected, a hint shown), the same game fitted and
 /// at max zoom on the selected tile, the window resized to the other orientation (live relayout), the pause panel, then the win
-/// overlay, and exits. <c>--level N</c> picks the level (1-based, default 1). At max zoom it also saves <c>faces.png</c>: every tile kind as baked in the atlas. <c>--window WxH</c> sets the starting window size.
+/// overlay, and exits. <c>--level N</c> picks the level (1-based, default 1). At max zoom it also saves <c>faces.png</c>: every tile kind as baked in the atlas. <c>--window WxH</c> sets the starting window size. <c>--select N</c> selects tile index N when it is free.
 /// </summary>
 internal sealed class ScreenshotScript
 {
@@ -19,8 +19,9 @@ internal sealed class ScreenshotScript
     private int _frame;
 
     private readonly int _level;
+    private readonly int? _select;
 
-    private ScreenshotScript(string folder, int level) => (_folder, _level) = (folder, level);
+    private ScreenshotScript(string folder, int level, int? select) => (_folder, _level, _select) = (folder, level, select);
 
     public static ScreenshotScript? FromArgs(string[] args)
     {
@@ -30,7 +31,9 @@ internal sealed class ScreenshotScript
         Directory.CreateDirectory(args[i + 1]);
         int l = Array.IndexOf(args, "--level");
         int level = l >= 0 && l + 1 < args.Length && int.TryParse(args[l + 1], out int n) ? n - 1 : 0;
-        return new ScreenshotScript(args[i + 1], level);
+        int t = Array.IndexOf(args, "--select");
+        int? select = t >= 0 && t + 1 < args.Length && int.TryParse(args[t + 1], out int s) ? s : null;
+        return new ScreenshotScript(args[i + 1], level, select);
     }
 
     /// <summary>The <c>--window WxH</c> size, or null.</summary>
@@ -73,6 +76,7 @@ internal sealed class ScreenshotScript
                             && board.GetPosition(j).Y - board.GetPosition(i).Y is >= 0 and <= 2
                             && board.GetPosition(j).Layer >= board.GetPosition(i).Layer))
                         .First();
+                    if (_select is int chosen && board.IsFree(chosen)) select = chosen;
                     game1.TapTile(select);
                     game1.ShowHint();
                 }
