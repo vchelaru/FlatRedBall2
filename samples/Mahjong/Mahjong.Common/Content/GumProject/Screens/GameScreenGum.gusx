@@ -225,6 +225,9 @@
     <Variable Type="bool" Name="NoMovesOverlay.Visible" SetsValue="true">
       <Value xsi:type="xsd:boolean">false</Value>
     </Variable>
+    <Variable Type="bool" Name="SettingsOverlay.Visible" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
   </State>
   <Instance Name="BackButton" BaseType="IconButtonGum" />
   <Instance Name="SettingsButton" BaseType="IconButtonGum" />
@@ -236,5 +239,6 @@
   <Instance Name="ShuffleButton" BaseType="RoundButtonGum" />
   <Instance Name="WinOverlay" BaseType="WinOverlayGum" />
   <Instance Name="NoMovesOverlay" BaseType="NoMovesOverlayGum" />
+  <Instance Name="SettingsOverlay" BaseType="SettingsOverlayGum" />
   <Behaviors />
 </ScreenSave>

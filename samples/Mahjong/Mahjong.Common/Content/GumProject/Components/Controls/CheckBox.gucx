@@ -5,22 +5,22 @@
   <State>
     <Name>Default</Name>
     <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-      <Value xsi:type="xsd:int">177</Value>
+      <Value xsi:type="xsd:int">86</Value>
     </Variable>
     <Variable Type="bool" Name="CheckBoxBackground.ExposeChildrenEvents" SetsValue="true">
       <Value xsi:type="xsd:boolean">false</Value>
     </Variable>
     <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-      <Value xsi:type="xsd:int">159</Value>
+      <Value xsi:type="xsd:int">110</Value>
     </Variable>
     <Variable Type="float" Name="CheckBoxBackground.Height" SetsValue="true">
-      <Value xsi:type="xsd:float">24</Value>
+      <Value xsi:type="xsd:float">36</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="CheckBoxBackground.HeightUnits" SetsValue="true">
       <Value xsi:type="xsd:int">0</Value>
     </Variable>
     <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-      <Value xsi:type="xsd:int">6</Value>
+      <Value xsi:type="xsd:int">15</Value>
     </Variable>
     <Variable IsFile="true" Type="string" Name="CheckBoxBackground.SourceFile" SetsValue="true">
       <Value xsi:type="xsd:string">UISpriteSheet.png</Value>
@@ -41,7 +41,7 @@
       <Value xsi:type="xsd:int">24</Value>
     </Variable>
     <Variable Type="float" Name="CheckBoxBackground.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">24</Value>
+      <Value xsi:type="xsd:float">36</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="CheckBoxBackground.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">0</Value>
@@ -121,7 +121,7 @@
       <Value xsi:type="xsd:int">5</Value>
     </Variable>
     <Variable Type="float" Name="Height" SetsValue="true">
-      <Value xsi:type="xsd:float">24</Value>
+      <Value xsi:type="xsd:float">44</Value>
     </Variable>
     <Variable Type="ColorCategory" Name="InnerCheck.ColorCategoryState" SetsValue="true">
       <Value xsi:type="xsd:string">White</Value>
@@ -155,7 +155,7 @@
     </Variable>
     <Variable Type="State" Name="State" Category="States and Visibility" SetsValue="true" />
     <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-      <Value xsi:type="xsd:int">255</Value>
+      <Value xsi:type="xsd:int">46</Value>
     </Variable>
     <Variable IsFile="true" Type="string" Name="TextInstance.CustomFontFile" SetsValue="true">
       <Value xsi:type="xsd:string"></Value>
@@ -167,10 +167,10 @@
       <Value xsi:type="xsd:float">1</Value>
     </Variable>
     <Variable Type="int" Name="TextInstance.FontSize" SetsValue="true">
-      <Value xsi:type="xsd:int">14</Value>
+      <Value xsi:type="xsd:int">26</Value>
     </Variable>
     <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-      <Value xsi:type="xsd:int">255</Value>
+      <Value xsi:type="xsd:int">52</Value>
     </Variable>
     <Variable Type="float" Name="TextInstance.Height" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
@@ -191,7 +191,7 @@
       <Value xsi:type="xsd:float">1</Value>
     </Variable>
     <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-      <Value xsi:type="xsd:int">255</Value>
+      <Value xsi:type="xsd:int">40</Value>
     </Variable>
     <Variable Type="string" Name="TextInstance.Text" ExposedAsName="Text" SetsValue="true">
       <Value xsi:type="xsd:string">Label</Value>
@@ -203,7 +203,7 @@
       <Value xsi:type="xsd:int">1</Value>
     </Variable>
     <Variable Type="float" Name="TextInstance.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">-28</Value>
+      <Value xsi:type="xsd:float">-52</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="TextInstance.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
@@ -230,7 +230,6 @@
       <IsFile>false</IsFile>
       <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
       <Value>
-        <string>Color = Components/Styles.Primary.FillColor</string>
       </Value>
     </VariableList>
     <VariableList xsi:type="VariableListSaveOfString">
@@ -250,9 +249,7 @@
       <IsFile>false</IsFile>
       <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
       <Value>
-        <string>Color = Components/Styles.White.FillColor</string>
         <string>Font = Components/Styles.Normal.Font</string>
-        <string>FontSize = Components/Styles.Normal.FontSize</string>
         <string>IsBold = Components/Styles.Normal.IsBold</string>
         <string>IsItalic = Components/Styles.Normal.IsItalic</string>
         <string>UseCustomFont = Components/Styles.Normal.UseCustomFont</string>
@@ -267,13 +264,13 @@
     <State>
       <Name>EnabledOn</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">177</Value>
+        <Value xsi:type="xsd:int">86</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">159</Value>
+        <Value xsi:type="xsd:int">110</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">6</Value>
+        <Value xsi:type="xsd:int">15</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -288,13 +285,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -303,7 +300,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Primary.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -313,20 +309,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>EnabledOff</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">177</Value>
+        <Value xsi:type="xsd:int">86</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">159</Value>
+        <Value xsi:type="xsd:int">110</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">6</Value>
+        <Value xsi:type="xsd:int">15</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -341,13 +336,13 @@
         <Value xsi:type="xsd:boolean">false</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -356,7 +351,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Primary.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -366,20 +360,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>EnabledIndeterminate</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">177</Value>
+        <Value xsi:type="xsd:int">86</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">159</Value>
+        <Value xsi:type="xsd:int">110</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">6</Value>
+        <Value xsi:type="xsd:int">15</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -394,13 +387,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -409,7 +402,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Primary.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -419,7 +411,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
@@ -462,7 +453,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.DarkGray.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -472,7 +462,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Gray.FillColor</string>
         </Value>
       </VariableList>
     </State>
@@ -515,7 +504,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.DarkGray.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -525,7 +513,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Gray.FillColor</string>
         </Value>
       </VariableList>
     </State>
@@ -568,7 +555,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.DarkGray.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -578,20 +564,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Gray.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>HighlightedOn</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">193</Value>
+        <Value xsi:type="xsd:int">112</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">180</Value>
+        <Value xsi:type="xsd:int">140</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">74</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -606,13 +591,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -621,7 +606,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryLight.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -631,20 +615,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>HighlightedOff</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">193</Value>
+        <Value xsi:type="xsd:int">112</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">180</Value>
+        <Value xsi:type="xsd:int">140</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">74</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -659,13 +642,13 @@
         <Value xsi:type="xsd:boolean">false</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -674,7 +657,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryLight.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -684,20 +666,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>HighlightedIndeterminate</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">193</Value>
+        <Value xsi:type="xsd:int">112</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">180</Value>
+        <Value xsi:type="xsd:int">140</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">74</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -712,13 +693,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -727,7 +708,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryLight.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -737,20 +717,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>PushedOn</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">137</Value>
+        <Value xsi:type="xsd:int">66</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">120</Value>
+        <Value xsi:type="xsd:int">85</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">4</Value>
+        <Value xsi:type="xsd:int">10</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -765,13 +744,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -780,7 +759,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryDark.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -790,20 +768,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>PushedOff</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">137</Value>
+        <Value xsi:type="xsd:int">66</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">120</Value>
+        <Value xsi:type="xsd:int">85</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">4</Value>
+        <Value xsi:type="xsd:int">10</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -818,13 +795,13 @@
         <Value xsi:type="xsd:boolean">false</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -833,7 +810,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryDark.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -843,20 +819,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>PushedIndeterminate</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">137</Value>
+        <Value xsi:type="xsd:int">66</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">120</Value>
+        <Value xsi:type="xsd:int">85</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">4</Value>
+        <Value xsi:type="xsd:int">10</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">false</Value>
@@ -871,13 +846,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -886,7 +861,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryDark.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -896,20 +870,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>FocusedOn</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">177</Value>
+        <Value xsi:type="xsd:int">86</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">159</Value>
+        <Value xsi:type="xsd:int">110</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">6</Value>
+        <Value xsi:type="xsd:int">15</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">true</Value>
@@ -924,13 +897,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -939,7 +912,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Primary.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -949,20 +921,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>FocusedOff</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">177</Value>
+        <Value xsi:type="xsd:int">86</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">159</Value>
+        <Value xsi:type="xsd:int">110</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">6</Value>
+        <Value xsi:type="xsd:int">15</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">true</Value>
@@ -977,13 +948,13 @@
         <Value xsi:type="xsd:boolean">false</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -992,7 +963,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Primary.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1002,20 +972,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>FocusedIndeterminate</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">177</Value>
+        <Value xsi:type="xsd:int">86</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">159</Value>
+        <Value xsi:type="xsd:int">110</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">6</Value>
+        <Value xsi:type="xsd:int">15</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">true</Value>
@@ -1030,13 +999,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -1045,7 +1014,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Primary.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1055,20 +1023,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>HighlightedFocusedOn</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">193</Value>
+        <Value xsi:type="xsd:int">112</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">180</Value>
+        <Value xsi:type="xsd:int">140</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">74</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">true</Value>
@@ -1083,13 +1050,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -1098,7 +1065,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryLight.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1108,20 +1074,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>HighlightedFocusedOff</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">193</Value>
+        <Value xsi:type="xsd:int">112</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">180</Value>
+        <Value xsi:type="xsd:int">140</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">74</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">true</Value>
@@ -1136,13 +1101,13 @@
         <Value xsi:type="xsd:boolean">false</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -1151,7 +1116,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryLight.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1161,20 +1125,19 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
     <State>
       <Name>HighlightedFocusedIndeterminate</Name>
       <Variable Type="int" Name="CheckBoxBackground.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">193</Value>
+        <Value xsi:type="xsd:int">112</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">180</Value>
+        <Value xsi:type="xsd:int">140</Value>
       </Variable>
       <Variable Type="int" Name="CheckBoxBackground.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">74</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <Variable Type="bool" Name="FocusedIndicator.Visible" SetsValue="true">
         <Value xsi:type="xsd:boolean">true</Value>
@@ -1189,13 +1152,13 @@
         <Value xsi:type="xsd:boolean">true</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Blue" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">46</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Green" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">52</Value>
       </Variable>
       <Variable Type="int" Name="TextInstance.Red" SetsValue="true">
-        <Value xsi:type="xsd:int">255</Value>
+        <Value xsi:type="xsd:int">40</Value>
       </Variable>
       <VariableList xsi:type="VariableListSaveOfString">
         <Type>string</Type>
@@ -1204,7 +1167,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.PrimaryLight.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1214,7 +1176,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.White.FillColor</string>
         </Value>
       </VariableList>
     </State>
@@ -1257,7 +1218,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.DarkGray.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1267,7 +1227,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Gray.FillColor</string>
         </Value>
       </VariableList>
     </State>
@@ -1310,7 +1269,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.DarkGray.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1320,7 +1278,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Gray.FillColor</string>
         </Value>
       </VariableList>
     </State>
@@ -1363,7 +1320,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.DarkGray.FillColor</string>
         </Value>
       </VariableList>
       <VariableList xsi:type="VariableListSaveOfString">
@@ -1373,7 +1329,6 @@
         <IsFile>false</IsFile>
         <IsHiddenInPropertyGrid>false</IsHiddenInPropertyGrid>
         <Value>
-          <string>Color = Components/Styles.Gray.FillColor</string>
         </Value>
       </VariableList>
     </State>

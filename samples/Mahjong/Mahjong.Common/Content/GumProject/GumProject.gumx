@@ -116,6 +116,7 @@
   <ComponentReference Name="PillButtonGum" />
   <ComponentReference Name="PrimaryButtonGum" />
   <ComponentReference Name="RoundButtonGum" />
+  <ComponentReference Name="SettingsOverlayGum" />
   <ComponentReference Name="Styles" />
   <ComponentReference Name="TileGum" />
   <ComponentReference Name="WinOverlayGum" />

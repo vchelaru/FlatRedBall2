@@ -49,6 +49,7 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
     public RoundButtonGum ShuffleButton { get; protected set; }
     public WinOverlayGum WinOverlay { get; protected set; }
     public NoMovesOverlayGum NoMovesOverlay { get; protected set; }
+    public SettingsOverlayGum SettingsOverlay { get; protected set; }
 
     public GameScreenGum(InteractiveGue visual) : base(visual)
     {
@@ -72,6 +73,7 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
         ShuffleButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<RoundButtonGum>(this.Visual,"ShuffleButton");
         WinOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<WinOverlayGum>(this.Visual,"WinOverlay");
         NoMovesOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<NoMovesOverlayGum>(this.Visual,"NoMovesOverlay");
+        SettingsOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<SettingsOverlayGum>(this.Visual,"SettingsOverlay");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

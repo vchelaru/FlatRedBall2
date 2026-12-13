@@ -75,7 +75,7 @@ public class GameScreen : Screen
         _gum.UndoButton.Click += (_, _) => Undo();
         _gum.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
         _gum.BackButton.Click += (_, _) => MoveToScreen<TitleScreen>();
-        _gum.SettingsButton.Click += (_, _) => ShowMessage("No settings yet");
+        WireSettings();
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         DrawIcons();
         _iconArts = IconArts();
@@ -116,6 +116,8 @@ public class GameScreen : Screen
             ("ReplayButton", _gum.WinOverlay.ReplayButton), ("MenuButton", _gum.WinOverlay.MenuButton),
             ("NoMoves.ShuffleButton", noMoves.ShuffleButton), ("NoMoves.UndoButton", noMoves.UndoButton),
             ("NoMoves.RestartButton", noMoves.RestartButton),
+            ("Settings.PairsCheckBox", _gum.SettingsOverlay.PairsCheckBox), ("Settings.DimCheckBox", _gum.SettingsOverlay.DimCheckBox),
+            ("Settings.DoneButton", _gum.SettingsOverlay.DoneButton),
         ];
         Engine.RegisterStateProvider("buttons", () => automationButtons.Select(b => new
         {
@@ -204,7 +206,7 @@ public class GameScreen : Screen
         }
 
         var cursor = Engine.Input.Cursor;
-        var under = _board.IsWon || _gum.NoMovesOverlay.IsVisible ? null : TileUnder(cursor.WorldPosition);
+        var under = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible ? null : TileUnder(cursor.WorldPosition);
         if (cursor.PrimaryPressed && under != null)
             TapTile(under);
 
@@ -352,6 +354,53 @@ public class GameScreen : Screen
         _ = SaveProgressAsync(Levels.Next(Level));
     }
 
+    private GameSettings _settings;
+    private bool? _shownPairsSetting;
+
+    // The gear opens the settings panel; each checkbox applies and saves at once.
+    private void WireSettings()
+    {
+        var panel = _gum.SettingsOverlay;
+        _gum.SettingsButton.Click += (_, _) =>
+        {
+            panel.PairsCheckBox.IsChecked = _settings.ShowPairsAvailable;
+            panel.DimCheckBox.IsChecked = _settings.DimBlockedTiles;
+            panel.IsVisible = true;
+        };
+        panel.DoneButton.Click += (_, _) => panel.IsVisible = false;
+        void Changed(object? sender, EventArgs e)
+        {
+            // Only the box that changed: opening the panel sets both boxes one at a time.
+            var box = (Gum.Forms.Controls.CheckBox)sender!;
+            var updated = box == panel.PairsCheckBox
+                ? _settings with { ShowPairsAvailable = box.IsChecked == true }
+                : _settings with { DimBlockedTiles = box.IsChecked == true };
+            if (updated == _settings) return;
+            _settings = updated;
+            RefreshTiles();
+            _ = SaveSettingsAsync(updated);
+        }
+        foreach (var box in new[] { panel.PairsCheckBox, panel.DimCheckBox })
+        {
+            box.Checked += Changed;
+            box.Unchecked += Changed;
+        }
+        _ = LoadSettingsAsync();
+    }
+
+    private async Task LoadSettingsAsync()
+    {
+        try { _settings = GameSettings.Parse(await Engine.Storage.ReadTextAsync(GameSettings.StorageKey)); }
+        catch (Exception e) when (e is FlatRedBall2.IO.StorageException or InvalidOperationException) { return; }
+        RefreshTiles();
+    }
+
+    private async Task SaveSettingsAsync(GameSettings settings)
+    {
+        try { await Engine.Storage.WriteTextAsync(GameSettings.StorageKey, settings.Format()); }
+        catch (Exception e) when (e is FlatRedBall2.IO.StorageException or InvalidOperationException) { }
+    }
+
     // Fire and forget: a failed save only costs the player their place, so it must not stop the game.
     private async Task SaveProgressAsync(int level)
     {
@@ -384,15 +433,16 @@ public class GameScreen : Screen
                 : _hint is (int a, int b) && (a == i || b == i) ? TileLook.Hinted
                 : _hoveredIndex == i ? TileLook.Hovered
                 : TileLook.None;
-            tile.SetLook(look, blocked: !_board.IsFree(i), look == TileLook.None ? [] : OutlineOf(tile));
+            tile.SetLook(look, blocked: _settings.DimBlockedTiles && !_board.IsFree(i), look == TileLook.None ? [] : OutlineOf(tile));
         }
 
         int moves = _board.AvailableMoveCount;
-        if (_shownTiles != _board.RemainingCount || _shownMoves != moves)
+        if (_shownTiles != _board.RemainingCount || _shownMoves != moves || _shownPairsSetting != _settings.ShowPairsAvailable)
         {
             _shownTiles = _board.RemainingCount;
             _shownMoves = moves;
-            _gum.StatsText.Text = $"{_shownTiles} tiles \u00b7 {moves} pairs available";
+            _shownPairsSetting = _settings.ShowPairsAvailable;
+            _gum.StatsText.Text = _settings.ShowPairsAvailable ? $"{_shownTiles} tiles \u00b7 {moves} pairs available" : $"{_shownTiles} tiles";
         }
     }
 
