@@ -89,15 +89,20 @@ public class GameScreen : Screen
                 CenterX = t.RestX + _tuning.TileWidth / 2, CenterY = t.RestY - _tuning.TileHeight / 2,
             }).ToArray(),
         });
-        Engine.RegisterStateProvider("buttons", () => new[]
+        var noMoves = _gum.NoMovesOverlay;
+        (string Name, Gum.Forms.Controls.FrameworkElement Button)[] automationButtons =
+        [
+            ("BackButton", _gum.BackButton), ("SettingsButton", _gum.SettingsButton), ("HintButton", _gum.HintButton),
+            ("UndoButton", _gum.UndoButton), ("ShuffleButton", _gum.ShuffleButton),
+            ("ReplayButton", _gum.WinOverlay.ReplayButton), ("MenuButton", _gum.WinOverlay.MenuButton),
+            ("NoMoves.ShuffleButton", noMoves.ShuffleButton), ("NoMoves.UndoButton", noMoves.UndoButton),
+            ("NoMoves.RestartButton", noMoves.RestartButton),
+        ];
+        Engine.RegisterStateProvider("buttons", () => automationButtons.Select(b => new
         {
-            _gum.BackButton, _gum.SettingsButton, _gum.HintButton, _gum.UndoButton, _gum.ShuffleButton,
-            (Gum.Forms.Controls.FrameworkElement)_gum.WinOverlay.ReplayButton, _gum.WinOverlay.MenuButton,
-            _gum.NoMovesOverlay.ShuffleButton, _gum.NoMovesOverlay.UndoButton, _gum.NoMovesOverlay.RestartButton,
-        }.Select(b => new
-        {
-            b.Visual.Name,
-            X = b.Visual.AbsoluteLeft + b.Visual.GetAbsoluteWidth() / 2, Y = b.Visual.AbsoluteTop + b.Visual.GetAbsoluteHeight() / 2,
+            b.Name,
+            X = b.Button.Visual.AbsoluteLeft + b.Button.Visual.GetAbsoluteWidth() / 2,
+            Y = b.Button.Visual.AbsoluteTop + b.Button.Visual.GetAbsoluteHeight() / 2,
         }).ToArray());
         // Content edits rebuild the board with the same deal; progress restarts.
         int seed = Seed.Value;

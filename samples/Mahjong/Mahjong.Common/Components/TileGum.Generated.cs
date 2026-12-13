@@ -70,7 +70,6 @@ partial class TileGum : global::Gum.Forms.Controls.FrameworkElement
     public RectangleRuntime Face { get; protected set; }
     public RectangleRuntime FaceHighlight { get; protected set; }
     public ContainerRuntime FaceArt { get; protected set; }
-    public TextRuntime FaceText { get; protected set; }
     public RectangleRuntime Highlight { get; protected set; }
     public RectangleRuntime Dim { get; protected set; }
 
@@ -90,7 +89,6 @@ partial class TileGum : global::Gum.Forms.Controls.FrameworkElement
         Face = this.Visual?.GetGraphicalUiElementByName("Face") as global::Gum.GueDeriving.RectangleRuntime;
         FaceHighlight = this.Visual?.GetGraphicalUiElementByName("FaceHighlight") as global::Gum.GueDeriving.RectangleRuntime;
         FaceArt = this.Visual?.GetGraphicalUiElementByName("FaceArt") as global::Gum.GueDeriving.ContainerRuntime;
-        FaceText = this.Visual?.GetGraphicalUiElementByName("FaceText") as global::Gum.GueDeriving.TextRuntime;
         Highlight = this.Visual?.GetGraphicalUiElementByName("Highlight") as global::Gum.GueDeriving.RectangleRuntime;
         Dim = this.Visual?.GetGraphicalUiElementByName("Dim") as global::Gum.GueDeriving.RectangleRuntime;
         CustomInitialize();
