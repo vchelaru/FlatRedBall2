@@ -479,6 +479,48 @@
           "ValueAsFloat": 51
         },
         {
+          "Name": "FullscreenButton.IconCategoryState",
+          "Type": "IconCategory",
+          "SetsValue": true,
+          "ValueAsString": "Maximize"
+        },
+        {
+          "Name": "FullscreenButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Fullscreen"
+        },
+        {
+          "Name": "FullscreenButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "FullscreenButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "FullscreenButton.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "FullscreenButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RestartGameButton.IconCategoryState",
+          "Type": "IconCategory",
+          "SetsValue": true,
+          "ValueAsString": "RotateCcw"
+        },
+        {
           "Name": "RestartGameButton.Text",
           "Type": "string",
           "SetsValue": true,
@@ -494,13 +536,13 @@
           "Name": "RestartGameButton.XOrigin",
           "Type": "HorizontalAlignment",
           "SetsValue": true,
-          "ValueAsInt": 2
+          "ValueAsInt": 0
         },
         {
           "Name": "RestartGameButton.XUnits",
           "Type": "PositionUnitType",
           "SetsValue": true,
-          "ValueAsInt": 4
+          "ValueAsInt": 0
         },
         {
           "Name": "RestartGameButton.Y",
@@ -1358,7 +1400,11 @@
     },
     {
       "Name": "RestartGameButton",
-      "BaseType": "Controls/ButtonStandard"
+      "BaseType": "Controls/HudButton"
+    },
+    {
+      "Name": "FullscreenButton",
+      "BaseType": "Controls/HudButton"
     }
   ],
   "Events": [],

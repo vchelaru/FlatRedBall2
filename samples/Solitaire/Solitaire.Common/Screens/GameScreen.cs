@@ -73,8 +73,8 @@ public class GameScreen : Screen
     private float _layoutCanvasHeight;
     private bool _layoutIsPortrait;
 
-    // Web only, hidden where the browser can't go fullscreen (iPhone Safari).
-    private ButtonStandard? _fullscreenButton;
+    // Fullscreen is web only, hidden where the browser can't go fullscreen (iPhone Safari).
+    private bool _hasFullscreenButton;
 
     public override void CustomInitialize()
     {
@@ -100,7 +100,7 @@ public class GameScreen : Screen
         };
 
         _gum.RestartGameButton.Click += (_, _) => StartNewGame();
-        CreateFullscreenButton();
+        SetUpFullscreenButton();
 
         UpdateBoardFit();
         ApplyBoardLayout();
@@ -190,7 +190,7 @@ public class GameScreen : Screen
             foreach (var entity in _cardFactory.Instances) entity.StopMove();
             RebuildVisuals(animate: false);
         }
-        UpdateFullscreenButtonText();
+        UpdateFullscreenButton();
 
         // The win overlay's New Game button is processed by Forms input
         // independently of CustomActivity; suspending gameplay input while
@@ -258,43 +258,50 @@ public class GameScreen : Screen
         float spacing = BoardLayout.ColumnSpacing(_isPortrait);
 
         _gum.StockWasteContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 0);
-        _gum.StockWasteContainer.Y = BoardLayout.SlotTop;
+        _gum.StockWasteContainer.Y = BoardLayout.SlotTop(_isPortrait);
         _gum.StockWasteContainer.StackSpacing = spacing;
 
         _gum.FoundationContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 3);
-        _gum.FoundationContainer.Y = BoardLayout.SlotTop;
+        _gum.FoundationContainer.Y = BoardLayout.SlotTop(_isPortrait);
         _gum.FoundationContainer.StackSpacing = spacing;
 
         _gum.TableauContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 0);
         _gum.TableauContainer.Y = BoardLayout.TableauTop(_isPortrait);
         _gum.TableauContainer.StackSpacing = spacing;
 
+        ApplyHudLayout(canvasWidth);
+
         _layoutCanvasWidth = Camera.OrthogonalWidth;
         _layoutCanvasHeight = Camera.OrthogonalHeight;
         _layoutIsPortrait = _isPortrait;
     }
 
+    private void ApplyHudLayout(float canvasWidth)
+    {
+        var hud = BoardLayout.Hud(_isPortrait, canvasWidth);
+        PlaceHudButton(_gum.RestartGameButton, hud, slot: 0);
+        PlaceHudButton(_gum.FullscreenButton, hud, slot: 1);
+    }
+
+    private static void PlaceHudButton(HudButton button, HudLayout hud, int slot)
+    {
+        button.Visual.X = hud.SlotLeft(slot);
+        button.Visual.Y = hud.SlotTop(slot);
+        button.SetSize(hud.Width, hud.Height, hud.FontSize);
+    }
+
     // --- Fullscreen (web) -------------------------------------------------------------
 
-    private void CreateFullscreenButton()
+    private void SetUpFullscreenButton()
     {
-        if (!OperatingSystem.IsBrowser() || !Engine.IsFullscreenSupported) return;
-
-        _fullscreenButton = new ButtonStandard();
-        var restart = _gum.RestartGameButton.Visual;
-        var visual = _fullscreenButton.Visual;
-        visual.XUnits = restart.XUnits;
-        visual.XOrigin = restart.XOrigin;
-        visual.YUnits = restart.YUnits;
-        visual.YOrigin = restart.YOrigin;
-        visual.X = restart.X - restart.AbsoluteWidth - 10f;
-        visual.Y = restart.Y;
-        _gum.AddChild(_fullscreenButton);
-        UpdateFullscreenButtonText();
+        _hasFullscreenButton = OperatingSystem.IsBrowser() && Engine.IsFullscreenSupported;
+        _gum.FullscreenButton.IsVisible = _hasFullscreenButton;
+        if (!_hasFullscreenButton) return;
+        UpdateFullscreenButton();
 
         // Runs in the frame after the tap; the browser still counts the tap as the user gesture
         // that fullscreen requires.
-        _fullscreenButton.Click += (_, _) =>
+        _gum.FullscreenButton.Click += (_, _) =>
         {
             var ds = Engine.DisplaySettings;
             Engine.ApplyWindowSettings(new DisplaySettings
@@ -305,10 +312,18 @@ public class GameScreen : Screen
         };
     }
 
-    private void UpdateFullscreenButtonText()
+    private void UpdateFullscreenButton()
     {
-        if (_fullscreenButton is null) return;
-        _fullscreenButton.Text = Engine.DisplaySettings.WindowMode == WindowMode.Windowed ? "Fullscreen" : "Exit Fullscreen";
+        if (!_hasFullscreenButton) return;
+        var button = _gum.FullscreenButton;
+        bool windowed = Engine.DisplaySettings.WindowMode == WindowMode.Windowed;
+        string text = windowed ? "Fullscreen" : "Exit Fullscreen";
+        // Text and the icon's SourceFile re-parse on every assignment, so only write a change.
+        if (button.Text != text)
+        {
+            button.Text = text;
+            button.IconCategoryState = windowed ? HudButton.IconCategory.Maximize : HudButton.IconCategory.Minimize;
+        }
     }
 
     // --- Initial spawn ----------------------------------------------------------------
@@ -713,7 +728,7 @@ public class GameScreen : Screen
     {
         var root = moving[0];
         float halfGap = BoardLayout.ColumnSpacing(_isPortrait) / 2f;
-        float rowGap = BoardLayout.TableauTop(_isPortrait) - BoardLayout.SlotTop - BoardLayout.CardHeight;
+        float rowGap = BoardLayout.TableauTop(_isPortrait) - BoardLayout.SlotTop(_isPortrait) - BoardLayout.CardHeight;
         var candidates = new List<(Pile, WorldRect)>();
 
         if (moving.Count == 1)

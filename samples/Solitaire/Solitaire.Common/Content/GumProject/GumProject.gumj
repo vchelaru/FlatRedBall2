@@ -125,6 +125,11 @@
       "LinkType": 0
     },
     {
+      "Name": "Controls/HudButton",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
       "Name": "Controls/ItemsControl",
       "ElementType": 1,
       "LinkType": 0

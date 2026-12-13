@@ -40,6 +40,9 @@
          bundles files the Gum project references and nothing references a license. -->
     <Content Include="Content\GumProject\Fonts\LiberationSans-LICENSE.txt"
              CopyToOutputDirectory="PreserveNewest" />
+    <!-- Same for the Lucide icons' ISC license. -->
+    <Content Include="Content\GumProject\Icons\LUCIDE-LICENSE.txt"
+             CopyToOutputDirectory="PreserveNewest" />
     <None Remove="Content\GumProject\**\*.*" />
   </ItemGroup>
 </Project>

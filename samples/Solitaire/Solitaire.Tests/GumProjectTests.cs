@@ -38,4 +38,28 @@ public class GumProjectTests
 
         dashed.ShouldBeEmpty();
     }
+
+    // Gum gives hover, push and click to the deepest child with HasEvents. Containers and components
+    // (Forms controls such as Label included) take events by default; Text, Sprite, Svg and shapes
+    // don't. So a layout container or a Label caption inside a Button takes the cursor from it.
+    // A caption belongs in a plain Text; a layout container needs HasEvents=false.
+    // Gum's stock templates block child events at the root (ExposeChildrenEvents=false) instead.
+    [Fact]
+    public void ButtonComponents_ChildContainersAndComponentsDoNotTakeEvents()
+    {
+        var buttons = LoadProject().Components
+            .Where(c => c.Behaviors.Any(b => b.BehaviorName == "ButtonBehavior"))
+            .Where(c => c.DefaultState.GetValue("ExposeChildrenEvents") as bool? != false)
+            .ToList();
+        buttons.ShouldContain(c => c.Name == "Controls/HudButton");
+
+        var offenders = buttons
+            .SelectMany(b => b.Instances
+                .Where(i => i.BaseType == "Container" || i.BaseType.Contains('/'))
+                .Where(i => b.DefaultState.GetValue($"{i.Name}.HasEvents") as bool? != false)
+                .Select(i => $"{b.Name}.{i.Name} ({i.BaseType})"))
+            .ToList();
+
+        offenders.ShouldBeEmpty();
+    }
 }

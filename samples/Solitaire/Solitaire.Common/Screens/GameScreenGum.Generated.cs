@@ -15,9 +15,9 @@ namespace Solitaire.Screens;
 partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
-    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
     #else
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
     #endif
     public static void RegisterRuntimeType()
     {
@@ -25,7 +25,7 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
             var element = ObjectFinder.Self.GetRequiredElementSave("GameScreenGum");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new GameScreenGum(visual);
             visual.Width = 0;
             visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
@@ -57,7 +57,8 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
     public ContainerRuntime StockWasteContainer { get; protected set; }
     public ContainerRuntime FoundationContainer { get; protected set; }
     public ContainerRuntime TableauContainer { get; protected set; }
-    public ButtonStandard RestartGameButton { get; protected set; }
+    public HudButton RestartGameButton { get; protected set; }
+    public HudButton FullscreenButton { get; protected set; }
 
     public GameScreenGum(InteractiveGue visual) : base(visual)
     {
@@ -88,7 +89,8 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
         StockWasteContainer = this.Visual?.GetGraphicalUiElementByName("StockWasteContainer") as global::Gum.GueDeriving.ContainerRuntime;
         FoundationContainer = this.Visual?.GetGraphicalUiElementByName("FoundationContainer") as global::Gum.GueDeriving.ContainerRuntime;
         TableauContainer = this.Visual?.GetGraphicalUiElementByName("TableauContainer") as global::Gum.GueDeriving.ContainerRuntime;
-        RestartGameButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"RestartGameButton");
+        RestartGameButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<HudButton>(this.Visual,"RestartGameButton");
+        FullscreenButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<HudButton>(this.Visual,"FullscreenButton");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
