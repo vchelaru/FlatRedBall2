@@ -199,6 +199,12 @@ Add(scoreLabel, layer: hudLayer);
 
 Rebuilding a font at a new size costs tens of milliseconds and re-rounds every glyph width to whole pixels, so text sized from `Camera.PixelsPerUnit` while the camera zooms both stalls the frame and visibly shifts letter spacing. Size once for where the zoom ends and hold that, rather than following the zoom.
 
+### Two kinds of text resizing
+
+- **The display changes size** (window resize, a phone whose resolution varies per player). Build fonts at the exact drawn size: oversampling does this for `Add()` UI, or `AddOverlay()` renders 1:1.
+- **The text animates its size** (a score popup that grows or bounces, an announcement that scales in). Never animate `FontSize`: every new size builds a new font atlas, stalls the frame and jitters the kerning. Set `FontSize` to the animation's end size (or its largest size), and animate `FontScale` from there. A scaled bitmap looks fine in motion, and the letter spacing stays fixed.
+- **Landmine: oversampling rebuilds on `FontScale` too.** It requests `FontSize × FontScale × zoom` and rebuilds each time that moves a pixel, so an animated `FontScale` rebuilds the font every frame (~15–20 ms on web). `TextRuntime.UseFontOversampling` is one static switch, so animated text cannot opt out on its own.
+
 Coordinate values for overlay elements are in back-buffer pixels (design coords × `PixelsPerUnit`). For hit-testing overlay UI from world-space cursor input:
 
 ```csharp
