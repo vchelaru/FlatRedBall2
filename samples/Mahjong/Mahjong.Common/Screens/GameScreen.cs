@@ -67,13 +67,19 @@ public class GameScreen : Screen
         Icons.Draw(_gum.UndoButton.IconArt, HudIcon.Undo, iconColor);
         Icons.Draw(_gum.ShuffleButton.IconArt, HudIcon.Shuffle, iconColor);
         _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
+        int dealSeed = Seed.Value;
+        _gum.NoMovesOverlay.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
+        _gum.NoMovesOverlay.UndoButton.Click += (_, _) => Undo();
+        _gum.NoMovesOverlay.RestartButton.Click += (_, _) => this.RestartScreen(s => s.Seed = dealSeed);
         Add(_gum, hud);
 
         RefreshTiles();
         // Automation-mode view of the board (no-op without --frb-auto), so a driver can play by clicking.
         Engine.RegisterStateProvider("board", () => new
         {
+            Seed = Seed ?? -1,
             Remaining = _board.RemainingCount,
+            Prompt = _gum.NoMovesOverlay.IsVisible ? _gum.NoMovesOverlay.ShuffleAvailabilityState?.ToString() : null,
             Won = _board.IsWon,
             Moves = _board.AvailableMoveCount,
             Selected = _board.SelectedIndex ?? -1,
@@ -87,6 +93,7 @@ public class GameScreen : Screen
         {
             _gum.BackButton, _gum.SettingsButton, _gum.HintButton, _gum.UndoButton, _gum.ShuffleButton,
             (Gum.Forms.Controls.FrameworkElement)_gum.WinOverlay.ReplayButton, _gum.WinOverlay.MenuButton,
+            _gum.NoMovesOverlay.ShuffleButton, _gum.NoMovesOverlay.UndoButton, _gum.NoMovesOverlay.RestartButton,
         }.Select(b => new
         {
             b.Visual.Name,
@@ -139,7 +146,7 @@ public class GameScreen : Screen
         }
 
         var cursor = Engine.Input.Cursor;
-        var under = _board.IsWon ? null : TileUnder(cursor.WorldPosition);
+        var under = _board.IsWon || _gum.NoMovesOverlay.IsVisible ? null : TileUnder(cursor.WorldPosition);
         if (cursor.PrimaryPressed && under != null)
             TapTile(under);
 
@@ -181,7 +188,7 @@ public class GameScreen : Screen
                 _tiles[selectedBefore!.Value].PlayRemove(_tuning);
                 tile.PlayRemove(_tuning);
                 if (_board.IsWon) ShowWin();
-                else if (_board.AvailableMoveCount == 0) Shuffle("No moves left: shuffled");
+                else UpdateNoMovesPrompt();
                 break;
         }
         RefreshTiles();
@@ -201,7 +208,20 @@ public class GameScreen : Screen
         _tiles[a].Restore();
         _tiles[b].Restore();
         _hint = null;
+        UpdateNoMovesPrompt();
         RefreshTiles();
+    }
+
+    /// <summary>Shows the no-moves prompt while the player is stuck, with Shuffle only when a re-deal can help.</summary>
+    private void UpdateNoMovesPrompt()
+    {
+        var state = _board.GetMoveState(new Random(Engine.Random.Next()));
+        var overlay = _gum.NoMovesOverlay;
+        overlay.IsVisible = state is MoveState.NoMovesCanShuffle or MoveState.NoMovesCannotShuffle;
+        if (overlay.IsVisible)
+            overlay.ShuffleAvailabilityState = state == MoveState.NoMovesCanShuffle
+                ? NoMovesOverlayGum.ShuffleAvailability.CanShuffle
+                : NoMovesOverlayGum.ShuffleAvailability.CannotShuffle;
     }
 
     private void Shuffle(string message)
@@ -209,10 +229,17 @@ public class GameScreen : Screen
         if (_board.IsWon) return;
         var solution = _board.Shuffle(new Random(Engine.Random.Next()));
         if (solution != null) ShufflesUsed++;
-        ShowMessage(solution == null ? "No solvable shuffle: try Undo" : message);
+        if (solution == null)
+        {
+            // Only the HUD button gets here with no solvable re-deal; the prompt hides Shuffle in that case.
+            ShowMessage("No solvable shuffle");
+            return;
+        }
+        ShowMessage(message);
         foreach (var tile in _tiles)
             if (!_board.IsRemoved(tile.Index)) TileFaces.Apply(tile.Visual, _board.GetKind(tile.Index));
         _hint = null;
+        UpdateNoMovesPrompt();
         RefreshTiles();
     }
 
@@ -250,7 +277,7 @@ public class GameScreen : Screen
         {
             _shownTiles = _board.RemainingCount;
             _shownMoves = moves;
-            _gum.StatsText.Text = $"{_shownTiles} tiles \u00b7 {moves} moves";
+            _gum.StatsText.Text = $"{_shownTiles} tiles \u00b7 {moves} pairs available";
         }
     }
 

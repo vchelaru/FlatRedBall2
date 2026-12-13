@@ -101,13 +101,27 @@ public sealed class Board
     /// </summary>
     public IReadOnlyList<(int A, int B)>? Shuffle(Random random)
     {
-        var remaining = Enumerable.Range(0, _positions.Length).Where(i => !_removed[i]).ToArray();
-        var pairKinds = remaining.Select(i => _kinds[i]).Order().Chunk(2).Select(c => c[0]).ToList();
-        if (!DealGenerator.TryDeal(_positions, remaining, pairKinds, random, DealGenerator.DefaultAttempts,
-                out var kinds, out var solution))
-            return null;
+        if (!TryRedeal(random, out var remaining, out var kinds, out var solution)) return null;
         foreach (var i in remaining) _kinds[i] = kinds[i];
         SelectedIndex = null;
         return solution;
+    }
+
+    /// <summary>
+    /// Whether the player has a move, has won, or is stuck; when stuck, also whether <see cref="Shuffle"/> can
+    /// help. Tries a re-deal to answer that but leaves faces unchanged.
+    /// </summary>
+    public MoveState GetMoveState(Random random)
+    {
+        if (IsWon) return MoveState.Won;
+        if (FindAvailablePair() != null) return MoveState.HasMoves;
+        return TryRedeal(random, out _, out _, out _) ? MoveState.NoMovesCanShuffle : MoveState.NoMovesCannotShuffle;
+    }
+
+    private bool TryRedeal(Random random, out int[] remaining, out int[] kinds, out IReadOnlyList<(int A, int B)> solution)
+    {
+        remaining = Enumerable.Range(0, _positions.Length).Where(i => !_removed[i]).ToArray();
+        var pairKinds = remaining.Select(i => _kinds[i]).Order().Chunk(2).Select(c => c[0]).ToList();
+        return DealGenerator.TryDeal(_positions, remaining, pairKinds, random, DealGenerator.DefaultAttempts, out kinds, out solution);
     }
 }
