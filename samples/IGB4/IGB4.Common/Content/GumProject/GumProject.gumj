@@ -304,6 +304,11 @@
       "LinkType": 0
     },
     {
+      "Name": "PlayfieldFrameGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
       "Name": "PlayfieldGum",
       "ElementType": 1,
       "LinkType": 0
