@@ -4,20 +4,236 @@
   <BaseType>Container</BaseType>
   <State>
     <Name>Default</Name>
+    <Variable Type="int" Name="Card.Alpha2" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.Blue2" SetsValue="true">
+      <Value xsi:type="xsd:int">196</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.CornerRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">32</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.DropshadowAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">120</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.DropshadowBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.DropshadowBlur" SetsValue="true">
+      <Value xsi:type="xsd:float">30</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.DropshadowGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.DropshadowOffsetX" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.DropshadowOffsetY" SetsValue="true">
+      <Value xsi:type="xsd:float">14</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.DropshadowRed" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.FillAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.FillBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">248</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.FillGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">254</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.FillRed" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.GradientX1" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.GradientX2" SetsValue="true">
+      <Value xsi:type="xsd:float">100</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="Card.GradientX2Units" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.GradientY1" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.GradientY2" SetsValue="true">
+      <Value xsi:type="xsd:float">100</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="Card.GradientY2Units" SetsValue="true">
+      <Value xsi:type="xsd:int">3</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.Green2" SetsValue="true">
+      <Value xsi:type="xsd:int">224</Value>
+    </Variable>
+    <Variable Type="bool" Name="Card.HasDropshadow" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">600</Value>
+    </Variable>
+    <Variable Type="bool" Name="Card.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="int" Name="Card.Red2" SetsValue="true">
+      <Value xsi:type="xsd:int">233</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="bool" Name="Card.UseGradient" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">580</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="Card.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="Card.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="Card.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="Card.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="Card.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">7</Value>
+    </Variable>
     <Variable Type="float" Name="Height" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="HeightUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
     </Variable>
-    <Variable Type="float" Name="ReplayButton.Height" SetsValue="true">
-      <Value xsi:type="xsd:float">90</Value>
+    <Variable Type="int" Name="HintsLabel.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">106</Value>
+    </Variable>
+    <Variable IsFont="true" Type="string" Name="HintsLabel.Font" SetsValue="true">
+      <Value xsi:type="xsd:string">Fonts/LiberationSans-Regular.ttf</Value>
+    </Variable>
+    <Variable Type="int" Name="HintsLabel.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">22</Value>
+    </Variable>
+    <Variable Type="int" Name="HintsLabel.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">122</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsLabel.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">30</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="HintsLabel.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="HintsLabel.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
+    <Variable Type="string" Name="HintsLabel.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="int" Name="HintsLabel.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">91</Value>
+    </Variable>
+    <Variable Type="string" Name="HintsLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">hints</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="HintsLabel.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsLabel.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">160</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsLabel.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="HintsLabel.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="HintsLabel.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsLabel.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">222</Value>
+    </Variable>
+    <Variable Type="int" Name="HintsValue.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">74</Value>
+    </Variable>
+    <Variable IsFont="true" Type="string" Name="HintsValue.Font" SetsValue="true">
+      <Value xsi:type="xsd:string">Fonts/LiberationSans-Regular.ttf</Value>
+    </Variable>
+    <Variable Type="int" Name="HintsValue.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">40</Value>
+    </Variable>
+    <Variable Type="int" Name="HintsValue.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">42</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsValue.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="HintsValue.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="HintsValue.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="string" Name="HintsValue.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="int" Name="HintsValue.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="string" Name="HintsValue.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">0</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="HintsValue.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsValue.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">160</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsValue.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="HintsValue.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="HintsValue.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="HintsValue.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">170</Value>
+    </Variable>
+    <Variable Type="string" Name="MenuButton.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="string" Name="MenuButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Menu</Value>
+    </Variable>
+    <Variable Type="float" Name="MenuButton.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="MenuButton.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="MenuButton.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="MenuButton.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">450</Value>
+    </Variable>
+    <Variable Type="string" Name="ReplayButton.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
     </Variable>
     <Variable Type="string" Name="ReplayButton.Text" SetsValue="true">
       <Value xsi:type="xsd:string">Replay</Value>
     </Variable>
-    <Variable Type="float" Name="ReplayButton.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">280</Value>
+    <Variable Type="float" Name="ReplayButton.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
     </Variable>
     <Variable Type="HorizontalAlignment" Name="ReplayButton.XOrigin" SetsValue="true">
       <Value xsi:type="xsd:int">1</Value>
@@ -26,10 +242,10 @@
       <Value xsi:type="xsd:int">6</Value>
     </Variable>
     <Variable Type="float" Name="ReplayButton.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">680</Value>
+      <Value xsi:type="xsd:float">330</Value>
     </Variable>
     <Variable Type="int" Name="Shade.FillAlpha" SetsValue="true">
-      <Value xsi:type="xsd:int">170</Value>
+      <Value xsi:type="xsd:int">150</Value>
     </Variable>
     <Variable Type="int" Name="Shade.FillBlue" SetsValue="true">
       <Value xsi:type="xsd:int">0</Value>
@@ -49,14 +265,251 @@
     <Variable Type="bool" Name="Shade.IsFilled" SetsValue="true">
       <Value xsi:type="xsd:boolean">true</Value>
     </Variable>
+    <Variable Type="float" Name="Shade.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
     <Variable Type="float" Name="Shade.Width" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="Shade.WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
     </Variable>
+    <Variable Type="int" Name="ShufflesLabel.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">106</Value>
+    </Variable>
+    <Variable IsFont="true" Type="string" Name="ShufflesLabel.Font" SetsValue="true">
+      <Value xsi:type="xsd:string">Fonts/LiberationSans-Regular.ttf</Value>
+    </Variable>
+    <Variable Type="int" Name="ShufflesLabel.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">22</Value>
+    </Variable>
+    <Variable Type="int" Name="ShufflesLabel.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">122</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesLabel.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">30</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="ShufflesLabel.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="ShufflesLabel.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
+    <Variable Type="string" Name="ShufflesLabel.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="int" Name="ShufflesLabel.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">91</Value>
+    </Variable>
+    <Variable Type="string" Name="ShufflesLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">shuffles</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="ShufflesLabel.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesLabel.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">160</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesLabel.X" SetsValue="true">
+      <Value xsi:type="xsd:float">170</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="ShufflesLabel.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="ShufflesLabel.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesLabel.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">222</Value>
+    </Variable>
+    <Variable Type="int" Name="ShufflesValue.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">74</Value>
+    </Variable>
+    <Variable IsFont="true" Type="string" Name="ShufflesValue.Font" SetsValue="true">
+      <Value xsi:type="xsd:string">Fonts/LiberationSans-Regular.ttf</Value>
+    </Variable>
+    <Variable Type="int" Name="ShufflesValue.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">40</Value>
+    </Variable>
+    <Variable Type="int" Name="ShufflesValue.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">42</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesValue.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="ShufflesValue.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="ShufflesValue.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="string" Name="ShufflesValue.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="int" Name="ShufflesValue.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="string" Name="ShufflesValue.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">0</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="ShufflesValue.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesValue.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">160</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesValue.X" SetsValue="true">
+      <Value xsi:type="xsd:float">170</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="ShufflesValue.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="ShufflesValue.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="ShufflesValue.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">170</Value>
+    </Variable>
     <Variable Type="State" Name="State" Category="States and Visibility" SetsValue="false">
       <Value xsi:type="xsd:string">Default</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeLabel.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">106</Value>
+    </Variable>
+    <Variable IsFont="true" Type="string" Name="TimeLabel.Font" SetsValue="true">
+      <Value xsi:type="xsd:string">Fonts/LiberationSans-Regular.ttf</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeLabel.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">22</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeLabel.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">122</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeLabel.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">30</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="TimeLabel.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="TimeLabel.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
+    <Variable Type="string" Name="TimeLabel.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeLabel.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">91</Value>
+    </Variable>
+    <Variable Type="string" Name="TimeLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">time</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="TimeLabel.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeLabel.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">160</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeLabel.X" SetsValue="true">
+      <Value xsi:type="xsd:float">-170</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="TimeLabel.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TimeLabel.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeLabel.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">222</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeValue.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">74</Value>
+    </Variable>
+    <Variable IsFont="true" Type="string" Name="TimeValue.Font" SetsValue="true">
+      <Value xsi:type="xsd:string">Fonts/LiberationSans-Regular.ttf</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeValue.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">40</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeValue.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">42</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeValue.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="TimeValue.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="TimeValue.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="string" Name="TimeValue.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="int" Name="TimeValue.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="string" Name="TimeValue.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">0</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="TimeValue.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeValue.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">160</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeValue.X" SetsValue="true">
+      <Value xsi:type="xsd:float">-170</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="TimeValue.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TimeValue.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="TimeValue.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">170</Value>
+    </Variable>
+    <Variable Type="int" Name="TitleText.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">65</Value>
+    </Variable>
+    <Variable IsFont="true" Type="string" Name="TitleText.Font" SetsValue="true">
+      <Value xsi:type="xsd:string">Fonts/LiberationSans-Regular.ttf</Value>
+    </Variable>
+    <Variable Type="int" Name="TitleText.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">48</Value>
+    </Variable>
+    <Variable Type="int" Name="TitleText.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">80</Value>
+    </Variable>
+    <Variable Type="float" Name="TitleText.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">60</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="TitleText.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="TitleText.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="string" Name="TitleText.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">Card</Value>
+    </Variable>
+    <Variable Type="int" Name="TitleText.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">8</Value>
+    </Variable>
+    <Variable Type="string" Name="TitleText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Level clear</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="TitleText.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="TitleText.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="TitleText.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="TitleText.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">48</Value>
     </Variable>
     <Variable Type="float" Name="Width" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
@@ -64,47 +517,17 @@
     <Variable Type="DimensionUnitType" Name="WidthUnits" SetsValue="true">
       <Value xsi:type="xsd:int">2</Value>
     </Variable>
-    <Variable Type="string" Name="WinHintsText.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">Hints used 0</Value>
-    </Variable>
-    <Variable Type="HorizontalAlignment" Name="WinHintsText.XOrigin" SetsValue="true">
-      <Value xsi:type="xsd:int">1</Value>
-    </Variable>
-    <Variable Type="PositionUnitType" Name="WinHintsText.XUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">6</Value>
-    </Variable>
-    <Variable Type="float" Name="WinHintsText.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">580</Value>
-    </Variable>
-    <Variable Type="string" Name="WinTimeText.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">Time 0:00</Value>
-    </Variable>
-    <Variable Type="HorizontalAlignment" Name="WinTimeText.XOrigin" SetsValue="true">
-      <Value xsi:type="xsd:int">1</Value>
-    </Variable>
-    <Variable Type="PositionUnitType" Name="WinTimeText.XUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">6</Value>
-    </Variable>
-    <Variable Type="float" Name="WinTimeText.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">520</Value>
-    </Variable>
-    <Variable Type="string" Name="WinTitleText.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">Cleared!</Value>
-    </Variable>
-    <Variable Type="HorizontalAlignment" Name="WinTitleText.XOrigin" SetsValue="true">
-      <Value xsi:type="xsd:int">1</Value>
-    </Variable>
-    <Variable Type="PositionUnitType" Name="WinTitleText.XUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">6</Value>
-    </Variable>
-    <Variable Type="float" Name="WinTitleText.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">420</Value>
-    </Variable>
   </State>
   <Instance Name="Shade" BaseType="Rectangle" />
-  <Instance Name="WinTitleText" BaseType="Controls/Label" />
-  <Instance Name="WinTimeText" BaseType="Controls/Label" />
-  <Instance Name="WinHintsText" BaseType="Controls/Label" />
-  <Instance Name="ReplayButton" BaseType="Controls/ButtonStandard" />
+  <Instance Name="Card" BaseType="Rectangle" />
+  <Instance Name="TitleText" BaseType="Text" />
+  <Instance Name="TimeValue" BaseType="Text" />
+  <Instance Name="TimeLabel" BaseType="Text" />
+  <Instance Name="HintsValue" BaseType="Text" />
+  <Instance Name="HintsLabel" BaseType="Text" />
+  <Instance Name="ShufflesValue" BaseType="Text" />
+  <Instance Name="ShufflesLabel" BaseType="Text" />
+  <Instance Name="ReplayButton" BaseType="PrimaryButtonGum" />
+  <Instance Name="MenuButton" BaseType="OutlineButtonGum" />
   <Behaviors />
 </ComponentSave>

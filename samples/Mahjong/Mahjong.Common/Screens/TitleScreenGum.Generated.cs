@@ -6,7 +6,7 @@ using Gum.GueDeriving;
 using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
-using Mahjong.Components.Controls;
+using Mahjong.Components;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace Mahjong.Screens;
@@ -39,9 +39,12 @@ partial class TitleScreenGum : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
-    public Label TitleText { get; protected set; }
-    public Label SubtitleText { get; protected set; }
-    public ButtonStandard PlayButton { get; protected set; }
+    public FeltGum Felt { get; protected set; }
+    public TileGum TileLeft { get; protected set; }
+    public TileGum TileCenter { get; protected set; }
+    public TileGum TileRight { get; protected set; }
+    public TextRuntime TitleText { get; protected set; }
+    public PillButtonGum PlayButton { get; protected set; }
 
     public TitleScreenGum(InteractiveGue visual) : base(visual)
     {
@@ -55,9 +58,12 @@ partial class TitleScreenGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        TitleText = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"TitleText");
-        SubtitleText = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"SubtitleText");
-        PlayButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"PlayButton");
+        Felt = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<FeltGum>(this.Visual,"Felt");
+        TileLeft = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<TileGum>(this.Visual,"TileLeft");
+        TileCenter = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<TileGum>(this.Visual,"TileCenter");
+        TileRight = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<TileGum>(this.Visual,"TileRight");
+        TitleText = this.Visual?.GetGraphicalUiElementByName("TitleText") as global::Gum.GueDeriving.TextRuntime;
+        PlayButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<PillButtonGum>(this.Visual,"PlayButton");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

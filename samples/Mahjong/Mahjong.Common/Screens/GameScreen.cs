@@ -1,4 +1,5 @@
 using FlatRedBall2;
+using FlatRedBall2.Rendering;
 using Mahjong.Components;
 using Mahjong.Entities;
 using Mahjong.Logic;
@@ -8,7 +9,8 @@ namespace Mahjong.Screens;
 
 public class GameScreen : Screen
 {
-    public static readonly Color FeltColor = new(28, 92, 56);
+    /// <summary>Behind the felt gradient; only shows in letterbox bars.</summary>
+    public static readonly Color LetterboxFelt = new(0x13, 0x4D, 0x33);
     public const string LayoutPath = "Content/Data/starter.layout.json";
 
     private Factory<Tile> _tileFactory = null!;
@@ -25,12 +27,19 @@ public class GameScreen : Screen
     /// <summary>Deal seed; null picks one from the engine's random. Set through MoveToScreen's configure.</summary>
     public int? Seed { get; set; }
     public int HintsUsed { get; private set; }
+    public int ShufflesUsed { get; private set; }
+    private Layer _boardLayer = null!;
     public Board Board => _board;
     public Deal Deal => _deal;
 
     public override void CustomInitialize()
     {
-        Camera.BackgroundColor = FeltColor;
+        Camera.BackgroundColor = LetterboxFelt;
+        var background = new Layer("Background");
+        var board = _boardLayer = new Layer("Board");
+        var hud = new Layer("Hud");
+        Layers.AddRange([background, board, hud]);
+        Add(new FeltGum(), background);
         _tuning = Tuning.Load();
         using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(LayoutPath)))
         {
@@ -47,8 +56,17 @@ public class GameScreen : Screen
         _gum.HintButton.Click += (_, _) => ShowHint();
         _gum.UndoButton.Click += (_, _) => Undo();
         _gum.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
+        _gum.BackButton.Click += (_, _) => MoveToScreen<TitleScreen>();
+        _gum.SettingsButton.Click += (_, _) => ShowMessage("No settings yet");
+        _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
+        var iconColor = _tuning.IconColorValue;
+        Icons.Draw(_gum.BackButton.IconArt, HudIcon.Back, iconColor);
+        Icons.Draw(_gum.SettingsButton.IconArt, HudIcon.Settings, iconColor);
+        Icons.Draw(_gum.HintButton.IconArt, HudIcon.Hint, iconColor);
+        Icons.Draw(_gum.UndoButton.IconArt, HudIcon.Undo, iconColor);
+        Icons.Draw(_gum.ShuffleButton.IconArt, HudIcon.Shuffle, iconColor);
         _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
-        Add(_gum);
+        Add(_gum, hud);
 
         RefreshTiles();
         // Content edits rebuild the board with the same deal; progress restarts.
@@ -73,6 +91,7 @@ public class GameScreen : Screen
             var p = positions[i];
             int index = i;
             var tile = _tileFactory.Create(t => t.Index = index);
+            tile.Layer = _boardLayer;
             tile.RestX = left + (p.X - minX) * halfW + p.Layer * _tuning.LayerOffsetX;
             tile.RestY = top - (p.Y - minY) * halfH + p.Layer * _tuning.LayerOffsetY;
             tile.X = tile.RestX;
@@ -157,6 +176,7 @@ public class GameScreen : Screen
     {
         if (_board.IsWon) return;
         var solution = _board.Shuffle(new Random(Engine.Random.Next()));
+        if (solution != null) ShufflesUsed++;
         ShowMessage(solution == null ? "No solvable shuffle: try Undo" : message);
         foreach (var tile in _tiles)
             if (!_board.IsRemoved(tile.Index)) TileFaces.Apply(tile.Visual, _board.GetKind(tile.Index));
@@ -173,8 +193,9 @@ public class GameScreen : Screen
     private void ShowWin()
     {
         var t = TimeSpan.FromSeconds(_elapsedSeconds);
-        _gum.WinOverlay.WinTimeText.Text = $"Time {(int)t.TotalMinutes}:{t.Seconds:00}";
-        _gum.WinOverlay.WinHintsText.Text = $"Hints used {HintsUsed}";
+        _gum.WinOverlay.TimeValue.Text = $"{(int)t.TotalMinutes}:{t.Seconds:00}";
+        _gum.WinOverlay.HintsValue.Text = HintsUsed.ToString();
+        _gum.WinOverlay.ShufflesValue.Text = ShufflesUsed.ToString();
         _gum.WinOverlay.IsVisible = true;
     }
 
@@ -192,15 +213,11 @@ public class GameScreen : Screen
         }
 
         int moves = _board.AvailableMoveCount;
-        if (_shownTiles != _board.RemainingCount)
+        if (_shownTiles != _board.RemainingCount || _shownMoves != moves)
         {
             _shownTiles = _board.RemainingCount;
-            _gum.TilesLeftText.Text = $"Tiles {_shownTiles}";
-        }
-        if (_shownMoves != moves)
-        {
             _shownMoves = moves;
-            _gum.MovesText.Text = $"Moves {moves}";
+            _gum.StatsText.Text = $"{_shownTiles} tiles \u00b7 {moves} moves";
         }
     }
 

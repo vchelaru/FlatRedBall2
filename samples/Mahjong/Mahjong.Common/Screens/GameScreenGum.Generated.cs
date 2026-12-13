@@ -7,7 +7,6 @@ using Gum.Managers;
 using Gum.Wireframe;
 using GumRuntime;
 using Mahjong.Components;
-using Mahjong.Components.Controls;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace Mahjong.Screens;
@@ -40,12 +39,14 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
-    public Label TilesLeftText { get; protected set; }
-    public Label MovesText { get; protected set; }
-    public Label MessageText { get; protected set; }
-    public ButtonStandard HintButton { get; protected set; }
-    public ButtonStandard UndoButton { get; protected set; }
-    public ButtonStandard ShuffleButton { get; protected set; }
+    public IconButtonGum BackButton { get; protected set; }
+    public IconButtonGum SettingsButton { get; protected set; }
+    public TextRuntime LevelText { get; protected set; }
+    public TextRuntime StatsText { get; protected set; }
+    public TextRuntime MessageText { get; protected set; }
+    public RoundButtonGum HintButton { get; protected set; }
+    public RoundButtonGum UndoButton { get; protected set; }
+    public RoundButtonGum ShuffleButton { get; protected set; }
     public WinOverlayGum WinOverlay { get; protected set; }
 
     public GameScreenGum(InteractiveGue visual) : base(visual)
@@ -60,12 +61,14 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
     protected override void ReactToVisualChanged()
     {
         base.ReactToVisualChanged();
-        TilesLeftText = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"TilesLeftText");
-        MovesText = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"MovesText");
-        MessageText = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"MessageText");
-        HintButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"HintButton");
-        UndoButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"UndoButton");
-        ShuffleButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"ShuffleButton");
+        BackButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<IconButtonGum>(this.Visual,"BackButton");
+        SettingsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<IconButtonGum>(this.Visual,"SettingsButton");
+        LevelText = this.Visual?.GetGraphicalUiElementByName("LevelText") as global::Gum.GueDeriving.TextRuntime;
+        StatsText = this.Visual?.GetGraphicalUiElementByName("StatsText") as global::Gum.GueDeriving.TextRuntime;
+        MessageText = this.Visual?.GetGraphicalUiElementByName("MessageText") as global::Gum.GueDeriving.TextRuntime;
+        HintButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<RoundButtonGum>(this.Visual,"HintButton");
+        UndoButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<RoundButtonGum>(this.Visual,"UndoButton");
+        ShuffleButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<RoundButtonGum>(this.Visual,"ShuffleButton");
         WinOverlay = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<WinOverlayGum>(this.Visual,"WinOverlay");
         CustomInitialize();
     }
