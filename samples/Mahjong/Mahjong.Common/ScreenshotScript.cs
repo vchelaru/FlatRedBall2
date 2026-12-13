@@ -47,10 +47,17 @@ internal sealed class ScreenshotScript
                         game1.TapTile(a);
                         game1.TapTile(b);
                     }
-                    // Select a free tile outside the hinted pair so both highlights show.
-                    var hint = game1.Board.FindAvailablePair();
-                    var select = Enumerable.Range(0, game1.Board.Count)
-                        .First(i => game1.Board.IsFree(i) && i != hint?.A && i != hint?.B);
+                    // Select a free tile outside the hinted pair so both highlights show. Prefer one with tiles
+                    // drawn over its edges (a higher layer beside it, the row below it), to show the outline on top.
+                    var board = game1.Board;
+                    var hint = board.FindAvailablePair();
+                    var select = Enumerable.Range(0, board.Count)
+                        .Where(i => board.IsFree(i) && i != hint?.A && i != hint?.B)
+                        .OrderByDescending(i => Enumerable.Range(0, board.Count).Count(j => j != i && !board.IsRemoved(j)
+                            && Math.Abs(board.GetPosition(j).X - board.GetPosition(i).X) <= 2
+                            && board.GetPosition(j).Y - board.GetPosition(i).Y is >= 0 and <= 2
+                            && board.GetPosition(j).Layer >= board.GetPosition(i).Layer))
+                        .First();
                     game1.TapTile(select);
                     game1.ShowHint();
                 }

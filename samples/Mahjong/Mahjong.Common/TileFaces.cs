@@ -1,22 +1,28 @@
+using Gum.GueDeriving;
 using Gum.Wireframe;
 using Mahjong.Components;
 using Mahjong.Logic;
+using Mahjong.Rendering;
 using static Mahjong.ShapeArt;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace Mahjong;
 
 /// <summary>
-/// The one place that turns a tile kind into its face: traditional Hong Kong style. Faces are Gum shapes and
-/// text drawn into <c>TileGum.FaceArt</c>. Swapping to a sprite atlas later means replacing <see cref="Apply"/> only.
+/// The one place that turns a tile kind into its face: traditional Hong Kong style art plus a corner index
+/// (<see cref="TileIndex"/>) for players who don't read Chinese. Faces are Gum shapes and text drawn into
+/// <c>TileGum.FaceArt</c>.
 /// </summary>
 /// <remarks>
 /// Chinese characters come from <c>Fonts/NotoSerifSC-Mahjong.ttf</c>, a subset of Noto Serif SC (SIL OFL) holding
-/// only 一二三四伍五六七八九萬東南西北中發. A new glyph needs the subset rebuilt from the full font.
+/// only 一二三四伍五六七八九萬東南西北中發. Index labels come from <c>Fonts/NotoSansSC-Bold-Index.otf</c>, Noto Sans SC
+/// Bold (SIL OFL) subset to <c>0123456789ESWNRGh</c> (<c>pyftsubset NotoSansSC-Bold.otf --text=... --layout-features=*</c>).
+/// A new glyph needs its subset rebuilt from the full font, and a new index glyph needs an <c>IndexInk</c> entry.
 /// </remarks>
 internal static class TileFaces
 {
     private const string CjkFont = "Fonts/NotoSerifSC-Mahjong.ttf";
+    private const string IndexFont = "Fonts/NotoSansSC-Bold-Index.otf";
     private static readonly string[] Numerals = ["一", "二", "三", "四", "伍", "六", "七", "八", "九"];
     private static readonly string[] Winds = ["東", "南", "西", "北"];
     private static readonly Color Blue = new(0x1F, 0x3F, 0x8F);
@@ -67,6 +73,66 @@ internal static class TileFaces
         var art = tile.FaceArt;
         Clear(art);
 
+        var (label, chip) = TileIndex.For(kind);
+        // The traditional art shrinks toward the bottom-right to clear the index corner. Chips need the most
+        // room; the white dragon's frame fills the face, so it shrinks further to clear its "Wh".
+        float s = chip != IndexChip.None ? 0.78f : kind == TileKinds.Count - 1 ? 0.76f : 0.84f;
+        var box = new ContainerRuntime { Width = 0, Height = 0, X = w * (1 - s) * 0.85f, Y = h * (1 - s) * 0.95f };
+        box.Parent = art;
+        DrawArt(box, kind, w * s, h * s);
+        DrawIndex(art, kind, label, chip, w, h);
+    }
+
+    private static void DrawIndex(GraphicalUiElement art, int kind, string label, IndexChip chip, float w, float h)
+    {
+        var suit = TileKinds.GetSuit(kind);
+        int rank = TileKinds.GetRank(kind);
+        var color = suit switch
+        {
+            Suit.Dots => Blue,
+            Suit.Bamboo => Green,
+            Suit.Characters => Red,
+            Suit.Dragon => rank == 1 ? Red : rank == 2 ? Green : Blue,
+            _ => Ink,
+        };
+        int size = Size(w, label.Length > 1 ? 0.21f : 0.3f);
+        if (chip == IndexChip.None)
+        {
+            IndexText(art, label, w * 0.18f, h * 0.16f, size, color);
+            return;
+        }
+        // A pale chip sized to the numeral's ink (figure height is 0.75 of the font size).
+        float cx = w * 0.205f, cy = h * 0.185f;
+        float chipH = size * 0.75f + w * 0.09f, chipW = size * 0.55f + w * 0.09f, square = MathF.Max(chipH, chipW);
+        var fill = Color.Lerp(Ivory, color, 0.16f);
+        switch (chip)
+        {
+            case IndexChip.Circle: Disc(art, cx, cy, square / 2, fill); break;
+            case IndexChip.Capsule: Box(art, cx, cy, chipW, chipH + w * 0.04f, fill, chipW / 2); break;
+            default: Box(art, cx, cy, square, square, fill, w * 0.025f); break;
+        }
+        IndexText(art, label, cx, cy, size, color);
+    }
+
+    // Ink-center offset of each index glyph from Gum's line-box center, as a fraction of font size (+Y is down),
+    // measured from a render of IndexFont. Gum centers the line box, so lining figures sit about 6% low.
+    private static readonly Dictionary<string, (float X, float Y)> IndexInk = new()
+    {
+        ["1"] = (0.032f, 0.060f), ["2"] = (0.012f, 0.052f), ["3"] = (0.000f, 0.052f), ["4"] = (-0.004f, 0.060f),
+        ["5"] = (0.008f, 0.052f), ["6"] = (0.012f, 0.052f), ["7"] = (0.016f, 0.060f), ["8"] = (0.028f, 0.052f),
+        ["9"] = (0.020f, 0.056f), ["E"] = (0.040f, 0.064f), ["S"] = (0.028f, 0.056f), ["W"] = (0.008f, 0.064f),
+        ["N"] = (0.044f, 0.064f), ["R"] = (0.048f, 0.064f), ["G"] = (0.020f, 0.056f), ["Wh"] = (-0.016f, 0.040f),
+    };
+
+    /// <summary>An index label whose ink, not its line box, is centered on (cx, cy).</summary>
+    private static void IndexText(GraphicalUiElement art, string text, float cx, float cy, int size, Color color)
+    {
+        var (dx, dy) = IndexInk[text];
+        Glyph(art, text, cx - dx * size, cy - dy * size, size * 3, size * 2, IndexFont, size, color);
+    }
+
+    private static void DrawArt(GraphicalUiElement art, int kind, float w, float h)
+    {
         var rank = TileKinds.GetRank(kind);
         switch (TileKinds.GetSuit(kind))
         {

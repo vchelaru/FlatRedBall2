@@ -33,6 +33,7 @@ public class GameScreen : Screen
     public int HintsUsed { get; private set; }
     public int ShufflesUsed { get; private set; }
     private Layer _boardLayer = null!;
+    private Layer _outlineLayer = null!;
     private FeltGum _felt = null!;
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
@@ -45,8 +46,10 @@ public class GameScreen : Screen
         Camera.BackgroundColor = LetterboxFelt;
         var background = new Layer("Background");
         var board = _boardLayer = new Layer("Board");
+        // Selected, hinted and hovered outlines draw above the whole board, so stacked neighbors never cover them.
+        var outlines = _outlineLayer = new Layer("Outlines");
         var hud = new Layer("Hud");
-        Layers.AddRange([background, board, hud]);
+        Layers.AddRange([background, board, outlines, hud]);
         Add(_felt = new FeltGum(), background);
         _tuning = Tuning.Load();
         using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(Levels.LayoutPath(Level))))
@@ -136,6 +139,7 @@ public class GameScreen : Screen
             int index = i;
             var tile = _tileFactory.Create(t => t.Index = index);
             tile.Layer = _boardLayer;
+            tile.OutlineLayer = _outlineLayer;
             (tile.RestX, tile.RestY) = _geometry.TopLeft(p);
             tile.X = tile.RestX;
             tile.Y = tile.RestY;

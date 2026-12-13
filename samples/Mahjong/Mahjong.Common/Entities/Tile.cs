@@ -28,6 +28,16 @@ public class Tile : Entity
     /// <summary>Index into the <see cref="Logic.Board"/>. Set through <c>Create(t => t.Index = i)</c>.</summary>
     public int Index { get; set; }
 
+    /// <summary>
+    /// Layer for the selected/hinted/hovered outline, above the board so neighbors drawn later never cover it.
+    /// Set after <see cref="Entity.Layer"/>, which moves every sprite, the outline included.
+    /// </summary>
+    public FlatRedBall2.Rendering.Layer? OutlineLayer
+    {
+        get => _highlight.Layer;
+        set => _highlight.Layer = value;
+    }
+
     public float RestX { get; set; }
     public float RestY { get; set; }
 
