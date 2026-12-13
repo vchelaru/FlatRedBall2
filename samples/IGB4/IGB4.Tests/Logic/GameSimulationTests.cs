@@ -62,7 +62,7 @@ public class GameSimulationTests
         landed.Count.ShouldBe(1);
         sim.Shots.ShouldBeEmpty();
         // The event carries what the score popup shows: exactly what the shot added.
-        landed[0].Points.ShouldBe(sim.Shooters[0].Score.Score);
+        landed[0].Score.Points.ShouldBe(sim.Shooters[0].Score.Score);
         // Either the shot's ball sits in its cell, or it matched and was removed with its group.
         var resolution = landed[0].Resolution;
         if (sim.Grid.TryGetColor(resolution.AttachedCell, out int color))
@@ -79,5 +79,23 @@ public class GameSimulationTests
         sim.Step(Step, new[] { new ShooterCommand(MathF.PI / 2f, true, false), new ShooterCommand(MathF.PI / 2f, true, false) });
 
         sim.Shots.Select(s => s.ShooterIndex).ShouldBe(new[] { 0, 1 });
+    }
+
+    [Fact]
+    public void Step_ShotOffSideWall_LandsTaggedBank()
+    {
+        var sim = Create(seed: 3);
+        var landed = new List<ShotLanded>();
+
+        // Aimed hard right (clamped short of horizontal), it hits the right wall before the grid.
+        sim.Step(Step, Commands(1, fire: true, aim: 0f));
+        for (int frame = 0; frame < 240 && landed.Count == 0; frame++)
+        {
+            sim.Step(Step, Commands(1, fire: false, aim: 0f));
+            landed.AddRange(sim.Events.OfType<ShotLanded>());
+        }
+
+        landed.Count.ShouldBe(1);
+        landed[0].Shot.WallBounces.ShouldBeGreaterThan(0);
     }
 }

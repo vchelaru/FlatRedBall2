@@ -60,9 +60,11 @@ public class GameScreen : Screen
     private float _shownMultiplier = -1f;
     private Layer _hudLayer = null!;
     private readonly List<ScorePopup> _popups = new();
-    // ScorePopupGum's authored full size and outline, in design units.
+    // ScorePopupGum's authored full sizes and outlines, in design units.
     private float _popupFontSize;
     private float _popupOutline;
+    private float _tagFontSize;
+    private float _tagOutline;
 
     private sealed class ScorePopup
     {
@@ -199,12 +201,14 @@ public class GameScreen : Screen
         Add(_pause, topLayer);
         _playQr = new QrCodeSprite(_pause.QrCode, PlayUrl);
 
-        // Builds both popup rasters now; the first scoring shot would otherwise stall on them.
+        // Builds all popup rasters now; the first scoring shot would otherwise stall on them.
         var warm = new ScorePopupGum();
         _popupFontSize = warm.AmountText.FontSize;
         _popupOutline = warm.AmountText.OutlineThickness;
-        ApplyPopupFont(warm.AmountText, ScorePopupPlacement.MaxPopScale);
-        ApplyPopupFont(new ScorePopupGum().AmountText, 1f);
+        _tagFontSize = warm.TagsText.FontSize;
+        _tagOutline = warm.TagsText.OutlineThickness;
+        ApplyPopupFonts(warm, ScorePopupPlacement.MaxPopScale);
+        ApplyPopupFonts(new ScorePopupGum(), 1f);
     }
 
     public override void CustomActivity(FrameTime time)
@@ -234,18 +238,28 @@ public class GameScreen : Screen
 
     // On the overlay the font is in screen pixels; see ScorePopupPlacement.OverlayFont for the two rasters.
     // Font setters re-resolve the font even for an equal value, so only changed values are written.
-    private void ApplyPopupFont(Gum.GueDeriving.TextRuntime text, float popScale)
+    private void ApplyPopupFonts(ScorePopupGum popup, float popScale)
     {
-        var font = ScorePopupPlacement.OverlayFont(popScale, _popupFontSize, _popupOutline, Camera.PixelsPerUnit);
+        ApplyPopupFont(popup.AmountText, popScale, _popupFontSize, _popupOutline);
+        ApplyPopupFont(popup.TagsText, popScale, _tagFontSize, _tagOutline);
+    }
+
+    private void ApplyPopupFont(Gum.GueDeriving.TextRuntime text, float popScale, float fontSize, float outline)
+    {
+        var font = ScorePopupPlacement.OverlayFont(popScale, fontSize, outline, Camera.PixelsPerUnit);
         if (text.FontSize != font.FontSize) text.FontSize = font.FontSize;
         if (text.OutlineThickness != font.Outline) text.OutlineThickness = font.Outline;
         text.FontScale = font.FontScale;
     }
 
-    private void SpawnScorePopup(int points, Vector2 anchor)
+    private void SpawnScorePopup(ShotScore score, Vector2 anchor)
     {
         var visual = new ScorePopupGum();
-        visual.AmountText.Text = $"+{points:N0}";
+        visual.AmountText.Text = $"+{score.Points:N0}";
+        // Bank, split and combo lines under the points; hidden when the shot earned none, so the stack holds only the points.
+        string tags = ShotBonus.Label(score.Tags, score.Combo);
+        visual.TagsText.Text = tags;
+        visual.TagsText.Visible = tags.Length > 0;
         var popup = new ScorePopup
         {
             Visual = visual,
@@ -278,9 +292,8 @@ public class GameScreen : Screen
 
     private void UpdateScorePopup(ScorePopup popup)
     {
-        var text = popup.Visual.AmountText;
         // The popup's origin is its center, so scaling grows it in place.
-        ApplyPopupFont(text, popup.Scale);
+        ApplyPopupFonts(popup.Visual, popup.Scale);
         // Converted every frame, not once, so the popup stays over its balls when the window resizes.
         var world = ScorePopupPlacement.WorldPositionAt(popup.Anchor, popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupRise);
         var backBuffer = Engine.GraphicsDevice.PresentationParameters;
@@ -290,7 +303,9 @@ public class GameScreen : Screen
             Camera.OrthogonalWidth * pixelsPerUnit, Camera.OrthogonalHeight * pixelsPerUnit);
         popup.Visual.Visual.X = screen.X;
         popup.Visual.Visual.Y = screen.Y;
-        text.Alpha = (int)(255 * PopupFade.Alpha(popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupFadeSeconds));
+        int alpha = (int)(255 * PopupFade.Alpha(popup.Age, _tuning.ScorePopupSeconds, _tuning.ScorePopupFadeSeconds));
+        popup.Visual.AmountText.Alpha = alpha;
+        popup.Visual.TagsText.Alpha = alpha;
     }
 
     private void StepSimulation(float deltaSeconds)
@@ -337,10 +352,10 @@ public class GameScreen : Screen
                 var ball = _shotBalls[landed.Shot.Id];
                 _shotBalls.Remove(landed.Shot.Id);
                 _gridBalls[landed.Resolution.AttachedCell] = ball;
-                if (landed.Points > 0 && landed.Shot.ShooterIndex == 0)
+                if (landed.Score.Points > 0 && landed.Shot.ShooterIndex == 0)
                 {
                     var popped = landed.Resolution.Matched.Select(m => _sim.ToWorld(m.Cell)).ToList();
-                    SpawnScorePopup(landed.Points, ScorePopupPlacement.Anchor(popped));
+                    SpawnScorePopup(landed.Score, ScorePopupPlacement.Anchor(popped));
                 }
                 if (landed.Resolution.IsMatch)
                 {
