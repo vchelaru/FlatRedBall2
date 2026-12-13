@@ -4,13 +4,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using FlatRedBall2;
 using FlatRedBall2.Rendering;
-using Gum.DataTypes;
 using Gum.Forms.Controls;
-using Gum.GueDeriving;
 using Gum.Wireframe;
 using System.Numerics;
 using Solitaire.Board;
 using Solitaire.Cards;
+using Solitaire.Components;
 using Solitaire.Components.Controls;
 using Solitaire.Entities;
 using Gum;
@@ -75,8 +74,9 @@ public class GameScreen : Screen
     private float _layoutCanvasHeight;
     private bool _layoutIsPortrait;
 
+    private HudButton _restartButton = null!;
     // Web only, hidden where the browser can't go fullscreen (iPhone Safari).
-    private ButtonStandard? _fullscreenButton;
+    private HudButton? _fullscreenButton;
 
     public override void CustomInitialize()
     {
@@ -101,8 +101,7 @@ public class GameScreen : Screen
             _gum.Tableau4, _gum.Tableau5, _gum.Tableau6,
         };
 
-        _gum.RestartGameButton.Click += (_, _) => StartNewGame();
-        CaptureAuthoredRestartButton();
+        CreateRestartButton();
         CreateFullscreenButton();
 
         UpdateBoardFit();
@@ -193,7 +192,7 @@ public class GameScreen : Screen
             foreach (var entity in _cardFactory.Instances) entity.StopMove();
             RebuildVisuals(animate: false);
         }
-        UpdateFullscreenButtonText();
+        UpdateFullscreenButton();
 
         // The win overlay's New Game button is processed by Forms input
         // independently of CustomActivity; suspending gameplay input while
@@ -279,57 +278,25 @@ public class GameScreen : Screen
         _layoutIsPortrait = _isPortrait;
     }
 
-    // Touch-sized buttons where BoardLayout.Hud has a spot for them, else the compact ones authored
-    // in Gum (desktop-shaped landscape windows, where a mouse is the likely pointer).
     private void ApplyHudLayout(float canvasWidth)
     {
-        var restart = _gum.RestartGameButton.Visual;
-        var fullscreen = _fullscreenButton?.Visual;
-
-        if (BoardLayout.Hud(_isPortrait, canvasWidth) is { } hud)
-        {
-            SetButtonGeometry(restart, -hud.Right, hud.Top, hud.Width, DimensionUnitType.Absolute, hud.Height, hud.FontSize);
-            if (fullscreen != null)
-            {
-                float x = hud.IsStacked ? -hud.Right : -(hud.Right + hud.Width + hud.Spacing);
-                float y = hud.IsStacked ? hud.Top + hud.Height + hud.Spacing : hud.Top;
-                SetButtonGeometry(fullscreen, x, y, hud.Width, DimensionUnitType.Absolute, hud.Height, hud.FontSize);
-            }
-        }
-        else
-        {
-            var a = _authoredRestartButton;
-            SetButtonGeometry(restart, a.X, a.Y, a.Width, a.HeightUnits, a.Height, a.FontSize);
-            if (fullscreen != null)
-                SetButtonGeometry(fullscreen, a.X - a.Width - 10f, a.Y, a.Width, a.HeightUnits, a.Height, a.FontSize);
-        }
+        var hud = BoardLayout.Hud(_isPortrait, canvasWidth);
+        PlaceHudButton(_restartButton, hud, slot: 0);
+        if (_fullscreenButton != null) PlaceHudButton(_fullscreenButton, hud, slot: 1);
     }
 
-    private static void SetButtonGeometry(GraphicalUiElement visual, float x, float y, float width,
-        DimensionUnitType heightUnits, float height, int fontSize)
+    private static void PlaceHudButton(HudButton button, HudLayout hud, int slot)
     {
-        visual.X = x;
-        visual.Y = y;
-        visual.Width = width;
-        visual.HeightUnits = heightUnits;
-        visual.Height = height;
-        // FontSize re-resolves the font on every assignment, so only write a change.
-        if (ButtonText(visual) is { } text && text.FontSize != fontSize) text.FontSize = fontSize;
+        button.Visual.X = hud.SlotLeft(slot);
+        button.Visual.Y = hud.SlotTop(slot);
+        button.SetSize(hud.Width, hud.Height, hud.FontSize);
     }
 
-    private static TextRuntime? ButtonText(GraphicalUiElement buttonVisual) =>
-        buttonVisual.GetGraphicalUiElementByName("TextInstance") as TextRuntime;
-
-    private readonly record struct AuthoredButton(float X, float Y, float Width, DimensionUnitType HeightUnits,
-        float Height, int FontSize);
-
-    private AuthoredButton _authoredRestartButton;
-
-    private void CaptureAuthoredRestartButton()
+    private void CreateRestartButton()
     {
-        var v = _gum.RestartGameButton.Visual;
-        _authoredRestartButton = new AuthoredButton(v.X, v.Y, v.Width, v.HeightUnits, v.Height,
-            (int)(ButtonText(v)?.FontSize ?? 14));
+        _restartButton = new HudButton("../Icons/rotate-ccw.svg") { Text = "Restart Game" };
+        _restartButton.Click += (_, _) => StartNewGame();
+        _gum.AddChild(_restartButton);
     }
 
     // --- Fullscreen (web) -------------------------------------------------------------
@@ -338,16 +305,9 @@ public class GameScreen : Screen
     {
         if (!OperatingSystem.IsBrowser() || !Engine.IsFullscreenSupported) return;
 
-        _fullscreenButton = new ButtonStandard();
-        var restart = _gum.RestartGameButton.Visual;
-        var visual = _fullscreenButton.Visual;
-        visual.XUnits = restart.XUnits;
-        visual.XOrigin = restart.XOrigin;
-        visual.YUnits = restart.YUnits;
-        visual.YOrigin = restart.YOrigin;
-        // X, Y and size come from ApplyHudLayout.
+        _fullscreenButton = new HudButton(MaximizeIcon);
         _gum.AddChild(_fullscreenButton);
-        UpdateFullscreenButtonText();
+        UpdateFullscreenButton();
 
         // Runs in the frame after the tap; the browser still counts the tap as the user gesture
         // that fullscreen requires.
@@ -362,10 +322,20 @@ public class GameScreen : Screen
         };
     }
 
-    private void UpdateFullscreenButtonText()
+    private const string MaximizeIcon = "../Icons/maximize.svg";
+    private const string MinimizeIcon = "../Icons/minimize.svg";
+
+    private void UpdateFullscreenButton()
     {
         if (_fullscreenButton is null) return;
-        _fullscreenButton.Text = Engine.DisplaySettings.WindowMode == WindowMode.Windowed ? "Fullscreen" : "Exit Fullscreen";
+        bool windowed = Engine.DisplaySettings.WindowMode == WindowMode.Windowed;
+        string text = windowed ? "Fullscreen" : "Exit Fullscreen";
+        // Text and the icon's SourceFile re-parse on every assignment, so only write a change.
+        if (_fullscreenButton.Text != text)
+        {
+            _fullscreenButton.Text = text;
+            _fullscreenButton.IconFile = windowed ? MaximizeIcon : MinimizeIcon;
+        }
     }
 
     // --- Initial spawn ----------------------------------------------------------------

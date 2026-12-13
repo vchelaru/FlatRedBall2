@@ -479,48 +479,6 @@
           "ValueAsFloat": 51
         },
         {
-          "Name": "RestartGameButton.Text",
-          "Type": "string",
-          "SetsValue": true,
-          "ValueAsString": "Restart Game"
-        },
-        {
-          "Name": "RestartGameButton.X",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": -54
-        },
-        {
-          "Name": "RestartGameButton.XOrigin",
-          "Type": "HorizontalAlignment",
-          "SetsValue": true,
-          "ValueAsInt": 2
-        },
-        {
-          "Name": "RestartGameButton.XUnits",
-          "Type": "PositionUnitType",
-          "SetsValue": true,
-          "ValueAsInt": 4
-        },
-        {
-          "Name": "RestartGameButton.Y",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 11
-        },
-        {
-          "Name": "RestartGameButton.YOrigin",
-          "Type": "VerticalAlignment",
-          "SetsValue": true,
-          "ValueAsInt": 0
-        },
-        {
-          "Name": "RestartGameButton.YUnits",
-          "Type": "PositionUnitType",
-          "SetsValue": true,
-          "ValueAsInt": 1
-        },
-        {
           "Name": "StockSlot.CornerRadius",
           "Type": "float",
           "SetsValue": true,
@@ -1355,10 +1313,6 @@
     {
       "Name": "TableauContainer",
       "BaseType": "Container"
-    },
-    {
-      "Name": "RestartGameButton",
-      "BaseType": "Controls/ButtonStandard"
     }
   ],
   "Events": [],

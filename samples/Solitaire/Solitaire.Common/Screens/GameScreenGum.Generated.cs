@@ -57,7 +57,6 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
     public ContainerRuntime StockWasteContainer { get; protected set; }
     public ContainerRuntime FoundationContainer { get; protected set; }
     public ContainerRuntime TableauContainer { get; protected set; }
-    public ButtonStandard RestartGameButton { get; protected set; }
 
     public GameScreenGum(InteractiveGue visual) : base(visual)
     {
@@ -88,7 +87,6 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
         StockWasteContainer = this.Visual?.GetGraphicalUiElementByName("StockWasteContainer") as global::Gum.GueDeriving.ContainerRuntime;
         FoundationContainer = this.Visual?.GetGraphicalUiElementByName("FoundationContainer") as global::Gum.GueDeriving.ContainerRuntime;
         TableauContainer = this.Visual?.GetGraphicalUiElementByName("TableauContainer") as global::Gum.GueDeriving.ContainerRuntime;
-        RestartGameButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ButtonStandard>(this.Visual,"RestartGameButton");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

@@ -385,6 +385,22 @@ public partial class FlatRedBallService
     internal static string ToTitleContainerPath(string path) => path.TrimStart('/', '\\');
 
     /// <summary>
+    /// How Gum reads files on this host, or null to keep Gum's own routing. A browser has no
+    /// filesystem, so reads go through TitleContainer (HTTP on BlazorGL). Desktop reads absolute
+    /// paths from disk, which TitleContainer rejects; it gets an explicit reader because a
+    /// <c>.gumpkg</c> bundle sends every file it doesn't contain to the previously installed hook
+    /// and throws when there is none. Android and iOS already route to TitleContainer in Gum.
+    /// </summary>
+    internal static Func<string, System.IO.Stream>? GumFileReader(bool isBrowserHost)
+    {
+        if (isBrowserHost)
+            return path => Microsoft.Xna.Framework.TitleContainer.OpenStream(ToTitleContainerPath(path));
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
+            return null;
+        return System.IO.File.OpenRead;
+    }
+
+    /// <summary>
     /// Reads <see cref="EngineInitSettings.UseFontOversampling"/>, defaulting to <c>false</c> when no
     /// settings were given. Extracted as a pure function so the opt-in default is testable without a
     /// real <c>GraphicsDevice</c>.
@@ -553,16 +569,12 @@ public partial class FlatRedBallService
 
         StartupTiming.EndPhase();
 
-        // A browser has no real filesystem — content lives behind TitleContainer (HTTP on BlazorGL).
-        // Gum's FileManager reads from disk by default, so install the hook explicitly so Gum reads
-        // (loose .gumx, .gumpkg, textures, fonts, CSV/RESX) resolve against deployed content. Every
-        // other host keeps Gum's own routing: desktop reads absolute paths from disk (TitleContainer
-        // rejects them), and Android/iOS already route to TitleContainer. Compose with any
-        // pre-existing host hook so we don't clobber a game that has set up its own asset bundling.
-        if (IsBrowserHost && ToolsUtilities.FileManager.CustomGetStreamFromFile == null)
+        // Installed before Gum loads so a .gumpkg bundle, which takes over this hook and hands it
+        // its misses, can still read loose files. Compose with any pre-existing host hook so we
+        // don't clobber a game that has set up its own asset bundling.
+        if (ToolsUtilities.FileManager.CustomGetStreamFromFile == null)
         {
-            ToolsUtilities.FileManager.CustomGetStreamFromFile = path =>
-                Microsoft.Xna.Framework.TitleContainer.OpenStream(ToTitleContainerPath(path));
+            ToolsUtilities.FileManager.CustomGetStreamFromFile = GumFileReader(IsBrowserHost);
         }
 
         // A Glue project names its own Gum project, but only after it has been read — and Gum will

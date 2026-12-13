@@ -59,19 +59,28 @@ public class BoardLayoutTests
     {
         var hud = BoardLayout.Hud(isPortrait: true, canvasWidth: BoardLayout.PortraitBoardWidth);
 
-        hud.ShouldNotBeNull();
-        (hud.Value.Height * PhonePortraitCssPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
+        (hud.Height * PhonePortraitCssPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
+    }
+
+    [Theory]
+    [InlineData(624f)]  // phone: width pinned
+    [InlineData(822f)]  // 829x913 window: height pinned, felt on both sides of the board
+    public void Hud_Portrait_RowSpansExactlyTheBoardWidth(float canvasWidth)
+    {
+        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth);
+
+        hud.IsStacked.ShouldBeFalse();
+        (hud.SlotLeft(0) + hud.Width).ShouldBe(BoardLayout.BoardRight(isPortrait: true, canvasWidth), 0.01f);
+        hud.SlotLeft(1).ShouldBe(BoardLayout.ColumnLeft(isPortrait: true, canvasWidth, 0), 0.01f);
     }
 
     [Fact]
     public void Hud_Portrait_RowSitsBelowSafeTopAndAboveTheBoard()
     {
-        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth: BoardLayout.PortraitBoardWidth)!.Value;
+        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth: BoardLayout.PortraitBoardWidth);
 
-        hud.IsStacked.ShouldBeFalse();
         hud.Top.ShouldBeGreaterThanOrEqualTo(BoardLayout.PortraitSafeTop);
         (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(isPortrait: true));
-        (hud.Right + 2 * hud.Width + hud.Spacing).ShouldBeLessThanOrEqualTo(BoardLayout.PortraitBoardWidth);
     }
 
     [Fact]
@@ -97,19 +106,27 @@ public class BoardLayoutTests
         float canvasWidth = BoardLayout.LandscapeBoardHeight * 812f / 375f;
         float cssPerUnit = 375f / BoardLayout.LandscapeBoardHeight;
 
-        var hud = BoardLayout.Hud(isPortrait: false, canvasWidth)!.Value;
+        var hud = BoardLayout.Hud(isPortrait: false, canvasWidth);
 
         hud.IsStacked.ShouldBeTrue();
         (hud.Height * cssPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
         // Clear of a 47 CSS px landscape notch inset.
-        (hud.Right * cssPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
-        float column6Right = BoardLayout.ColumnLeft(isPortrait: false, canvasWidth, 6) + BoardLayout.CardWidth;
-        (canvasWidth - hud.Right - hud.Width).ShouldBeGreaterThan(column6Right);
+        ((canvasWidth - hud.Left - hud.Width) * cssPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
+        hud.Left.ShouldBeGreaterThan(BoardLayout.BoardRight(isPortrait: false, canvasWidth));
+        // Top-aligned with the card row.
+        hud.SlotTop(0).ShouldBe(BoardLayout.SlotTop(isPortrait: false));
     }
 
     [Fact]
-    public void Hud_DesktopLandscape_NoSideRoom_ReturnsNullSoAuthoredButtonsStay()
+    public void Hud_DesktopLandscape_CompactRowRightAlignedToBoardAboveCards()
     {
-        BoardLayout.Hud(isPortrait: false, canvasWidth: BoardLayout.LandscapeBoardWidth).ShouldBeNull();
+        float canvasWidth = BoardLayout.LandscapeBoardWidth;
+
+        var hud = BoardLayout.Hud(isPortrait: false, canvasWidth);
+
+        hud.IsStacked.ShouldBeFalse();
+        (hud.SlotLeft(0) + hud.Width).ShouldBe(BoardLayout.BoardRight(isPortrait: false, canvasWidth), 0.01f);
+        hud.Top.ShouldBeGreaterThan(0f);
+        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(isPortrait: false));
     }
 }

@@ -23,6 +23,11 @@
   -->
   <Import Project="..\Solitaire.GumPackage.targets" />
 
+  <!-- HUD button icons (Lucide, ISC), loaded by path at runtime outside the Gum project. -->
+  <ItemGroup>
+    <Content Include="Content\Icons\**\*.*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- Loose mode (default): copy every Gum source file. -->
   <ItemGroup Condition="'$(UseGumPackage)' != 'true'">
     <Content Include="Content\GumProject\**\*.*"

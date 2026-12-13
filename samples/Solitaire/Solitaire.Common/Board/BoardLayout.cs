@@ -6,12 +6,17 @@ namespace Solitaire.Board;
 public readonly record struct BoardFit(bool IsPortrait, DominantAxis DominantAxis, int Resolution);
 
 /// <summary>
-/// Where the touch-sized HUD buttons go, in Gum canvas units from the canvas's top-right corner.
-/// The first button sits at (<see cref="Right"/>, <see cref="Top"/>); the second sits to its left
-/// in a row, or under it when <see cref="IsStacked"/>.
+/// Where the HUD buttons go, in Gum canvas units from the canvas's top-left corner. Slot 0 is at
+/// (<see cref="Left"/>, <see cref="Top"/>); each later slot sits to its left in a row, or under it
+/// when <see cref="IsStacked"/>.
 /// </summary>
-public readonly record struct HudLayout(bool IsStacked, float Right, float Top, float Width, float Height,
-    float Spacing, int FontSize);
+public readonly record struct HudLayout(bool IsStacked, float Left, float Top, float Width, float Height,
+    float Spacing, int FontSize)
+{
+    public float SlotLeft(int slot) => IsStacked ? Left : Left - slot * (Width + Spacing);
+
+    public float SlotTop(int slot) => IsStacked ? Top + slot * (Height + Spacing) : Top;
+}
 
 /// <summary>
 /// Board geometry for both orientations, in Gum canvas units (equal to world units at Zoom 1).
@@ -48,8 +53,9 @@ public static class BoardLayout
 
     private const float HudSpacing = 16f;
     private const float LandscapeSlotTop = 51f;
-    private const float PortraitButtonWidth = 270f;
-    private const float LandscapeButtonWidth = 210f;
+    private const float CompactButtonWidth = 140f;
+    private const float CompactButtonHeight = 34f;
+    private const float LandscapeButtonWidth = 236f;
 
     /// <summary>
     /// Picks the orientation from the window's aspect ratio (width / height), then pins whichever
@@ -81,21 +87,34 @@ public static class BoardLayout
     public static float ColumnLeft(bool isPortrait, float canvasWidth, int column) =>
         LeftMargin(isPortrait, canvasWidth) + column * (CardWidth + ColumnSpacing(isPortrait));
 
-    /// <summary>
-    /// Touch-sized HUD buttons: a row above the board in portrait, a column in the right-hand felt in
-    /// landscape when the window is wide enough to have one (phones). Null when landscape has no side
-    /// room (a desktop-shaped window), where the compact buttons authored in Gum stay.
-    /// </summary>
-    public static HudLayout? Hud(bool isPortrait, float canvasWidth)
-    {
-        if (isPortrait)
-            return new HudLayout(IsStacked: false, Right: HudSpacing, Top: PortraitSafeTop,
-                PortraitButtonWidth, TouchButtonHeight, HudSpacing, FontSize: 28);
+    /// <summary>Right edge of column 6, the board's right edge.</summary>
+    public static float BoardRight(bool isPortrait, float canvasWidth) =>
+        ColumnLeft(isPortrait, canvasWidth, 6) + CardWidth;
 
-        bool hasSideRoom = LeftMargin(isPortrait: false, canvasWidth) >= LandscapeSafeSide + LandscapeButtonWidth + HudSpacing;
-        return hasSideRoom
-            ? new HudLayout(IsStacked: true, Right: LandscapeSafeSide, Top: LandscapeSlotTop,
-                LandscapeButtonWidth, TouchButtonHeight, HudSpacing, FontSize: 24)
-            : null;
+    /// <summary>
+    /// The two HUD buttons (slot 0 is Restart, slot 1 Fullscreen). Portrait: a touch-sized row
+    /// spanning the board's width exactly, below the safe margin. Landscape with room beside the board
+    /// (phones): touch-sized, stacked in the right-hand felt clear of a notch, top-aligned with the
+    /// card row. Otherwise (desktop-shaped windows): a compact row above the board, right-aligned to it.
+    /// </summary>
+    public static HudLayout Hud(bool isPortrait, float canvasWidth)
+    {
+        float boardRight = BoardRight(isPortrait, canvasWidth);
+        if (isPortrait)
+        {
+            float boardWidth = boardRight - LeftMargin(isPortrait: true, canvasWidth);
+            float width = (boardWidth - HudSpacing) / 2f;
+            return new HudLayout(IsStacked: false, Left: boardRight - width, Top: PortraitSafeTop,
+                width, TouchButtonHeight, HudSpacing, FontSize: 28);
+        }
+
+        float stackedLeft = canvasWidth - LandscapeSafeSide - LandscapeButtonWidth;
+        if (stackedLeft >= boardRight + HudSpacing)
+            return new HudLayout(IsStacked: true, Left: stackedLeft, Top: LandscapeSlotTop,
+                LandscapeButtonWidth, TouchButtonHeight, HudSpacing, FontSize: 22);
+
+        return new HudLayout(IsStacked: false, Left: boardRight - CompactButtonWidth,
+            Top: (LandscapeSlotTop - CompactButtonHeight) / 2f, CompactButtonWidth, CompactButtonHeight,
+            Spacing: 10f, FontSize: 14);
     }
 }
