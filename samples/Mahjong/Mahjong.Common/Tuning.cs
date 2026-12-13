@@ -11,8 +11,8 @@ public sealed class Tuning
     public const string Path = "Content/Data/tuning.json";
 
     public float TileWidth { get; set; } = 100;
-    public float TileHeight { get; set; } = 120;
-    public float TileGap { get; set; } = 2;
+    public float TileHeight { get; set; } = 112;
+    public float TileGap { get; set; }
     public float LayerOffsetXRatio { get; set; } = -0.0588f;
     public float LayerOffsetYRatio { get; set; } = 0.147f;
     public float BoardOffsetY { get; set; }

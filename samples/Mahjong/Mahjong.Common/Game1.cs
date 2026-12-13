@@ -38,6 +38,9 @@ public class Game1 : Game
         FlatRedBallService.Default.Initialize<TitleScreen>(this, new EngineInitSettings
         {
             GumProjectFile = "GumProject/GumProject.gumx",
+            // Smooth text when the 720x1280 design is scaled to the window. Every Gum text names the
+            // bundled LiberationSans .ttf, so this also works on web (no OS font store there).
+            UseFontOversampling = true,
         });
     }
 
