@@ -6,6 +6,7 @@ using FlatRedBall2.Tweening;
 using FlatRedBall.Glue.StateInterpolation;
 using Gum.Forms.Controls;
 using IGB4.Components;
+using IGB4.Diagnostics;
 using IGB4.Entities;
 using IGB4.Logic;
 using Microsoft.Xna.Framework.Input;
@@ -240,6 +241,9 @@ public class GameScreen : Screen
             _stepAccumulator -= step;
             for (int i = 0; i < _shooters.Count; i++)
                 _commands[i] = _shooters[i].TakeCommand();
+            // diag=popframe: the probe plays, so pop timing runs without a person.
+            if (PopFrameProbe.Active is { } probe)
+                _commands[0] = probe.NextCommand(_tuning.AimClampDegrees * MathF.PI / 180f);
             _sim.Step(step, _commands);
             foreach (var simEvent in _sim.Events)
                 Apply(simEvent);
@@ -272,7 +276,10 @@ public class GameScreen : Screen
                 if (landed.Points > 0 && landed.Shot.ShooterIndex == 0)
                     SpawnScorePopup(landed.Points);
                 if (landed.Resolution.IsMatch)
+                {
+                    PopFrameProbe.Active?.MarkPop();
                     PopRemoved(landed.Resolution, landed.Impact);
+                }
                 break;
             case ShotEscaped escaped:
                 _shotBalls[escaped.Shot.Id].Destroy();
@@ -435,6 +442,17 @@ public class GameScreen : Screen
     }
 
     private void ShowGameOver()
+    {
+        // diag=popframe keeps playing until it has its sample of pops.
+        if (PopFrameProbe.Active is { IsDone: false })
+        {
+            RestartScreen();
+            return;
+        }
+        ShowGameOverOverlay();
+    }
+
+    private void ShowGameOverOverlay()
     {
         Engine.Input.Cursor.IsRelativeMode = false;
         PauseThisScreen();

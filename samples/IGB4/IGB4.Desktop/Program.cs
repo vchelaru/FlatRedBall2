@@ -16,5 +16,8 @@ if (args.Any(GumConstructionBenchmark.IsRequested))
     };
 }
 
-using var game = new IGB4.Game1(gumConstructionReport);
+// --diag=popframe auto-plays and prints one "[igb4-popframe] {json}" line.
+Action<string>? popFrameReport = args.Any(PopFrameProbe.IsRequested) ? Console.WriteLine : null;
+
+using var game = new IGB4.Game1(gumConstructionReport, popFrameReport);
 game.Run();

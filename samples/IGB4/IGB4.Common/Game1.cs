@@ -15,9 +15,11 @@ public class Game1 : Game
     /// When set, the game runs <see cref="GumConstructionBenchmark"/> instead of starting a screen, hands
     /// the JSON to this callback, and (on desktop) exits.
     /// </param>
-    public Game1(Action<string>? gumConstructionReport = null)
+    /// <param name="popFrameReport">When set, runs <see cref="PopFrameProbe"/> and hands it the JSON line.</param>
+    public Game1(Action<string>? gumConstructionReport = null, Action<string>? popFrameReport = null)
     {
         _gumConstructionReport = gumConstructionReport;
+        if (popFrameReport != null) PopFrameProbe.Active = new PopFrameProbe(popFrameReport);
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+; the Reach default crashes at startup.
         _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
@@ -67,6 +69,7 @@ public class Game1 : Game
             if (!OperatingSystem.IsBrowser()) Exit();
             return;
         }
+        PopFrameProbe.Active?.BeginFrame();
         // Esc is the pause key, so it does not exit here.
         FlatRedBallService.Default.Update(gameTime);
         base.Update(gameTime);
@@ -76,5 +79,6 @@ public class Game1 : Game
     {
         FlatRedBallService.Default.Draw();
         base.Draw(gameTime);
+        PopFrameProbe.Active?.EndFrame((float)gameTime.ElapsedGameTime.TotalSeconds);
     }
 }

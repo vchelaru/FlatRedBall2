@@ -20,8 +20,11 @@ namespace IGB4.BlazorGL
                 // ?diag=gumctor prints one "[igb4-gumctor] {json}" console line (Console, not Debug:
                 // tools/measure-web.ps1 reads the console, and Debug output is stripped from Release).
                 var query = new Uri(services.GetRequiredService<NavigationManager>().Uri).Query;
-                return GumConstructionBenchmark.IsRequested(query)
-                    ? new IGB4.Game1(json => Console.WriteLine(GumConstructionBenchmark.LinePrefix + json))
+                if (GumConstructionBenchmark.IsRequested(query))
+                    return new IGB4.Game1(json => Console.WriteLine(GumConstructionBenchmark.LinePrefix + json));
+                // ?diag=popframe auto-plays and prints one "[igb4-popframe] {json}" line.
+                return PopFrameProbe.IsRequested(query)
+                    ? new IGB4.Game1(popFrameReport: Console.WriteLine)
                     : new IGB4.Game1();
             });
             await builder.Build().RunAsync();
