@@ -5,10 +5,9 @@ namespace Mahjong.Tests.Rendering;
 
 public class TileFacesBoundsTests
 {
-    // TileGum's face corner radius, in the same world units as the tile.
-    private const float CornerRadius = 11;
-    // Every face's art stays this far inside the face's rounded outline, as a fraction of the face width.
-    private const float InnerMargin = 0.06f;
+    // Every face's art stays this far inside the face's rounded outline, and this far from the index's box, as
+    // fractions of the face width.
+    private const float InnerMargin = 0.06f, IndexGap = 0.03f;
 
     // The shipped levels' tile widths (Turtle 44, Crab and Spider 47, Ziggurat and Fortress 55); the face is the
     // tile (height 1.12 x width) minus the 0.12 x width layer lift each way.
@@ -24,10 +23,10 @@ public class TileFacesBoundsTests
     [MemberData(nameof(KindsAndSizes))]
     public void Shapes_EveryKind_StayInsideTheRoundedFaceMargin(int kind, float tileWidth)
     {
-        float w = tileWidth * 0.88f, h = tileWidth * 1.12f - tileWidth * 0.12f, margin = InnerMargin * w;
+        var (w, h, radius) = Face(tileWidth);
 
-        var outside = Points(TileFaces.Shapes(kind, w, h, CornerRadius))
-            .Where(p => !InsideInsetFace(p.X, p.Y, w, h, margin))
+        var outside = Points(TileFaces.Shapes(kind, w, h, radius), w)
+            .Where(p => !FaceShapeGeometry.InsideRoundedRect(p.X, p.Y, w, h, radius, InnerMargin * w))
             .Select(p => $"({p.X:F1}, {p.Y:F1})")
             .ToList();
 
@@ -38,71 +37,33 @@ public class TileFacesBoundsTests
     [MemberData(nameof(KindsAndSizes))]
     public void Shapes_EveryKind_ArtStaysClearOfTheIndex(int kind, float tileWidth)
     {
-        float w = tileWidth * 0.88f, h = tileWidth * 1.12f - tileWidth * 0.12f;
-        var shapes = TileFaces.Shapes(kind, w, h, CornerRadius);
-        var index = Points(shapes.Where(s => s.IsIndex)).ToList();
-        float left = index.Min(p => p.X), top = index.Min(p => p.Y), right = index.Max(p => p.X), bottom = index.Max(p => p.Y);
+        var (w, h, radius) = Face(tileWidth);
+        var shapes = TileFaces.Shapes(kind, w, h, radius);
+        var (left, top, right, bottom) = FaceShapeGeometry.Bounds(Points(shapes.Where(s => s.IsIndex), w));
+        float gap = IndexGap * w;
 
-        var overlapping = Points(shapes.Where(s => !s.IsIndex))
-            .Where(p => p.X > left && p.X < right && p.Y > top && p.Y < bottom)
+        var overlapping = Points(shapes.Where(s => !s.IsIndex), w)
+            .Where(p => p.X > left - gap && p.X < right + gap && p.Y > top - gap && p.Y < bottom + gap)
             .Select(p => $"({p.X:F1}, {p.Y:F1})")
             .ToList();
 
         overlapping.ShouldBeEmpty($"kind {kind} on a {w:F0}x{h:F0} face, index box ({left:F1}, {top:F1})-({right:F1}, {bottom:F1})");
     }
 
-    // Whether (x, y) lies inside the face's rounded rectangle shrunk by `margin` on every side.
-    private static bool InsideInsetFace(float x, float y, float w, float h, float margin)
+    [Fact]
+    public void Points_BarCrossingABox_LeavesPointsInsideTheBox()
     {
-        if (x < margin || y < margin || x > w - margin || y > h - margin) return false;
-        float cx = Math.Clamp(x, CornerRadius, w - CornerRadius), cy = Math.Clamp(y, CornerRadius, h - CornerRadius);
-        float dx = x - cx, dy = y - cy;
-        return dx * dx + dy * dy <= MathF.Pow(MathF.Max(0, CornerRadius - margin), 2) + 1e-3f;
+        // A long thin bar whose corners are all far outside a small box at its middle.
+        var bar = new FaceCanvas();
+        ShapeArt.Bar(bar, 0, 50, 100, 50, 2, default);
+
+        FaceShapeGeometry.Points(bar.Shapes, 1).ShouldContain(p => p.X > 45 && p.X < 55 && p.Y > 45 && p.Y < 55);
     }
 
-    // Outline points of every shape (Y down), strokes included. Gum rotation is counter-clockwise degrees about the center.
-    private static IEnumerable<(float X, float Y)> Points(IEnumerable<FaceShape> shapes)
-    {
-        foreach (var s in shapes)
-            foreach (var (x, y) in Outline(s))
-            {
-                float a = s.Rotation * MathF.PI / 180, cos = MathF.Cos(a), sin = MathF.Sin(a);
-                yield return (s.Cx + x * cos + y * sin, s.Cy - x * sin + y * cos);
-            }
-    }
+    // The face of a tile this wide, and its corner radius: TileGum's 11 at its authored width of 98, scaled.
+    private static (float W, float H, float Radius) Face(float tileWidth) =>
+        (tileWidth * 0.88f, tileWidth * 1.12f - tileWidth * 0.12f, 11 * tileWidth / 98);
 
-    // Outline points around the shape's center, before rotation.
-    private static IEnumerable<(float X, float Y)> Outline(FaceShape s)
-    {
-        if (s.Kind == FaceShapeKind.Glyph)
-        {
-            // Glyph ink, centered on the shape: a CJK character fills about 0.9 em square; index letters and figures
-            // are 0.75 em tall and at most about 0.65 em wide each.
-            bool cjk = s.Text.Any(c => c > 0x2E80);
-            float hw = s.FontSize * (cjk ? 0.45f : 0.33f * s.Text.Length), hh = s.FontSize * (cjk ? 0.45f : 0.375f);
-            // Index glyphs are placed by their measured ink center, which sits off the text box's center.
-            var (ix, iy) = s.Font == TileFaces.IndexFont ? TileFaces.IndexInk[s.Text] : (0, 0);
-            float ox = ix * s.FontSize, oy = iy * s.FontSize;
-            return [(ox - hw, oy - hh), (ox + hw, oy - hh), (ox - hw, oy + hh), (ox + hw, oy + hh)];
-        }
-        float grow = s.Kind is FaceShapeKind.Ring or FaceShapeKind.Frame ? s.Thickness / 2 : 0;
-        float halfW = s.Width / 2 + grow, halfH = s.Height / 2 + grow, max = MathF.Min(halfW, halfH);
-        if (s.Kind is FaceShapeKind.Disc or FaceShapeKind.Ring)
-            return Arc(halfW, halfH, halfW, -1, -1).Concat(Arc(halfW, halfH, halfW, 1, 1)).Concat(Arc(halfW, halfH, halfW, -1, 1)).Concat(Arc(halfW, halfH, halfW, 1, -1));
-        float Radius(float? custom) => MathF.Min(custom ?? s.CornerRadius, max);
-        return Arc(halfW, halfH, Radius(s.RadiusTopLeft), -1, -1)
-            .Concat(Arc(halfW, halfH, Radius(null), 1, -1))
-            .Concat(Arc(halfW, halfH, Radius(null), -1, 1))
-            .Concat(Arc(halfW, halfH, Radius(s.RadiusBottomRight), 1, 1));
-    }
-
-    // A rounded corner's quarter arc of the given radius, in the (sx, sy) quadrant.
-    private static IEnumerable<(float X, float Y)> Arc(float halfW, float halfH, float radius, float sx, float sy)
-    {
-        for (int i = 0; i <= 8; i++)
-        {
-            float a = i * MathF.PI / 16;
-            yield return (sx * (halfW - radius + MathF.Cos(a) * radius), sy * (halfH - radius + MathF.Sin(a) * radius));
-        }
-    }
+    private static IEnumerable<(float X, float Y)> Points(IEnumerable<FaceShape> shapes, float w) =>
+        FaceShapeGeometry.Points(shapes, w * 0.01f);
 }

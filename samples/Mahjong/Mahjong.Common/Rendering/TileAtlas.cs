@@ -50,11 +50,23 @@ internal sealed class TileAtlas
     {
         _key = (width, height, depth, dimAlpha, scale);
         var tile = new TileGum();
+        // TileGum's corner radii, face highlight and drop shadow are authored for its default width; scale them to
+        // this tile so every level's tiles have the same proportions. Outline stroke widths stay as authored, so
+        // selection reads at any tile size.
+        float k = width / tile.Width;
+        foreach (var part in new[] { tile.Face, tile.Band, tile.Highlight, tile.Dim, tile.FaceHighlight })
+            part.CornerRadius *= k;
+        tile.FaceHighlight.X *= k;
+        tile.FaceHighlight.Y *= k;
+        tile.FaceHighlight.Height *= k;
+        tile.Band.DropshadowOffsetX *= k;
+        tile.Band.DropshadowOffsetY *= k;
+        tile.Band.DropshadowBlur *= k;
         tile.Width = width;
         tile.Height = height;
         // One solid block: the face and everything drawn on it fill the tile minus the depth, and the slab is the
         // same size shifted right and down by the depth, so the sides show only on the right and bottom.
-        float faceHighlightInset = tile.FaceHighlight.Width - tile.Face.Width;
+        float faceHighlightInset = (tile.FaceHighlight.Width - tile.Face.Width) * k;
         foreach (var part in new GraphicalUiElement[] { tile.Face, tile.FaceArt, tile.Highlight, tile.Dim, tile.Band })
         {
             part.Width = -depth;

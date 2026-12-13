@@ -9,7 +9,7 @@ namespace Mahjong;
 /// Diagnostic path: <c>--screenshot &lt;folder&gt;</c> saves back-buffer PNGs of the title screen, a game in
 /// progress at the opening zoom (three matches made, one tile selected, a hint shown), the same game fitted and
 /// at max zoom on the selected tile, the window resized to the other orientation (live relayout), then the win
-/// overlay, and exits. At max zoom it also saves <c>faces.png</c>: every tile kind as baked in the atlas. <c>--window WxH</c> sets the starting window size.
+/// overlay, and exits. <c>--level N</c> picks the level (1-based, default 1). At max zoom it also saves <c>faces.png</c>: every tile kind as baked in the atlas. <c>--window WxH</c> sets the starting window size.
 /// </summary>
 internal sealed class ScreenshotScript
 {
@@ -18,7 +18,9 @@ internal sealed class ScreenshotScript
     private int _step;
     private int _frame;
 
-    private ScreenshotScript(string folder) => _folder = folder;
+    private readonly int _level;
+
+    private ScreenshotScript(string folder, int level) => (_folder, _level) = (folder, level);
 
     public static ScreenshotScript? FromArgs(string[] args)
     {
@@ -26,7 +28,9 @@ internal sealed class ScreenshotScript
         int i = Array.IndexOf(args, "--screenshot");
         if (i < 0 || i + 1 >= args.Length) return null;
         Directory.CreateDirectory(args[i + 1]);
-        return new ScreenshotScript(args[i + 1]);
+        int l = Array.IndexOf(args, "--level");
+        int level = l >= 0 && l + 1 < args.Length && int.TryParse(args[l + 1], out int n) ? n - 1 : 0;
+        return new ScreenshotScript(args[i + 1], level);
     }
 
     /// <summary>The <c>--window WxH</c> size, or null.</summary>
@@ -47,7 +51,7 @@ internal sealed class ScreenshotScript
         {
             case 0:
                 Save(game, "title.png");
-                engine.CurrentScreen.MoveToScreen<GameScreen>(s => s.Seed = 12345);
+                engine.CurrentScreen.MoveToScreen<GameScreen>(s => (s.Seed, s.Level) = (12345, _level));
                 break;
             case 1:
                 if (engine.CurrentScreen is GameScreen game1)

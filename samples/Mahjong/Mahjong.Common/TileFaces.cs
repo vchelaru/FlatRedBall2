@@ -33,7 +33,7 @@ internal static class TileFaces
     private static readonly Color Ink = new(0x22, 0x22, 0x22);
 
     /// <summary>Gap between the face edge and the index corner, as a fraction of the face width.</summary>
-    private const float IndexInset = 0.06f;
+    private const float IndexInset = 0.07f;
 
     // Dot centers in a unit square with each dot's color.
     private static readonly (float X, float Y, char C)[][] DotLayouts =
@@ -41,13 +41,13 @@ internal static class TileFaces
         [],
         [(0.5f, 0.5f, 'B')],
         [(0.5f, 0.27f, 'G'), (0.5f, 0.73f, 'B')],
-        [(0.18f, 0.2f, 'B'), (0.5f, 0.5f, 'R'), (0.82f, 0.8f, 'G')],
+        [(0.18f, 0.16f, 'B'), (0.5f, 0.5f, 'R'), (0.82f, 0.84f, 'G')],
         [(0.24f, 0.22f, 'B'), (0.76f, 0.22f, 'G'), (0.24f, 0.78f, 'G'), (0.76f, 0.78f, 'B')],
         [(0.2f, 0.18f, 'B'), (0.8f, 0.18f, 'G'), (0.5f, 0.5f, 'R'), (0.2f, 0.82f, 'G'), (0.8f, 0.82f, 'B')],
         [(0.26f, 0.14f, 'G'), (0.74f, 0.14f, 'G'), (0.26f, 0.54f, 'R'), (0.74f, 0.54f, 'R'), (0.26f, 0.88f, 'R'), (0.74f, 0.88f, 'R')],
-        [(0.16f, 0.18f, 'G'), (0.5f, 0.26f, 'G'), (0.84f, 0.34f, 'G'), (0.28f, 0.64f, 'R'), (0.72f, 0.64f, 'R'), (0.28f, 0.92f, 'R'), (0.72f, 0.92f, 'R')],
+        [(0.16f, 0.1f, 'G'), (0.5f, 0.21f, 'G'), (0.84f, 0.32f, 'G'), (0.28f, 0.6f, 'R'), (0.72f, 0.6f, 'R'), (0.28f, 0.9f, 'R'), (0.72f, 0.9f, 'R')],
         [(0.27f, 0.1f, 'B'), (0.73f, 0.1f, 'B'), (0.27f, 0.37f, 'B'), (0.73f, 0.37f, 'B'), (0.27f, 0.63f, 'B'), (0.73f, 0.63f, 'B'), (0.27f, 0.9f, 'B'), (0.73f, 0.9f, 'B')],
-        [(0.16f, 0.17f, 'G'), (0.5f, 0.17f, 'G'), (0.84f, 0.17f, 'G'), (0.16f, 0.5f, 'R'), (0.5f, 0.5f, 'R'), (0.84f, 0.5f, 'R'), (0.16f, 0.83f, 'B'), (0.5f, 0.83f, 'B'), (0.84f, 0.83f, 'B')],
+        [(0.16f, 0.12f, 'G'), (0.5f, 0.12f, 'G'), (0.84f, 0.12f, 'G'), (0.16f, 0.5f, 'R'), (0.5f, 0.5f, 'R'), (0.84f, 0.5f, 'R'), (0.16f, 0.88f, 'B'), (0.5f, 0.88f, 'B'), (0.84f, 0.88f, 'B')],
     ];
 
     private static readonly float[] DotRadius = [0, 0.36f, 0.17f, 0.15f, 0.15f, 0.14f, 0.13f, 0.115f, 0.115f, 0.12f];
@@ -63,8 +63,8 @@ internal static class TileFaces
         [(0.15f, 0.25f, 0, 'B'), (0.5f, 0.25f, 0, 'B'), (0.85f, 0.25f, 0, 'B'), (0.15f, 0.75f, 0, 'G'), (0.5f, 0.75f, 0, 'G'), (0.85f, 0.75f, 0, 'G')],
         [(0.5f, 0.15f, 0, 'R'), (0.15f, 0.5f, 0, 'G'), (0.5f, 0.5f, 0, 'B'), (0.85f, 0.5f, 0, 'G'), (0.15f, 0.85f, 0, 'G'), (0.5f, 0.85f, 0, 'B'), (0.85f, 0.85f, 0, 'G')],
         // Two rows of four: the inner sticks lean together, an M over its mirror (a W).
-        [(0.06f, 0.29f, 0, 'G'), (0.38f, 0.29f, 22, 'G'), (0.62f, 0.29f, -22, 'G'), (0.94f, 0.29f, 0, 'G'),
-         (0.06f, 0.79f, 0, 'G'), (0.38f, 0.79f, -22, 'G'), (0.62f, 0.79f, 22, 'G'), (0.94f, 0.79f, 0, 'G')],
+        [(0.06f, 0.25f, 0, 'G'), (0.38f, 0.25f, 22, 'G'), (0.62f, 0.25f, -22, 'G'), (0.94f, 0.25f, 0, 'G'),
+         (0.06f, 0.75f, 0, 'G'), (0.38f, 0.75f, -22, 'G'), (0.62f, 0.75f, 22, 'G'), (0.94f, 0.75f, 0, 'G')],
         [(0.15f, 0.15f, 0, 'G'), (0.5f, 0.15f, 0, 'R'), (0.85f, 0.15f, 0, 'G'), (0.15f, 0.5f, 0, 'G'), (0.5f, 0.5f, 0, 'R'),
          (0.85f, 0.5f, 0, 'G'), (0.15f, 0.85f, 0, 'G'), (0.5f, 0.85f, 0, 'R'), (0.85f, 0.85f, 0, 'G')],
     ];
@@ -90,12 +90,47 @@ internal static class TileFaces
     {
         var art = new FaceCanvas();
         var (label, chip) = TileIndex.For(kind);
-        // The traditional art shrinks toward the bottom-right to clear the index corner. Chips need the most
-        // room; the white dragon's frame fills the face, so it shrinks further to clear its "Wh".
-        float s = chip != IndexChip.None ? 0.78f : kind == TileKinds.Count - 1 ? 0.76f : 0.84f;
-        DrawArt(art.Offset(w * (1 - s) * 0.85f, h * (1 - s) * 0.95f), kind, w * s, h * s);
         DrawIndex(art.ForIndex(), kind, label, chip, w, h, cornerRadius);
+        var (l, t, r, b) = FaceShapeGeometry.Bounds(FaceShapeGeometry.Points(art.Shapes, w * SampleStep));
+        float gap = w * IndexGap;
+        FitArt(art, kind, w, h, cornerRadius, (l - gap, t - gap, r + gap, b + gap));
         return art.Shapes;
+    }
+
+    // Art fitting: the largest art (up to MaxArtScale of the face) that stays ArtMargin inside the rounded face and
+    // clear of the index box, as near the face's center as allowed, sliding right and/or down only as needed.
+    private const float MaxArtScale = 0.86f, MinArtScale = 0.5f, ArtMargin = 0.07f, IndexGap = 0.04f, SampleStep = 0.02f;
+
+    private static void FitArt(FaceCanvas art, int kind, float w, float h, float cornerRadius,
+        (float Left, float Top, float Right, float Bottom) keepOut)
+    {
+        float margin = w * ArtMargin;
+        bool Clear(float x, float y) =>
+            FaceShapeGeometry.InsideRoundedRect(x, y, w, h, cornerRadius, margin)
+            && !(x > keepOut.Left && x < keepOut.Right && y > keepOut.Top && y < keepOut.Bottom);
+
+        for (float s = MaxArtScale; s >= MinArtScale; s -= 0.02f)
+        {
+            var trial = new FaceCanvas();
+            DrawArt(trial, kind, w * s, h * s);
+            var points = FaceShapeGeometry.Points(trial.Shapes, w * SampleStep).ToList();
+            var (l, t, r, b) = FaceShapeGeometry.Bounds(points);
+            float centerX = (w - l - r) / 2, centerY = (h - t - b) / 2;
+            float roomX = w - margin - (r + centerX), roomY = h - margin - (b + centerY);
+            if (roomX < 0 || roomY < 0) continue;
+            // Slide right and down independently, in tenths of the room, trying the smallest total slide first.
+            for (int slide = 0; slide <= 20; slide++)
+                for (int i = Math.Max(0, slide - 10); i <= Math.Min(slide, 10); i++)
+                {
+                    float ox = centerX + roomX * i / 10, oy = centerY + roomY * (slide - i) / 10;
+                    if (points.All(p => Clear(p.X + ox, p.Y + oy)))
+                    {
+                        DrawArt(art.Offset(ox, oy), kind, w * s, h * s);
+                        return;
+                    }
+                }
+        }
+        throw new InvalidOperationException($"Tile kind {kind}'s art does not fit a {w}x{h} face beside its index.");
     }
 
     private static void DrawIndex(FaceCanvas art, int kind, string label, IndexChip chip, float w, float h, float cornerRadius)
@@ -112,7 +147,7 @@ internal static class TileFaces
             Suit.Season => Blue,
             _ => Ink,
         };
-        int size = Size(w, label.Length > 1 ? 0.17f : 0.24f);
+        int size = Size(w, label.Length > 1 ? 0.21f : 0.3f);
         // Every index sits with its outer edge (chip, or bare label ink) the same inset from the face's top-left.
         float inset = w * IndexInset;
         // The index's bounding box starts where the corner, inset by that gap, still clears the rounded corner.
@@ -124,7 +159,7 @@ internal static class TileFaces
             return;
         }
         // A pale chip sized to the numeral's ink.
-        float chipH = size * 0.75f + w * 0.06f, chipW = size * 0.55f + w * 0.06f, square = MathF.Max(chipH, chipW);
+        float chipH = size * 0.75f + w * 0.09f, chipW = size * 0.55f + w * 0.09f, square = MathF.Max(chipH, chipW);
         // The diamond is shrunk so its points reach as far as the circle's edge.
         float diamond = square * 0.72f, outlineStroke = w * 0.022f;
         var (halfW, halfH) = chip switch
@@ -181,10 +216,9 @@ internal static class TileFaces
                 else if (rank == 2) Glyph(art, "發", w / 2, h / 2, w, h, CjkFont, Size(w, 0.68f), Green);
                 else
                 {
-                    // White dragon: a double blue frame inset about 15% from the edges, its corners rounded to
-                    // follow the face's.
-                    Frame(art, w / 2, h / 2, w * 0.7f, h * 0.72f, w * 0.06f, Blue, w * 0.16f);
-                    Frame(art, w / 2, h / 2, w * 0.5f, h * 0.52f, w * 0.025f, Blue, w * 0.07f);
+                    // White dragon: a double blue frame inset about 12% from the edges.
+                    Frame(art, w / 2, h / 2, w * 0.74f, h * 0.76f, w * 0.06f, Blue, w * 0.03f);
+                    Frame(art, w / 2, h / 2, w * 0.54f, h * 0.56f, w * 0.025f, Blue, w * 0.015f);
                 }
                 break;
             case Suit.Flower: DrawFlower(art, rank, w, h); break;
@@ -244,7 +278,7 @@ internal static class TileFaces
                 break;
             case 3:
                 // Chrysanthemum: a full head of petals on a leafy stem.
-                Bar(art, w * 0.5f, h * 0.9f, w * 0.5f, h * 0.5f, w * 0.05f, Green);
+                Bar(art, w * 0.5f, h * 0.95f, w * 0.5f, h * 0.5f, w * 0.05f, Green);
                 Petal(art, w * 0.5f, h * 0.75f, 200, w * 0.14f, w * 0.18f, DeepGreen);
                 Petal(art, w * 0.5f, h * 0.68f, -20, w * 0.14f, w * 0.18f, DeepGreen);
                 for (int i = 0; i < 16; i++)
@@ -255,7 +289,7 @@ internal static class TileFaces
                 // Bamboo: two jointed stalks with leaves sprouting at the joints.
                 foreach (var (sx, top) in new[] { (0.38f, 0.12f), (0.64f, 0.3f) })
                 {
-                    Box(art, sx * w, (top + 0.92f) / 2 * h, w * 0.09f, (0.92f - top) * h, Green, w * 0.03f);
+                    Box(art, sx * w, (top + 0.95f) / 2 * h, w * 0.09f, (0.95f - top) * h, Green, w * 0.03f);
                     for (float j = top + 0.2f; j < 0.9f; j += 0.22f)
                         Box(art, sx * w, j * h, w * 0.11f, h * 0.02f, DeepGreen, h * 0.01f);
                 }
