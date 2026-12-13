@@ -16,8 +16,7 @@ public sealed class Tuning
     public float LayerLiftRatio { get; set; } = 0.09f;
     public float BoardOffsetY { get; set; }
     public int BlockedDimAlpha { get; set; } = 64;
-    public float MatchSeconds { get; set; } = 0.18f;
-    public float MatchLift { get; set; } = 24;
+    public float MatchSeconds { get; set; } = 0.42f;
     public float ShakeSeconds { get; set; } = 0.3f;
     public float ShakeAmplitude { get; set; } = 8;
     public float MessageSeconds { get; set; } = 2;

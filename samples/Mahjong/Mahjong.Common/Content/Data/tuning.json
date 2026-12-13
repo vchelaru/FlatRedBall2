@@ -14,8 +14,8 @@
   "boardOffsetY": 25,
   // Alpha (0-255) of the dark overlay on blocked tiles; the overlay color is TileGum.Dim in Gum.
   "blockedDimAlpha": 64,
-  "matchSeconds": 0.18,
-  "matchLift": 24,
+  // Length of the matched-pair removal (anticipation, fly together, fade), in seconds. The burst runs a little past it.
+  "matchSeconds": 0.42,
   "shakeSeconds": 0.3,
   "shakeAmplitude": 8,
   "messageSeconds": 2.0

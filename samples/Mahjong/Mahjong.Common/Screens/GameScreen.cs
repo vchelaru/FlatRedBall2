@@ -34,6 +34,8 @@ public class GameScreen : Screen
     public int ShufflesUsed { get; private set; }
     private Layer _boardLayer = null!;
     private Layer _outlineLayer = null!;
+    private Layer _removingLayer = null!;
+    private Factory<MatchBurst> _burstFactory = null!;
     private FeltGum _felt = null!;
     private const float MinAtlasScale = 0.25f;
     private float _atlasScale;
@@ -49,8 +51,10 @@ public class GameScreen : Screen
         var board = _boardLayer = new Layer("Board");
         // Selected, hinted and hovered outlines draw above the whole board, so stacked neighbors never cover them.
         var outlines = _outlineLayer = new Layer("Outlines");
+        // A matched pair and its burst draw above every outline for the whole removal.
+        var removing = _removingLayer = new Layer("Removing");
         var hud = new Layer("Hud");
-        Layers.AddRange([background, board, outlines, hud]);
+        Layers.AddRange([background, board, outlines, removing, hud]);
         Add(_felt = new FeltGum(), background);
         _tuning = Tuning.Load();
         using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(Levels.LayoutPath(Level))))
@@ -62,6 +66,7 @@ public class GameScreen : Screen
         }
 
         _tileFactory = new Factory<Tile>(this);
+        _burstFactory = new Factory<MatchBurst>(this);
         CreateTiles();
 
         _gum = new GameScreenGum();
@@ -251,14 +256,29 @@ public class GameScreen : Screen
                 tile.Shake(_tuning);
                 break;
             case TapResult.Matched:
-                _tiles[selectedBefore!.Value].PlayRemove(_tuning);
-                tile.PlayRemove(_tuning);
+                PlayMatch(_tiles[selectedBefore!.Value], tile);
                 _outlines.Clear();
                 if (_board.IsWon) ShowWin();
                 else UpdateNoMovesPrompt();
                 break;
         }
         RefreshTiles();
+    }
+
+    // The pair flies together above the outlines and flares where it meets. Input stays live throughout.
+    private void PlayMatch(Tile a, Tile b)
+    {
+        float w = _geometry.TileWidth, h = _geometry.TileHeight;
+        var centerA = new System.Numerics.Vector2(a.RestX + w / 2, a.RestY - h / 2);
+        var centerB = new System.Numerics.Vector2(b.RestX + w / 2, b.RestY - h / 2);
+        a.PlayRemove(_tuning.MatchSeconds, _removingLayer, MatchAnimation.MeetTarget(centerA, centerB, w, h) - centerA);
+        b.PlayRemove(_tuning.MatchSeconds, _removingLayer, MatchAnimation.MeetTarget(centerB, centerA, w, h) - centerB);
+        var burst = _burstFactory.Create();
+        burst.Layer = _removingLayer;
+        (burst.X, burst.Y) = ((centerA.X + centerB.X) / 2, (centerA.Y + centerB.Y) / 2);
+        // Above both tiles (their Z tops out near 10000 per layer).
+        burst.Z = 100000;
+        burst.Play(w, _tuning.MatchSeconds);
     }
 
     public void ShowHint()

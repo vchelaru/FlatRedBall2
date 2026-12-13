@@ -17,7 +17,12 @@ public class Tile : Entity
     // Enough for a tile rect cut by a few neighbors: up to 12 edges and the 4 rounded corners.
     private const int OutlinePieceCount = 16;
 
+    private static readonly MatchAnimation.TilePose AtRest = new(0, 1, 1);
+
     private Tweener? _removeTween;
+    private MatchAnimation.TilePose _pose = AtRest;
+    // Board and outline layers while a removal has moved the tile to the removing layer.
+    private (Layer? Board, Layer? Outline)? _restLayers;
     private readonly Sprite _body = new();
     private readonly Sprite _face = new();
     private readonly Sprite _dim = new();
@@ -64,14 +69,8 @@ public class Tile : Entity
     internal void UseAtlas(TileAtlas atlas)
     {
         _atlas = atlas;
-        var offset = atlas.SpriteOffset;
-        foreach (var sprite in new[] { _body, _face, _dim })
-        {
-            sprite.Texture = atlas.Texture;
-            sprite.TextureScale = 1 / atlas.Layout.Scale;
-            sprite.X = offset.X;
-            sprite.Y = offset.Y;
-        }
+        foreach (var sprite in new[] { _body, _face, _dim }) sprite.Texture = atlas.Texture;
+        ApplyPose();
         foreach (var piece in _outline)
         {
             piece.Texture = atlas.Texture;
@@ -157,9 +156,23 @@ public class Tile : Entity
     public void Shake(Tuning tuning) =>
         this.Bump(v => X = v, RestX, tuning.ShakeAmplitude, TimeSpan.FromSeconds(tuning.ShakeSeconds));
 
-    public void PlayRemove(Tuning tuning)
+    /// <summary>
+    /// Plays the <see cref="MatchAnimation"/> removal on <paramref name="layer"/>, which must draw above the
+    /// outline layer so no highlight shows over the vanishing tile. <paramref name="meetOffset"/> is how far
+    /// the tile flies (world units), from <see cref="MatchAnimation.MeetTarget"/>.
+    /// </summary>
+    public void PlayRemove(float seconds, Layer layer, System.Numerics.Vector2 meetOffset)
     {
-        _removeTween = this.Tween(v => Y = v, RestY, RestY + tuning.MatchLift, TimeSpan.FromSeconds(tuning.MatchSeconds));
+        _restLayers ??= (Layer, OutlineLayer);
+        foreach (var piece in _outline) piece.IsVisible = false;
+        Layer = layer;
+        _removeTween = this.Tween(t =>
+        {
+            _pose = MatchAnimation.TileAt(t);
+            X = RestX + meetOffset.X * _pose.Travel;
+            Y = RestY + meetOffset.Y * _pose.Travel;
+            ApplyPose();
+        }, 0f, 1f, TimeSpan.FromSeconds(seconds));
         _removeTween.Ended += () => IsVisible = false;
     }
 
@@ -168,8 +181,31 @@ public class Tile : Entity
     {
         _removeTween?.Stop();
         _removeTween = null;
+        if (_restLayers is var (layer, outlineLayer))
+        {
+            Layer = layer;
+            OutlineLayer = outlineLayer;
+            _restLayers = null;
+        }
+        _pose = AtRest;
+        ApplyPose();
         X = RestX;
         Y = RestY;
         IsVisible = true;
+    }
+
+    // Scales the body, face and dim about the tile's center and fades them together.
+    private void ApplyPose()
+    {
+        if (_atlas == null) return;
+        var offset = _atlas.SpriteOffset;
+        float cx = _atlas.TileWidth / 2, cy = -_atlas.TileVisualHeight / 2, s = _pose.Scale;
+        foreach (var sprite in new[] { _body, _face, _dim })
+        {
+            sprite.TextureScale = s / _atlas.Layout.Scale;
+            sprite.X = cx + (offset.X - cx) * s;
+            sprite.Y = cy + (offset.Y - cy) * s;
+            sprite.Alpha = _pose.Alpha;
+        }
     }
 }
