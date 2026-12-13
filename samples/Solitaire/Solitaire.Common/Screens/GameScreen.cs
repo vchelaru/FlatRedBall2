@@ -4,7 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using FlatRedBall2;
 using FlatRedBall2.Rendering;
+using Gum.DataTypes;
 using Gum.Forms.Controls;
+using Gum.GueDeriving;
 using Gum.Wireframe;
 using System.Numerics;
 using Solitaire.Board;
@@ -100,6 +102,7 @@ public class GameScreen : Screen
         };
 
         _gum.RestartGameButton.Click += (_, _) => StartNewGame();
+        CaptureAuthoredRestartButton();
         CreateFullscreenButton();
 
         UpdateBoardFit();
@@ -258,20 +261,75 @@ public class GameScreen : Screen
         float spacing = BoardLayout.ColumnSpacing(_isPortrait);
 
         _gum.StockWasteContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 0);
-        _gum.StockWasteContainer.Y = BoardLayout.SlotTop;
+        _gum.StockWasteContainer.Y = BoardLayout.SlotTop(_isPortrait);
         _gum.StockWasteContainer.StackSpacing = spacing;
 
         _gum.FoundationContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 3);
-        _gum.FoundationContainer.Y = BoardLayout.SlotTop;
+        _gum.FoundationContainer.Y = BoardLayout.SlotTop(_isPortrait);
         _gum.FoundationContainer.StackSpacing = spacing;
 
         _gum.TableauContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 0);
         _gum.TableauContainer.Y = BoardLayout.TableauTop(_isPortrait);
         _gum.TableauContainer.StackSpacing = spacing;
 
+        ApplyHudLayout(canvasWidth);
+
         _layoutCanvasWidth = Camera.OrthogonalWidth;
         _layoutCanvasHeight = Camera.OrthogonalHeight;
         _layoutIsPortrait = _isPortrait;
+    }
+
+    // Touch-sized buttons where BoardLayout.Hud has a spot for them, else the compact ones authored
+    // in Gum (desktop-shaped landscape windows, where a mouse is the likely pointer).
+    private void ApplyHudLayout(float canvasWidth)
+    {
+        var restart = _gum.RestartGameButton.Visual;
+        var fullscreen = _fullscreenButton?.Visual;
+
+        if (BoardLayout.Hud(_isPortrait, canvasWidth) is { } hud)
+        {
+            SetButtonGeometry(restart, -hud.Right, hud.Top, hud.Width, DimensionUnitType.Absolute, hud.Height, hud.FontSize);
+            if (fullscreen != null)
+            {
+                float x = hud.IsStacked ? -hud.Right : -(hud.Right + hud.Width + hud.Spacing);
+                float y = hud.IsStacked ? hud.Top + hud.Height + hud.Spacing : hud.Top;
+                SetButtonGeometry(fullscreen, x, y, hud.Width, DimensionUnitType.Absolute, hud.Height, hud.FontSize);
+            }
+        }
+        else
+        {
+            var a = _authoredRestartButton;
+            SetButtonGeometry(restart, a.X, a.Y, a.Width, a.HeightUnits, a.Height, a.FontSize);
+            if (fullscreen != null)
+                SetButtonGeometry(fullscreen, a.X - a.Width - 10f, a.Y, a.Width, a.HeightUnits, a.Height, a.FontSize);
+        }
+    }
+
+    private static void SetButtonGeometry(GraphicalUiElement visual, float x, float y, float width,
+        DimensionUnitType heightUnits, float height, int fontSize)
+    {
+        visual.X = x;
+        visual.Y = y;
+        visual.Width = width;
+        visual.HeightUnits = heightUnits;
+        visual.Height = height;
+        // FontSize re-resolves the font on every assignment, so only write a change.
+        if (ButtonText(visual) is { } text && text.FontSize != fontSize) text.FontSize = fontSize;
+    }
+
+    private static TextRuntime? ButtonText(GraphicalUiElement buttonVisual) =>
+        buttonVisual.GetGraphicalUiElementByName("TextInstance") as TextRuntime;
+
+    private readonly record struct AuthoredButton(float X, float Y, float Width, DimensionUnitType HeightUnits,
+        float Height, int FontSize);
+
+    private AuthoredButton _authoredRestartButton;
+
+    private void CaptureAuthoredRestartButton()
+    {
+        var v = _gum.RestartGameButton.Visual;
+        _authoredRestartButton = new AuthoredButton(v.X, v.Y, v.Width, v.HeightUnits, v.Height,
+            (int)(ButtonText(v)?.FontSize ?? 14));
     }
 
     // --- Fullscreen (web) -------------------------------------------------------------
@@ -287,8 +345,7 @@ public class GameScreen : Screen
         visual.XOrigin = restart.XOrigin;
         visual.YUnits = restart.YUnits;
         visual.YOrigin = restart.YOrigin;
-        visual.X = restart.X - restart.AbsoluteWidth - 10f;
-        visual.Y = restart.Y;
+        // X, Y and size come from ApplyHudLayout.
         _gum.AddChild(_fullscreenButton);
         UpdateFullscreenButtonText();
 
@@ -713,7 +770,7 @@ public class GameScreen : Screen
     {
         var root = moving[0];
         float halfGap = BoardLayout.ColumnSpacing(_isPortrait) / 2f;
-        float rowGap = BoardLayout.TableauTop(_isPortrait) - BoardLayout.SlotTop - BoardLayout.CardHeight;
+        float rowGap = BoardLayout.TableauTop(_isPortrait) - BoardLayout.SlotTop(_isPortrait) - BoardLayout.CardHeight;
         var candidates = new List<(Pile, WorldRect)>();
 
         if (moving.Count == 1)

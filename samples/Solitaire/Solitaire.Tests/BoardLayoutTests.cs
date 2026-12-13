@@ -49,4 +49,67 @@ public class BoardLayoutTests
 
         left.ShouldBe((canvasWidth - contentWidth) / 2f);
     }
+
+    // A phone at 375 CSS px wide shows the 624-unit portrait board, so one canvas unit is
+    // 375/624 CSS px; the web canvas buffer is sized in CSS px.
+    private const float PhonePortraitCssPerUnit = 375f / BoardLayout.PortraitBoardWidth;
+
+    [Fact]
+    public void Hud_Portrait_ButtonsAreTouchSizedOnA375PxPhone()
+    {
+        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth: BoardLayout.PortraitBoardWidth);
+
+        hud.ShouldNotBeNull();
+        (hud.Value.Height * PhonePortraitCssPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
+    }
+
+    [Fact]
+    public void Hud_Portrait_RowSitsBelowSafeTopAndAboveTheBoard()
+    {
+        var hud = BoardLayout.Hud(isPortrait: true, canvasWidth: BoardLayout.PortraitBoardWidth)!.Value;
+
+        hud.IsStacked.ShouldBeFalse();
+        hud.Top.ShouldBeGreaterThanOrEqualTo(BoardLayout.PortraitSafeTop);
+        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(isPortrait: true));
+        (hud.Right + 2 * hud.Width + hud.Spacing).ShouldBeLessThanOrEqualTo(BoardLayout.PortraitBoardWidth);
+    }
+
+    [Fact]
+    public void PortraitSafeTop_ClearsAPhoneStatusBar()
+    {
+        // iPhone Dynamic Island top inset is 59 CSS px.
+        (BoardLayout.PortraitSafeTop * PhonePortraitCssPerUnit).ShouldBeGreaterThanOrEqualTo(59f);
+    }
+
+    [Fact]
+    public void PortraitBoardHeight_HoldsWorstCaseTableauColumn()
+    {
+        // 6 face-down + 13 face-up cards fanned down from the tableau top.
+        float bottom = BoardLayout.TableauTop(isPortrait: true) + 6 * 12f + 12 * 30f + BoardLayout.CardHeight;
+
+        bottom.ShouldBeLessThanOrEqualTo(BoardLayout.PortraitBoardHeight);
+    }
+
+    [Fact]
+    public void Hud_PhoneLandscape_StacksTouchButtonsInSideFeltClearOfNotch()
+    {
+        // 812x375 phone: height pinned at 640, so the canvas is 640 * 812/375 wide.
+        float canvasWidth = BoardLayout.LandscapeBoardHeight * 812f / 375f;
+        float cssPerUnit = 375f / BoardLayout.LandscapeBoardHeight;
+
+        var hud = BoardLayout.Hud(isPortrait: false, canvasWidth)!.Value;
+
+        hud.IsStacked.ShouldBeTrue();
+        (hud.Height * cssPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
+        // Clear of a 47 CSS px landscape notch inset.
+        (hud.Right * cssPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
+        float column6Right = BoardLayout.ColumnLeft(isPortrait: false, canvasWidth, 6) + BoardLayout.CardWidth;
+        (canvasWidth - hud.Right - hud.Width).ShouldBeGreaterThan(column6Right);
+    }
+
+    [Fact]
+    public void Hud_DesktopLandscape_NoSideRoom_ReturnsNullSoAuthoredButtonsStay()
+    {
+        BoardLayout.Hud(isPortrait: false, canvasWidth: BoardLayout.LandscapeBoardWidth).ShouldBeNull();
+    }
 }
