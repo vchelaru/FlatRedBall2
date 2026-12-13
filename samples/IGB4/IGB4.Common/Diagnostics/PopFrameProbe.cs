@@ -115,7 +115,10 @@ public sealed class PopFrameProbe
         sb.Append("{\"configuration\":\"").Append(configuration).Append('"');
         sb.Append(",\"pops\":").Append(_landing.Count);
         if (_landing.Count > 0)
+        {
             sb.Append(",\"firstLandingMs\":").Append(Num(_landing[0]));
+            sb.Append(",\"firstWindowMaxMs\":").Append(Num(_windowMax[0]));
+        }
         AppendStats(sb, "landingMs", _landing);
         AppendStats(sb, "windowMaxMs", _windowMax);
         AppendStats(sb, "idleMs", _idle);

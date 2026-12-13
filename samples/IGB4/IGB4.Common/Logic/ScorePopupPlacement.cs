@@ -5,15 +5,11 @@ namespace IGB4.Logic;
 /// <summary>Where a "+N" score popup sits: over the balls that earned it, rising as it ages.</summary>
 /// <remarks>
 /// The popup is drawn on the screen overlay, where Gum's zoom is 1, so its font is sized in screen
-/// pixels. With oversampling on, Gum rebuilds a text's font whenever <c>FontScale</c> times zoom
-/// passes 1 and changes, and the elastic pop-in changes it every frame. <see cref="OverlayFont"/> keeps
-/// <c>FontScale</c> at or below 1 by switching between two fixed rasters, so it never rebuilds.
+/// pixels. Gum's oversampling rasterizes at <c>FontSize</c> times zoom and ignores <c>FontScale</c>, so the
+/// elastic pop-in animates <c>FontScale</c> over one raster without rebuilding fonts.
 /// </remarks>
 public static class ScorePopupPlacement
 {
-    /// <summary>Upper bound of the elastic pop-in's overshoot, as a multiple of full size.</summary>
-    public const float MaxPopScale = 1.3f;
-
     /// <summary>The centroid of the popped balls' world positions.</summary>
     public static Vector2 Anchor(IReadOnlyList<Vector2> popped)
     {
@@ -28,19 +24,14 @@ public static class ScorePopupPlacement
 
     /// <summary>
     /// Font for a popup drawn at <paramref name="popScale"/> of a full size of <paramref name="endFontSize"/> design
-    /// units with a <paramref name="outline"/> design-unit outline. At or below full size it draws from a raster at
-    /// the exact full size in pixels, so at rest the glyphs land 1:1: a raster drawn scaled down blurs thin strokes,
-    /// and at phone sizes the "+" lost its vertical bar and read as "-". Only the elastic overshoot uses a raster
-    /// at the largest size the pop-in reaches. Both rasters stay in Gum's font cache.
+    /// units with a <paramref name="outline"/> design-unit outline. The raster is the full size in whole pixels, so at
+    /// rest the glyphs land 1:1 (a raster drawn scaled down blurs thin strokes, and at phone sizes the "+" lost its
+    /// vertical bar and read as "-"); the pop-in only changes <c>FontScale</c>.
     /// </summary>
-    public static PopupFont OverlayFont(float popScale, float endFontSize, float outline, float pixelsPerUnit)
-    {
-        float rasterScale = popScale <= 1f ? 1f : MaxPopScale;
-        return new PopupFont(
-            FontSize: (int)MathF.Round(endFontSize * pixelsPerUnit * rasterScale),
-            FontScale: MathF.Min(popScale, MaxPopScale) / rasterScale,
-            Outline: (int)MathF.Round(outline * pixelsPerUnit * rasterScale));
-    }
+    public static PopupFont OverlayFont(float popScale, float endFontSize, float outline, float pixelsPerUnit) =>
+        new(FontSize: (int)MathF.Round(endFontSize * pixelsPerUnit),
+            FontScale: popScale,
+            Outline: (int)MathF.Round(outline * pixelsPerUnit));
 
     /// <summary>
     /// Moves a point from camera-viewport pixels (<c>Camera.WorldToScreen</c>) to back-buffer pixels,

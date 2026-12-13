@@ -37,7 +37,7 @@ The shooter fires as fast as the cooldown allows at seeded random angles, and a 
 screen. Each frame's CPU time (Update start to Draw end) goes into one of three buckets: the frame a
 matching shot lands (`landingMs`), the worst frame in the 0.6 s after it, while the popped balls burst
 (`windowMaxMs`), and frames with no pop nearby (`idleMs`). After 20 pops it prints one
-`[igb4-popframe] {json}` line. `firstLandingMs` includes one-time costs of the first score popup.
+`[igb4-popframe] {json}` line. `firstLandingMs` and `firstWindowMaxMs` include one-time costs of the first score popup.
 
 ```
 dotnet run -c Release --project samples/IGB4/IGB4.Desktop -- --diag=popframe

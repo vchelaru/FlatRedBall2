@@ -203,14 +203,13 @@ public class GameScreen : Screen
         Add(_pause, topLayer);
         _playQr = new QrCodeSprite(_pause.QrCode, PlayUrl);
 
-        // Builds all popup rasters now; the first scoring shot would otherwise stall on them.
+        // Builds the popup rasters now; the first scoring shot would otherwise stall on them.
         var warm = new ScorePopupGum();
         _popupFontSize = warm.AmountText.FontSize;
         _popupOutline = warm.AmountText.OutlineThickness;
         _tagFontSize = warm.TagsText.FontSize;
         _tagOutline = warm.TagsText.OutlineThickness;
-        ApplyPopupFonts(warm, ScorePopupPlacement.MaxPopScale);
-        ApplyPopupFonts(new ScorePopupGum(), 1f);
+        ApplyPopupFonts(warm, 1f);
     }
 
     public override void CustomActivity(FrameTime time)
@@ -238,7 +237,7 @@ public class GameScreen : Screen
         foreach (var particle in Engine.GetFactory<PopParticle>().Instances) particle.RefreshAtlas();
     }
 
-    // On the overlay the font is in screen pixels; see ScorePopupPlacement.OverlayFont for the two rasters.
+    // On the overlay the font is in screen pixels; see ScorePopupPlacement.OverlayFont.
     // Font setters re-resolve the font even for an equal value, so only changed values are written.
     private void ApplyPopupFonts(ScorePopupGum popup, float popScale)
     {

@@ -39,16 +39,13 @@ public class ScorePopupPlacementTests
     }
 
     [Fact]
-    public void OverlayFont_Overshoot_UsesLargestRasterAndNeverScalesAboveOne()
+    public void OverlayFont_Overshoot_KeepsFullSizeRasterAndScalesIt()
     {
-        // Above FontScale 1, Gum would rebuild the oversampled font on every frame of the animation.
-        // 30 units at 2 px per unit times the pop-in's largest scale (1.3) is 78 px.
-        var top = ScorePopupPlacement.OverlayFont(popScale: 1.3f, endFontSize: 30f, outline: 2f, pixelsPerUnit: 2f);
-        var past = ScorePopupPlacement.OverlayFont(popScale: 2f, endFontSize: 30f, outline: 2f, pixelsPerUnit: 2f);
+        // Gum's oversampling ignores FontScale, so the animated scale draws the one full-size raster
+        // instead of building a font per scale. 30 units at 2 px per unit is 60 px.
+        var font = ScorePopupPlacement.OverlayFont(popScale: 1.3f, endFontSize: 30f, outline: 2f, pixelsPerUnit: 2f);
 
-        top.FontSize.ShouldBe(78);
-        top.FontScale.ShouldBe(1f, tolerance: 0.0001f);
-        past.FontScale.ShouldBe(1f);
+        font.ShouldBe(new PopupFont(FontSize: 60, FontScale: 1.3f, Outline: 4));
     }
 
     [Fact]
