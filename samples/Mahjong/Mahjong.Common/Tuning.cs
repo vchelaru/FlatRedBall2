@@ -22,7 +22,7 @@ public sealed class Tuning
     public float ShakeAmplitude { get; set; } = 8;
     public float MessageSeconds { get; set; } = 2;
     public Rendering.HudInsets PortraitHud { get; set; } = new(0, 165, 0, 215);
-    public Rendering.HudInsets LandscapeHud { get; set; } = new(0, 130, 150, 0);
+    public Rendering.HudInsets LandscapeHud { get; set; } = new(133, 130, 133, 0);
     public float ReadableTilePoints { get; set; } = 30;
     public float BoardMargin { get; set; } = 30;
     public float MaxZoomTilePoints { get; set; } = 120;
