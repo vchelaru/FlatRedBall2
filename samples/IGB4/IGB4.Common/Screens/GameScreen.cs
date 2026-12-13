@@ -124,6 +124,8 @@ public class GameScreen : Screen
             _gridBalls[cell] = CreateBall(color);
 
         CreateUi();
+        if (FrameStatsProbe.Active is { } stats)
+            stats.Counts = FrameStatsCounts;
         SyncVisuals(0f);
         // Hold the mouse during play so aiming doesn't stop at the window edge; menus turn it off.
         Engine.Input.Cursor.IsRelativeMode = true;
@@ -286,6 +288,8 @@ public class GameScreen : Screen
             // diag=popframe: the probe plays, so pop timing runs without a person.
             if (PopFrameProbe.Active is { } probe)
                 _commands[0] = probe.NextCommand(_tuning.AimClampDegrees * MathF.PI / 180f);
+            else if (FrameStatsProbe.Active is { } stats)
+                _commands[0] = stats.NextCommand(_sim, _tuning.AimClampDegrees * MathF.PI / 180f, _tuning.BallRadius);
             _sim.Step(step, _commands);
             foreach (var simEvent in _sim.Events)
                 Apply(simEvent);
@@ -440,6 +444,20 @@ public class GameScreen : Screen
         }
     }
 
+    // diag=framestats: object counts that could grow as a game goes on.
+    private string FrameStatsCounts() =>
+        $"\"simSeconds\":{_sim.Speed.Elapsed:0},\"gridBalls\":{_gridBalls.Count},\"entities\":{Entities.Count}," +
+        $"\"balls\":{_ballFactory.Instances.Count},\"pops\":{_popFactory.Instances.Count}," +
+        $"\"particles\":{Engine.GetFactory<PopParticle>().Instances.Count},\"popups\":{_popups.Count}," +
+        $"\"overlayGum\":{CountGum(OverlayRoot)},\"aimGum\":{_aimGuides.Sum(g => g.DotCount)}";
+
+    private static int CountGum(RenderingLibrary.Graphics.IRenderableIpso visual)
+    {
+        int count = 1;
+        foreach (var child in visual.Children) count += CountGum(child);
+        return count;
+    }
+
     private bool IsPointerOverPauseButton()
     {
         var target = _hud.PauseButton.Visual;
@@ -511,6 +529,12 @@ public class GameScreen : Screen
         // diag=popframe keeps playing until it has its sample of pops.
         if (PopFrameProbe.Active is { IsDone: false })
         {
+            RestartScreen();
+            return;
+        }
+        if (FrameStatsProbe.Active is { } stats)
+        {
+            stats.Restarts++;
             RestartScreen();
             return;
         }

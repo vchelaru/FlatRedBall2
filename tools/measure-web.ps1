@@ -28,6 +28,8 @@
 .PARAMETER OutFile      Also write the captured console lines here.
 .PARAMETER BrowserPath  Chrome/Edge executable; auto-detected otherwise.
 .PARAMETER Port         Local port. Default 5199.
+.PARAMETER WindowSize   Headless window size as 'width,height'. Default '1280,720'. The canvas fills it, so
+                        this sets the back-buffer size (fill-rate comparisons).
 .PARAMETER KeepLogs     Keep the server/browser raw logs and print their folder (for debugging a silent run).
 
 .EXAMPLE
@@ -45,6 +47,7 @@ param(
     [string]$OutFile,
     [string]$BrowserPath,
     [int]$Port = 5199,
+    [string]$WindowSize = '1280,720',
     [switch]$KeepLogs
 )
 $ErrorActionPreference = 'Stop'
@@ -143,7 +146,7 @@ try {
     }
     if (-not $ready) { throw "Server not ready within $TimeoutSeconds s:`n$(Get-Content -LiteralPath $serverLog, $serverErr -ErrorAction SilentlyContinue | Out-String)" }
 
-    $browserArgs = Get-BrowserArguments -Url "$serverUrl/$Query" -ProfileDir $ProfileDir -Angle $Angle
+    $browserArgs = Get-BrowserArguments -Url "$serverUrl/$Query" -ProfileDir $ProfileDir -Angle $Angle -WindowSize $WindowSize
     $browser = Start-Process $BrowserPath -ArgumentList (ConvertTo-QuotedArgument $browserArgs) -PassThru -RedirectStandardOutput $browserOut -RedirectStandardError $browserErr
     $started.Add($browser.Id)
 

@@ -22,6 +22,9 @@ namespace IGB4.BlazorGL
                 var query = new Uri(services.GetRequiredService<NavigationManager>().Uri).Query;
                 if (GumConstructionBenchmark.IsRequested(query))
                     return new IGB4.Game1(json => Console.WriteLine(GumConstructionBenchmark.LinePrefix + json));
+                // ?diag=framestats auto-plays and prints a "[igb4-framestats] {json}" line every 300 frames.
+                if (FrameStatsProbe.IsRequested(query))
+                    return new IGB4.Game1(frameStatsReport: Console.WriteLine);
                 // ?diag=popframe auto-plays and prints one "[igb4-popframe] {json}" line.
                 return PopFrameProbe.IsRequested(query)
                     ? new IGB4.Game1(popFrameReport: Console.WriteLine)

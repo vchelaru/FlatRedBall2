@@ -19,5 +19,8 @@ if (args.Any(GumConstructionBenchmark.IsRequested))
 // --diag=popframe auto-plays and prints one "[igb4-popframe] {json}" line.
 Action<string>? popFrameReport = args.Any(PopFrameProbe.IsRequested) ? Console.WriteLine : null;
 
-using var game = new IGB4.Game1(gumConstructionReport, popFrameReport);
+// --diag=framestats auto-plays and prints a "[igb4-framestats] {json}" line every 300 frames.
+Action<string>? frameStatsReport = args.Any(FrameStatsProbe.IsRequested) ? Console.WriteLine : null;
+
+using var game = new IGB4.Game1(gumConstructionReport, popFrameReport, frameStatsReport);
 game.Run();
