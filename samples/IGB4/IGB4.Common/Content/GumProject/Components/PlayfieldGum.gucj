@@ -90,66 +90,6 @@
           "ValueAsFloat": 0
         },
         {
-          "Name": "Frame.CornerRadius",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 22
-        },
-        {
-          "Name": "Frame.FillBlue",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 92
-        },
-        {
-          "Name": "Frame.FillGreen",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 46
-        },
-        {
-          "Name": "Frame.FillRed",
-          "Type": "int",
-          "SetsValue": true,
-          "ValueAsInt": 58
-        },
-        {
-          "Name": "Frame.Height",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 0
-        },
-        {
-          "Name": "Frame.HeightUnits",
-          "Type": "DimensionUnitType",
-          "SetsValue": true,
-          "ValueAsInt": 2
-        },
-        {
-          "Name": "Frame.IsFilled",
-          "Type": "bool",
-          "SetsValue": true,
-          "ValueAsBool": true
-        },
-        {
-          "Name": "Frame.StrokeWidth",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 0
-        },
-        {
-          "Name": "Frame.Width",
-          "Type": "float",
-          "SetsValue": true,
-          "ValueAsFloat": 0
-        },
-        {
-          "Name": "Frame.WidthUnits",
-          "Type": "DimensionUnitType",
-          "SetsValue": true,
-          "ValueAsInt": 2
-        },
-        {
           "Name": "Height",
           "Type": "float",
           "SetsValue": true,
@@ -185,10 +125,6 @@
   ],
   "Categories": [],
   "Instances": [
-    {
-      "Name": "Frame",
-      "BaseType": "Rectangle"
-    },
     {
       "Name": "Field",
       "BaseType": "Rectangle"

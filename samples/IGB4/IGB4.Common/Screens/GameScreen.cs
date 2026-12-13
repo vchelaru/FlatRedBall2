@@ -28,7 +28,7 @@ public class GameScreen : Screen
     private const float ShooterY = -330f;
     private const float FieldBottomY = -378f;
     private const float FrameThickness = 14f;
-    // Must match PlayfieldGum's Field height offset; the HUD pills sit in this band.
+    // Must match PlayfieldGum's Field height offset and PlayfieldFrameGum's band; the HUD pills sit in this band.
     private const float BottomFrameThickness = 62f;
 
     private GameTuning _tuning = null!;
@@ -153,11 +153,13 @@ public class GameScreen : Screen
         float halfField = _tuning.GridWidth * _tuning.BallRadius;
         float top = ViewTop + 20f;
         float bottom = FieldBottomY - BottomFrameThickness;
-        var playfield = new Factory<Playfield>(this).Create();
+        // First named layer: above the balls (default layer), below the HUD and menus.
+        var frameLayer = new Layer("Frame");
+        Layers.Add(frameLayer);
+        var playfield = new Factory<Playfield>(this).Create(p => p.FrameLayer = frameLayer);
         playfield.Z = -1f;
         playfield.Y = (top + bottom) / 2f;
-        playfield.Visual.Visual.Width = (halfField + FrameThickness) * 2f;
-        playfield.Visual.Visual.Height = top - bottom;
+        playfield.SetSize((halfField + FrameThickness) * 2f, top - bottom);
     }
 
     private Ball CreateBall(int color)

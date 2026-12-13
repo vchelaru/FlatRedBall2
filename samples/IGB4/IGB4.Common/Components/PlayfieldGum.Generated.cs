@@ -34,7 +34,6 @@ partial class PlayfieldGum : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
-    public RectangleRuntime Frame { get; protected set; }
     public RectangleRuntime Field { get; protected set; }
 
     public PlayfieldGum(InteractiveGue visual) : base(visual)
@@ -93,29 +92,6 @@ partial class PlayfieldGum : global::Gum.Forms.Controls.FrameworkElement
     }
     protected virtual void InitializeInstances()
     {
-        Frame = new global::Gum.GueDeriving.RectangleRuntime();
-        Frame.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
-        if (Frame.ElementSave != null) Frame.AddStatesAndCategoriesRecursivelyToGue(Frame.ElementSave);
-        if (Frame.ElementSave != null)
-        {
-            if ((object)this.Frame is global::Gum.Wireframe.InteractiveGue FrameInteractive) FrameInteractive.ExposeChildrenEvents = false;
-            this.Frame.Alpha2 = 255;
-            this.Frame.Blue2 = 0;
-            this.Frame.DropshadowOffsetY = 3f;
-            this.Frame.GradientInnerRadius = 50f;
-            this.Frame.GradientOuterRadius = 100f;
-            this.Frame.GradientX2 = 100f;
-            this.Frame.GradientY1Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
-            this.Frame.GradientY2 = 100f;
-            this.Frame.GradientY2Units = global::Gum.Converters.GeneralUnitType.PixelsFromSmall;
-            this.Frame.Green2 = 255;
-            this.Frame.Red2 = 255;
-            this.Frame.StrokeWidth = 2f;
-        }
-        Frame.AfterFullCreation();
-        Frame.Tag = this.Visual.ElementSave?.GetInstance("Frame");
-        Frame.ElementGueContainingThis = this.Visual;
-        Frame.Name = "Frame";
         Field = new global::Gum.GueDeriving.RectangleRuntime();
         Field.ElementSave = ObjectFinder.Self.GetStandardElement("Rectangle");
         if (Field.ElementSave != null) Field.AddStatesAndCategoriesRecursivelyToGue(Field.ElementSave);
@@ -142,28 +118,15 @@ partial class PlayfieldGum : global::Gum.Forms.Controls.FrameworkElement
     }
     protected virtual void InitializeInstancesFromVisual()
     {
-        Frame = this.Visual?.GetGraphicalUiElementByName("Frame") as global::Gum.GueDeriving.RectangleRuntime;
         Field = this.Visual?.GetGraphicalUiElementByName("Field") as global::Gum.GueDeriving.RectangleRuntime;
     }
     protected virtual global::Gum.DataTypes.ElementSave GetGumElementSave() => global::Gum.Managers.ObjectFinder.Self.GetElementSave("PlayfieldGum");
     protected virtual void AssignParents()
     {
-        this.Visual.AddChild(this.Frame);
         this.Visual.AddChild(this.Field);
     }
     protected virtual void ApplyDefaultVariables()
     {
-        this.Frame.CornerRadius = 22f;
-        this.Frame.FillBlue = 92;
-        this.Frame.FillGreen = 46;
-        this.Frame.FillRed = 58;
-        this.Frame.Height = 0f;
-        this.Frame.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
-        this.Frame.IsFilled = true;
-        this.Frame.StrokeWidth = 0f;
-        this.Frame.Width = 0f;
-        this.Frame.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
-
         this.Field.CornerRadius = 12f;
         this.Field.FillBlue = 64;
         this.Field.FillGreen = 35;
