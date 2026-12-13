@@ -25,6 +25,9 @@ public class Game1 : Game
         ds.PreferredWindowWidth = 800;
         ds.PreferredWindowHeight = height;
         ds.AllowUserResizing = true;
+        // The camera fills the window (no letterbox bars); GameScreen pins whichever axis keeps the
+        // whole board visible and switches to a portrait layout when the window is taller than wide.
+        ds.AspectPolicy = FlatRedBall2.Rendering.AspectPolicy.Free;
     }
 
     protected override void Initialize()

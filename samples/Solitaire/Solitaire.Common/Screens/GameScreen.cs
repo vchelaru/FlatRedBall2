@@ -7,7 +7,9 @@ using FlatRedBall2.Rendering;
 using Gum.Forms.Controls;
 using Gum.Wireframe;
 using System.Numerics;
+using Solitaire.Board;
 using Solitaire.Cards;
+using Solitaire.Components.Controls;
 using Solitaire.Entities;
 using Gum;
 using Gum.Input;
@@ -64,6 +66,16 @@ public class GameScreen : Screen
     private Layer _topUiLayer = null!;
     private Solitaire.Components.WinOverlayGum _winOverlay = null!;
 
+    // Orientation. The engine raises no resize event a screen can subscribe to, so CustomActivity
+    // compares the camera's extents against the ones the board was last laid out for.
+    private bool _isPortrait;
+    private float _layoutCanvasWidth;
+    private float _layoutCanvasHeight;
+    private bool _layoutIsPortrait;
+
+    // Web only, hidden where the browser can't go fullscreen (iPhone Safari).
+    private ButtonStandard? _fullscreenButton;
+
     public override void CustomInitialize()
     {
         _gum = new GameScreenGum();
@@ -88,6 +100,10 @@ public class GameScreen : Screen
         };
 
         _gum.RestartGameButton.Click += (_, _) => StartNewGame();
+        CreateFullscreenButton();
+
+        UpdateBoardFit();
+        ApplyBoardLayout();
 
         _cardFactory = new Factory<CardEntity>(this);
         _state = new GameState();
@@ -163,6 +179,19 @@ public class GameScreen : Screen
 
     public override void CustomActivity(FrameTime time)
     {
+        UpdateBoardFit();
+        if (Camera.OrthogonalWidth != _layoutCanvasWidth || Camera.OrthogonalHeight != _layoutCanvasHeight
+            || _isPortrait != _layoutIsPortrait)
+        {
+            ApplyBoardLayout();
+            // Snap, don't tween: cards mid-slide would otherwise finish their tween toward the
+            // old layout's position. Dragged cards are skipped by RebuildVisuals and stay under
+            // the cursor.
+            foreach (var entity in _cardFactory.Instances) entity.StopMove();
+            RebuildVisuals(animate: false);
+        }
+        UpdateFullscreenButtonText();
+
         // The win overlay's New Game button is processed by Forms input
         // independently of CustomActivity; suspending gameplay input while
         // it's visible prevents the underlying cards from picking up clicks
@@ -185,7 +214,7 @@ public class GameScreen : Screen
         }
         else if (!cursor.PrimaryDown && _dragRun.Count > 0)
         {
-            EndDrag(world);
+            EndDrag();
         }
 
         if (_state.IsWon)
@@ -204,6 +233,82 @@ public class GameScreen : Screen
             _winOverlay.IsVisible = true;
         }
 #endif
+    }
+
+    // --- Orientation / layout --------------------------------------------------------
+
+    // Picks portrait or landscape from the window shape and pins the camera so the whole board
+    // fits. Under AspectPolicy.Free the camera's extents keep the window's aspect ratio whichever
+    // axis is pinned, so they stand in for the window size (and work headless). New extents take
+    // effect at the next draw; CustomActivity re-lays out the board the frame after.
+    private void UpdateBoardFit()
+    {
+        if (Camera.OrthogonalHeight <= 0) return;
+        var fit = BoardLayout.Fit(Camera.OrthogonalWidth / (float)Camera.OrthogonalHeight);
+        var ds = Engine.DisplaySettings;
+        ds.DominantAxis = fit.DominantAxis;
+        ds.ResolutionWidth = fit.IsPortrait ? BoardLayout.PortraitBoardWidth : BoardLayout.LandscapeBoardWidth;
+        ds.ResolutionHeight = fit.IsPortrait ? BoardLayout.PortraitBoardHeight : BoardLayout.LandscapeBoardHeight;
+        _isPortrait = fit.IsPortrait;
+    }
+
+    private void ApplyBoardLayout()
+    {
+        float canvasWidth = Camera.OrthogonalWidth;
+        float spacing = BoardLayout.ColumnSpacing(_isPortrait);
+
+        _gum.StockWasteContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 0);
+        _gum.StockWasteContainer.Y = BoardLayout.SlotTop;
+        _gum.StockWasteContainer.StackSpacing = spacing;
+
+        _gum.FoundationContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 3);
+        _gum.FoundationContainer.Y = BoardLayout.SlotTop;
+        _gum.FoundationContainer.StackSpacing = spacing;
+
+        _gum.TableauContainer.X = BoardLayout.ColumnLeft(_isPortrait, canvasWidth, 0);
+        _gum.TableauContainer.Y = BoardLayout.TableauTop(_isPortrait);
+        _gum.TableauContainer.StackSpacing = spacing;
+
+        _layoutCanvasWidth = Camera.OrthogonalWidth;
+        _layoutCanvasHeight = Camera.OrthogonalHeight;
+        _layoutIsPortrait = _isPortrait;
+    }
+
+    // --- Fullscreen (web) -------------------------------------------------------------
+
+    private void CreateFullscreenButton()
+    {
+        if (!OperatingSystem.IsBrowser() || !Engine.IsFullscreenSupported) return;
+
+        _fullscreenButton = new ButtonStandard();
+        var restart = _gum.RestartGameButton.Visual;
+        var visual = _fullscreenButton.Visual;
+        visual.XUnits = restart.XUnits;
+        visual.XOrigin = restart.XOrigin;
+        visual.YUnits = restart.YUnits;
+        visual.YOrigin = restart.YOrigin;
+        visual.X = restart.X - restart.AbsoluteWidth - 10f;
+        visual.Y = restart.Y;
+        _gum.AddChild(_fullscreenButton);
+        UpdateFullscreenButtonText();
+
+        // Runs in the frame after the tap; the browser still counts the tap as the user gesture
+        // that fullscreen requires.
+        _fullscreenButton.Click += (_, _) =>
+        {
+            var ds = Engine.DisplaySettings;
+            Engine.ApplyWindowSettings(new DisplaySettings
+            {
+                WindowMode = ds.WindowMode == WindowMode.Windowed ? WindowMode.FullscreenBorderless : WindowMode.Windowed,
+                AllowUserResizing = ds.AllowUserResizing,
+            });
+        };
+    }
+
+    private void UpdateFullscreenButtonText()
+    {
+        if (_fullscreenButton is null) return;
+        _fullscreenButton.Text = Engine.DisplaySettings.WindowMode == WindowMode.Windowed ? "Fullscreen" : "Exit Fullscreen";
     }
 
     // --- Initial spawn ----------------------------------------------------------------
@@ -360,7 +465,6 @@ public class GameScreen : Screen
     {
         int wasteCount = _state.Waste.Count;
         int collapsedCount = wasteCount - _visibleWasteCount;
-        var (cx, cy) = SlotWorldCenter(_gum.WasteSlot);
 
         for (int k = 0; k < drawnCards.Count; k++)
         {
@@ -378,6 +482,8 @@ public class GameScreen : Screen
             entity.CancelPendingHide();
             entity.IsVisible = true;
             entity.RefreshFacing();
+            // Read per card: the board can be re-laid out (rotation) between staggered cards.
+            var (cx, cy) = SlotWorldCenter(_gum.WasteSlot);
             entity.TweenMoveTo(cx + fanIndex * WasteFanXStep, cy, pileIndex * StackZStep, CardMoveDuration);
         }
     }
@@ -571,7 +677,7 @@ public class GameScreen : Screen
         }
     }
 
-    private void EndDrag(Vector2 world)
+    private void EndDrag()
     {
         var run = _dragRun;
         var source = _dragSourcePile!;
@@ -581,7 +687,7 @@ public class GameScreen : Screen
         var moving = new List<Card>(run.Count);
         foreach (var e in run) moving.Add(e.Model!);
 
-        if (TryFindLegalDrop(moving, world, out var destination))
+        if (TryFindLegalDrop(moving, run[0], source, out var destination))
         {
             bool fromWaste = source is WastePile;
             for (int i = 0; i < moving.Count; i++) source.Pop();
@@ -599,58 +705,51 @@ public class GameScreen : Screen
         RebuildVisuals(animate: true);
     }
 
-    private bool TryFindLegalDrop(List<Card> moving, Vector2 world, out Pile? destination)
+    // Drop zones are deliberately generous so a drop doesn't need precision on a phone: each
+    // zone reaches halfway into the gap to its neighbors, a tableau column runs down to the
+    // bottom of the screen, and foundations reach up to the top. Only legal targets compete;
+    // the one the dragged card overlaps most wins.
+    private bool TryFindLegalDrop(List<Card> moving, CardEntity rootEntity, Pile source, out Pile? destination)
     {
-        destination = null;
         var root = moving[0];
+        float halfGap = BoardLayout.ColumnSpacing(_isPortrait) / 2f;
+        float rowGap = BoardLayout.TableauTop(_isPortrait) - BoardLayout.SlotTop - BoardLayout.CardHeight;
+        var candidates = new List<(Pile, WorldRect)>();
 
-        // Check foundations — only legal for a single-card move.
         if (moving.Count == 1)
         {
             for (int f = 0; f < _state.Foundations.Length; f++)
             {
-                if (CursorOver(_foundationSlots[f].Visual, world)
-                    && Rules.CanPlaceOnFoundation(root, _state.Foundations[f]))
-                {
-                    destination = _state.Foundations[f];
-                    return true;
-                }
+                var pile = _state.Foundations[f];
+                if (pile == source || !Rules.CanPlaceOnFoundation(root, pile)) continue;
+                var slot = SlotWorldRect(_foundationSlots[f].Visual);
+                candidates.Add((pile, new WorldRect(slot.Left - halfGap, slot.Bottom - rowGap / 2f,
+                    slot.Right + halfGap, Camera.Top)));
             }
         }
 
-        // Check tableaus.
         for (int col = 0; col < _state.Tableaus.Length; col++)
         {
-            if (IsCursorOverTableauColumn(_tableauSlots[col], _state.Tableaus[col], world)
-                && Rules.CanPlaceOnTableau(root, _state.Tableaus[col].Top))
-            {
-                destination = _state.Tableaus[col];
-                return true;
-            }
+            var pile = _state.Tableaus[col];
+            if (pile == source || !Rules.CanPlaceOnTableau(root, pile.Top)) continue;
+            var slot = SlotWorldRect(_tableauSlots[col]);
+            candidates.Add((pile, new WorldRect(slot.Left - halfGap, Camera.Bottom,
+                slot.Right + halfGap, slot.Top + rowGap / 2f)));
         }
 
-        return false;
+        var dragged = new WorldRect(
+            rootEntity.X - CardEntity.Width / 2f, rootEntity.Y - CardEntity.Height / 2f,
+            rootEntity.X + CardEntity.Width / 2f, rootEntity.Y + CardEntity.Height / 2f);
+        destination = DropTargetPicker.Pick(dragged, candidates);
+        return destination != null;
     }
 
-    // A tableau column extends downward as cards are stacked, so the drop zone
-    // is the slot rectangle plus everything below it down through the visible run.
-    private bool IsCursorOverTableauColumn(GraphicalUiElement slot, TableauPile pile, Vector2 world)
+    private WorldRect SlotWorldRect(GraphicalUiElement slot)
     {
         var (cx, cy) = SlotWorldCenter(slot);
         float halfW = slot.AbsoluteWidth / 2f;
         float halfH = slot.AbsoluteHeight / 2f;
-
-        // Compute the bottom of the visible stack.
-        float bottomY = cy - halfH;
-        float y = cy;
-        for (int i = 0; i < pile.Count; i++)
-        {
-            y -= pile.Cards[i].IsFaceUp ? FaceUpOffset : FaceDownOffset;
-            bottomY = y - halfH;
-        }
-
-        return world.X >= cx - halfW && world.X <= cx + halfW
-            && world.Y >= bottomY && world.Y <= cy + halfH;
+        return new WorldRect(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
     }
 
     private Pile? FindPileOf(Card card)

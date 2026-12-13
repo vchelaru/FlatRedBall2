@@ -126,6 +126,9 @@ public class DisplaySettings
     /// Applied only when this screen is the starting screen.
     /// When <see cref="WindowMode.FullscreenBorderless"/>, the window expands to the native display
     /// resolution regardless of <see cref="PreferredWindowWidth"/>/<see cref="PreferredWindowHeight"/>.
+    /// On the web it maps to the browser Fullscreen API, which the browser grants only right after a
+    /// tap, click or key press: call <see cref="FlatRedBallService.ApplyWindowSettings"/> from input
+    /// handling, not at startup. Check <see cref="FlatRedBallService.IsFullscreenSupported"/> first.
     /// </summary>
     public WindowMode WindowMode { get; set; } = WindowMode.Windowed;
 

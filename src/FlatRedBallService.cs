@@ -1058,8 +1058,6 @@ public partial class FlatRedBallService
     /// </summary>
     public void ApplyWindowSettings(DisplaySettings source)
     {
-        if (_graphicsManager == null) return;
-
         if (IsBrowserHost)
         {
             // The canvas DOM owns the back-buffer size; touching PreferredBackBufferWidth/Height
@@ -1067,9 +1065,12 @@ public partial class FlatRedBallService
             // We still propagate AllowUserResizing in case the host honors it.
             if (_game != null)
                 _game.Window.AllowUserResizing = source.AllowUserResizing;
+            ApplyBrowserFullscreen(source.WindowMode);
             DisplaySettings.WindowMode = source.WindowMode;
             return;
         }
+
+        if (_graphicsManager == null) return;
 
         if (source.WindowMode == Rendering.WindowMode.FullscreenBorderless)
         {
@@ -1107,6 +1108,27 @@ public partial class FlatRedBallService
         }
 
         DisplaySettings.WindowMode = source.WindowMode;
+    }
+
+    private void ApplyBrowserFullscreen(Rendering.WindowMode mode)
+    {
+        var api = BrowserFullscreen;
+        if (api == null || !api.IsEnabled) return;
+        bool wantFullscreen = mode == Rendering.WindowMode.FullscreenBorderless;
+        if (wantFullscreen && !api.IsActive) api.Request();
+        else if (!wantFullscreen && api.IsActive) api.Exit();
+    }
+
+    // The player can leave browser fullscreen on their own (Esc, system back gesture), so the
+    // browser is the source of truth for WindowMode on the web.
+    private void SyncBrowserWindowMode()
+    {
+        var api = BrowserFullscreen;
+        if (!IsBrowserHost || api == null || !api.IsEnabled) return;
+        if (DisplaySettings.WindowMode == Rendering.WindowMode.FullscreenBorderless && !api.IsActive)
+            DisplaySettings.WindowMode = Rendering.WindowMode.Windowed;
+        else if (DisplaySettings.WindowMode == Rendering.WindowMode.Windowed && api.IsActive)
+            DisplaySettings.WindowMode = Rendering.WindowMode.FullscreenBorderless;
     }
 
     // Factory registry — populated automatically when a Factory<T> is constructed
@@ -1341,6 +1363,20 @@ public partial class FlatRedBallService
     /// <c>Initialize</c>.
     /// </summary>
     public Func<string, IO.IStorageBackend>? StorageBackendFactory { get; set; }
+
+    /// <summary>
+    /// For host integrations: the browser Fullscreen API, used on the web by
+    /// <see cref="ApplyWindowSettings"/> to honor <see cref="Rendering.WindowMode.FullscreenBorderless"/>.
+    /// <c>FlatRedBall2.BlazorGL</c> sets it; games do not need to. Null on desktop.
+    /// </summary>
+    public Rendering.IBrowserFullscreenApi? BrowserFullscreen { get; set; }
+
+    /// <summary>
+    /// Whether <see cref="ApplyWindowSettings"/> can enter fullscreen on this platform. Always true on
+    /// desktop. On the web it is false when the browser does not allow page fullscreen (iPhone Safari)
+    /// or the host supplies no <see cref="BrowserFullscreen"/>; hide a fullscreen button when false.
+    /// </summary>
+    public bool IsFullscreenSupported => !IsBrowserHost || BrowserFullscreen?.IsEnabled == true;
 
     /// <summary>The active screen's content loader. Auto-recreated each screen change.</summary>
     public ContentLoader Content { get; } = new ContentLoader();
@@ -1588,6 +1624,7 @@ public partial class FlatRedBallService
         CurrentScreen.TickContentDirectoryWatchers(DateTime.UtcNow);
         _frameProfile.ContentWatcherMs = ProfileClock.Ms(tWatch, System.Diagnostics.Stopwatch.GetTimestamp());
 
+        SyncBrowserWindowMode();
         Time.Update(gameTime, CurrentScreen.IsPaused);
 
         long tInput = System.Diagnostics.Stopwatch.GetTimestamp();
