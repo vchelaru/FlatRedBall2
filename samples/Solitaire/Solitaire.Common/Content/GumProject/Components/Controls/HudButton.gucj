@@ -113,6 +113,12 @@
           "ValueAsInt": 2
         },
         {
+          "Name": "ContentContainer.HasEvents",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
           "Name": "ContentContainer.Height",
           "Type": "float",
           "SetsValue": true,
@@ -147,12 +153,6 @@
           "Type": "PositionUnitType",
           "SetsValue": true,
           "ValueAsInt": 6
-        },
-        {
-          "Name": "ExposeChildrenEvents",
-          "Type": "bool",
-          "SetsValue": true,
-          "ValueAsBool": false
         },
         {
           "Name": "HasEvents",
