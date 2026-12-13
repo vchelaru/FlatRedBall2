@@ -14,7 +14,7 @@ Clear a stacked layout of Mahjong tiles by tapping matching pairs of free tiles,
 
 ## Layout
 
-One layout for now, in a data file the human edits: JSON with a name and a list of `{x, y, layer}` in half-tile units. The starter layout is a flat grid: a 6x7 base with 4x5, 2x5 and 2x3 layers above it, 78 tiles, every tile on a whole cell so an upper tile sits squarely on the one below. Tiles are sized from the layout so the base grid fills the board width (`BoardGeometry`).
+Six levels, easy to hard, each a data file the human edits in `Content/Data/Levels/` (JSON with a name and a list of `{x, y, layer}` in half-tile units): pyramid, diamond, towers, ring, bridge, towers-H. They came from `LayoutGenerator` (6 columns, mirror-symmetric, every tile on a whole cell so an upper tile sits squarely on the one below). The order lives in `Levels`. A win advances to the next level and wraps to level 1 after the last; Restart replays the current level. Progress saves through `Engine.Storage` (`progress.json`). Tiles are sized from the layout so the base grid fills the board width (`BoardGeometry`).
 
 ## Look
 
@@ -30,4 +30,4 @@ Tile size, layer offset, dim amount and animation timings live in a tuning JSON.
 
 ## Out of scope
 
-Tray mechanic, multiple layouts or levels, audio, scoring, final art.
+Tray mechanic, audio, scoring, final art.

@@ -52,6 +52,8 @@ public class Game1 : Game
             // bundled LiberationSans .ttf, so this also works on web (no OS font store there).
             UseFontOversampling = true,
             ProfileStartup = _perf != null,
+            // Saved level progress: files under LocalApplicationData/mahjong on desktop, localStorage on web.
+            StorageName = "mahjong",
         };
         if (_perf != null)
         {

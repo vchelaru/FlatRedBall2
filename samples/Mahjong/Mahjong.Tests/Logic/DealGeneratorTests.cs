@@ -44,34 +44,3 @@ public class DealGeneratorTests
     }
 }
 
-public class StarterLayoutTests
-{
-    [Fact]
-    public void Generate_StarterLayoutFile_IsDealableAcrossSeeds()
-    {
-        var layout = LayoutFile.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Content/Data/starter.layout.json")));
-
-        layout.Positions.Count.ShouldBe(78);
-        for (int seed = 0; seed < 50; seed++)
-        {
-            var deal = DealGenerator.Generate(layout.Positions, seed);
-            var board = new Board(layout.Positions, deal.Kinds);
-            foreach (var (a, b) in deal.Solution) { board.Tap(a); board.Tap(b).ShouldBe(TapResult.Matched); }
-            board.IsWon.ShouldBeTrue();
-        }
-    }
-
-    [Fact]
-    public void StarterLayout_IsSixWide_AndEveryUpperTileSitsSquarelyOnALowerOne()
-    {
-        var layout = LayoutFile.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Content/Data/starter.layout.json")));
-        var slots = layout.Positions.ToHashSet();
-
-        layout.Positions.Where(p => p.Layer == 0).Select(p => p.X).Distinct().Count().ShouldBe(6);
-        foreach (var p in layout.Positions)
-        {
-            (p.X % 2, p.Y % 2).ShouldBe((0, 0), $"{p} is off the whole-cell grid");
-            if (p.Layer > 0) slots.ShouldContain(p with { Layer = p.Layer - 1 }, $"{p} has no tile under it");
-        }
-    }
-}

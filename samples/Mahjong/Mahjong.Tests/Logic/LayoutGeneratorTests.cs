@@ -58,6 +58,14 @@ public class LayoutGeneratorTests
         LayoutGenerator.Generate(LayoutShape.Ring, 2, 5).Positions
             .ShouldBe(LayoutGenerator.Generate(LayoutShape.Ring, 2, 5).Positions);
 
+    // Pinned output: catches a seed that varies between processes (HashCode.Combine does), which the
+    // same-process comparison above cannot. Each entry is column, row, layer. Regenerate deliberately if the
+    // generator changes on purpose.
+    [Fact]
+    public void Generate_PyramidEasySeedZero_IsPinned() =>
+        string.Join(" ", LayoutGenerator.Generate(LayoutShape.Pyramid, 1, 0).Positions.Select(p => $"{p.X / 2}{p.Y / 2}{p.Layer}"))
+            .ShouldBe("000 100 200 300 400 500 010 110 210 310 410 510 020 120 220 320 420 520 030 130 230 330 430 530 040 140 240 340 440 540 050 150 250 350 450 550 201 301 111 211 311 411 021 121 221 321 421 521 031 131 231 331 431 531 141 241 341 441 251 351");
+
     [Fact]
     public void Generate_DifferentShapes_GiveDifferentBaseOutlines()
     {

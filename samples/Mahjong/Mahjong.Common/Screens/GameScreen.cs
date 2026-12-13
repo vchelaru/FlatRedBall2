@@ -12,7 +12,6 @@ public class GameScreen : Screen
 {
     /// <summary>Behind the felt gradient; only shows in letterbox bars.</summary>
     public static readonly Color LetterboxFelt = new(0x13, 0x4D, 0x33);
-    public const string LayoutPath = "Content/Data/starter.layout.json";
 
     private Factory<Tile> _tileFactory = null!;
     private readonly List<Tile> _tiles = new();
@@ -29,6 +28,8 @@ public class GameScreen : Screen
 
     /// <summary>Deal seed; null picks one from the engine's random. Set through MoveToScreen's configure.</summary>
     public int? Seed { get; set; }
+    /// <summary>0-based index into <see cref="Levels"/>. Set through MoveToScreen's configure.</summary>
+    public int Level { get; set; }
     public int HintsUsed { get; private set; }
     public int ShufflesUsed { get; private set; }
     private Layer _boardLayer = null!;
@@ -48,7 +49,7 @@ public class GameScreen : Screen
         Layers.AddRange([background, board, hud]);
         Add(_felt = new FeltGum(), background);
         _tuning = Tuning.Load();
-        using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(LayoutPath)))
+        using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(Levels.LayoutPath(Level))))
         {
             var layout = LayoutFile.Parse(reader.ReadToEnd());
             Seed ??= Engine.Random.Next();
@@ -68,11 +69,14 @@ public class GameScreen : Screen
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         DrawIcons();
         _iconArts = IconArts();
-        _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
+        _gum.LevelText.Text = $"Level {Level + 1}";
+        int level = Level, nextLevel = Levels.Next(Level);
+        _gum.WinOverlay.ReplayButton.Text = nextLevel == 0 ? "Level 1" : "Next level";
+        _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => { s.Seed = null; s.Level = nextLevel; });
         int dealSeed = Seed.Value;
         _gum.NoMovesOverlay.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
         _gum.NoMovesOverlay.UndoButton.Click += (_, _) => Undo();
-        _gum.NoMovesOverlay.RestartButton.Click += (_, _) => this.RestartScreen(s => s.Seed = dealSeed);
+        _gum.NoMovesOverlay.RestartButton.Click += (_, _) => this.RestartScreen(s => { s.Seed = dealSeed; s.Level = level; });
         Add(_gum, hud);
 
         RefreshTiles();
@@ -80,6 +84,7 @@ public class GameScreen : Screen
         Engine.RegisterStateProvider("board", () => new
         {
             Seed = Seed ?? -1,
+            Level,
             Remaining = _board.RemainingCount,
             Prompt = _gum.NoMovesOverlay.IsVisible ? _gum.NoMovesOverlay.ShuffleAvailabilityState?.ToString() : null,
             Won = _board.IsWon,
@@ -113,7 +118,7 @@ public class GameScreen : Screen
         {
             TileAtlas.Invalidate();
             IconAtlas.Invalidate();
-            this.RestartScreen(s => s.Seed = seed);
+            this.RestartScreen(s => { s.Seed = seed; s.Level = level; });
         });
     }
 
@@ -311,7 +316,16 @@ public class GameScreen : Screen
         _gum.WinOverlay.TimeValue.Text = $"{(int)t.TotalMinutes}:{t.Seconds:00}";
         _gum.WinOverlay.HintsValue.Text = HintsUsed.ToString();
         _gum.WinOverlay.ShufflesValue.Text = ShufflesUsed.ToString();
+        if (Level == Levels.Count - 1) _gum.WinOverlay.TitleText.Text = "All levels clear";
         _gum.WinOverlay.IsVisible = true;
+        _ = SaveProgressAsync(Levels.Next(Level));
+    }
+
+    // Fire and forget: a failed save only costs the player their place, so it must not stop the game.
+    private async Task SaveProgressAsync(int level)
+    {
+        try { await Engine.Storage.WriteTextAsync(Levels.ProgressKey, Levels.FormatProgress(level)); }
+        catch (Exception e) when (e is FlatRedBall2.IO.StorageException or InvalidOperationException) { }
     }
 
     private void RefreshTiles()
