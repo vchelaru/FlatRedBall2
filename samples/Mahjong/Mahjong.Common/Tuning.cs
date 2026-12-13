@@ -1,0 +1,35 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using FlatRedBall2.IO;
+
+namespace Mahjong;
+
+/// <summary>Values the human tunes in <c>Content/Data/tuning.json</c>. See that file for units.</summary>
+public sealed class Tuning
+{
+    public const string Path = "Content/Data/tuning.json";
+
+    public float TileWidth { get; set; } = 100;
+    public float TileHeight { get; set; } = 124;
+    public float TileGap { get; set; } = 2;
+    public float LayerOffsetX { get; set; } = -6;
+    public float LayerOffsetY { get; set; } = 8;
+    public float BoardOffsetY { get; set; }
+    public int BlockedDimAlpha { get; set; } = 70;
+    public float MatchSeconds { get; set; } = 0.18f;
+    public float MatchLift { get; set; } = 24;
+    public float ShakeSeconds { get; set; } = 0.3f;
+    public float ShakeAmplitude { get; set; } = 8;
+    public float MessageSeconds { get; set; } = 2;
+
+    public static Tuning Load()
+    {
+        using var reader = new StreamReader(TitleContent.OpenStream(Path));
+        return JsonSerializer.Deserialize(reader.ReadToEnd(), TuningJsonContext.Default.Tuning) ?? new Tuning();
+    }
+}
+
+// Source-generated: reflection serialization is disabled on WebAssembly.
+[JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true)]
+[JsonSerializable(typeof(Tuning))]
+internal partial class TuningJsonContext : JsonSerializerContext;

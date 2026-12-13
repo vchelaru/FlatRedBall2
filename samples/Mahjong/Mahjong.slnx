@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Mahjong.Desktop/Mahjong.Desktop.csproj" DefaultStartup="true" />
+  <Project Path="Mahjong.BlazorGL/Mahjong.BlazorGL.csproj" />
+  <Project Path="Mahjong.Common/Mahjong.Common.csproj" />
+  <Project Path="Mahjong.Tests/Mahjong.Tests.csproj" />
+  <Project Path="../../src/FlatRedBall2.csproj" />
+  <Project Path="../../src/AnimationChain.Common/AnimationChain.Common.csproj" />
+  <Project Path="../../src/FlatRedBall2.BlazorGL/FlatRedBall2.BlazorGL.csproj" />
+</Solution>

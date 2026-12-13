@@ -1,0 +1,218 @@
+using FlatRedBall2;
+using Mahjong.Components;
+using Mahjong.Entities;
+using Mahjong.Logic;
+using Color = Microsoft.Xna.Framework.Color;
+
+namespace Mahjong.Screens;
+
+public class GameScreen : Screen
+{
+    public static readonly Color FeltColor = new(28, 92, 56);
+    public const string LayoutPath = "Content/Data/starter.layout.json";
+
+    private Factory<Tile> _tileFactory = null!;
+    private readonly List<Tile> _tiles = new();
+    private Tuning _tuning = null!;
+    private Board _board = null!;
+    private Deal _deal = null!;
+    private GameScreenGum _gum = null!;
+    private (int A, int B)? _hint;
+    private double _elapsedSeconds;
+    private double _messageSecondsLeft;
+    private int _shownTiles = -1, _shownMoves = -1;
+
+    /// <summary>Deal seed; null picks one from the engine's random. Set through MoveToScreen's configure.</summary>
+    public int? Seed { get; set; }
+    public int HintsUsed { get; private set; }
+    public Board Board => _board;
+    public Deal Deal => _deal;
+
+    public override void CustomInitialize()
+    {
+        Camera.BackgroundColor = FeltColor;
+        _tuning = Tuning.Load();
+        using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(LayoutPath)))
+        {
+            var layout = LayoutFile.Parse(reader.ReadToEnd());
+            Seed ??= Engine.Random.Next();
+            _deal = DealGenerator.Generate(layout.Positions, Seed.Value);
+            _board = new Board(layout.Positions, _deal.Kinds);
+        }
+
+        _tileFactory = new Factory<Tile>(this);
+        CreateTiles();
+
+        _gum = new GameScreenGum();
+        _gum.HintButton.Click += (_, _) => ShowHint();
+        _gum.UndoButton.Click += (_, _) => Undo();
+        _gum.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
+        _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
+        Add(_gum);
+
+        RefreshTiles();
+        // Content edits rebuild the board with the same deal; progress restarts.
+        int seed = Seed.Value;
+        WatchContentDirectory("Content", _ => this.RestartScreen(s => s.Seed = seed));
+    }
+
+
+    private void CreateTiles()
+    {
+        var positions = Enumerable.Range(0, _board.Count).Select(_board.GetPosition).ToList();
+        int minX = positions.Min(p => p.X), maxX = positions.Max(p => p.X);
+        int minY = positions.Min(p => p.Y), maxY = positions.Max(p => p.Y);
+        float halfW = _tuning.TileWidth / 2, halfH = _tuning.TileHeight / 2;
+        float boardWidth = (maxX - minX + 2) * halfW;
+        float boardHeight = (maxY - minY + 2) * halfH;
+        float left = -boardWidth / 2;
+        float top = boardHeight / 2 + _tuning.BoardOffsetY;
+
+        for (int i = 0; i < _board.Count; i++)
+        {
+            var p = positions[i];
+            int index = i;
+            var tile = _tileFactory.Create(t => t.Index = index);
+            tile.RestX = left + (p.X - minX) * halfW + p.Layer * _tuning.LayerOffsetX;
+            tile.RestY = top - (p.Y - minY) * halfH + p.Layer * _tuning.LayerOffsetY;
+            tile.X = tile.RestX;
+            tile.Y = tile.RestY;
+            // Draw order: layer, then row, then column.
+            tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
+            tile.Visual.Width = _tuning.TileWidth - _tuning.TileGap;
+            tile.Visual.Height = _tuning.TileHeight - _tuning.TileGap;
+            TileFaces.Apply(tile.Visual, _board.GetKind(i));
+            _tiles.Add(tile);
+        }
+    }
+
+    public override void CustomActivity(FrameTime time)
+    {
+        if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;
+        if (_messageSecondsLeft > 0)
+        {
+            _messageSecondsLeft -= time.DeltaSeconds;
+            if (_messageSecondsLeft <= 0) _gum.MessageText.Text = "";
+        }
+
+        var cursor = Engine.Input.Cursor;
+        if (cursor.PrimaryPressed && !_board.IsWon && TileUnder(cursor.WorldPosition) is Tile tile)
+            TapTile(tile);
+    }
+
+    private Tile? TileUnder(System.Numerics.Vector2 world)
+    {
+        Tile? best = null;
+        foreach (var tile in _tiles)
+        {
+            if (_board.IsRemoved(tile.Index)) continue;
+            bool inside = world.X >= tile.RestX && world.X <= tile.RestX + _tuning.TileWidth
+                && world.Y <= tile.RestY && world.Y >= tile.RestY - _tuning.TileHeight;
+            if (inside && (best == null || tile.Z > best.Z)) best = tile;
+        }
+        return best;
+    }
+
+    /// <summary>Taps a tile by board index, as a player would. Public for the screenshot script.</summary>
+    public void TapTile(int index) => TapTile(_tiles[index]);
+
+    private void TapTile(Tile tile)
+    {
+        var selectedBefore = _board.SelectedIndex;
+        var result = _board.Tap(tile.Index);
+        _hint = null;
+        switch (result)
+        {
+            case TapResult.Blocked:
+                tile.Shake(_tuning);
+                break;
+            case TapResult.Matched:
+                _tiles[selectedBefore!.Value].PlayRemove(_tuning);
+                tile.PlayRemove(_tuning);
+                if (_board.IsWon) ShowWin();
+                else if (_board.AvailableMoveCount == 0) Shuffle("No moves left: shuffled");
+                break;
+        }
+        RefreshTiles();
+    }
+
+    public void ShowHint()
+    {
+        if (_board.IsWon) return;
+        _hint = _board.FindAvailablePair();
+        if (_hint != null) HintsUsed++;
+        RefreshTiles();
+    }
+
+    private void Undo()
+    {
+        if (_board.IsWon || _board.Undo() is not (int a, int b)) return;
+        _tiles[a].Restore();
+        _tiles[b].Restore();
+        _hint = null;
+        RefreshTiles();
+    }
+
+    private void Shuffle(string message)
+    {
+        if (_board.IsWon) return;
+        var solution = _board.Shuffle(new Random(Engine.Random.Next()));
+        ShowMessage(solution == null ? "No solvable shuffle: try Undo" : message);
+        foreach (var tile in _tiles)
+            if (!_board.IsRemoved(tile.Index)) TileFaces.Apply(tile.Visual, _board.GetKind(tile.Index));
+        _hint = null;
+        RefreshTiles();
+    }
+
+    private void ShowMessage(string text)
+    {
+        _gum.MessageText.Text = text;
+        _messageSecondsLeft = _tuning.MessageSeconds;
+    }
+
+    private void ShowWin()
+    {
+        var t = TimeSpan.FromSeconds(_elapsedSeconds);
+        _gum.WinOverlay.WinTimeText.Text = $"Time {(int)t.TotalMinutes}:{t.Seconds:00}";
+        _gum.WinOverlay.WinHintsText.Text = $"Hints used {HintsUsed}";
+        _gum.WinOverlay.IsVisible = true;
+    }
+
+    private void RefreshTiles()
+    {
+        foreach (var tile in _tiles)
+        {
+            int i = tile.Index;
+            if (_board.IsRemoved(i)) continue;
+            tile.Visual.SelectionState =
+                _board.SelectedIndex == i ? TileGum.Selection.Selected
+                : _hint is (int a, int b) && (a == i || b == i) ? TileGum.Selection.Hinted
+                : TileGum.Selection.None;
+            tile.Visual.Dim.FillAlpha = _board.IsFree(i) ? 0 : _tuning.BlockedDimAlpha;
+        }
+
+        int moves = _board.AvailableMoveCount;
+        if (_shownTiles != _board.RemainingCount)
+        {
+            _shownTiles = _board.RemainingCount;
+            _gum.TilesLeftText.Text = $"Tiles {_shownTiles}";
+        }
+        if (_shownMoves != moves)
+        {
+            _shownMoves = moves;
+            _gum.MovesText.Text = $"Moves {moves}";
+        }
+    }
+
+    /// <summary>Plays the rest of the deal's known solution, for the screenshot script.</summary>
+    public void PlayOutSolution()
+    {
+        if (_board.SelectedIndex is int selected) TapTile(selected);
+        foreach (var (a, b) in _deal.Solution)
+        {
+            if (_board.IsRemoved(a)) continue;
+            TapTile(a);
+            TapTile(b);
+        }
+    }
+}

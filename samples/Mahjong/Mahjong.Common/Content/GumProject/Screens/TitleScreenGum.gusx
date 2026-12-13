@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScreenSave xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>TitleScreenGum</Name>
+  <State>
+    <Name>Default</Name>
+    <Variable Type="float" Name="PlayButton.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">100</Value>
+    </Variable>
+    <Variable Type="string" Name="PlayButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Play</Value>
+    </Variable>
+    <Variable Type="float" Name="PlayButton.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">300</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="PlayButton.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="PlayButton.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="PlayButton.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">640</Value>
+    </Variable>
+    <Variable Type="string" Name="SubtitleText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Tap matching free tiles</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="SubtitleText.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="SubtitleText.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="SubtitleText.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">500</Value>
+    </Variable>
+    <Variable Type="string" Name="TitleText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">MAHJONG</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="TitleText.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TitleText.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="TitleText.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">420</Value>
+    </Variable>
+  </State>
+  <Instance Name="TitleText" BaseType="Controls/Label" />
+  <Instance Name="SubtitleText" BaseType="Controls/Label" />
+  <Instance Name="PlayButton" BaseType="Controls/ButtonStandard" />
+  <Behaviors />
+</ScreenSave>

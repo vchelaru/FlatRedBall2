@@ -107,6 +107,9 @@ jobs:
       - name: Test IGB4
         run: dotnet test samples/IGB4/IGB4.Tests/IGB4.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
 
+      - name: Test Mahjong
+        run: dotnet test samples/Mahjong/Mahjong.Tests/Mahjong.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
+
       - name: Test AnimationEditor.Core
         run: dotnet test tools/AnimationEditorAvalonia/tests/AnimationEditor.Core.Tests/AnimationEditor.Core.Tests.csproj --verbosity minimal --logger "console;verbosity=minimal"
 
@@ -343,6 +346,9 @@ jobs:
           for f in GumProject.gumpkg igb4.tuning.json content-manifest.json; do
             grep -q "$f" "$manifest" || { echo "::error::$f is not a static web asset"; exit 1; }
           done
+
+      - name: Build Mahjong BlazorGL head
+        run: dotnet build samples/Mahjong/Mahjong.BlazorGL/Mahjong.BlazorGL.csproj --verbosity minimal
 
   # Builds every runnable sample head, found by glob so a new sample is covered without editing
   # this file. Beefball went unbuilt and broke on main when the engine moved to KNI. Common

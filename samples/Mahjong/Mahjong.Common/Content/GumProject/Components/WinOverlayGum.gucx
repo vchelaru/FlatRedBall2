@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ComponentSave xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>WinOverlayGum</Name>
+  <BaseType>Container</BaseType>
+  <State>
+    <Name>Default</Name>
+    <Variable Type="float" Name="Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="ReplayButton.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">90</Value>
+    </Variable>
+    <Variable Type="string" Name="ReplayButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Replay</Value>
+    </Variable>
+    <Variable Type="float" Name="ReplayButton.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">280</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="ReplayButton.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="ReplayButton.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="ReplayButton.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">680</Value>
+    </Variable>
+    <Variable Type="int" Name="Shade.FillAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">170</Value>
+    </Variable>
+    <Variable Type="int" Name="Shade.FillBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="int" Name="Shade.FillGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="int" Name="Shade.FillRed" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Shade.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Shade.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="bool" Name="Shade.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Shade.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Shade.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="State" Name="State" Category="States and Visibility" SetsValue="false">
+      <Value xsi:type="xsd:string">Default</Value>
+    </Variable>
+    <Variable Type="float" Name="Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="string" Name="WinHintsText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Hints used 0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="WinHintsText.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="WinHintsText.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="WinHintsText.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">580</Value>
+    </Variable>
+    <Variable Type="string" Name="WinTimeText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Time 0:00</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="WinTimeText.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="WinTimeText.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="WinTimeText.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">520</Value>
+    </Variable>
+    <Variable Type="string" Name="WinTitleText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Cleared!</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="WinTitleText.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="WinTitleText.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="WinTitleText.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">420</Value>
+    </Variable>
+  </State>
+  <Instance Name="Shade" BaseType="Rectangle" />
+  <Instance Name="WinTitleText" BaseType="Controls/Label" />
+  <Instance Name="WinTimeText" BaseType="Controls/Label" />
+  <Instance Name="WinHintsText" BaseType="Controls/Label" />
+  <Instance Name="ReplayButton" BaseType="Controls/ButtonStandard" />
+  <Behaviors />
+</ComponentSave>
