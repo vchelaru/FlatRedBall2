@@ -8,8 +8,9 @@ namespace Mahjong;
 public enum HudIcon { Back, Settings, Hint, Undo, Shuffle }
 
 /// <summary>
-/// Lucide icons (ISC, <c>Content/GumProject/Icons/LICENSE</c>) shown by an <see cref="SvgRuntime"/> inside a HUD
-/// button's <c>IconArt</c> container. SvgRuntime has no tint on KNI, so the color is the SVG's own <c>stroke</c>.
+/// Lucide icons (ISC, <c>Content/GumProject/Icons/LICENSE</c>) shown inside a HUD button's <c>IconArt</c> container.
+/// The SVGs are the source; <see cref="Rendering.IconAtlas"/> renders them once and the buttons show sprites.
+/// SvgRuntime has no tint on KNI, so the color is the SVG's own <c>stroke</c>.
 /// </summary>
 public static class Icons
 {
@@ -30,22 +31,35 @@ public static class Icons
         _ => throw new ArgumentOutOfRangeException(nameof(icon)),
     };
 
-    public static void Draw(GraphicalUiElement art, HudIcon icon)
+    /// <summary>The icon's drawn width and height inside an <c>IconArt</c> container of width <paramref name="artWidth"/>.</summary>
+    public static float DrawnSize(float artWidth) => artWidth * BoxShare;
+
+    /// <summary>
+    /// Shows <paramref name="icon"/> in <paramref name="art"/> as a sprite cut from <paramref name="atlas"/>, the
+    /// SVG pre-rendered at screen size. Call again with a rebuilt atlas after a resize.
+    /// </summary>
+    internal static void Draw(GraphicalUiElement art, HudIcon icon, Rendering.IconAtlas atlas)
     {
-        Clear(art);
-        float size = art.Width * BoxShare;
-        var svg = new SvgRuntime
+        var sprite = art.Children.Count == 1 && art.Children[0] is SpriteRuntime existing ? existing : null;
+        if (sprite == null)
         {
-            SourceFile = SourceFile(icon),
-            Width = size,
-            // SvgRuntime defaults HeightUnits to MaintainFileAspectRatio, where Height is a percentage.
-            HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute,
-            Height = size,
-            X = art.Width / 2,
-            Y = art.Height / 2,
-            XOrigin = HorizontalAlignment.Center,
-            YOrigin = VerticalAlignment.Center,
-        };
-        svg.Parent = art;
+            Clear(art);
+            sprite = new SpriteRuntime
+            {
+                TextureAddress = Gum.Managers.TextureAddress.Custom,
+                WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute,
+                HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute,
+                X = art.Width / 2,
+                Y = art.Height / 2,
+                XOrigin = HorizontalAlignment.Center,
+                YOrigin = VerticalAlignment.Center,
+            };
+            sprite.Parent = art;
+        }
+        sprite.Texture = atlas.Texture;
+        var cell = atlas.GetCell(icon);
+        sprite.SourceRectangle = cell;
+        sprite.Width = cell.Width / atlas.Scale;
+        sprite.Height = cell.Height / atlas.Scale;
     }
 }

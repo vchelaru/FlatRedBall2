@@ -65,11 +65,7 @@ public class GameScreen : Screen
         _gum.BackButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         _gum.SettingsButton.Click += (_, _) => ShowMessage("No settings yet");
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
-        Icons.Draw(_gum.BackButton.IconArt, HudIcon.Back);
-        Icons.Draw(_gum.SettingsButton.IconArt, HudIcon.Settings);
-        Icons.Draw(_gum.HintButton.IconArt, HudIcon.Hint);
-        Icons.Draw(_gum.UndoButton.IconArt, HudIcon.Undo);
-        Icons.Draw(_gum.ShuffleButton.IconArt, HudIcon.Shuffle);
+        DrawIcons();
         _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
         int dealSeed = Seed.Value;
         _gum.NoMovesOverlay.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
@@ -114,6 +110,7 @@ public class GameScreen : Screen
         WatchContentDirectory("Content", _ =>
         {
             TileAtlas.Invalidate();
+            IconAtlas.Invalidate();
             this.RestartScreen(s => s.Seed = seed);
         });
     }
@@ -145,6 +142,19 @@ public class GameScreen : Screen
         }
     }
 
+    private void DrawIcons()
+    {
+        var arts = new (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[]
+        {
+            (_gum.BackButton.IconArt, HudIcon.Back), (_gum.SettingsButton.IconArt, HudIcon.Settings),
+            (_gum.HintButton.IconArt, HudIcon.Hint), (_gum.UndoButton.IconArt, HudIcon.Undo),
+            (_gum.ShuffleButton.IconArt, HudIcon.Shuffle),
+        };
+        var atlas = IconAtlas.GetOrCreate(Engine.GraphicsDevice,
+            arts.Select(a => (a.Icon, Icons.DrawnSize(a.Art.Width))).ToArray(), Math.Max(MinAtlasScale, Camera.PixelsPerUnit));
+        foreach (var (art, icon) in arts) Icons.Draw(art, icon, atlas);
+    }
+
     private TileAtlas GetAtlas()
     {
         _atlasScale = Math.Max(MinAtlasScale, Camera.PixelsPerUnit);
@@ -159,6 +169,7 @@ public class GameScreen : Screen
         {
             var atlas = GetAtlas();
             foreach (var tile in _tiles) tile.UseAtlas(atlas);
+            DrawIcons();
         }
 
         if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;
