@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredCompilation>false</TieredCompilation>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Mahjong</RootNamespace>
+    <KniPlatform>DesktopGL</KniPlatform>
+  </PropertyGroup>
+
+  <!-- Apos.Shapes is intentionally NOT pinned here. Its version flows transitively from
+       FlatRedBall2.Kni; its shader is embedded in the assembly, so it needs no
+       content-pipeline wiring. -->
+  <ItemGroup>
+    <PackageReference Include="nkast.Xna.Framework" />
+    <PackageReference Include="nkast.Xna.Framework.Content" />
+    <PackageReference Include="nkast.Xna.Framework.Graphics" />
+    <PackageReference Include="nkast.Xna.Framework.Audio" />
+    <PackageReference Include="nkast.Xna.Framework.Media" />
+    <PackageReference Include="nkast.Xna.Framework.Input" />
+    <PackageReference Include="nkast.Xna.Framework.Game" />
+    <PackageReference Include="nkast.Kni.Platform.SDL2.GL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mahjong.Common\Mahjong.Common.csproj" />
+  </ItemGroup>
+
+  <!-- Link Common's raw runtime-loaded assets (achx, tmx, tsx, json, png) into the
+       Desktop output's Content/ folder. -->
+  <ItemGroup>
+    <Content Include="..\Mahjong.Common\Content\**\*.*"
+             Exclude="..\Mahjong.Common\Content\**\*.mgcb;..\Mahjong.Common\Content\bin\**;..\Mahjong.Common\Content\obj\**"
+             Link="Content\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

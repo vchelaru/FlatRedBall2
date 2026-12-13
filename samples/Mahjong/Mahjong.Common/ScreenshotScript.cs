@@ -1,0 +1,80 @@
+using FlatRedBall2;
+using Mahjong.Screens;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Mahjong;
+
+/// <summary>
+/// Diagnostic path: <c>--screenshot &lt;folder&gt;</c> saves back-buffer PNGs of the title screen, a game in
+/// progress (three matches made, one tile selected, a hint shown) and the win overlay, then exits.
+/// </summary>
+internal sealed class ScreenshotScript
+{
+    private const int SettleFrames = 30;
+    private readonly string _folder;
+    private int _step;
+    private int _frame;
+
+    private ScreenshotScript(string folder) => _folder = folder;
+
+    public static ScreenshotScript? FromArgs(string[] args)
+    {
+        if (OperatingSystem.IsBrowser()) return null;
+        int i = Array.IndexOf(args, "--screenshot");
+        if (i < 0 || i + 1 >= args.Length) return null;
+        Directory.CreateDirectory(args[i + 1]);
+        return new ScreenshotScript(args[i + 1]);
+    }
+
+    public void AfterDraw(Game game)
+    {
+        var engine = FlatRedBallService.Default;
+        if (++_frame < SettleFrames) return;
+        _frame = 0;
+        switch (_step++)
+        {
+            case 0:
+                Save(game, "title.png");
+                engine.CurrentScreen.MoveToScreen<GameScreen>(s => s.Seed = 12345);
+                break;
+            case 1:
+                if (engine.CurrentScreen is GameScreen game1)
+                {
+                    for (int m = 0; m < 3; m++)
+                    {
+                        var (a, b) = game1.Deal.Solution[m];
+                        game1.TapTile(a);
+                        game1.TapTile(b);
+                    }
+                    // Select a free tile outside the hinted pair so both highlights show.
+                    var hint = game1.Board.FindAvailablePair();
+                    var select = Enumerable.Range(0, game1.Board.Count)
+                        .First(i => game1.Board.IsFree(i) && i != hint?.A && i != hint?.B);
+                    game1.TapTile(select);
+                    game1.ShowHint();
+                }
+                break;
+            case 2:
+                Save(game, "game.png");
+                (engine.CurrentScreen as GameScreen)?.PlayOutSolution();
+                break;
+            case 3:
+                Save(game, "win.png");
+                game.Exit();
+                break;
+        }
+    }
+
+    private void Save(Game game, string name)
+    {
+        var gd = game.GraphicsDevice;
+        int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+        var data = new Color[w * h];
+        gd.GetBackBufferData(data);
+        using var texture = new Texture2D(gd, w, h);
+        texture.SetData(data);
+        using var stream = File.Create(Path.Combine(_folder, name));
+        texture.SaveAsPng(stream, w, h);
+    }
+}

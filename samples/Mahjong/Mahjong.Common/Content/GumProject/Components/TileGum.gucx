@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ComponentSave xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>TileGum</Name>
+  <BaseType>Container</BaseType>
+  <State>
+    <Name>Default</Name>
+    <Variable Type="float" Name="Body.CornerRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">10</Value>
+    </Variable>
+    <Variable Type="int" Name="Body.FillAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="int" Name="Body.FillBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">228</Value>
+    </Variable>
+    <Variable Type="int" Name="Body.FillGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">245</Value>
+    </Variable>
+    <Variable Type="int" Name="Body.FillRed" SetsValue="true">
+      <Value xsi:type="xsd:int">250</Value>
+    </Variable>
+    <Variable Type="float" Name="Body.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Body.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="bool" Name="Body.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Body.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Body.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Body.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Dim.CornerRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">10</Value>
+    </Variable>
+    <Variable Type="int" Name="Dim.FillAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="int" Name="Dim.FillBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="int" Name="Dim.FillGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="int" Name="Dim.FillRed" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Dim.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Dim.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="bool" Name="Dim.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Dim.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Dim.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Dim.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.CornerRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">10</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.DropshadowAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">140</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.DropshadowBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.DropshadowBlur" SetsValue="true">
+      <Value xsi:type="xsd:float">8</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.DropshadowGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.DropshadowOffsetX" SetsValue="true">
+      <Value xsi:type="xsd:float">4</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.DropshadowOffsetY" SetsValue="true">
+      <Value xsi:type="xsd:float">5</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.DropshadowRed" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.FillAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.FillBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">98</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.FillGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">146</Value>
+    </Variable>
+    <Variable Type="int" Name="Edge.FillRed" SetsValue="true">
+      <Value xsi:type="xsd:int">176</Value>
+    </Variable>
+    <Variable Type="bool" Name="Edge.HasDropshadow" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Edge.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="bool" Name="Edge.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Edge.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.X" SetsValue="true">
+      <Value xsi:type="xsd:float">6</Value>
+    </Variable>
+    <Variable Type="float" Name="Edge.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">7</Value>
+    </Variable>
+    <Variable Type="float" Name="FaceFrame.CornerRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">4</Value>
+    </Variable>
+    <Variable Type="float" Name="FaceFrame.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">-36</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="FaceFrame.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="bool" Name="FaceFrame.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceFrame.StrokeAlpha" SetsValue="true">
+      <Value xsi:type="xsd:int">255</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceFrame.StrokeBlue" SetsValue="true">
+      <Value xsi:type="xsd:int">190</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceFrame.StrokeGreen" SetsValue="true">
+      <Value xsi:type="xsd:int">80</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceFrame.StrokeRed" SetsValue="true">
+      <Value xsi:type="xsd:int">40</Value>
+    </Variable>
+    <Variable Type="float" Name="FaceFrame.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">5</Value>
+    </Variable>
+    <Variable Type="bool" Name="FaceFrame.Visible" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
+    <Variable Type="float" Name="FaceFrame.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">-30</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="FaceFrame.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="FaceFrame.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="FaceFrame.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="FaceFrame.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="FaceFrame.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">7</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceText.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceText.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">56</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceText.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="float" Name="FaceText.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">-30</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="FaceText.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="FaceText.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="FaceText.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="int" Name="FaceText.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="string" Name="FaceText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">5</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="FaceText.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="FaceText.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="FaceText.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Height" SetsValue="true">
+      <Value xsi:type="xsd:float">124</Value>
+    </Variable>
+    <Variable Type="float" Name="Highlight.CornerRadius" SetsValue="true">
+      <Value xsi:type="xsd:float">10</Value>
+    </Variable>
+    <Variable Type="float" Name="Highlight.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Highlight.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="bool" Name="Highlight.IsFilled" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
+    <Variable Type="float" Name="Highlight.StrokeWidth" SetsValue="true">
+      <Value xsi:type="xsd:float">6</Value>
+    </Variable>
+    <Variable Type="bool" Name="Highlight.Visible" SetsValue="true">
+      <Value xsi:type="xsd:boolean">false</Value>
+    </Variable>
+    <Variable Type="float" Name="Highlight.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="Highlight.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="Selection" Name="SelectionState" SetsValue="true" />
+    <Variable Type="State" Name="State" Category="States and Visibility" SetsValue="false">
+      <Value xsi:type="xsd:string">Default</Value>
+    </Variable>
+    <Variable Type="int" Name="SuitText.Blue" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="int" Name="SuitText.FontSize" SetsValue="true">
+      <Value xsi:type="xsd:int">22</Value>
+    </Variable>
+    <Variable Type="int" Name="SuitText.Green" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="float" Name="SuitText.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">-10</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="SuitText.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="SuitText.HorizontalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="bool" Name="SuitText.IsBold" SetsValue="true">
+      <Value xsi:type="xsd:boolean">true</Value>
+    </Variable>
+    <Variable Type="int" Name="SuitText.Red" SetsValue="true">
+      <Value xsi:type="xsd:int">30</Value>
+    </Variable>
+    <Variable Type="string" Name="SuitText.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">dots</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="SuitText.VerticalAlignment" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="SuitText.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="SuitText.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">2</Value>
+    </Variable>
+    <Variable Type="float" Name="Width" SetsValue="true">
+      <Value xsi:type="xsd:float">100</Value>
+    </Variable>
+  </State>
+  <Category>
+    <Name>Selection</Name>
+    <State>
+      <Name>None</Name>
+      <Variable Type="int" Name="Body.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">228</Value>
+      </Variable>
+      <Variable Type="int" Name="Body.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">245</Value>
+      </Variable>
+      <Variable Type="int" Name="Body.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">250</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeBlue" Category="Rendering" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeGreen" Category="Rendering" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeRed" Category="Rendering" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="bool" Name="Highlight.Visible" SetsValue="true">
+        <Value xsi:type="xsd:boolean">false</Value>
+      </Variable>
+    </State>
+    <State>
+      <Name>Selected</Name>
+      <Variable Type="int" Name="Body.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">170</Value>
+      </Variable>
+      <Variable Type="int" Name="Body.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">236</Value>
+      </Variable>
+      <Variable Type="int" Name="Body.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">20</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">190</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeRed" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="bool" Name="Highlight.Visible" SetsValue="true">
+        <Value xsi:type="xsd:boolean">true</Value>
+      </Variable>
+    </State>
+    <State>
+      <Name>Hinted</Name>
+      <Variable Type="int" Name="Body.FillBlue" SetsValue="true">
+        <Value xsi:type="xsd:int">228</Value>
+      </Variable>
+      <Variable Type="int" Name="Body.FillGreen" SetsValue="true">
+        <Value xsi:type="xsd:int">245</Value>
+      </Variable>
+      <Variable Type="int" Name="Body.FillRed" SetsValue="true">
+        <Value xsi:type="xsd:int">250</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeBlue" Category="Rendering" SetsValue="true">
+        <Value xsi:type="xsd:int">255</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeGreen" Category="Rendering" SetsValue="true">
+        <Value xsi:type="xsd:int">200</Value>
+      </Variable>
+      <Variable Type="int" Name="Highlight.StrokeRed" Category="Rendering" SetsValue="true">
+        <Value xsi:type="xsd:int">40</Value>
+      </Variable>
+      <Variable Type="bool" Name="Highlight.Visible" SetsValue="true">
+        <Value xsi:type="xsd:boolean">true</Value>
+      </Variable>
+    </State>
+  </Category>
+  <Instance Name="Edge" BaseType="Rectangle" />
+  <Instance Name="Body" BaseType="Rectangle" />
+  <Instance Name="FaceFrame" BaseType="Rectangle" />
+  <Instance Name="FaceText" BaseType="Text" />
+  <Instance Name="SuitText" BaseType="Text" />
+  <Instance Name="Highlight" BaseType="Rectangle" />
+  <Instance Name="Dim" BaseType="Rectangle" />
+  <Behaviors />
+</ComponentSave>

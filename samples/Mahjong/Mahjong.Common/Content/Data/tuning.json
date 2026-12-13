@@ -1,0 +1,19 @@
+{
+  // Size of one full tile footprint in world units (a tile covers 2x2 half-tile grid units).
+  "tileWidth": 100,
+  "tileHeight": 124,
+  // Gap left between neighboring tile bodies, in world units.
+  "tileGap": 2,
+  // How far each higher layer is drawn, in world units. Negative X = left, positive Y = up.
+  "layerOffsetX": -6,
+  "layerOffsetY": 8,
+  // Vertical nudge of the whole board (world units, + is up), to center it between HUD and buttons.
+  "boardOffsetY": 10,
+  // Darkening on blocked tiles, 0-255.
+  "blockedDimAlpha": 70,
+  "matchSeconds": 0.18,
+  "matchLift": 24,
+  "shakeSeconds": 0.3,
+  "shakeAmplitude": 8,
+  "messageSeconds": 2.0
+}
