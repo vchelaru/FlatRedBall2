@@ -172,6 +172,9 @@ public class GameScreen : Screen
         _pause.ResumeButton.Click += (_, _) => SetPaused(false);
         _pause.RestartButton.Click += (_, _) => RestartScreen();
         Add(_pause, topLayer);
+
+        // Builds the popup font now; the first scoring shot would otherwise stall on it.
+        SizePopupFont(new ScorePopupGum());
     }
 
     public override void CustomActivity(FrameTime time)
@@ -198,14 +201,19 @@ public class GameScreen : Screen
         foreach (var particle in Engine.GetFactory<PopParticle>().Instances) particle.RefreshAtlas();
     }
 
+    // On the overlay the font is in screen pixels; see ScorePopupPlacement for why it is rastered large.
+    private void SizePopupFont(ScorePopupGum visual)
+    {
+        float pixelsPerUnit = Camera.PixelsPerUnit;
+        visual.AmountText.FontSize = ScorePopupPlacement.OverlayFontSize(visual.AmountText.FontSize, pixelsPerUnit);
+        visual.AmountText.OutlineThickness = (int)MathF.Round(visual.AmountText.OutlineThickness * pixelsPerUnit * ScorePopupPlacement.MaxPopScale);
+    }
+
     private void SpawnScorePopup(int points, Vector2 anchor)
     {
         var visual = new ScorePopupGum();
         visual.AmountText.Text = $"+{points:N0}";
-        // On the overlay the font is in screen pixels; see ScorePopupPlacement for why it is rastered large.
-        float pixelsPerUnit = Camera.PixelsPerUnit;
-        visual.AmountText.FontSize = ScorePopupPlacement.OverlayFontSize(visual.AmountText.FontSize, pixelsPerUnit);
-        visual.AmountText.OutlineThickness = (int)MathF.Round(visual.AmountText.OutlineThickness * pixelsPerUnit * ScorePopupPlacement.MaxPopScale);
+        SizePopupFont(visual);
         var popup = new ScorePopup
         {
             Visual = visual,
