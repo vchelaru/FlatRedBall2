@@ -9,21 +9,25 @@ public readonly record struct BoardRect(float Left, float Bottom, float Right, f
     public float Height => Top - Bottom;
 }
 
+/// <summary>How far the fixed HUD reaches in from each edge of the view, in world units at zoom 1.</summary>
+public readonly record struct HudInsets(float Left, float Top, float Right, float Bottom);
+
 /// <summary>
 /// The board camera: zoom between fitting the whole board and <c>maxZoom</c>, and pan that keeps the board
-/// covering the play area (the view minus the fixed HUD bands at the top and bottom). When the board is smaller
-/// than the play area on an axis it is centered on that axis instead. All sizes are world units at zoom 1.
+/// covering the play area (the view minus the HUD insets). When the board is smaller than the play area on an
+/// axis it is centered on that axis instead. All sizes are world units at zoom 1.
 /// </summary>
 public sealed class BoardView
 {
     private readonly BoardRect _board;
-    private readonly float _viewWidth, _viewHeight, _topBand, _bottomBand;
+    private readonly float _viewWidth, _viewHeight;
+    private readonly HudInsets _hud;
 
-    public BoardView(BoardRect board, float viewWidth, float viewHeight, float topBand, float bottomBand, float maxZoom)
+    public BoardView(BoardRect board, float viewWidth, float viewHeight, HudInsets hud, float maxZoom)
     {
         _board = board;
-        (_viewWidth, _viewHeight, _topBand, _bottomBand) = (viewWidth, viewHeight, topBand, bottomBand);
-        FitZoom = MathF.Min(viewWidth / board.Width, (viewHeight - topBand - bottomBand) / board.Height);
+        (_viewWidth, _viewHeight, _hud) = (viewWidth, viewHeight, hud);
+        FitZoom = MathF.Min((viewWidth - hud.Left - hud.Right) / board.Width, (viewHeight - hud.Top - hud.Bottom) / board.Height);
         MaxZoom = maxZoom;
     }
 
@@ -46,6 +50,10 @@ public sealed class BoardView
     public float X { get; private set; }
     public float Y { get; private set; }
 
+    // The play area's center is this far from the camera center, in world units at the current zoom.
+    private float PlayOffsetX => (_hud.Left - _hud.Right) / 2 / Zoom;
+    private float PlayOffsetY => (_hud.Bottom - _hud.Top) / 2 / Zoom;
+
     /// <summary>Shows the whole board.</summary>
     public void Fit()
     {
@@ -57,8 +65,8 @@ public sealed class BoardView
     public void Show(float zoom, Vector2 focus)
     {
         Zoom = Math.Clamp(zoom, FitZoom, MaxZoom);
-        X = focus.X;
-        Y = focus.Y - (_bottomBand - _topBand) / 2 / Zoom;
+        X = focus.X - PlayOffsetX;
+        Y = focus.Y - PlayOffsetY;
         Clamp();
     }
 
@@ -84,17 +92,13 @@ public sealed class BoardView
     private void Clamp()
     {
         if (Zoom <= 0) return;
-        float halfWidth = _viewWidth / 2 / Zoom;
-        X = _board.Width <= halfWidth * 2
-            ? (_board.Left + _board.Right) / 2
-            : Math.Clamp(X, _board.Left + halfWidth, _board.Right - halfWidth);
-
-        // The play area's center sits this far above the camera center; its height is what the HUD leaves.
-        float playOffset = (_bottomBand - _topBand) / 2 / Zoom;
-        float playHalfHeight = (_viewHeight - _topBand - _bottomBand) / 2 / Zoom;
-        float playCenter = _board.Height <= playHalfHeight * 2
-            ? (_board.Bottom + _board.Top) / 2
-            : Math.Clamp(Y + playOffset, _board.Bottom + playHalfHeight, _board.Top - playHalfHeight);
-        Y = playCenter - playOffset;
+        X = ClampAxis(X + PlayOffsetX, _board.Left, _board.Right, (_viewWidth - _hud.Left - _hud.Right) / 2 / Zoom) - PlayOffsetX;
+        Y = ClampAxis(Y + PlayOffsetY, _board.Bottom, _board.Top, (_viewHeight - _hud.Top - _hud.Bottom) / 2 / Zoom) - PlayOffsetY;
     }
+
+    // Clamps the play area's center so the board covers it, or centers the board when it is the smaller one.
+    private static float ClampAxis(float playCenter, float boardMin, float boardMax, float playHalf) =>
+        boardMax - boardMin <= playHalf * 2
+            ? (boardMin + boardMax) / 2
+            : Math.Clamp(playCenter, boardMin + playHalf, boardMax - playHalf);
 }

@@ -253,8 +253,14 @@ public class GameScreen : Screen
             _view = CreateView();
         }
         _view!.MaxZoom = _tuning.MaxZoomTilePoints / (_geometry.TileWidth * HudScale);
-        // Open zoomed in to readable tiles on the free tiles' center; the board runs past the edges.
-        if (newView) _view.Show(_tuning.StartZoomTilePoints / (_geometry.TileWidth * HudScale), FreeTilesCenter());
+        // Open fitted when fitted tiles are readable, else zoomed in on the free tiles' center with the board
+        // running past the edges. A resize or rotation lands here too, re-fitting to the new play area.
+        if (newView)
+        {
+            float fitTilePoints = _geometry.TileWidth * HudScale * _view.FitZoom;
+            _view.Show(ScreenLayout.StartZoom(_view.FitZoom, fitTilePoints, _tuning.ReadableTilePoints, _tuning.StartZoomTilePoints),
+                FreeTilesCenter());
+        }
         float zoomBefore = _view.Zoom;
 
         var cursor = Engine.Input.Cursor;
@@ -327,8 +333,10 @@ public class GameScreen : Screen
             bottom = MathF.Min(bottom, tile.RestY - _atlas.TileVisualHeight);
         }
         float m = _tuning.BoardMargin;
+        bool landscape = ScreenLayout.IsLandscape(Camera.OrthogonalWidth, Camera.OrthogonalHeight);
+        _gum.OrientationState = landscape ? GameScreenGum.Orientation.Landscape : GameScreenGum.Orientation.Portrait;
         var view = new BoardView(new BoardRect(left - m, bottom - m, right + m, top + m), Camera.OrthogonalWidth,
-            Camera.OrthogonalHeight, _tuning.HudTopBand, _tuning.HudBottomBand, maxZoom: 1);
+            Camera.OrthogonalHeight, ScreenLayout.Insets(landscape, _tuning.PortraitHud, _tuning.LandscapeHud), maxZoom: 1);
         view.Fit();
         return view;
     }

@@ -21,8 +21,9 @@ public sealed class Tuning
     public float ShakeSeconds { get; set; } = 0.3f;
     public float ShakeAmplitude { get; set; } = 8;
     public float MessageSeconds { get; set; } = 2;
-    public float HudTopBand { get; set; } = 165;
-    public float HudBottomBand { get; set; } = 215;
+    public Rendering.HudInsets PortraitHud { get; set; } = new(0, 165, 0, 215);
+    public Rendering.HudInsets LandscapeHud { get; set; } = new(0, 130, 150, 0);
+    public float ReadableTilePoints { get; set; } = 30;
     public float BoardMargin { get; set; } = 30;
     public float MaxZoomTilePoints { get; set; } = 120;
     public float StartZoomTilePoints { get; set; } = 52;

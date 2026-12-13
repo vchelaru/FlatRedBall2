@@ -21,13 +21,16 @@
   "shakeSeconds": 0.3,
   "shakeAmplitude": 8,
   "messageSeconds": 2.0,
-  // Board zoom. Fitted, the board fills the view between the HUD bands (world units
-  // hidden by the top HUD and the bottom buttons), with boardMargin of felt around it.
-  "hudTopBand": 165,
-  "hudBottomBand": 215,
+  // Board zoom. Fitted, the board fills the view inside the HUD insets (world units the HUD covers at each
+  // edge; the short side of the window is always 720), with boardMargin of felt around it. Portrait has the
+  // buttons along the bottom, landscape in a column on the right.
+  "portraitHud": { "left": 0, "top": 165, "right": 0, "bottom": 215 },
+  "landscapeHud": { "left": 0, "top": 130, "right": 150, "bottom": 0 },
   "boardMargin": 30,
-  // Tile width in points (a point is a window pixel) when a level opens, and the most zooming in allows.
-  // Zooming out always reaches the whole board.
+  // Tile widths in points (a point is a window pixel). A level opens fitted when fitted tiles are at least
+  // readableTilePoints wide, otherwise zoomed in to startZoomTilePoints. maxZoomTilePoints is the most
+  // zooming in allows; zooming out always reaches the whole board.
+  "readableTilePoints": 30,
   "startZoomTilePoints": 52,
   "maxZoomTilePoints": 120,
   // Zoom factor per mouse-wheel notch.

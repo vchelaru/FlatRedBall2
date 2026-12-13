@@ -24,15 +24,20 @@ public class Game1 : Game
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
 
-        // Portrait 9:16 design; letterboxes on resize (Locked aspect is the default).
+        // Any window shape: the camera fills the window and the short side is always 720 world units, so the
+        // HUD keeps its size. Portrait pins the width (Width axis), landscape the height; see UpdateDominantAxis.
         var ds = FlatRedBallService.Default.DisplaySettings;
         ds.ResolutionWidth = 720;
-        ds.ResolutionHeight = 1280;
+        ds.ResolutionHeight = 720;
+        ds.AspectPolicy = FlatRedBall2.Rendering.AspectPolicy.Free;
+        ds.DominantAxis = FlatRedBall2.Rendering.DominantAxis.Width;
         ds.PreferredWindowWidth = 450;
         ds.PreferredWindowHeight = 800;
         ds.AllowUserResizing = true;
+        // Diagnostic: --window 800x450 opens at that size (screenshots of each layout).
+        if (ScreenshotScript.WindowSize(Environment.GetCommandLineArgs()) is { } size)
+            (ds.PreferredWindowWidth, ds.PreferredWindowHeight) = size;
         ds.TextureFilterMode = FlatRedBall2.Rendering.TextureFilterMode.Linear;
-        ds.LetterboxColor = new Color(14, 46, 28);
     }
 
     protected override void Initialize()
@@ -71,8 +76,26 @@ public class Game1 : Game
     {
         if (!OperatingSystem.IsBrowser() && Keyboard.GetState().IsKeyDown(Keys.Escape)) Exit();
         _perf?.BeginFrame();
+        UpdateDominantAxis();
         FlatRedBallService.Default.Update(gameTime);
         base.Update(gameTime);
+    }
+
+    /// <summary>Resizes the window, as a player dragging its border would. Used by <see cref="ScreenshotScript"/>.</summary>
+    public void ResizeWindow(int width, int height)
+    {
+        _graphics.PreferredBackBufferWidth = width;
+        _graphics.PreferredBackBufferHeight = height;
+        _graphics.ApplyChanges();
+    }
+
+    // The engine re-reads DisplaySettings every frame, so a resize or rotation re-fits the camera the same frame.
+    private void UpdateDominantAxis()
+    {
+        var pp = GraphicsDevice.PresentationParameters;
+        FlatRedBallService.Default.DisplaySettings.DominantAxis = Rendering.ScreenLayout.IsLandscape(pp.BackBufferWidth, pp.BackBufferHeight)
+            ? FlatRedBall2.Rendering.DominantAxis.Height
+            : FlatRedBall2.Rendering.DominantAxis.Width;
     }
 
     protected override void Draw(GameTime gameTime)

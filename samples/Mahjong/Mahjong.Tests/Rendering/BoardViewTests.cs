@@ -9,7 +9,7 @@ public class BoardViewTests
     // A 600x400 board centered on (0, 25) in a 720x1280 view whose HUD covers 110 units at the top and 160 at the bottom.
     private static BoardView Create(float maxZoom = 3) =>
         new(new BoardRect(Left: -300, Bottom: -175, Right: 300, Top: 225), viewWidth: 720, viewHeight: 1280,
-            topBand: 110, bottomBand: 160, maxZoom: maxZoom);
+            new HudInsets(Left: 0, Top: 110, Right: 0, Bottom: 160), maxZoom: maxZoom);
 
     [Fact]
     public void Fit_BoardNarrowerThanView_ZoomsToTheWidthAndCentersInThePlayArea()
@@ -23,6 +23,21 @@ public class BoardViewTests
         view.X.ShouldBe(0f, tolerance: 0.0001f);
         // Play-area center sits (160 - 110) / 2 / zoom above the camera center, on the board center (25).
         view.Y.ShouldBe(25 - 25 / 1.2f, tolerance: 0.0001f);
+    }
+
+    [Fact]
+    public void Fit_LandscapeWithAButtonColumnOnTheRight_CentersInThePlayAreaLeftOfIt()
+    {
+        // 1280x720 view; the right 200 units hold the buttons, the top 100 the title.
+        var view = new BoardView(new BoardRect(-300, -175, 300, 225), viewWidth: 1280, viewHeight: 720,
+            new HudInsets(Left: 0, Top: 100, Right: 200, Bottom: 0), maxZoom: 3);
+
+        view.Fit();
+
+        // Height limits: 620 / 400.
+        view.Zoom.ShouldBe(1.55f, tolerance: 0.0001f);
+        // Play-area center is 100 / zoom left of the camera center, on the board center (0).
+        view.X.ShouldBe(100 / 1.55f, tolerance: 0.001f);
     }
 
     [Fact]

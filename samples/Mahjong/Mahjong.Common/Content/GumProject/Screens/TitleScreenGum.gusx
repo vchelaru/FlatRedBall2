@@ -16,7 +16,10 @@
       <Value xsi:type="xsd:int">6</Value>
     </Variable>
     <Variable Type="float" Name="PlayButton.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">760</Value>
+      <Value xsi:type="xsd:float">120</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="PlayButton.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">7</Value>
     </Variable>
     <Variable Type="float" Name="TileCenter.Rotation" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
@@ -31,7 +34,10 @@
       <Value xsi:type="xsd:int">6</Value>
     </Variable>
     <Variable Type="float" Name="TileCenter.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">400</Value>
+      <Value xsi:type="xsd:float">-240</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TileCenter.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">7</Value>
     </Variable>
     <Variable Type="VerticalAlignment" Name="TileCenter.YOrigin" SetsValue="true">
       <Value xsi:type="xsd:int">1</Value>
@@ -49,7 +55,10 @@
       <Value xsi:type="xsd:int">6</Value>
     </Variable>
     <Variable Type="float" Name="TileLeft.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">424</Value>
+      <Value xsi:type="xsd:float">-216</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TileLeft.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">7</Value>
     </Variable>
     <Variable Type="VerticalAlignment" Name="TileLeft.YOrigin" SetsValue="true">
       <Value xsi:type="xsd:int">1</Value>
@@ -67,7 +76,10 @@
       <Value xsi:type="xsd:int">6</Value>
     </Variable>
     <Variable Type="float" Name="TileRight.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">424</Value>
+      <Value xsi:type="xsd:float">-216</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TileRight.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">7</Value>
     </Variable>
     <Variable Type="VerticalAlignment" Name="TileRight.YOrigin" SetsValue="true">
       <Value xsi:type="xsd:int">1</Value>
@@ -115,7 +127,10 @@
       <Value xsi:type="xsd:int">6</Value>
     </Variable>
     <Variable Type="float" Name="TitleText.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">560</Value>
+      <Value xsi:type="xsd:float">-80</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TitleText.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">7</Value>
     </Variable>
   </State>
   <Instance Name="Felt" BaseType="FeltGum" />

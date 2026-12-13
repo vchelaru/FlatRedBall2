@@ -39,6 +39,36 @@ partial class GameScreenGum : global::Gum.Forms.Controls.FrameworkElement
             return gue;
         });
     }
+    public enum Orientation
+    {
+        Portrait,
+        Landscape,
+    }
+
+    Orientation? _orientationState;
+    public Orientation? OrientationState
+    {
+        get => _orientationState;
+        set
+        {
+            _orientationState = value;
+            if(value != null)
+            {
+                if(Visual.Categories.ContainsKey("Orientation"))
+                {
+                    var category = Visual.Categories["Orientation"];
+                    var state = category.States.Find(item => item.Name == value.ToString());
+                    this.Visual.ApplyState(state);
+                }
+                else
+                {
+                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "Orientation");
+                    var state = category.States.Find(item => item.Name == value.ToString());
+                    this.Visual.ApplyState(state);
+                }
+            }
+        }
+    }
     public IconButtonGum BackButton { get; protected set; }
     public IconButtonGum SettingsButton { get; protected set; }
     public TextRuntime LevelText { get; protected set; }

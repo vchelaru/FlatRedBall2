@@ -8,7 +8,8 @@ namespace Mahjong;
 /// <summary>
 /// Diagnostic path: <c>--screenshot &lt;folder&gt;</c> saves back-buffer PNGs of the title screen, a game in
 /// progress at the opening zoom (three matches made, one tile selected, a hint shown), the same game fitted and
-/// at max zoom on the selected tile, then the win overlay, and exits.
+/// at max zoom on the selected tile, the window resized to the other orientation (live relayout), then the win
+/// overlay, and exits. <c>--window WxH</c> sets the starting window size.
 /// </summary>
 internal sealed class ScreenshotScript
 {
@@ -26,6 +27,15 @@ internal sealed class ScreenshotScript
         if (i < 0 || i + 1 >= args.Length) return null;
         Directory.CreateDirectory(args[i + 1]);
         return new ScreenshotScript(args[i + 1]);
+    }
+
+    /// <summary>The <c>--window WxH</c> size, or null.</summary>
+    public static (int Width, int Height)? WindowSize(string[] args)
+    {
+        int i = Array.IndexOf(args, "--window");
+        if (i < 0 || i + 1 >= args.Length) return null;
+        var parts = args[i + 1].Split('x');
+        return parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h) ? (w, h) : null;
     }
 
     public void AfterDraw(Game game)
@@ -74,9 +84,15 @@ internal sealed class ScreenshotScript
                 break;
             case 4:
                 Save(game, "zoomed.png");
-                (engine.CurrentScreen as GameScreen)?.PlayOutSolution();
+                // Swap the window to the other orientation; the next shot shows the live relayout.
+                var pp = game.GraphicsDevice.PresentationParameters;
+                ((Game1)game).ResizeWindow(pp.BackBufferHeight, pp.BackBufferWidth);
                 break;
             case 5:
+                Save(game, "resized.png");
+                (engine.CurrentScreen as GameScreen)?.PlayOutSolution();
+                break;
+            case 6:
                 Save(game, "win.png");
                 game.Exit();
                 break;
