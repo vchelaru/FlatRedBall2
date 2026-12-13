@@ -3,6 +3,7 @@ using FlatRedBall2.Rendering;
 using Mahjong.Components;
 using Mahjong.Entities;
 using Mahjong.Logic;
+using Mahjong.Rendering;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace Mahjong.Screens;
@@ -31,6 +32,10 @@ public class GameScreen : Screen
     public int HintsUsed { get; private set; }
     public int ShufflesUsed { get; private set; }
     private Layer _boardLayer = null!;
+    private FeltGum _felt = null!;
+    private const float MinAtlasScale = 0.25f;
+    private float _atlasScale;
+    private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] _iconArts = [];
     public Board Board => _board;
     public Deal Deal => _deal;
 
@@ -41,7 +46,7 @@ public class GameScreen : Screen
         var board = _boardLayer = new Layer("Board");
         var hud = new Layer("Hud");
         Layers.AddRange([background, board, hud]);
-        Add(new FeltGum(), background);
+        Add(_felt = new FeltGum(), background);
         _tuning = Tuning.Load();
         using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(LayoutPath)))
         {
@@ -61,11 +66,8 @@ public class GameScreen : Screen
         _gum.BackButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         _gum.SettingsButton.Click += (_, _) => ShowMessage("No settings yet");
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
-        Icons.Draw(_gum.BackButton.IconArt, HudIcon.Back);
-        Icons.Draw(_gum.SettingsButton.IconArt, HudIcon.Settings);
-        Icons.Draw(_gum.HintButton.IconArt, HudIcon.Hint);
-        Icons.Draw(_gum.UndoButton.IconArt, HudIcon.Undo);
-        Icons.Draw(_gum.ShuffleButton.IconArt, HudIcon.Shuffle);
+        DrawIcons();
+        _iconArts = IconArts();
         _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
         int dealSeed = Seed.Value;
         _gum.NoMovesOverlay.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
@@ -106,7 +108,13 @@ public class GameScreen : Screen
         }).ToArray());
         // Content edits rebuild the board with the same deal; progress restarts.
         int seed = Seed.Value;
-        WatchContentDirectory("Content", _ => this.RestartScreen(s => s.Seed = seed));
+        if (DiagnosticHideGroup != null) HideForDiagnostics(DiagnosticHideGroup);
+        WatchContentDirectory("Content", _ =>
+        {
+            TileAtlas.Invalidate();
+            IconAtlas.Invalidate();
+            this.RestartScreen(s => s.Seed = seed);
+        });
     }
 
 
@@ -115,6 +123,7 @@ public class GameScreen : Screen
         var positions = Enumerable.Range(0, _board.Count).Select(_board.GetPosition).ToList();
         _geometry = new BoardGeometry(positions, _tuning.BoardWidth, _tuning.BoardMaxHeight,
             _tuning.TileAspect, _tuning.LayerLiftRatio, _tuning.BoardOffsetY);
+        var atlas = GetAtlas();
 
         for (int i = 0; i < _board.Count; i++)
         {
@@ -127,16 +136,47 @@ public class GameScreen : Screen
             tile.Y = tile.RestY;
             // Draw order: layer, then row (top row first, so lower rows cover the band above), then column.
             tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
-            tile.Visual.Width = _geometry.TileWidth - _tuning.TileGap;
-            // The face is the row step; the thickness band (TileGum.Face is band-shorter than the tile) hangs below it.
-            tile.Visual.Height = _geometry.TileHeight - _tuning.TileGap - tile.Visual.Face.Height;
-            TileFaces.Apply(tile.Visual, _board.GetKind(i));
+            tile.UseAtlas(atlas);
+            tile.SetKind(_board.GetKind(i));
+            // Left and bottom edges on whole pixels, so the atlas is sampled 1:1 and stays sharp.
+            foreach (var sprite in tile.Sprites) Camera.SnappedSprites.Add(sprite);
             _tiles.Add(tile);
         }
     }
 
+    private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] IconArts() =>
+    [
+        (_gum.BackButton.IconArt, HudIcon.Back), (_gum.SettingsButton.IconArt, HudIcon.Settings),
+        (_gum.HintButton.IconArt, HudIcon.Hint), (_gum.UndoButton.IconArt, HudIcon.Undo),
+        (_gum.ShuffleButton.IconArt, HudIcon.Shuffle),
+    ];
+
+    private void DrawIcons()
+    {
+        var arts = IconArts();
+        var atlas = IconAtlas.GetOrCreate(Engine.GraphicsDevice,
+            arts.Select(a => (a.Icon, Icons.DrawnSize(a.Art.Width))).ToArray(), Math.Max(MinAtlasScale, Camera.PixelsPerUnit));
+        foreach (var (art, icon) in arts) Icons.Draw(art, icon, atlas);
+    }
+
+    private TileAtlas GetAtlas()
+    {
+        _atlasScale = Math.Max(MinAtlasScale, Camera.PixelsPerUnit);
+        return TileAtlas.GetOrCreate(Engine.GraphicsDevice,
+            _geometry.TileWidth - _tuning.TileGap, _geometry.TileHeight - _tuning.TileGap, _tuning.BlockedDimAlpha, _atlasScale);
+    }
+
     public override void CustomActivity(FrameTime time)
     {
+        // The window was resized: re-render the atlas at the new pixel size.
+        if (Math.Max(MinAtlasScale, Camera.PixelsPerUnit) != _atlasScale)
+        {
+            var atlas = GetAtlas();
+            foreach (var tile in _tiles) tile.UseAtlas(atlas);
+            DrawIcons();
+        }
+        foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _atlasScale);
+
         if (!_board.IsWon) _elapsedSeconds += time.DeltaSeconds;
         if (_messageSecondsLeft > 0)
         {
@@ -168,6 +208,23 @@ public class GameScreen : Screen
             if (inside && (best == null || tile.Z > best.Z)) best = tile;
         }
         return best;
+    }
+
+    /// <summary>For a <see cref="Diagnostics.PerfScript"/> run: icons, hud, board or felt, hidden from the first frame.</summary>
+    public string? DiagnosticHideGroup { get; set; }
+
+    private void HideForDiagnostics(string group)
+    {
+        switch (group)
+        {
+            case "icons":
+                foreach (var button in new[] { _gum.BackButton.IconArt, _gum.SettingsButton.IconArt, _gum.HintButton.IconArt, _gum.UndoButton.IconArt, _gum.ShuffleButton.IconArt })
+                    button.Visible = false;
+                break;
+            case "hud": _gum.IsVisible = false; break;
+            case "board": foreach (var tile in _tiles) tile.IsVisible = false; break;
+            case "felt": _felt.IsVisible = false; break;
+        }
     }
 
     /// <summary>Taps a tile by board index, as a player would. Public for the screenshot script.</summary>
@@ -236,7 +293,7 @@ public class GameScreen : Screen
         }
         ShowMessage(message);
         foreach (var tile in _tiles)
-            if (!_board.IsRemoved(tile.Index)) TileFaces.Apply(tile.Visual, _board.GetKind(tile.Index));
+            if (!_board.IsRemoved(tile.Index)) tile.SetKind(_board.GetKind(tile.Index));
         _hint = null;
         UpdateNoMovesPrompt();
         RefreshTiles();
@@ -263,12 +320,12 @@ public class GameScreen : Screen
         {
             int i = tile.Index;
             if (_board.IsRemoved(i)) continue;
-            tile.Visual.SelectionState =
-                _board.SelectedIndex == i ? TileGum.Selection.Selected
-                : _hint is (int a, int b) && (a == i || b == i) ? TileGum.Selection.Hinted
-                : _hoveredIndex == i ? TileGum.Selection.Hovered
-                : TileGum.Selection.None;
-            tile.Visual.Dim.FillAlpha = _board.IsFree(i) ? 0 : _tuning.BlockedDimAlpha;
+            var look =
+                _board.SelectedIndex == i ? TileLook.Selected
+                : _hint is (int a, int b) && (a == i || b == i) ? TileLook.Hinted
+                : _hoveredIndex == i ? TileLook.Hovered
+                : TileLook.None;
+            tile.SetLook(look, blocked: !_board.IsFree(i));
         }
 
         int moves = _board.AvailableMoveCount;
