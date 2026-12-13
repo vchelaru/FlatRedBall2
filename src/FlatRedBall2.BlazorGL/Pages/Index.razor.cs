@@ -59,6 +59,8 @@ public partial class Index
                 name => new BrowserStorageBackend(name, new LocalStorageApi());
             // ApplyWindowSettings(FullscreenBorderless) maps to the browser Fullscreen API.
             FlatRedBallService.Default.BrowserFullscreen = new BrowserFullscreenApi();
+            // A hidden tab or locked phone raises FocusLost (window blur comes from KNI).
+            FlatRedBallService.Default.BrowserPageVisibility = new BrowserPageVisibilityApi();
             try
             {
                 _game = GameFactory();

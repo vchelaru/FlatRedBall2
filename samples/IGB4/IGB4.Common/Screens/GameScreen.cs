@@ -35,7 +35,6 @@ public class GameScreen : Screen
     private float _stepAccumulator;
     private float _glintTimer;
     private float _lastGridOriginY;
-    private readonly FocusPause _focusPause = new();
 
     private BallAtlas _ballAtlas = null!;
     private Factory<Ball> _ballFactory = null!;
@@ -454,18 +453,15 @@ public class GameScreen : Screen
     private void HandlePauseToggle()
     {
         if (_sim.IsGameOver) return;
-        // Automation keeps IsActive true, so this never fires in a --frb-auto run.
-        bool isActive = Engine.Game.IsActive;
-        bool focusLost = _focusPause.ShouldPause(isActive, canPause: !IsPaused);
-        if (focusLost)
-        {
-            SetPaused(true);
-            return;
-        }
         bool toggle = Engine.Input.Keyboard.WasKeyPressed(Keys.Escape);
         for (int i = 0; i < 4; i++)
             toggle |= Engine.Input.GetGamepad(i).WasButtonJustPressed(Buttons.Start);
         if (toggle) SetPaused(!IsPaused);
+    }
+
+    public override void CustomFocusLost()
+    {
+        if (!_sim.IsGameOver && !IsPaused) SetPaused(true);
     }
 
     private void SetPaused(bool paused)
