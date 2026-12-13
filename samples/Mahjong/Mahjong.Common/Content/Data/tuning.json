@@ -14,8 +14,6 @@
   "boardOffsetY": 25,
   // Alpha (0-255) of the dark overlay on blocked tiles; the overlay color is TileGum.Dim in Gum.
   "blockedDimAlpha": 64,
-  // Color of the icons drawn on the ivory HUD buttons.
-  "iconColor": "#3D6B4F",
   "matchSeconds": 0.18,
   "matchLift": 24,
   "shakeSeconds": 0.3,

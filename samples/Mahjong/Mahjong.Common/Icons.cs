@@ -1,26 +1,51 @@
+using Gum.GueDeriving;
 using Gum.Wireframe;
+using RenderingLibrary.Graphics;
 using static Mahjong.ShapeArt;
-using Color = Microsoft.Xna.Framework.Color;
 
 namespace Mahjong;
 
 public enum HudIcon { Back, Settings, Hint, Undo, Shuffle }
 
-/// <summary>Thin rounded line icons (Lucide style, see <see cref="IconPaths"/>) drawn into a HUD button's <c>IconArt</c> container.</summary>
-internal static class Icons
+/// <summary>
+/// Lucide icons (ISC, <c>Content/GumProject/Icons/LICENSE</c>) shown by an <see cref="SvgRuntime"/> inside a HUD
+/// button's <c>IconArt</c> container. SvgRuntime has no tint on KNI, so the color is the SVG's own <c>stroke</c>.
+/// </summary>
+public static class Icons
 {
-    // Share of the IconArt width that Lucide's 24-unit box covers, and its stroke width in those units.
-    private const float BoxShare = 0.56f;
-    private const float Stroke = 2f;
+    /// <summary>The stroke color written into every icon SVG.</summary>
+    public const string Green = "#3D6B4F";
 
-    public static void Draw(GraphicalUiElement art, HudIcon icon, Color color)
+    // Share of the IconArt width the icon's 24-unit box covers.
+    private const float BoxShare = 0.56f;
+
+    /// <summary>The icon's SVG, relative to the Gum project folder.</summary>
+    public static string SourceFile(HudIcon icon) => icon switch
+    {
+        HudIcon.Back => "Icons/arrow-left.svg",
+        HudIcon.Settings => "Icons/settings.svg",
+        HudIcon.Hint => "Icons/lightbulb.svg",
+        HudIcon.Undo => "Icons/undo-2.svg",
+        HudIcon.Shuffle => "Icons/shuffle.svg",
+        _ => throw new ArgumentOutOfRangeException(nameof(icon)),
+    };
+
+    public static void Draw(GraphicalUiElement art, HudIcon icon)
     {
         Clear(art);
-        float scale = art.Width * BoxShare / 24;
-        float offset = (art.Width - 24 * scale) / 2;
-        foreach (var line in IconPaths.Get(icon))
-            for (int i = 1; i < line.Count; i++)
-                Bar(art, offset + line[i - 1].X * scale, offset + line[i - 1].Y * scale,
-                    offset + line[i].X * scale, offset + line[i].Y * scale, Stroke * scale, color);
+        float size = art.Width * BoxShare;
+        var svg = new SvgRuntime
+        {
+            SourceFile = SourceFile(icon),
+            Width = size,
+            // SvgRuntime defaults HeightUnits to MaintainFileAspectRatio, where Height is a percentage.
+            HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute,
+            Height = size,
+            X = art.Width / 2,
+            Y = art.Height / 2,
+            XOrigin = HorizontalAlignment.Center,
+            YOrigin = VerticalAlignment.Center,
+        };
+        svg.Parent = art;
     }
 }

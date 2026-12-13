@@ -61,12 +61,11 @@ public class GameScreen : Screen
         _gum.BackButton.Click += (_, _) => MoveToScreen<TitleScreen>();
         _gum.SettingsButton.Click += (_, _) => ShowMessage("No settings yet");
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
-        var iconColor = _tuning.IconColorValue;
-        Icons.Draw(_gum.BackButton.IconArt, HudIcon.Back, iconColor);
-        Icons.Draw(_gum.SettingsButton.IconArt, HudIcon.Settings, iconColor);
-        Icons.Draw(_gum.HintButton.IconArt, HudIcon.Hint, iconColor);
-        Icons.Draw(_gum.UndoButton.IconArt, HudIcon.Undo, iconColor);
-        Icons.Draw(_gum.ShuffleButton.IconArt, HudIcon.Shuffle, iconColor);
+        Icons.Draw(_gum.BackButton.IconArt, HudIcon.Back);
+        Icons.Draw(_gum.SettingsButton.IconArt, HudIcon.Settings);
+        Icons.Draw(_gum.HintButton.IconArt, HudIcon.Hint);
+        Icons.Draw(_gum.UndoButton.IconArt, HudIcon.Undo);
+        Icons.Draw(_gum.ShuffleButton.IconArt, HudIcon.Shuffle);
         _gum.WinOverlay.ReplayButton.Click += (_, _) => this.RestartScreen(s => s.Seed = null);
         int dealSeed = Seed.Value;
         _gum.NoMovesOverlay.ShuffleButton.Click += (_, _) => Shuffle("Shuffled");
