@@ -63,6 +63,8 @@ public partial class Index
             FlatRedBallService.Default.BrowserCanvas = new BrowserCanvasApi();
             // A hidden tab or locked phone raises FocusLost (window blur comes from KNI).
             FlatRedBallService.Default.BrowserPageVisibility = new BrowserPageVisibilityApi();
+            // Clicks shorter than a frame still press and release the cursor.
+            BrowserMouseButtonEvents.Attach(FlatRedBallService.Default.Input.InternalCursor);
             try
             {
                 _game = GameFactory();

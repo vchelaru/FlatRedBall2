@@ -149,7 +149,7 @@ public class Cursor : ICursor
             ? new MouseState(_injectedX, _injectedY, _currentMouse.ScrollWheelValue,
                 _injectedPrimary, ButtonState.Released, _injectedSecondary,
                 ButtonState.Released, ButtonState.Released)
-            : FilterForeignPresses(ScaleToBuffer(hardwareState));
+            : FilterForeignPresses(ScaleToBuffer(ApplyButtonEvents(hardwareState)));
 
         // ScrollWheelValue is cumulative since startup, so the first frame has no baseline.
         _scrollWheelDelta = _hasUpdated
@@ -226,6 +226,62 @@ public class Cursor : ICursor
     }
 
     private bool _hasPreviousScreenPosition;
+
+    // Button changes the web host recorded from browser events, played one per frame, in order.
+    private readonly record struct ButtonEvent(MouseButton Button, bool IsDown, int? X, int? Y);
+    private readonly Queue<ButtonEvent> _buttonEvents = new();
+    private bool _leftAfterEvents;
+    private bool _rightAfterEvents;
+    private ButtonState _rawLeftPrev = ButtonState.Released;
+    private ButtonState _rawRightPrev = ButtonState.Released;
+
+    /// <summary>
+    /// Records a button change from a platform that raises button events (the web host). Browser
+    /// input keeps only the latest mouse state, so a press and release between two frames would
+    /// otherwise never be seen; recorded changes play out one per frame, in order, each reporting
+    /// the position it happened at (<paramref name="x"/>/<paramref name="y"/>, in the same units as
+    /// the polled mouse; null keeps the polled position). A change that matches the button's
+    /// current state is ignored.
+    /// </summary>
+    internal void RecordButtonEvent(MouseButton button, bool isDown, int? x = null, int? y = null)
+    {
+        bool isLeft = button == MouseButton.Left;
+        bool held = HasQueuedEvent(button)
+            ? (isLeft ? _leftAfterEvents : _rightAfterEvents)
+            : (isLeft ? _rawLeftPrev : _rawRightPrev) == ButtonState.Pressed;
+        if (held == isDown) return;
+        _buttonEvents.Enqueue(new ButtonEvent(button, isDown, x, y));
+        if (isLeft) _leftAfterEvents = isDown; else _rightAfterEvents = isDown;
+    }
+
+    private bool HasQueuedEvent(MouseButton button)
+    {
+        foreach (var e in _buttonEvents)
+            if (e.Button == button) return true;
+        return false;
+    }
+
+    // Plays the oldest recorded change. A button it does not touch keeps last frame's state while
+    // later changes for it are still queued, and otherwise takes the polled state.
+    private MouseState ApplyButtonEvents(MouseState hw)
+    {
+        if (_buttonEvents.Count == 0)
+        {
+            (_rawLeftPrev, _rawRightPrev) = (hw.LeftButton, hw.RightButton);
+            return hw;
+        }
+        var played = _buttonEvents.Dequeue();
+        _rawLeftPrev = Resolve(MouseButton.Left, played, _rawLeftPrev, hw.LeftButton);
+        _rawRightPrev = Resolve(MouseButton.Right, played, _rawRightPrev, hw.RightButton);
+        return new MouseState(played.X ?? hw.X, played.Y ?? hw.Y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue,
+            hw.RawX, hw.RawY, _rawLeftPrev, hw.MiddleButton, _rawRightPrev, hw.XButton1, hw.XButton2);
+    }
+
+    private ButtonState Resolve(MouseButton button, ButtonEvent played, ButtonState last, ButtonState polled)
+    {
+        if (played.Button == button) return played.IsDown ? ButtonState.Pressed : ButtonState.Released;
+        return HasQueuedEvent(button) ? last : polled;
+    }
 
     private ButtonState _hardwareLeftPrev = ButtonState.Released;
     private ButtonState _hardwareRightPrev = ButtonState.Released;

@@ -78,6 +78,10 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>FlatRedBall2.GoldenImage.Tests</_Parameter1>
     </AssemblyAttribute>
+    <!-- The web host feeds browser button events to the cursor. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>FlatRedBall2.BlazorGL</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <!--
