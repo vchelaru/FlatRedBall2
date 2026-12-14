@@ -196,6 +196,7 @@ A head that adds `[JSImport]` needs `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 - **`IJSRuntime.InvokeAsync` resolves the same dotted string from `window`**, so a name that works there can fail under `[JSImport]`.
 - **The argument order is `[JSImport(functionName, moduleName)]`.** Swapped, it throws `ES6 module ... was not imported yet`.
 - **`[JSImport]` can call functions but not read properties.** `localStorage.length` is a property, so `LocalStorageApi` (`src/FlatRedBall2.BlazorGL`) reads it with `JSHost.GlobalThis.GetPropertyAsJSObject("localStorage")`.
+- **Never dispose a `JSObject` you didn't create for this call.** Every reference to one JS object is the same proxy, so `using var target = evt.GetPropertyAsJSObject("target")` disposes the canvas proxy `BrowserCanvasApi` caches, and every frame then throws `ObjectDisposed ... JSObject`. Dispose only per-call objects (an event); a cached proxy re-fetches when `IsDisposed`.
 - **Strings cross cheaply; byte arrays don't.** A `Task<byte[]>` return fails with SYSLIB1072. Pass bytes as base64 and decode with `Convert.FromBase64String`.
 
 ## Browser input and user activation
