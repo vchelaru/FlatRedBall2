@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Input.Touch;
 using Shouldly;
 using Xunit;
 using GumButtons = Gum.Input.Cursor.MouseButtonFlags;
+using InputDevice = Gum.Wireframe.InputDevice;
 
 namespace FlatRedBall2.Tests.Input;
 
@@ -128,9 +129,9 @@ public class CursorButtonEventTests
         var cursor = new Cursor();
         Step(cursor, Mouse(), 0);
 
-        cursor.RecordBrowserButtonChange(GumButtons.Left, isDown: true, 300, 200, "mouse");
+        cursor.RecordBrowserButtonChange(GumButtons.Left, isDown: true, 300, 200, InputDevice.Mouse);
         cursor.RecordBrowserButtonChange(GumButtons.Left | GumButtons.Right | GumButtons.Middle,
-            isDown: false, 300, 200, "mouse");
+            isDown: false, 300, 200, InputDevice.Mouse);
 
         Step(cursor, Mouse(), 0.016);
         cursor.PrimaryPressed.ShouldBeTrue();
@@ -151,8 +152,8 @@ public class CursorButtonEventTests
         var cursor = new Cursor();
         Step(cursor, Mouse(), 0);
 
-        cursor.RecordBrowserButtonChange(GumButtons.Left, isDown: true, 300, 200, "touch");
-        cursor.RecordBrowserButtonChange(GumButtons.None, isDown: false, 300, 200, "touch");
+        cursor.RecordBrowserButtonChange(GumButtons.Left, isDown: true, 300, 200, InputDevice.TouchScreen);
+        cursor.RecordBrowserButtonChange(GumButtons.None, isDown: false, 300, 200, InputDevice.TouchScreen);
 
         Step(cursor, Mouse(), 0.016);
         cursor.PrimaryPressed.ShouldBeFalse();

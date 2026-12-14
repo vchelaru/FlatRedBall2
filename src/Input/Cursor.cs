@@ -261,9 +261,9 @@ public class Cursor : ICursor
     /// and the mouse events a browser fires after a tap would press the cursor a second time.
     /// </summary>
     internal void RecordBrowserButtonChange(Gum.Input.Cursor.MouseButtonFlags buttons, bool isDown,
-        int? x, int? y, string? pointerType)
+        int? x, int? y, Gum.Wireframe.InputDevice? device)
     {
-        if (pointerType == "touch") return;
+        if (device == Gum.Wireframe.InputDevice.TouchScreen) return;
         if ((buttons & Gum.Input.Cursor.MouseButtonFlags.Left) != 0)
             RecordButtonEvent(MouseButton.Left, isDown, x, y);
         if ((buttons & Gum.Input.Cursor.MouseButtonFlags.Right) != 0)

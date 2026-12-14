@@ -658,7 +658,7 @@ public partial class FlatRedBallService
         // two frames would never reach the cursor. Gum already listens for the browser's events.
         var cursor = Input.InternalCursor;
         _browserButtonHandler = change => cursor.RecordBrowserButtonChange(
-            change.Buttons, change.IsDown, change.X, change.Y, change.PointerType);
+            change.Buttons, change.IsDown, change.X, change.Y, change.Device);
         global::Gum.Input.BrowserInputEvents.Default.MouseButtonChanged += _browserButtonHandler;
 
         if (settings is not null)
