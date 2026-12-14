@@ -7,12 +7,11 @@ namespace Mahjong.Screens;
 public class TitleScreen : Screen
 {
     private int _level;
-    private Rendering.PixelTextSizer _textSizer = null!;
 
     public override void CustomInitialize()
     {
         Camera.BackgroundColor = GameScreen.LetterboxFelt;
-        // Fonts are built once, at the pixel size PixelTextSizer picks, not first at the design size.
+        // Layout is suspended while the faces are drawn, so fonts and layout resolve once below.
         Engine.StartupTiming.BeginPhase("Title Gum and fonts");
         GraphicalUiElement.IsAllLayoutSuspended = true;
         var gum = new TitleScreenGum();
@@ -20,8 +19,6 @@ public class TitleScreen : Screen
         TileFaces.Apply(gum.TileLeft, 0);
         TileFaces.Apply(gum.TileCenter, TileKinds.Count - 3);
         TileFaces.Apply(gum.TileRight, 9);
-        _textSizer = new Rendering.PixelTextSizer(gum.Visual);
-        _textSizer.Update(Camera.PixelsPerUnit);
         GraphicalUiElement.IsAllLayoutSuspended = false;
         gum.Visual.UpdateFontRecursive();
         gum.Visual.UpdateLayout();
@@ -38,8 +35,6 @@ public class TitleScreen : Screen
     }
 
     // Play starts at the saved level. The read is async (web storage is), but it finishes long before a click.
-    public override void CustomActivity(FrameTime time) => _textSizer.Update(Camera.PixelsPerUnit);
-
     private async Task LoadProgressAsync()
     {
         try { _level = Levels.ParseProgress(await Engine.Storage.ReadTextAsync(Levels.ProgressKey)); }
