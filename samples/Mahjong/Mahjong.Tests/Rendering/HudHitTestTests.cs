@@ -1,6 +1,6 @@
 using Gum.Wireframe;
 using Mahjong.Rendering;
-using MonoGameGum.GueDeriving;
+using Gum.GueDeriving;
 using Shouldly;
 
 namespace Mahjong.Tests.Rendering;

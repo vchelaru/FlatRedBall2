@@ -26,8 +26,10 @@ public class Tile : Entity
     private readonly Sprite _face = new();
     private readonly Sprite _dim = new();
     // The engine places the root at the tile's top-left; the rectangle sits inside it in Gum units (Y down).
-    private readonly ContainerRuntime _outlineRoot = new() { Width = 0, Height = 0, Visible = false };
+    // HasEvents off: a container takes the cursor by default, and a hovered tile's outline would block its own tap.
+    private readonly ContainerRuntime _outlineRoot = new() { Width = 0, Height = 0, Visible = false, HasEvents = false };
     private readonly RectangleRuntime _outline = new() { IsFilled = false };
+    internal ContainerRuntime OutlineRoot => _outlineRoot;
     private Layer? _outlineLayer;
     private TileAtlas _atlas = null!;
     private int _kind;

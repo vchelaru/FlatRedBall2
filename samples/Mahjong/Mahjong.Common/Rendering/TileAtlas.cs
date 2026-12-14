@@ -134,12 +134,15 @@ internal sealed class TileAtlas
         camera.Zoom = Layout.Scale;
         try
         {
-            for (int kind = 0; kind < Logic.TileKinds.Count; kind++)
-            {
-                Show(tile, TileLook.None, faceArt: true);
-                TileFaces.Apply(tile, kind, Layout.Scale);
-                Draw(batch, tile, TileAtlasLayout.FaceCell(kind));
-            }
+            // The faces are drawn twice. The first pass rasterizes every glyph at this scale; KernSmith grows its
+            // glyph page by reading the old page back with Texture2D.GetData; KNI WebGL's GetData binds a temporary framebuffer
+            // and deletes it, leaving the canvas bound while the device still reports the atlas as its target, so later draws
+            // of that bake missed the atlas. The second pass finds every glyph cached and draws cleanly.
+            DrawFaces(batch, tile);
+            device.SetRenderTarget(null);
+            device.SetRenderTarget(Texture);
+            device.Clear(Color.Transparent);
+            DrawFaces(batch, tile);
             foreach (var look in new[] { TileLook.None, TileLook.Selected, TileLook.Hovered })
             {
                 Show(tile, look, body: true);
@@ -158,6 +161,16 @@ internal sealed class TileAtlas
         {
             device.SetRenderTarget(null);
             (camera.X, camera.Y, camera.Zoom) = (oldX, oldY, oldZoom);
+        }
+    }
+
+    private void DrawFaces(GumBatch batch, TileGum tile)
+    {
+        for (int kind = 0; kind < Logic.TileKinds.Count; kind++)
+        {
+            Show(tile, TileLook.None, faceArt: true);
+            TileFaces.Apply(tile, kind, Layout.Scale);
+            Draw(batch, tile, TileAtlasLayout.FaceCell(kind));
         }
     }
 
