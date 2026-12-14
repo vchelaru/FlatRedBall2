@@ -1,6 +1,7 @@
 using FlatRedBall2;
 using FlatRedBall2.Rendering;
 using Mahjong.Components;
+using Mahjong.Diagnostics;
 using Mahjong.Entities;
 using Mahjong.Logic;
 using Mahjong.Rendering;
@@ -75,6 +76,8 @@ public class GameScreen : Screen
         var hud = new Layer("Hud") { IsScreenSpace = true };
         Layers.AddRange([background, board, outlines, removing, hud]);
         Add(_felt = new FeltGum(), background);
+        var timing = Engine.StartupTiming;
+        timing.BeginPhase("Tuning, layout, deal");
         _tuning = Tuning.Load();
         _tap = new TapGesture(_tuning.TapSlopPoints);
         using (var reader = new StreamReader(FlatRedBall2.IO.TitleContent.OpenStream(Levels.LayoutPath(Level))))
@@ -85,10 +88,15 @@ public class GameScreen : Screen
             _board = new Board(layout.Positions, _deal.Kinds);
         }
 
+        timing.EndPhase();
+
         _tileFactory = new Factory<Tile>(this);
         _burstFactory = new Factory<MatchBurst>(this);
-        CreateTiles();
+        using (timing.Phase("Create tiles")) CreateTiles();
 
+        // Fonts are built once, at the pixel size PixelTextSizer picks, not first at the design size.
+        timing.BeginPhase("GameScreenGum and fonts");
+        Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
         _gum = new GameScreenGum();
         _gum.HintButton.Click += (_, _) => ShowHint();
         _gum.UndoButton.Click += (_, _) => Undo();
@@ -97,8 +105,6 @@ public class GameScreen : Screen
         _playQr = new QrCodeSprite(_gum.PauseOverlay.QrCode, PlayUrl);
         WireSettings();
         _gum.WinOverlay.MenuButton.Click += (_, _) => MoveToScreen<TitleScreen>();
-        DrawIcons();
-        _iconArts = IconArts();
         _gum.LevelText.Text = $"Level {Level + 1}";
         int level = Level, nextLevel = Levels.Next(Level);
         _gum.WinOverlay.ReplayButton.Text = nextLevel == 0 ? "Level 1" : "Next level";
@@ -110,6 +116,25 @@ public class GameScreen : Screen
         Add(_gum, hud);
         _textSizer = new PixelTextSizer(_gum.Visual);
         _textSizer.Update(HudScale);
+        Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = false;
+        _gum.Visual.UpdateFontRecursive();
+        _gum.Visual.UpdateLayout();
+        // The icon atlas renders the icon arts, which need the layout just resumed.
+        DrawIcons();
+        _iconArts = IconArts();
+        timing.EndPhase();
+
+        // The atlas is baked at the opening zoom, so the board doesn't re-bake it once the first frame fits the view.
+        ResetView();
+        using (timing.Phase("Tile atlas"))
+        {
+            var atlas = GetAtlas();
+            foreach (var tile in _tiles)
+            {
+                tile.UseAtlas(atlas);
+                tile.SetKind(_board.GetKind(tile.Index));
+            }
+        }
 
         RefreshTiles();
         // Automation-mode view of the board (no-op without --frb-auto), so a driver can play by clicking.
@@ -166,7 +191,6 @@ public class GameScreen : Screen
         var positions = Enumerable.Range(0, _board.Count).Select(_board.GetPosition).ToList();
         _geometry = new BoardGeometry(positions, _tuning.BoardWidth, _tuning.BoardMaxHeight,
             _tuning.TileAspect, _tuning.LayerLiftRatio, _tuning.BoardOffsetY);
-        var atlas = GetAtlas();
         int topLayer = positions.Max(p => p.Layer);
 
         for (int i = 0; i < _board.Count; i++)
@@ -181,9 +205,7 @@ public class GameScreen : Screen
             tile.Y = tile.RestY;
             // Draw order: layer, then row (top row first, so lower rows cover the band above), then column.
             tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
-            tile.UseAtlas(atlas);
             tile.Shade = BoardGeometry.LayerShade(p.Layer, topLayer, _tuning.LayerShadeStep);
-            tile.SetKind(_board.GetKind(i));
             // Left and bottom edges on whole pixels, so the atlas is sampled 1:1 and stays sharp.
             foreach (var sprite in tile.Sprites) Camera.SnappedSprites.Add(sprite);
             _tiles.Add(tile);
@@ -230,7 +252,7 @@ public class GameScreen : Screen
         }
         if (Math.Max(MinAtlasScale, HudScale) != _iconScale) DrawIcons();
         _textSizer.Update(HudScale);
-        _playQr.Update(Engine.GraphicsDevice, HudScale);
+        if (_gum.PauseOverlay.IsVisible) _playQr.Update(Engine.GraphicsDevice, HudScale);
         foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _iconScale);
 
         if (!_board.IsWon && !_gum.PauseOverlay.IsVisible) _elapsedSeconds += time.DeltaSeconds;
@@ -261,22 +283,8 @@ public class GameScreen : Screen
     /// </summary>
     private void UpdateView(FrameTime time)
     {
-        var viewSize = (Camera.OrthogonalWidth, Camera.OrthogonalHeight);
-        bool newView = _view == null || viewSize != _viewSize;
-        if (newView)
-        {
-            _viewSize = viewSize;
-            _view = CreateView();
-        }
+        if (_view == null || (Camera.OrthogonalWidth, Camera.OrthogonalHeight) != _viewSize) ResetView();
         _view!.MaxZoom = _tuning.MaxZoomTilePoints / (_geometry.TileWidth * HudScale);
-        // Open fitted when fitted tiles are readable, else zoomed in on the free tiles' center with the board
-        // running past the edges. A resize or rotation lands here too, re-fitting to the new play area.
-        if (newView)
-        {
-            float fitTilePoints = _geometry.TileWidth * HudScale * _view.FitZoom;
-            _view.Show(ScreenLayout.StartZoom(_view.FitZoom, fitTilePoints, _tuning.ReadableTilePoints, _tuning.StartZoomTilePoints),
-                FreeTilesCenter());
-        }
         float zoomBefore = _view.Zoom;
 
         var cursor = Engine.Input.Cursor;
@@ -337,6 +345,21 @@ public class GameScreen : Screen
         Camera.Y = _view.Y;
     }
 
+    // Open fitted when fitted tiles are readable, else zoomed in on the free tiles' center with the board running
+    // past the edges. A resize or rotation lands here too, re-fitting to the new play area.
+    private void ResetView()
+    {
+        _viewSize = (Camera.OrthogonalWidth, Camera.OrthogonalHeight);
+        _view = CreateView();
+        _view.MaxZoom = _tuning.MaxZoomTilePoints / (_geometry.TileWidth * HudScale);
+        float fitTilePoints = _geometry.TileWidth * HudScale * _view.FitZoom;
+        _view.Show(ScreenLayout.StartZoom(_view.FitZoom, fitTilePoints, _tuning.ReadableTilePoints, _tuning.StartZoomTilePoints),
+            FreeTilesCenter());
+        Camera.Zoom = _view.Zoom;
+        Camera.X = _view.X;
+        Camera.Y = _view.Y;
+    }
+
     /// <summary>The board's drawn extent (tile faces, thickness bands and layer lift) plus the margin, fitted.</summary>
     private BoardView CreateView()
     {
@@ -346,7 +369,7 @@ public class GameScreen : Screen
             left = MathF.Min(left, tile.RestX);
             right = MathF.Max(right, tile.RestX + _geometry.TileWidth);
             top = MathF.Max(top, tile.RestY);
-            bottom = MathF.Min(bottom, tile.RestY - _atlas.TileVisualHeight);
+            bottom = MathF.Min(bottom, tile.RestY - (_geometry.TileHeight - _tuning.TileGap));
         }
         float m = _tuning.BoardMargin;
         bool landscape = ScreenLayout.IsLandscape(Camera.OrthogonalWidth, Camera.OrthogonalHeight);
@@ -621,20 +644,20 @@ public class GameScreen : Screen
     }
 
     // Each tile's visible outline, kept until a tile is removed or restored (shuffle moves no tiles).
-    private readonly Dictionary<int, IReadOnlyList<OutlineEdge>> _outlines = new();
+    private readonly Dictionary<int, OutlineBox?> _outlines = new();
 
     /// <summary>
     /// The outline of the part of <paramref name="tile"/>'s face no later-drawn tile (face or side) covers, in
     /// tile-local units.
     /// </summary>
-    private IReadOnlyList<OutlineEdge> OutlineOf(Tile tile)
+    private OutlineBox? OutlineOf(Tile tile)
     {
         if (_outlines.TryGetValue(tile.Index, out var cached)) return cached;
         float w = _atlas.FaceWidth, h = _atlas.FaceHeight;
         var covers = _tiles
             .Where(t => t.Z > tile.Z && !_board.IsRemoved(t.Index))
             .SelectMany(t => TileSilhouette.Rects(t.RestX - tile.RestX, t.RestY - tile.RestY, w, h, _atlas.Depth));
-        return _outlines[tile.Index] = VisibleOutline.Trace(new OutlineRect(0, -h, w, 0), covers);
+        return _outlines[tile.Index] = OutlineBox.Fit(new OutlineRect(0, -h, w, 0), covers);
     }
 
     private void RefreshTiles()
@@ -648,7 +671,7 @@ public class GameScreen : Screen
                 : _hint is (int a, int b) && (a == i || b == i) ? TileLook.Hinted
                 : _hoveredIndex == i ? TileLook.Hovered
                 : TileLook.None;
-            tile.SetLook(look, blocked: _settings.DimBlockedTiles && !_board.IsFree(i), look == TileLook.None ? [] : OutlineOf(tile));
+            tile.SetLook(look, blocked: _settings.DimBlockedTiles && !_board.IsFree(i), look == TileLook.None ? null : OutlineOf(tile));
         }
 
         int moves = _board.AvailableMoveCount;

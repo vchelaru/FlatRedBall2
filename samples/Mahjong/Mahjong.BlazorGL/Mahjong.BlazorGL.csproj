@@ -36,14 +36,27 @@
   <!-- ProjectReference consumers do not get the package's build/*.targets auto-imported. -->
   <Import Project="..\..\..\src\FlatRedBall2.BlazorGL\build\FlatRedBall2.BlazorGL.targets" />
 
-  <!-- Raw content (Gum project, JSON) must land in the physical wwwroot/ to be served. -->
-  <ItemGroup>
-    <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.*" />
-  </ItemGroup>
+  <!-- UseGumPackage toggle: bundle (default) ships one .gumpkg instead of the loose Gum files. -->
+  <Import Project="..\Mahjong.GumPackage.targets" />
+
+  <!--
+    Raw content (Gum project, JSON) must land in the physical wwwroot/ to be served. Items are computed
+    inside the target: on a fresh checkout the .gumpkg only exists once PackGumProject has run in this build.
+  -->
   <Target Name="CopyCommonRawAssetsToWwwroot"
-          BeforeTargets="GenerateStaticWebAssetsManifest;AssignTargetPaths"
-          Inputs="@(_CommonRawAssets)"
-          Outputs="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')">
+          BeforeTargets="GenerateStaticWebAssetsManifest;AssignTargetPaths">
+    <ItemGroup Condition="'$(UseGumPackage)' != 'true'">
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.*" Exclude="..\Mahjong.Common\Content\**\*.gumpkg" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(UseGumPackage)' == 'true'">
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.*" Exclude="..\Mahjong.Common\Content\GumProject\**\*.*" />
+      <!-- Glob form so %(RecursiveDir) is GumProject\, landing it at wwwroot/Content/GumProject/. -->
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.gumpkg" />
+      <!-- Pack only bundles files the project references. Fonts/ and Icons/ also hold files set from code (the tile
+           face fonts, the HUD icon SVGs) and their licenses, so they ship loose too; a file is only fetched when read.
+           Gum falls back to loose files for anything missing from the bundle. -->
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\Fonts\*.*;..\Mahjong.Common\Content\**\Icons\*.*" />
+    </ItemGroup>
     <Copy SourceFiles="@(_CommonRawAssets)"
           DestinationFiles="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />

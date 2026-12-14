@@ -16,12 +16,12 @@ public class TileSilhouetteTests
     }
 
     [Fact]
-    public void FaceOutline_RightNeighborCoversOnlyTheSlab_FaceKeepsAllFourEdges()
+    public void FaceOutline_RightNeighborCoversOnlyTheSlab_FaceStaysWhole()
     {
         var face = new OutlineRect(0, -50, 40, 0);
         var neighbor = TileSilhouette.Rects(x: 40, y: 0, faceWidth: 40, faceHeight: 50, depth: 6);
 
-        VisibleOutline.Trace(face, neighbor).Count.ShouldBe(4);
+        OutlineBox.Fit(face, neighbor)!.Value.Rect.ShouldBe(face);
     }
 
     [Fact]
@@ -31,9 +31,9 @@ public class TileSilhouetteTests
         var face = new OutlineRect(0, -50, 40, 0);
         var upper = TileSilhouette.Rects(x: -26, y: 6, faceWidth: 40, faceHeight: 50, depth: 6);
 
-        var edges = VisibleOutline.Trace(face, upper);
+        var box = OutlineBox.Fit(face, upper)!.Value;
 
         // Visible part starts where the upper tile's slab ends: x = -26 + 6 + 40 = 20.
-        edges.Min(e => e.X1).ShouldBe(20f);
+        box.Rect.Left.ShouldBe(20f);
     }
 }
