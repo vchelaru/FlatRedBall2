@@ -145,6 +145,7 @@ Reference: `templates/frb2-multiplatform/MyGame.BlazorGL`. Each sample's `.Blazo
   `performance` skill); a vendored older copy without them still works but reports platform `unknown`.
   The template's `Index.razor.cs` does not call the probe yet.
 - **Optional loading screen** — `<script src="_content/FlatRedBall2.BlazorGL/boot-screen.js"></script>` before `blazor.webassembly.js` shows the logo, an animated bar and the `_framework/` download size, and removes itself once frames run. It injects its own DOM, chains `frbBeforeTick` in either load order, and shows a message plus a Reload button if boot fails (a first https load can fail with `ERR_CERT_VERIFIER_CHANGED`; see issue #1467). A head that references only `FlatRedBall2.Kni` (the template) vendors it as `wwwroot/boot-screen.js`, since `_content/` is BlazorGL's. Landmine: engine init runs synchronously inside the first real `TickDotNet`, so nothing but the compositor-driven bar can animate during it; there is deliberately no status text, and `frb-host.js` skips the first tick (via `window.frbSkipTick`) so the screen paints once before init blocks the thread.
+- **Gum project ships as a `.gumpkg` on web, always.** Loose Gum files cost one HTTP request each at startup. Bundle them with the `gum-packaging` skill; `samples/Solitaire/Solitaire.GumPackage.targets` is the working setup.
 - **`Properties/launchSettings.json`** — pick a unique launch port (check the other samples' `launchSettings.json`). Concurrent debugging across samples breaks if ports collide.
 
 **Do not duplicate** `App.razor`, `MainLayout.razor`, `_Imports.razor`, `Pages/Index.razor`, or the `tickJS`/`initRenderJS` JS block. They ship from `FlatRedBall2.BlazorGL` and are wired by the `RootComponents.Add<App>` and `frb-host.js` reference above. The package's Index resolves `Func<Game>` from DI on the first tick — that's why `Program.cs` must register it.
@@ -208,7 +209,7 @@ A head that adds `[JSImport]` needs `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
 ## Publishing: AOT vs the interpreter
 
-Without AOT, a published head runs .NET IL through an interpreter in WebAssembly (often called "JIT"). AOT compiles to native WebAssembly: much faster per frame, but a far larger download, a multi-minute publish, and it needs the `wasm-tools` workload. Neither is a default to copy blindly: AOT suits a build shipped to players with CPU-heavy frames, and the interpreter suits day-to-day iteration. Nothing in this repo publishes AOT. Comparing frame timings between the two belongs in the `performance` skill.
+Without AOT, a published head runs .NET IL through an interpreter in WebAssembly (often called "JIT"). AOT compiles to native WebAssembly: much faster per frame, but a far larger download, a multi-minute publish, and it needs the `wasm-tools` workload. Neither is a default to copy blindly: AOT suits a build shipped to players with CPU-heavy frames, and the interpreter suits day-to-day iteration. Nothing in this repo publishes AOT. **Samples are deliberately never AOT'd:** the interpreter exposes performance problems AOT would hide, and AOT lengthens builds and enlarges the download. Don't propose AOT as a sample perf fix, or list the interpreter as a cause of slowness. Comparing frame timings between the two belongs in the `performance` skill.
 
 ```xml
 <PropertyGroup>
