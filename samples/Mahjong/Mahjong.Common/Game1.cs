@@ -17,8 +17,8 @@ public class Game1 : Game
 
     /// <param name="perfReport">When set, runs <see cref="PerfScript"/> on a fixed deal and hands it the report line.</param>
     /// <param name="perfOptions">The query string or argument that requested the run; see <see cref="PerfScript"/>.</param>
-    /// <param name="gumProjectFile">The Gum project under Content/: <c>.gumx</c> for loose files, <c>.gumpkg</c> for the web bundle.</param>
-    public Game1(Action<string>? perfReport = null, string? perfOptions = null, string gumProjectFile = "GumProject/GumProject.gumx")
+    /// <param name="gumProjectFile">The Gum project under Content/: <c>.gumj</c> for loose files, <c>.gumpkg</c> for the web bundle.</param>
+    public Game1(Action<string>? perfReport = null, string? perfOptions = null, string gumProjectFile = "GumProject/GumProject.gumj")
     {
         _gumProjectFile = gumProjectFile;
         _startup?.Mark("Game1 constructor");

@@ -1,0 +1,676 @@
+{
+  "Name": "PauseOverlayGum",
+  "BaseType": "Container",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "Card.Alpha2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Card.Blue2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 196
+        },
+        {
+          "Name": "Card.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 32
+        },
+        {
+          "Name": "Card.DropshadowAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 120
+        },
+        {
+          "Name": "Card.DropshadowBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Card.DropshadowBlur",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "Card.DropshadowGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Card.DropshadowOffsetX",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.DropshadowOffsetY",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 14
+        },
+        {
+          "Name": "Card.DropshadowRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Card.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Card.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 248
+        },
+        {
+          "Name": "Card.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 254
+        },
+        {
+          "Name": "Card.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Card.GradientX1",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.GradientX2",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "Card.GradientX2Units",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Card.GradientY1",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.GradientY2",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "Card.GradientY2Units",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "Card.Green2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 224
+        },
+        {
+          "Name": "Card.HasDropshadow",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Card.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 630
+        },
+        {
+          "Name": "Card.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Card.Red2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 233
+        },
+        {
+          "Name": "Card.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.UseGradient",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Card.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 580
+        },
+        {
+          "Name": "Card.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Card.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "Card.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Card.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "QrCode.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 150
+        },
+        {
+          "Name": "QrCode.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "QrCode.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "QrCode.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 150
+        },
+        {
+          "Name": "QrCode.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "QrCode.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "QrCode.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "QrCode.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "QrCode.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 420
+        },
+        {
+          "Name": "QuitButton.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "QuitButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Quit to title"
+        },
+        {
+          "Name": "QuitButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "QuitButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "QuitButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "QuitButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 312
+        },
+        {
+          "Name": "RestartButton.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "RestartButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Restart level"
+        },
+        {
+          "Name": "RestartButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "RestartButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "RestartButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "RestartButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 212
+        },
+        {
+          "Name": "ResumeButton.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "ResumeButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Resume"
+        },
+        {
+          "Name": "ResumeButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ResumeButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ResumeButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "ResumeButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 112
+        },
+        {
+          "Name": "ScanText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 65
+        },
+        {
+          "Name": "ScanText.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "ScanText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 26
+        },
+        {
+          "Name": "ScanText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 80
+        },
+        {
+          "Name": "ScanText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 32
+        },
+        {
+          "Name": "ScanText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ScanText.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "ScanText.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "ScanText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 8
+        },
+        {
+          "Name": "ScanText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Scan to play"
+        },
+        {
+          "Name": "ScanText.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ScanText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ScanText.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "ScanText.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 580
+        },
+        {
+          "Name": "Shade.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 150
+        },
+        {
+          "Name": "Shade.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Shade.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Shade.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Shade.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Shade.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Shade.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Shade.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Shade.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Shade.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "State",
+          "Type": "State",
+          "Category": "States and Visibility",
+          "ValueAsString": "Default"
+        },
+        {
+          "Name": "TitleText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 65
+        },
+        {
+          "Name": "TitleText.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "TitleText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 48
+        },
+        {
+          "Name": "TitleText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 80
+        },
+        {
+          "Name": "TitleText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 60
+        },
+        {
+          "Name": "TitleText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "TitleText.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "TitleText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 8
+        },
+        {
+          "Name": "TitleText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Paused"
+        },
+        {
+          "Name": "TitleText.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TitleText.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "TitleText.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 36
+        },
+        {
+          "Name": "Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [],
+  "Instances": [
+    {
+      "Name": "Shade",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "Card",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "TitleText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "ResumeButton",
+      "BaseType": "PrimaryButtonGum"
+    },
+    {
+      "Name": "RestartButton",
+      "BaseType": "OutlineButtonGum"
+    },
+    {
+      "Name": "QuitButton",
+      "BaseType": "OutlineButtonGum"
+    },
+    {
+      "Name": "QrCode",
+      "BaseType": "Sprite"
+    },
+    {
+      "Name": "ScanText",
+      "BaseType": "Text"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [],
+  "VariablesHiddenFromInstances": []
+}

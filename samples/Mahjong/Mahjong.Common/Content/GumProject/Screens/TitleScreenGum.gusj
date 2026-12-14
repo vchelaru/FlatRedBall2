@@ -1,0 +1,300 @@
+{
+  "Name": "TitleScreenGum",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "PlayButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Play"
+        },
+        {
+          "Name": "PlayButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "PlayButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "PlayButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "PlayButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 120
+        },
+        {
+          "Name": "PlayButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "TileCenter.Rotation",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TileCenter.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TileCenter.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TileCenter.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TileCenter.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -240
+        },
+        {
+          "Name": "TileCenter.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TileCenter.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "TileLeft.Rotation",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 14
+        },
+        {
+          "Name": "TileLeft.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -120
+        },
+        {
+          "Name": "TileLeft.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TileLeft.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TileLeft.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -216
+        },
+        {
+          "Name": "TileLeft.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TileLeft.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "TileRight.Rotation",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -14
+        },
+        {
+          "Name": "TileRight.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 120
+        },
+        {
+          "Name": "TileRight.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TileRight.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TileRight.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -216
+        },
+        {
+          "Name": "TileRight.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TileRight.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "TitleText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "TitleText.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "TitleText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 88
+        },
+        {
+          "Name": "TitleText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "TitleText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 110
+        },
+        {
+          "Name": "TitleText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "TitleText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "TitleText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Mahjong"
+        },
+        {
+          "Name": "TitleText.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 600
+        },
+        {
+          "Name": "TitleText.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TitleText.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TitleText.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -80
+        },
+        {
+          "Name": "TitleText.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [],
+  "Instances": [
+    {
+      "Name": "Felt",
+      "BaseType": "FeltGum"
+    },
+    {
+      "Name": "TileLeft",
+      "BaseType": "TileGum"
+    },
+    {
+      "Name": "TileCenter",
+      "BaseType": "TileGum"
+    },
+    {
+      "Name": "TileRight",
+      "BaseType": "TileGum"
+    },
+    {
+      "Name": "TitleText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "PlayButton",
+      "BaseType": "PillButtonGum"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [],
+  "VariablesHiddenFromInstances": []
+}

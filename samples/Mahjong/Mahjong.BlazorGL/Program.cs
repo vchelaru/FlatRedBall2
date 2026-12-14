@@ -13,7 +13,7 @@ internal class Program
 #if GUM_BUNDLE
     private const string GumProjectFile = "GumProject/GumProject.gumpkg";
 #else
-    private const string GumProjectFile = "GumProject/GumProject.gumx";
+    private const string GumProjectFile = "GumProject/GumProject.gumj";
 #endif
 
     private static async System.Threading.Tasks.Task Main(string[] args)

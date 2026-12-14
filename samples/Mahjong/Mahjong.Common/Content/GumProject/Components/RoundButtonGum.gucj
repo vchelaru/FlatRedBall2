@@ -1,0 +1,784 @@
+{
+  "Name": "RoundButtonGum",
+  "BaseType": "Container",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "ButtonCategoryState",
+          "Type": "ButtonCategory",
+          "SetsValue": true,
+          "ValueAsString": "Enabled"
+        },
+        {
+          "Name": "Face.Alpha2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Face.Blue2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 196
+        },
+        {
+          "Name": "Face.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 42.5
+        },
+        {
+          "Name": "Face.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Face.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 248
+        },
+        {
+          "Name": "Face.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 254
+        },
+        {
+          "Name": "Face.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Face.GradientX1",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Face.GradientX2",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "Face.GradientX2Units",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Face.GradientY1",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Face.GradientY2",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "Face.GradientY2Units",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "Face.Green2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 224
+        },
+        {
+          "Name": "Face.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 85
+        },
+        {
+          "Name": "Face.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Face.Red2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 233
+        },
+        {
+          "Name": "Face.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Face.UseGradient",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Face.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 85
+        },
+        {
+          "Name": "Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 91
+        },
+        {
+          "Name": "IconArt.HasEvents",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "IconArt.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 85
+        },
+        {
+          "Name": "IconArt.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 85
+        },
+        {
+          "Name": "State",
+          "Type": "State",
+          "Category": "States and Visibility",
+          "ValueAsString": "Default"
+        },
+        {
+          "Name": "TextInstance.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "TextInstance.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "TextInstance.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "TextInstance.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "TextInstance.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 26
+        },
+        {
+          "Name": "TextInstance.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TextInstance.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "TextInstance.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "TextInstance.Text",
+          "Type": "string",
+          "ExposedAsName": "Text",
+          "SetsValue": true,
+          "ValueAsString": "Hint"
+        },
+        {
+          "Name": "TextInstance.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TextInstance.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 60
+        },
+        {
+          "Name": "TextInstance.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "TextInstance.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TextInstance.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TextInstance.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 99
+        },
+        {
+          "Name": "UnderEdge.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 42.5
+        },
+        {
+          "Name": "UnderEdge.DropshadowAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 70
+        },
+        {
+          "Name": "UnderEdge.DropshadowBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "UnderEdge.DropshadowBlur",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 10
+        },
+        {
+          "Name": "UnderEdge.DropshadowGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "UnderEdge.DropshadowOffsetX",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "UnderEdge.DropshadowOffsetY",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 6
+        },
+        {
+          "Name": "UnderEdge.DropshadowRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "UnderEdge.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "UnderEdge.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 134
+        },
+        {
+          "Name": "UnderEdge.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 172
+        },
+        {
+          "Name": "UnderEdge.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 184
+        },
+        {
+          "Name": "UnderEdge.HasDropshadow",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "UnderEdge.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 85
+        },
+        {
+          "Name": "UnderEdge.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "UnderEdge.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "UnderEdge.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 85
+        },
+        {
+          "Name": "UnderEdge.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 6
+        },
+        {
+          "Name": "Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 85
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [
+    {
+      "Name": "ButtonCategory",
+      "States": [
+        {
+          "Name": "Enabled",
+          "Variables": [
+            {
+              "Name": "Face.Blue2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 196
+            },
+            {
+              "Name": "Face.FillBlue",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 248
+            },
+            {
+              "Name": "Face.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 254
+            },
+            {
+              "Name": "Face.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.Green2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 224
+            },
+            {
+              "Name": "Face.Red2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 233
+            },
+            {
+              "Name": "Face.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            },
+            {
+              "Name": "IconArt.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            }
+          ],
+          "VariableLists": []
+        },
+        {
+          "Name": "Disabled",
+          "Variables": [
+            {
+              "Name": "Face.Blue2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 196
+            },
+            {
+              "Name": "Face.FillBlue",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 248
+            },
+            {
+              "Name": "Face.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 254
+            },
+            {
+              "Name": "Face.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.Green2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 224
+            },
+            {
+              "Name": "Face.Red2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 233
+            },
+            {
+              "Name": "Face.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            },
+            {
+              "Name": "IconArt.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            }
+          ],
+          "VariableLists": []
+        },
+        {
+          "Name": "Highlighted",
+          "Variables": [
+            {
+              "Name": "Face.Blue2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 216
+            },
+            {
+              "Name": "Face.FillBlue",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.Green2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 238
+            },
+            {
+              "Name": "Face.Red2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 245
+            },
+            {
+              "Name": "Face.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -3
+            },
+            {
+              "Name": "IconArt.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -3
+            }
+          ],
+          "VariableLists": []
+        },
+        {
+          "Name": "Pushed",
+          "Variables": [
+            {
+              "Name": "Face.Blue2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 176
+            },
+            {
+              "Name": "Face.FillBlue",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 225
+            },
+            {
+              "Name": "Face.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 239
+            },
+            {
+              "Name": "Face.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 244
+            },
+            {
+              "Name": "Face.Green2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 208
+            },
+            {
+              "Name": "Face.Red2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 220
+            },
+            {
+              "Name": "Face.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 4
+            },
+            {
+              "Name": "IconArt.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 4
+            }
+          ],
+          "VariableLists": []
+        },
+        {
+          "Name": "HighlightedFocused",
+          "Variables": [
+            {
+              "Name": "Face.Blue2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 216
+            },
+            {
+              "Name": "Face.FillBlue",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.Green2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 238
+            },
+            {
+              "Name": "Face.Red2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 245
+            },
+            {
+              "Name": "Face.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -3
+            },
+            {
+              "Name": "IconArt.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -3
+            }
+          ],
+          "VariableLists": []
+        },
+        {
+          "Name": "Focused",
+          "Variables": [
+            {
+              "Name": "Face.Blue2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 196
+            },
+            {
+              "Name": "Face.FillBlue",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 248
+            },
+            {
+              "Name": "Face.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 254
+            },
+            {
+              "Name": "Face.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.Green2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 224
+            },
+            {
+              "Name": "Face.Red2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 233
+            },
+            {
+              "Name": "Face.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            },
+            {
+              "Name": "IconArt.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            }
+          ],
+          "VariableLists": []
+        },
+        {
+          "Name": "DisabledFocused",
+          "Variables": [
+            {
+              "Name": "Face.Blue2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 196
+            },
+            {
+              "Name": "Face.FillBlue",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 248
+            },
+            {
+              "Name": "Face.FillGreen",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 254
+            },
+            {
+              "Name": "Face.FillRed",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 255
+            },
+            {
+              "Name": "Face.Green2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 224
+            },
+            {
+              "Name": "Face.Red2",
+              "Type": "int",
+              "SetsValue": true,
+              "ValueAsInt": 233
+            },
+            {
+              "Name": "Face.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            },
+            {
+              "Name": "IconArt.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            }
+          ],
+          "VariableLists": []
+        }
+      ]
+    }
+  ],
+  "Instances": [
+    {
+      "Name": "UnderEdge",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "Face",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "IconArt",
+      "BaseType": "Container"
+    },
+    {
+      "Name": "TextInstance",
+      "BaseType": "Text"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [
+    {
+      "BehaviorName": "ButtonBehavior"
+    }
+  ],
+  "VariablesHiddenFromInstances": []
+}
