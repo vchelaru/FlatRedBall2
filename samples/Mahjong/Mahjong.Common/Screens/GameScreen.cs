@@ -149,7 +149,7 @@ public class GameScreen : Screen
             Tiles = _tiles.Select(t => new
             {
                 t.Index, Kind = _board.GetKind(t.Index), Free = _board.IsFree(t.Index), Removed = _board.IsRemoved(t.Index),
-                CenterX = t.RestX + _geometry.TileWidth / 2, CenterY = t.RestY - _geometry.TileHeight / 2,
+                CenterX = TileCenter(t.Index).X, CenterY = TileCenter(t.Index).Y,
             }).ToArray(),
         });
         var noMoves = _gum.NoMovesOverlay;
@@ -200,8 +200,7 @@ public class GameScreen : Screen
             (tile.RestX, tile.RestY) = _geometry.TopLeft(p);
             tile.X = tile.RestX;
             tile.Y = tile.RestY;
-            // Draw order: layer, then row (top row first, so lower rows cover the band above), then column.
-            tile.Z = p.Layer * 10000 + p.Y * 100 + p.X;
+            tile.Z = BoardGeometry.DrawOrder(p);
             tile.Shade = BoardGeometry.LayerShade(p.Layer, topLayer, _tuning.LayerShadeStep);
             // Left and bottom edges on whole pixels, so the atlas is sampled 1:1 and stays sharp.
             foreach (var sprite in tile.Sprites) Camera.SnappedSprites.Add(sprite);
@@ -398,7 +397,7 @@ public class GameScreen : Screen
 
     /// <summary>World-space center of a tile's face.</summary>
     public System.Numerics.Vector2 TileCenter(int index) =>
-        new(_tiles[index].RestX + _geometry.TileWidth / 2, _tiles[index].RestY - _geometry.TileHeight / 2);
+        new(_tiles[index].RestX + _geometry.FaceWidth / 2, _tiles[index].RestY - _geometry.FaceHeight / 2);
 
     private readonly List<System.Numerics.Vector2> _touches = new();
 

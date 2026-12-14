@@ -185,6 +185,7 @@ internal sealed class TileAtlas
             _ => TileGum.Selection.None,
         };
         tile.Band.Visible = body;
+        tile.Body.Visible = body;
         tile.Face.Visible = body;
         tile.FaceHighlight.Visible = body;
         tile.FaceArt.Visible = faceArt;

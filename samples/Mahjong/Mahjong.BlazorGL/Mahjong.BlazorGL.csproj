@@ -52,10 +52,10 @@
       <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.*" Exclude="..\Mahjong.Common\Content\GumProject\**\*.*" />
       <!-- Glob form so %(RecursiveDir) is GumProject\, landing it at wwwroot/Content/GumProject/. -->
       <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.gumpkg" />
-      <!-- Pack only bundles files the project references. Fonts/ and Icons/ also hold files set from code (the tile
-           face fonts, the HUD icon SVGs) and their licenses, so they ship loose too; a file is only fetched when read.
+      <!-- Pack only bundles files the project references. Fonts/, Icons/ and Tiles/ hold files set from code (the tile
+           face fonts, the HUD icon and tile body SVGs) and their licenses, so they ship loose too; a file is only fetched when read.
            Gum falls back to loose files for anything missing from the bundle. -->
-      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\Fonts\*.*;..\Mahjong.Common\Content\**\Icons\*.*" />
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\Fonts\*.*;..\Mahjong.Common\Content\**\Icons\*.*;..\Mahjong.Common\Content\**\Tiles\*.*" />
     </ItemGroup>
     <Copy SourceFiles="@(_CommonRawAssets)"
           DestinationFiles="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')"

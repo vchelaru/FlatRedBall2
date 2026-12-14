@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">
+  <!-- The tile's silhouette: the face (0..88 x 0..100) and the slab behind it, shifted 12 right and down,
+       joined by their common tangents so the block reads as one shape. Stretched to the tile's size, so keep
+       the viewBox aspect at tuning.json's tileAspect and the offset at its layerLiftRatio. -->
+  <defs>
+    <linearGradient id="side" gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="112">
+      <stop offset="0" stop-color="#C4B48C"/>
+      <stop offset="1" stop-color="#A08C64"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#side)" d="M11.22 0 H76.78 A11.22 11.22 0 0 1 84.714 3.286 L96.714 15.286 A11.22 11.22 0 0 1 100 23.22 V100.78 A11.22 11.22 0 0 1 88.78 112 H23.22 A11.22 11.22 0 0 1 15.286 108.714 L3.286 96.714 A11.22 11.22 0 0 1 0 88.78 V11.22 A11.22 11.22 0 0 1 11.22 0 Z"/>
+</svg>
