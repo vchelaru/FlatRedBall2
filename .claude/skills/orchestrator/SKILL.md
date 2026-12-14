@@ -115,6 +115,20 @@ Content mode decisions (do not ask — use these):
 **Scaffolding rule (non-negotiable):** Follow the `content-boundary` skill's one-of-each rule. Place exactly one tile of each collision class the code references and exactly one marker of each entity type the code spawns — no more. Do not author a designed level, do not procedurally generate tile CSV, do not call out to Python or shell scripts to produce content. If you catch yourself writing a loop to fill tile data, stop — you have crossed from scaffolding into authoring. The human opens the TMX in Tiled and designs the real level.
 ```
 
+**An approved mock or reference image is the acceptance bar.** When the user approved a look (a mock, a style pick, a reference screenshot), the brief lists its visual elements as requirements, and "placeholder" names only the specific assets the user will replace (e.g. tile face art), never the whole UI. The sub-agent compares its screenshots against the mock and opens the PR only when they match. A working build in default styling is a checkpoint to report, not a PR. A mock element the sub-agent can't build without the user (a font or asset that needs a download, a license call) is never swapped for a stand-in: it blocks the PR and goes to the user as its own question.
+
+**Play the game through before handing it over.** Static screenshots and one scripted click prove nothing about play. The brief requires the sub-agent to drive the real build with simulated input from start to a win (and a loss, if the game has one), use every button, hover each button to check its hover state, and stay in each screen long enough to catch a freeze. A freeze, crash or missing hover state found this way blocks the PR.
+
+**Briefs carry unmerged skill fixes.** A skill fix committed only on an unmerged sample branch is invisible to an agent that branches from `main`. When briefing such an agent, name the fixes that touch its work (or point it at the branch's skill file).
+
+**Blurry or pixelated text goes to its root cause, not a per-sample font tweak.** There are two root causes. The web canvas must render at devicePixelRatio. Gum must rasterize text at the pixel size it is drawn at (Gum issue 9195). Until both land, a font fix in one sample only moves the problem to the next one.
+
+**Review a screenshot as a UI designer before relaying it.** Check balance (is the main content centered, or is an offset backed by a frame?), alignment, equal spacing and edge margins of every control. "It renders" is not a review; send it back if any of these is off.
+
+**Every new button is clicked, not just looked at.** Verification drives the cursor over each part of the button (icon, label, edge) and off again, clicks it through automation, and checks the click's effect. A hover-color screenshot doesn't count.
+
+**Agent-run game windows stay hidden.** Every brief that runs a game says to pass `--frb-auto-hide` (see the `automation-mode` skill), which keeps the window off-screen and hands focus back. A run mode that can't be hidden doesn't run while the user is testing by hand.
+
 Wait for the sub-agent to complete before proceeding.
 
 ## Step 5: Build
