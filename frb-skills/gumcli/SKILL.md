@@ -12,9 +12,9 @@ description: "Gum CLI tool for FlatRedBall2. Trigger at game/sample START — be
 When starting any new game or sample, ask:
 
 > "Before we start: will this project use Gum for UI (menus, HUD, labels)? If so, which mode?
-> 1. **Code-only** — UI defined entirely in C#, no .gumx file, no Gum editor
-> 2. **Project + dynamic access** — .gumx project file (editable in the Gum editor), access elements at runtime via `GetFrameworkElementByName<T>()` (returns a cast, no compile-time safety)
-> 3. **Project + codegen** — .gumx project file + gumcli generates strongly-typed C# classes; access screens/components directly as typed properties with full IntelliSense"
+> 1. **Code-only** — UI defined entirely in C#, no .gumj file, no Gum editor
+> 2. **Project + dynamic access** — .gumj project file (editable in the Gum editor), access elements at runtime via `GetFrameworkElementByName<T>()` (returns a cast, no compile-time safety)
+> 3. **Project + codegen** — .gumj project file + gumcli generates strongly-typed C# classes; access screens/components directly as typed properties with full IntelliSense"
 
 If the user chooses **code-only (mode 1)**, skip this skill and proceed with the `gum-integration` skill.
 
@@ -35,13 +35,13 @@ gumcli ships as the `GumCli` .NET tool ([docs](https://docs.flatredball.com/gum/
 Run from the game/sample project directory:
 
 ```bash
-gumcli new Content/GumProject/GumProject.gumx
+gumcli new Content/GumProject/GumProject.gumj
 ```
 
 This creates:
 ```
 Content/GumProject/
-  GumProject.gumx
+  GumProject.gumj
   Screens/
   Components/
   Standards/
@@ -49,13 +49,13 @@ Content/GumProject/
   ExampleSpriteFrame.png
 ```
 
-Use `GumProject.gumx` as the default name unless the user requests otherwise.
+Use `GumProject.gumj` as the default name unless the user requests otherwise.
 
 **Restyle controls instead of rebuilding them.** Gum supports themes and per-control styling; see Gum's [styling docs](https://docs.flatredball.com/gum/code/styling) and [themes](https://docs.flatredball.com/gum/code/styling/themes).
 
 **The generated project includes ready-to-use Forms controls** (Button, TextBox, CheckBox, ListBox, etc.) as component and standard files under `Components/` and `Standards/`. These controls are fully functional out of the box — no extra setup needed.
 
-**Important**: When adding Forms controls to a screen, define them as instances in the Gum screen `.gusx` XML file (or a component `.gucx` file), not just in C# code. Defining them in the XML lets the user open the project in the Gum editor and tweak visuals after the fact. Only fall back to pure-code instantiation for controls that are fully dynamic (e.g., a list whose count is data-driven at runtime).
+**Important**: When adding Forms controls to a screen, define them as instances in the Gum screen `.gusj` file (or a component `.gucj` file), not just in C# code. Defining them in the file lets the user open the project in the Gum editor and tweak visuals after the fact. Only fall back to pure-code instantiation for controls that are fully dynamic (e.g., a list whose count is data-driven at runtime).
 
 ---
 
@@ -87,7 +87,7 @@ This convention applies to screens and any components that would otherwise confl
 **Do not manually create `ProjectCodeSettings.codsj`** — run `codegen-init` once to auto-detect the `.csproj` and generate it:
 
 ```bash
-gumcli codegen-init Content/GumProject/GumProject.gumx
+gumcli codegen-init Content/GumProject/GumProject.gumj
 ```
 
 This sets `CodeProjectRoot`, `RootNamespace`, and `OutputLibrary` automatically. Only needed once per project.
@@ -95,13 +95,13 @@ This sets `CodeProjectRoot`, `RootNamespace`, and `OutputLibrary` automatically.
 Then run codegen after any edits to Gum XML files:
 
 ```bash
-gumcli codegen Content/GumProject/GumProject.gumx
+gumcli codegen Content/GumProject/GumProject.gumj
 ```
 
 Or generate a specific element only:
 
 ```bash
-gumcli codegen Content/GumProject/GumProject.gumx --element MainMenuScreenGum
+gumcli codegen Content/GumProject/GumProject.gumj --element MainMenuScreenGum
 ```
 
 Exit codes: `0` = success, `1` = elements blocked by errors, `2` = load/config failure.
@@ -110,7 +110,7 @@ Exit codes: `0` = success, `1` = elements blocked by errors, `2` = load/config f
 
 **Old generated files are NOT deleted automatically** when you rename a Gum element. Always manually delete stale `.Generated.cs` and `.cs` stub files before re-running codegen after a rename.
 
-**Workflow rule (mode 3)**: After any edit to a `.gusx`, `.gucx`, or `.gutx` file — including adding instances, renaming, or changing types — always run `gumcli check` then `gumcli codegen` before writing C# code that references those elements. The generated classes live in the project as regular `.cs` files — check them in alongside the Gum XML.
+**Workflow rule (mode 3)**: After any edit to a `.gusj`, `.gucj`, or `.gutj` file — including adding instances, renaming, or changing types — always run `gumcli check` then `gumcli codegen` before writing C# code that references those elements. The generated classes live in the project as regular `.cs` files — check them in alongside the Gum files.
 
 ---
 
@@ -119,12 +119,12 @@ Exit codes: `0` = success, `1` = elements blocked by errors, `2` = load/config f
 FRB2 can generate fonts in memory from installed system font families, so plain `Font="Arial"` style usage often works without pre-baked files. Use this command when the Gum project relies on generated bitmap caches (especially `UseCustomFont=true` + `CustomFontFile`) and needs deterministic `.fnt`/`.png` output:
 
 ```bash
-gumcli fonts Content/GumProject/GumProject.gumx
+gumcli fonts Content/GumProject/GumProject.gumj
 ```
 
 - **Windows-only** — bmfont.exe does not run on Linux/macOS. On non-Windows the command exits with code `2`.
 - Only generates fonts that don't already exist on disk; safe to re-run.
-- Font files land in `FontCache/` next to the `.gumx` file. Add that folder to `.gitignore` or check it in depending on your CI setup.
+- Font files land in `FontCache/` next to the `.gumj` file. Add that folder to `.gitignore` or check it in depending on your CI setup.
 - Run this after `gumcli new` if the project template includes screens with font-bearing Text instances, or any time a new font/size combination is added in the Gum editor.
 
 ### Google Font workflow (issue #371 class of requests)
@@ -138,8 +138,8 @@ Google Fonts links are usually specimen pages, not runtime font files. The relia
 3. Run `gumcli check`, then `gumcli fonts`:
 
 ```bash
-gumcli check Content/GumProject/GumProject.gumx
-gumcli fonts Content/GumProject/GumProject.gumx
+gumcli check Content/GumProject/GumProject.gumj
+gumcli fonts Content/GumProject/GumProject.gumj
 ```
 
 4. If using mode 3 (codegen), run `gumcli codegen` after the Gum XML change.
@@ -155,7 +155,7 @@ Code generated by a gumcli that matches the Gum runtime version compiles without
 After creation, check for errors:
 
 ```bash
-gumcli check Content/GumProject/GumProject.gumx
+gumcli check Content/GumProject/GumProject.gumj
 ```
 
 Exit code `0` = no errors. Fix any reported errors before continuing.
