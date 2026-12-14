@@ -11,13 +11,16 @@ public class Game1 : Game
 {
     private readonly GraphicsDeviceManager _graphics;
     private readonly PerfScript? _perf;
+    private readonly string _gumProjectFile;
     private ScreenshotScript? _screenshots;
     private readonly StartupProbe? _startup = OperatingSystem.IsBrowser() ? null : StartupProbe.FromArgs(Environment.GetCommandLineArgs());
 
     /// <param name="perfReport">When set, runs <see cref="PerfScript"/> on a fixed deal and hands it the report line.</param>
     /// <param name="perfOptions">The query string or argument that requested the run; see <see cref="PerfScript"/>.</param>
-    public Game1(Action<string>? perfReport = null, string? perfOptions = null)
+    /// <param name="gumProjectFile">The Gum project under Content/: <c>.gumx</c> for loose files, <c>.gumpkg</c> for the web bundle.</param>
+    public Game1(Action<string>? perfReport = null, string? perfOptions = null, string gumProjectFile = "GumProject/GumProject.gumx")
     {
+        _gumProjectFile = gumProjectFile;
         _startup?.Mark("Game1 constructor");
         if (perfReport != null) _perf = new PerfScript(perfReport, perfOptions);
         _graphics = new GraphicsDeviceManager(this);
@@ -58,7 +61,7 @@ public class Game1 : Game
             Gum.Renderables.ShapeRenderer.Self.WarmupFeatures = Apos.Shapes.ShapeFeatures.None;
         var settings = new EngineInitSettings
         {
-            GumProjectFile = "GumProject/GumProject.gumx",
+            GumProjectFile = _gumProjectFile,
             // Smooth text when the 720x1280 design is scaled to the window. Every Gum text names the
             // bundled LiberationSans .ttf, so this also works on web (no OS font store there).
             UseFontOversampling = true,

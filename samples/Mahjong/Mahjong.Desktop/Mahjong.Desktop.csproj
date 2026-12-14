@@ -33,7 +33,7 @@
        Desktop output's Content/ folder. -->
   <ItemGroup>
     <Content Include="..\Mahjong.Common\Content\**\*.*"
-             Exclude="..\Mahjong.Common\Content\**\*.mgcb;..\Mahjong.Common\Content\bin\**;..\Mahjong.Common\Content\obj\**"
+             Exclude="..\Mahjong.Common\Content\**\*.mgcb;..\Mahjong.Common\Content\bin\**;..\Mahjong.Common\Content\obj\**;..\Mahjong.Common\Content\**\*.gumpkg"
              Link="Content\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

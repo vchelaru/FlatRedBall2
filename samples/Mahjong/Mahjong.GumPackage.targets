@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    Web ships the Gum project as one .gumpkg (one HTTP request instead of ~140). Imported by the
+    BlazorGL head only; desktop stays loose so the Gum editor and content hot reload work on the raw files.
+
+      dotnet publish -p:UseGumPackage=true    # bundle (default)
+      dotnet publish -p:UseGumPackage=false   # loose, for diagnostics
+
+    Gum picks loose vs. bundle from the extension of the path passed to GumProjectFile, so the head
+    defines GUM_BUNDLE and Program.cs passes the matching path. See frb-skills/gum-packaging/SKILL.md.
+  -->
+  <PropertyGroup>
+    <UseGumPackage Condition="'$(UseGumPackage)' == ''">true</UseGumPackage>
+    <DefineConstants Condition="'$(UseGumPackage)' == 'true'">$(DefineConstants);GUM_BUNDLE</DefineConstants>
+    <MahjongCommonDir>$(MSBuildThisFileDirectory)Mahjong.Common\</MahjongCommonDir>
+    <GumProjectDir>$(MahjongCommonDir)Content\GumProject\</GumProjectDir>
+    <GumPackageFile>$(GumProjectDir)GumProject.gumpkg</GumPackageFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseGumPackage)' == 'true'">
+    <GumPackInputs Include="$(GumProjectDir)**\*.*" Exclude="$(GumPackageFile)" />
+  </ItemGroup>
+
+  <Target Name="PackGumProject"
+          BeforeTargets="CopyCommonRawAssetsToWwwroot"
+          Condition="'$(UseGumPackage)' == 'true'"
+          Inputs="@(GumPackInputs)"
+          Outputs="$(GumPackageFile)">
+    <Message Importance="high" Text="Packing Gum project -> $(GumPackageFile)" />
+    <Exec Command="dotnet tool restore" WorkingDirectory="$(MahjongCommonDir)" />
+    <Exec Command="dotnet gumcli pack &quot;$(GumProjectDir)GumProject.gumx&quot; -o &quot;$(GumPackageFile)&quot;"
+          WorkingDirectory="$(MahjongCommonDir)" />
+  </Target>
+</Project>
