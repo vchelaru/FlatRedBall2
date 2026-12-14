@@ -67,3 +67,5 @@ Enable via `EngineInitSettings.ProfileStartup = true` passed to `Initialize`, no
 The report prints itself automatically, once, right after the first screen finishes loading — don't call `GenerateReport()` yourself, and it won't fire again on later screen transitions.
 
 Game code can wrap its own slow `CustomInitialize` work in `BeginPhase`/`EndPhase` to show up in the same report.
+
+**Font builds and zoom-baked atlases can't be moved to pre-built files.** Gum rasterizes text at `FontSize × GlobalFontScale × zoom`, so the font sizes a game needs depend on the window size; the same holds for any atlas baked at the camera zoom. Save startup time by building less (fewer glyph ranges, fewer sizes), not by pre-baking.
