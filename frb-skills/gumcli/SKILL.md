@@ -49,8 +49,6 @@ Content/GumProject/
   ExampleSpriteFrame.png
 ```
 
-**Convert it to JSON right away: `dotnet gumcli convert-to-json Content/GumProject/GumProject.gumx`.** `gumcli new` writes XML, and XML loads far slower on web (about 600 ms more on a mid-sized project, mostly `XmlSerializer` setup), while JSON uses a source-generated serializer. Point code and `.gumpkg` targets at `GumProject.gumj` afterwards.
-
 Use `GumProject.gumx` as the default name unless the user requests otherwise.
 
 **Restyle controls instead of rebuilding them.** Gum supports themes and per-control styling; see Gum's [styling docs](https://docs.flatredball.com/gum/code/styling) and [themes](https://docs.flatredball.com/gum/code/styling/themes).
