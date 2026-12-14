@@ -68,6 +68,9 @@ public partial class FlatRedBallService
     private readonly List<GraphicalUiElement> _gumUpdateList = new();
     private readonly GameSynchronizationContext _syncContext = new();
     private readonly GumService _gum = new GumService();
+    // Feeds Gum's browser mouse button listener to the engine cursor, so clicks shorter than a
+    // frame reach it on web. Kept to unsubscribe at Shutdown: BrowserInputEvents.Default is static.
+    private Action<global::Gum.Input.BrowserMouseButtonChange>? _browserButtonHandler;
     // Overlay is full-window screen-space UI that must NOT inherit any specific camera's Zoom.
     // We use a dedicated pixel-space camera (Zoom=1, OrthoSize=back-buffer pixels) so
     // PixelsPerUnit==1 — the Gum batch's scale matrix becomes identity, and OverlayRoot's
@@ -650,6 +653,13 @@ public partial class FlatRedBallService
             _gum.Initialize(game, DefaultVisualsVersion.V3);
             StartupTiming.EndPhase();
         }
+
+        // Web only: KNI's polled mouse keeps just the latest state, so a press and release between
+        // two frames would never reach the cursor. Gum already listens for the browser's events.
+        var cursor = Input.InternalCursor;
+        _browserButtonHandler = change => cursor.RecordBrowserButtonChange(
+            change.Buttons, change.IsDown, change.X, change.Y, change.PointerType);
+        global::Gum.Input.BrowserInputEvents.Default.MouseButtonChanged += _browserButtonHandler;
 
         if (settings is not null)
             ValidateConfiguredGumFontFiles(settings);
@@ -1687,6 +1697,8 @@ public partial class FlatRedBallService
         TeardownCurrentScreen();
         CurrentScreen = new Screen();
 
+        global::Gum.Input.BrowserInputEvents.Default.MouseButtonChanged -= _browserButtonHandler;
+        _browserButtonHandler = null;
         _gum.Uninitialize();
 
         _spriteBatch?.Dispose();
