@@ -37,7 +37,6 @@ public class GameScreen : Screen
     private Layer _outlineLayer = null!;
     private Layer _removingLayer = null!;
     private Factory<MatchBurst> _burstFactory = null!;
-    private PixelTextSizer _textSizer = null!;
 
     // The pause panel's QR code opens the web build, so a player can carry the game to a phone.
     private const string PlayUrl = "https://vchelaru.github.io/FlatRedBall2/Mahjong/";
@@ -94,7 +93,7 @@ public class GameScreen : Screen
         _burstFactory = new Factory<MatchBurst>(this);
         using (timing.Phase("Create tiles")) CreateTiles();
 
-        // Fonts are built once, at the pixel size PixelTextSizer picks, not first at the design size.
+        // Layout is suspended while the HUD is wired, so fonts and layout resolve once below.
         timing.BeginPhase("GameScreenGum and fonts");
         Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = true;
         _gum = new GameScreenGum();
@@ -114,8 +113,6 @@ public class GameScreen : Screen
         _gum.NoMovesOverlay.UndoButton.Click += (_, _) => Undo();
         _gum.NoMovesOverlay.RestartButton.Click += (_, _) => this.RestartScreen(s => { s.Seed = dealSeed; s.Level = level; });
         Add(_gum, hud);
-        _textSizer = new PixelTextSizer(_gum.Visual);
-        _textSizer.Update(HudScale);
         Gum.Wireframe.GraphicalUiElement.IsAllLayoutSuspended = false;
         _gum.Visual.UpdateFontRecursive();
         _gum.Visual.UpdateLayout();
@@ -251,7 +248,6 @@ public class GameScreen : Screen
             foreach (var tile in _tiles) tile.UseAtlas(atlas);
         }
         if (Math.Max(MinAtlasScale, HudScale) != _iconScale) DrawIcons();
-        _textSizer.Update(HudScale);
         if (_gum.PauseOverlay.IsVisible) _playQr.Update(Engine.GraphicsDevice, HudScale);
         foreach (var (art, _) in _iconArts) Icons.SnapToPixels(art, _iconScale);
 

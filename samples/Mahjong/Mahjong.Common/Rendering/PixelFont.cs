@@ -1,8 +1,10 @@
 namespace Mahjong.Rendering;
 
 /// <summary>
-/// Font settings that rasterize text at the exact pixel size it is drawn at. Gum otherwise rasterizes at
-/// <c>FontSize</c> and lets the camera zoom resample it, which blurs and drops thin strokes at any zoom but 1.
+/// Font settings that rasterize text at the exact pixel size it is drawn at, for text baked into a render target
+/// (the tile atlas). Gum's font oversampling does not run there, so the raster is <c>FontSize</c> and the bake scale
+/// would resample it. Live text needs none of this: oversampling rasterizes at <c>FontSize</c> times the zoom, and
+/// pre-scaling <c>FontSize</c> by the zoom there applies the zoom twice.
 /// </summary>
 public static class PixelFont
 {
