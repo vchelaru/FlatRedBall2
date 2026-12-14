@@ -28,6 +28,7 @@
     <None Include="../Mahjong.Common/Content/Data/Levels/*.json" Link="Content/Data/Levels/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Mahjong.Common/Content/GumProject/GumProject.gumx" Link="Content/GumProject/GumProject.gumx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Mahjong.Common/Content/GumProject/Icons/*.*" Link="Content/GumProject/Icons/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Mahjong.Common/Content/GumProject/Tiles/*.*" Link="Content/GumProject/Tiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Mahjong.Common/Content/GumProject/Components/*.gucx" Link="Content/GumProject/Components/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
