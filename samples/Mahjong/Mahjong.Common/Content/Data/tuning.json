@@ -1,14 +1,16 @@
 {
-  // Tiles are sized from the layout: the base grid's columns fill boardWidth (world units; the
-  // canvas is 720 wide), shrinking if its rows would be taller than boardMaxHeight.
+  // Tiles are sized from the layout: the base grid (faces plus one slab) fills boardWidth (world
+  // units; the canvas is 720 wide), shrinking if it would be taller than boardMaxHeight.
   "boardWidth": 660,
   "boardMaxHeight": 900,
-  // Face height / width. The face height is the row step, so each lower row covers the thickness
-  // band of the row above. The band, corner radius and shadow live in the Gum TileGum component.
+  // Whole tile (face plus slab) height / width; keep it at tile-body.svg's viewBox aspect. The
+  // corner radius and shadow live in the Gum TileGum component.
   "tileAspect": 1.12,
   // Gap between neighboring tiles, in world units. 0 = tiles touch, as real tiles do.
   "tileGap": 0,
-  // How far each higher layer is drawn up and to the left, as a fraction of the tile width.
+  // The slab's thickness, as a fraction of the tile width: the slab shows that far right of and
+  // below the face. Columns and rows step by the face, so each tile covers the slab of its left
+  // and upper neighbors, and each higher layer is drawn up and to the left by the same amount.
   "layerLiftRatio": 0.12,
   // Each layer below the top is drawn this much darker (0.05 = 5%), so stack height reads at a glance.
   "layerShadeStep": 0.05,
