@@ -289,9 +289,9 @@ public class GameScreen : Screen
 
         var cursor = Engine.Input.Cursor;
         var screen = cursor.ScreenPosition;
-        // A HUD control under the cursor takes the press; the full-screen Gum root itself does not count.
+        // A HUD control under the cursor takes the press; the hovered tile's own outline does not.
         bool blocked = _board.IsWon || _gum.NoMovesOverlay.IsVisible || _gum.SettingsOverlay.IsVisible || _gum.PauseOverlay.IsVisible
-            || Gum.Forms.FormsUtilities.Cursor?.WindowOver is { } over && over != _gum.Visual;
+            || HudHitTest.IsOverHudControl(Gum.Forms.FormsUtilities.Cursor?.WindowOver, _gum.Visual);
         _tapReleased = false;
 
         var touches = ReadTouches();
