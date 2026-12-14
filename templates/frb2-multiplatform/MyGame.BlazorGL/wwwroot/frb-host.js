@@ -67,6 +67,7 @@ window.initRenderJS = function (instance) {
     canvas.tabIndex = 0;
     canvas.focus();
     canvas.addEventListener("click", function () { canvas.focus(); });
+    window.frbInstallFocusOnPress(canvas);
 
     fetch('content-manifest.json')
         .then(function (r) { return r.ok ? r.json() : []; })
@@ -79,6 +80,19 @@ window.initRenderJS = function (instance) {
 
     if (typeof window.frbAfterInit === 'function') window.frbAfterInit(canvas, holder);
     window.requestAnimationFrame(tickJS);
+};
+
+// KNI's Game.IsActive changes only on window focus/blur events, and while it is false the engine
+// cursor and Gum both ignore presses (movement still registers). A page that is already focused
+// when it loads gets no focus event, so every click was dropped. A press on the canvas means the
+// page has focus: send KNI the focus event it missed before the press is read.
+window.frbInstallFocusOnPress = function (canvas) {
+    var focusSeen = false;
+    window.addEventListener("focus", function () { focusSeen = true; });
+    window.addEventListener("blur", function () { focusSeen = false; });
+    canvas.addEventListener("pointerdown", function () {
+        if (!focusSeen) window.dispatchEvent(new FocusEvent("focus"));
+    }, true);
 };
 
 // Perf diagnostics opt-in: opening the page with ?diag=perf (optionally &frames=N, default 300)
