@@ -1,0 +1,1095 @@
+{
+  "Name": "WinOverlayGum",
+  "BaseType": "Container",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "Card.Alpha2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Card.Blue2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 196
+        },
+        {
+          "Name": "Card.CornerRadius",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 32
+        },
+        {
+          "Name": "Card.DropshadowAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 120
+        },
+        {
+          "Name": "Card.DropshadowBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Card.DropshadowBlur",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "Card.DropshadowGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Card.DropshadowOffsetX",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.DropshadowOffsetY",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 14
+        },
+        {
+          "Name": "Card.DropshadowRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Card.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Card.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 248
+        },
+        {
+          "Name": "Card.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 254
+        },
+        {
+          "Name": "Card.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "Card.GradientX1",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.GradientX2",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "Card.GradientX2Units",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Card.GradientY1",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.GradientY2",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 100
+        },
+        {
+          "Name": "Card.GradientY2Units",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 3
+        },
+        {
+          "Name": "Card.Green2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 224
+        },
+        {
+          "Name": "Card.HasDropshadow",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Card.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 600
+        },
+        {
+          "Name": "Card.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Card.Red2",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 233
+        },
+        {
+          "Name": "Card.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.UseGradient",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Card.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 580
+        },
+        {
+          "Name": "Card.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Card.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "Card.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Card.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "Card.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 7
+        },
+        {
+          "Name": "Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "HintsLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 106
+        },
+        {
+          "Name": "HintsLabel.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "HintsLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "HintsLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 122
+        },
+        {
+          "Name": "HintsLabel.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "HintsLabel.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "HintsLabel.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "HintsLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "HintsLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 91
+        },
+        {
+          "Name": "HintsLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "hints"
+        },
+        {
+          "Name": "HintsLabel.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "HintsLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 160
+        },
+        {
+          "Name": "HintsLabel.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "HintsLabel.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "HintsLabel.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "HintsLabel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 222
+        },
+        {
+          "Name": "HintsValue.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 74
+        },
+        {
+          "Name": "HintsValue.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "HintsValue.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
+        },
+        {
+          "Name": "HintsValue.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 42
+        },
+        {
+          "Name": "HintsValue.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "HintsValue.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "HintsValue.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "HintsValue.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "HintsValue.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 30
+        },
+        {
+          "Name": "HintsValue.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0"
+        },
+        {
+          "Name": "HintsValue.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "HintsValue.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 160
+        },
+        {
+          "Name": "HintsValue.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "HintsValue.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "HintsValue.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "HintsValue.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 170
+        },
+        {
+          "Name": "MenuButton.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "MenuButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Menu"
+        },
+        {
+          "Name": "MenuButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MenuButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "MenuButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "MenuButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 450
+        },
+        {
+          "Name": "ReplayButton.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "ReplayButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Replay"
+        },
+        {
+          "Name": "ReplayButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "ReplayButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ReplayButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "ReplayButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 330
+        },
+        {
+          "Name": "Shade.FillAlpha",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 150
+        },
+        {
+          "Name": "Shade.FillBlue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Shade.FillGreen",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Shade.FillRed",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 0
+        },
+        {
+          "Name": "Shade.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Shade.HeightUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "Shade.IsFilled",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "Shade.StrokeWidth",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Shade.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "Shade.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "ShufflesLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 106
+        },
+        {
+          "Name": "ShufflesLabel.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "ShufflesLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "ShufflesLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 122
+        },
+        {
+          "Name": "ShufflesLabel.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "ShufflesLabel.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ShufflesLabel.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "ShufflesLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "ShufflesLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 91
+        },
+        {
+          "Name": "ShufflesLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "shuffles"
+        },
+        {
+          "Name": "ShufflesLabel.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ShufflesLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 160
+        },
+        {
+          "Name": "ShufflesLabel.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 170
+        },
+        {
+          "Name": "ShufflesLabel.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ShufflesLabel.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "ShufflesLabel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 222
+        },
+        {
+          "Name": "ShufflesValue.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 74
+        },
+        {
+          "Name": "ShufflesValue.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "ShufflesValue.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
+        },
+        {
+          "Name": "ShufflesValue.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 42
+        },
+        {
+          "Name": "ShufflesValue.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "ShufflesValue.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ShufflesValue.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "ShufflesValue.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "ShufflesValue.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 30
+        },
+        {
+          "Name": "ShufflesValue.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0"
+        },
+        {
+          "Name": "ShufflesValue.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ShufflesValue.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 160
+        },
+        {
+          "Name": "ShufflesValue.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 170
+        },
+        {
+          "Name": "ShufflesValue.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ShufflesValue.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "ShufflesValue.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 170
+        },
+        {
+          "Name": "State",
+          "Type": "State",
+          "Category": "States and Visibility",
+          "ValueAsString": "Default"
+        },
+        {
+          "Name": "TimeLabel.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 106
+        },
+        {
+          "Name": "TimeLabel.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "TimeLabel.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "TimeLabel.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 122
+        },
+        {
+          "Name": "TimeLabel.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "TimeLabel.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeLabel.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "TimeLabel.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "TimeLabel.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 91
+        },
+        {
+          "Name": "TimeLabel.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "time"
+        },
+        {
+          "Name": "TimeLabel.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeLabel.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 160
+        },
+        {
+          "Name": "TimeLabel.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -170
+        },
+        {
+          "Name": "TimeLabel.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeLabel.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TimeLabel.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 222
+        },
+        {
+          "Name": "TimeValue.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 74
+        },
+        {
+          "Name": "TimeValue.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "TimeValue.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 40
+        },
+        {
+          "Name": "TimeValue.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 42
+        },
+        {
+          "Name": "TimeValue.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 50
+        },
+        {
+          "Name": "TimeValue.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeValue.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "TimeValue.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "TimeValue.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 30
+        },
+        {
+          "Name": "TimeValue.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "0"
+        },
+        {
+          "Name": "TimeValue.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeValue.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 160
+        },
+        {
+          "Name": "TimeValue.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -170
+        },
+        {
+          "Name": "TimeValue.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TimeValue.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "TimeValue.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 170
+        },
+        {
+          "Name": "TitleText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 65
+        },
+        {
+          "Name": "TitleText.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "TitleText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 48
+        },
+        {
+          "Name": "TitleText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 80
+        },
+        {
+          "Name": "TitleText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 60
+        },
+        {
+          "Name": "TitleText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "TitleText.Parent",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Card"
+        },
+        {
+          "Name": "TitleText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 8
+        },
+        {
+          "Name": "TitleText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Level clear"
+        },
+        {
+          "Name": "TitleText.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "TitleText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "TitleText.WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "TitleText.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 48
+        },
+        {
+          "Name": "Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "WidthUnits",
+          "Type": "DimensionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [],
+  "Instances": [
+    {
+      "Name": "Shade",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "Card",
+      "BaseType": "Rectangle"
+    },
+    {
+      "Name": "TitleText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "TimeValue",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "TimeLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "HintsValue",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "HintsLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "ShufflesValue",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "ShufflesLabel",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "ReplayButton",
+      "BaseType": "PrimaryButtonGum"
+    },
+    {
+      "Name": "MenuButton",
+      "BaseType": "OutlineButtonGum"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [],
+  "VariablesHiddenFromInstances": []
+}

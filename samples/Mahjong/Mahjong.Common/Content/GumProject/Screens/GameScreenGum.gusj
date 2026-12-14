@@ -1,0 +1,907 @@
+{
+  "Name": "GameScreenGum",
+  "States": [
+    {
+      "Name": "Default",
+      "Variables": [
+        {
+          "Name": "HintButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Hint"
+        },
+        {
+          "Name": "HintButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -180
+        },
+        {
+          "Name": "HintButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "HintButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "HintButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -56
+        },
+        {
+          "Name": "HintButton.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "HintButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 5
+        },
+        {
+          "Name": "LevelText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "LevelText.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "LevelText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 32
+        },
+        {
+          "Name": "LevelText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "LevelText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 40
+        },
+        {
+          "Name": "LevelText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "LevelText.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": true
+        },
+        {
+          "Name": "LevelText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 255
+        },
+        {
+          "Name": "LevelText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Level 1"
+        },
+        {
+          "Name": "LevelText.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "LevelText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 400
+        },
+        {
+          "Name": "LevelText.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "LevelText.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "LevelText.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "LevelText.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 24
+        },
+        {
+          "Name": "MessageText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 151
+        },
+        {
+          "Name": "MessageText.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "MessageText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "MessageText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 221
+        },
+        {
+          "Name": "MessageText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "MessageText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "MessageText.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "MessageText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 192
+        },
+        {
+          "Name": "MessageText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": ""
+        },
+        {
+          "Name": "MessageText.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "MessageText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 600
+        },
+        {
+          "Name": "MessageText.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "MessageText.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "MessageText.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "MessageText.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 96
+        },
+        {
+          "Name": "NoMovesOverlay.Visible",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "OrientationState",
+          "Type": "Orientation",
+          "SetsValue": true
+        },
+        {
+          "Name": "PauseButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 24
+        },
+        {
+          "Name": "PauseButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 22
+        },
+        {
+          "Name": "PauseOverlay.Visible",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "SettingsButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -24
+        },
+        {
+          "Name": "SettingsButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "SettingsButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 4
+        },
+        {
+          "Name": "SettingsButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 22
+        },
+        {
+          "Name": "SettingsOverlay.Visible",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "ShuffleButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Shuffle"
+        },
+        {
+          "Name": "ShuffleButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 180
+        },
+        {
+          "Name": "ShuffleButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "ShuffleButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "ShuffleButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -56
+        },
+        {
+          "Name": "ShuffleButton.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "ShuffleButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 5
+        },
+        {
+          "Name": "StatsText.Blue",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 151
+        },
+        {
+          "Name": "StatsText.Font",
+          "Type": "string",
+          "SetsValue": true,
+          "IsFont": true,
+          "ValueAsString": "Fonts/LiberationSans-Regular.ttf"
+        },
+        {
+          "Name": "StatsText.FontSize",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 22
+        },
+        {
+          "Name": "StatsText.Green",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 221
+        },
+        {
+          "Name": "StatsText.Height",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 30
+        },
+        {
+          "Name": "StatsText.HorizontalAlignment",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "StatsText.IsBold",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        },
+        {
+          "Name": "StatsText.Red",
+          "Type": "int",
+          "SetsValue": true,
+          "ValueAsInt": 192
+        },
+        {
+          "Name": "StatsText.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "72 tiles \u00B7 0 moves"
+        },
+        {
+          "Name": "StatsText.VerticalAlignment",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "StatsText.Width",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 400
+        },
+        {
+          "Name": "StatsText.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "StatsText.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "StatsText.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "StatsText.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 64
+        },
+        {
+          "Name": "UndoButton.Text",
+          "Type": "string",
+          "SetsValue": true,
+          "ValueAsString": "Undo"
+        },
+        {
+          "Name": "UndoButton.X",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": 0
+        },
+        {
+          "Name": "UndoButton.XOrigin",
+          "Type": "HorizontalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 1
+        },
+        {
+          "Name": "UndoButton.XUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 6
+        },
+        {
+          "Name": "UndoButton.Y",
+          "Type": "float",
+          "SetsValue": true,
+          "ValueAsFloat": -56
+        },
+        {
+          "Name": "UndoButton.YOrigin",
+          "Type": "VerticalAlignment",
+          "SetsValue": true,
+          "ValueAsInt": 2
+        },
+        {
+          "Name": "UndoButton.YUnits",
+          "Type": "PositionUnitType",
+          "SetsValue": true,
+          "ValueAsInt": 5
+        },
+        {
+          "Name": "WinOverlay.Visible",
+          "Type": "bool",
+          "SetsValue": true,
+          "ValueAsBool": false
+        }
+      ],
+      "VariableLists": []
+    }
+  ],
+  "Categories": [
+    {
+      "Name": "Orientation",
+      "States": [
+        {
+          "Name": "Portrait",
+          "Variables": [
+            {
+              "Name": "HintButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -180
+            },
+            {
+              "Name": "HintButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "HintButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 6
+            },
+            {
+              "Name": "HintButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -56
+            },
+            {
+              "Name": "HintButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "HintButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 5
+            },
+            {
+              "Name": "PauseButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 24
+            },
+            {
+              "Name": "PauseButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "PauseButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "PauseButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 24
+            },
+            {
+              "Name": "PauseButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "PauseButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "SettingsButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -24
+            },
+            {
+              "Name": "SettingsButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "SettingsButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 4
+            },
+            {
+              "Name": "SettingsButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 24
+            },
+            {
+              "Name": "SettingsButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "SettingsButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "ShuffleButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 180
+            },
+            {
+              "Name": "ShuffleButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "ShuffleButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 6
+            },
+            {
+              "Name": "ShuffleButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -56
+            },
+            {
+              "Name": "ShuffleButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "ShuffleButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 5
+            },
+            {
+              "Name": "UndoButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 0
+            },
+            {
+              "Name": "UndoButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "UndoButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 6
+            },
+            {
+              "Name": "UndoButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -56
+            },
+            {
+              "Name": "UndoButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "UndoButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 5
+            }
+          ],
+          "VariableLists": []
+        },
+        {
+          "Name": "Landscape",
+          "Variables": [
+            {
+              "Name": "HintButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -24
+            },
+            {
+              "Name": "HintButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "HintButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 4
+            },
+            {
+              "Name": "HintButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 200.5
+            },
+            {
+              "Name": "HintButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "HintButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "PauseButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 31.5
+            },
+            {
+              "Name": "PauseButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "PauseButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "PauseButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 24
+            },
+            {
+              "Name": "PauseButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "PauseButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "SettingsButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -31.5
+            },
+            {
+              "Name": "SettingsButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "SettingsButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 4
+            },
+            {
+              "Name": "SettingsButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 24
+            },
+            {
+              "Name": "SettingsButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "SettingsButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "ShuffleButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -24
+            },
+            {
+              "Name": "ShuffleButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "ShuffleButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 4
+            },
+            {
+              "Name": "ShuffleButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 568.5
+            },
+            {
+              "Name": "ShuffleButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "ShuffleButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            },
+            {
+              "Name": "UndoButton.X",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": -24
+            },
+            {
+              "Name": "UndoButton.XOrigin",
+              "Type": "HorizontalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 2
+            },
+            {
+              "Name": "UndoButton.XUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 4
+            },
+            {
+              "Name": "UndoButton.Y",
+              "Type": "float",
+              "SetsValue": true,
+              "ValueAsFloat": 384.5
+            },
+            {
+              "Name": "UndoButton.YOrigin",
+              "Type": "VerticalAlignment",
+              "SetsValue": true,
+              "ValueAsInt": 0
+            },
+            {
+              "Name": "UndoButton.YUnits",
+              "Type": "PositionUnitType",
+              "SetsValue": true,
+              "ValueAsInt": 1
+            }
+          ],
+          "VariableLists": []
+        }
+      ]
+    }
+  ],
+  "Instances": [
+    {
+      "Name": "PauseButton",
+      "BaseType": "IconButtonGum"
+    },
+    {
+      "Name": "SettingsButton",
+      "BaseType": "IconButtonGum"
+    },
+    {
+      "Name": "LevelText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "StatsText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "MessageText",
+      "BaseType": "Text"
+    },
+    {
+      "Name": "HintButton",
+      "BaseType": "RoundButtonGum"
+    },
+    {
+      "Name": "UndoButton",
+      "BaseType": "RoundButtonGum"
+    },
+    {
+      "Name": "ShuffleButton",
+      "BaseType": "RoundButtonGum"
+    },
+    {
+      "Name": "WinOverlay",
+      "BaseType": "WinOverlayGum"
+    },
+    {
+      "Name": "NoMovesOverlay",
+      "BaseType": "NoMovesOverlayGum"
+    },
+    {
+      "Name": "SettingsOverlay",
+      "BaseType": "SettingsOverlayGum"
+    },
+    {
+      "Name": "PauseOverlay",
+      "BaseType": "PauseOverlayGum"
+    }
+  ],
+  "Events": [],
+  "Behaviors": [],
+  "VariablesHiddenFromInstances": []
+}

@@ -28,7 +28,7 @@
           Outputs="$(GumPackageFile)">
     <Message Importance="high" Text="Packing Gum project -> $(GumPackageFile)" />
     <Exec Command="dotnet tool restore" WorkingDirectory="$(MahjongCommonDir)" />
-    <Exec Command="dotnet gumcli pack &quot;$(GumProjectDir)GumProject.gumx&quot; -o &quot;$(GumPackageFile)&quot;"
+    <Exec Command="dotnet gumcli pack &quot;$(GumProjectDir)GumProject.gumj&quot; -o &quot;$(GumPackageFile)&quot;"
           WorkingDirectory="$(MahjongCommonDir)" />
   </Target>
 </Project>

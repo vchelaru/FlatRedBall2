@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+using Gum.DataTypes;
 using Shouldly;
 
 namespace Mahjong.Tests;
@@ -12,8 +12,8 @@ public class FontRangeTests
     [Fact]
     public void ProjectFontRanges_CoverEveryTileGlyph()
     {
-        var gumx = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Content/GumProject/GumProject.gumx"));
-        var ranges = gumx.Root!.Element("FontRanges")!.Value.Split(',')
+        var project = GumProjectSave.Load(Path.Combine(AppContext.BaseDirectory, "Content/GumProject/GumProject.gumj"));
+        var ranges = project.FontRanges.Split(',')
             .Select(part => part.Split('-').Select(int.Parse).ToArray())
             .Select(p => (Start: p[0], End: p[^1]))
             .ToList();

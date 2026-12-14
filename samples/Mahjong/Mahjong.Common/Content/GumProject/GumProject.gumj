@@ -1,0 +1,580 @@
+{
+  "FontRanges": "32-126,160-255,19968,19971,19977,20013,20061,20108,20116,20237,20843,20845,21271,21335,22235,26481,30332,33836,35199",
+  "FontSpacingVertical": 1,
+  "FontSpacingHorizontal": 1,
+  "UseFontCharacterFile": false,
+  "AutoSizeFontOutputs": false,
+  "FontGenerator": 0,
+  "Version": 9,
+  "DefaultCanvasWidth": 720,
+  "DefaultCanvasHeight": 1280,
+  "CustomCanvasSizes": [
+    {
+      "Width": null,
+      "Height": null,
+      "FriendlyName": "Project Default"
+    },
+    {
+      "Width": 640,
+      "Height": 480,
+      "FriendlyName": "480p"
+    },
+    {
+      "Width": 1280,
+      "Height": 720,
+      "FriendlyName": "720p"
+    },
+    {
+      "Width": 1280,
+      "Height": 800,
+      "FriendlyName": "Steam Deck"
+    },
+    {
+      "Width": 1920,
+      "Height": 1080,
+      "FriendlyName": "1080p"
+    },
+    {
+      "Width": 3840,
+      "Height": 2160,
+      "FriendlyName": "4k"
+    }
+  ],
+  "ShowOutlines": true,
+  "ShowCanvasOutline": true,
+  "ShowRuler": true,
+  "ShowCheckerBackground": true,
+  "TextureFilter": "Point",
+  "ConvertVariablesOnUnitTypeChange": false,
+  "RestrictToUnitValues": true,
+  "SnapToGrid": false,
+  "GridSize": 16,
+  "RestrictFileNamesForAndroid": false,
+  "Guides": [],
+  "FavoriteComponents": [],
+  "ParentProjectRoot": "../",
+  "LocalizationFiles": [],
+  "ShowLocalizationInGum": true,
+  "CurrentLanguageIndex": 0,
+  "ScreenReferences": [
+    {
+      "Name": "GameScreenGum",
+      "ElementType": 0,
+      "LinkType": 0
+    },
+    {
+      "Name": "TitleScreenGum",
+      "ElementType": 0,
+      "LinkType": 0
+    }
+  ],
+  "ComponentReferences": [
+    {
+      "Name": "Controls/ButtonClose",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ButtonConfirm",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ButtonDeny",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ButtonIcon",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ButtonStandard",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ButtonStandardIcon",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ButtonTab",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/CheckBox",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ColorPickerStandard",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ComboBox",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/DialogBox",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ExpanderStandard",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ItemsControl",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/Keyboard",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/KeyboardKey",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/Label",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ListBox",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ListBoxItem",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/Menu",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/MenuItem",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/Panel",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/PasswordBox",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ProgressBar",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/RadioButton",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ScrollBar",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ScrollBarButton",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ScrollBarThumb",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ScrollViewer",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/SettingsView",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/Slider",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/SliderThumb",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/SplitterStandard",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/StackPanel",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/TabControl",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/TabItem",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/TabPage",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/TextBox",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/Toast",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/ToggleButton",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/TreeView",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/TreeViewItem",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/TreeViewToggle",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/UserControl",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Controls/Window",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/CautionLines",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/Divider",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/DividerHorizontal",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/DividerVertical",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/Icon",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/PercentBar",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/PercentBarIcon",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Elements/VerticalLines",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "FeltGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "IconButtonGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "NoMovesOverlayGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "OutlineButtonGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "PauseOverlayGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "PillButtonGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "PrimaryButtonGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "RoundButtonGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "SettingsOverlayGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "Styles",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "TileGum",
+      "ElementType": 1,
+      "LinkType": 0
+    },
+    {
+      "Name": "WinOverlayGum",
+      "ElementType": 1,
+      "LinkType": 0
+    }
+  ],
+  "StandardElementReferences": [
+    {
+      "Name": "Circle",
+      "ElementType": 2,
+      "LinkType": 0
+    },
+    {
+      "Name": "Component",
+      "ElementType": 2,
+      "LinkType": 0
+    },
+    {
+      "Name": "Container",
+      "ElementType": 2,
+      "LinkType": 0
+    },
+    {
+      "Name": "NineSlice",
+      "ElementType": 2,
+      "LinkType": 0
+    },
+    {
+      "Name": "Polygon",
+      "ElementType": 2,
+      "LinkType": 0
+    },
+    {
+      "Name": "Rectangle",
+      "ElementType": 2,
+      "LinkType": 0
+    },
+    {
+      "Name": "Sprite",
+      "ElementType": 2,
+      "LinkType": 0
+    },
+    {
+      "Name": "Text",
+      "ElementType": 2,
+      "LinkType": 0
+    }
+  ],
+  "BehaviorReferences": [
+    {
+      "Name": "ButtonBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "CheckBoxBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ColorPickerBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ComboBoxBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "DialogBoxBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ExpanderBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "InputDeviceSelectionItemBehavior"
+    },
+    {
+      "Name": "InputDeviceSelectorBehavior"
+    },
+    {
+      "Name": "ItemsControlBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "LabelBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ListBoxBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ListBoxItemBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "MenuBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "MenuItemBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "OnScreenKeyboardBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "PanelBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "PasswordBoxBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "PlayerJoinViewBehavior"
+    },
+    {
+      "Name": "PlayerJoinViewItemBehavior"
+    },
+    {
+      "Name": "ProgressBarBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "RadioButtonBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ScrollBarBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ScrollViewerBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "SettingsViewBehavior"
+    },
+    {
+      "Name": "SliderBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "SplitterBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "StackPanelBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "TabControlBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "TabItemBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "TabPageBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "TextBoxBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ToastBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "ToggleBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "TreeViewBehavior"
+    },
+    {
+      "Name": "TreeViewItemBehavior"
+    },
+    {
+      "Name": "UserControlBehavior",
+      "SourcePath": ""
+    },
+    {
+      "Name": "WindowBehavior",
+      "SourcePath": ""
+    }
+  ],
+  "SinglePixelTextureFile": "",
+  "CustomProperties": []
+}
