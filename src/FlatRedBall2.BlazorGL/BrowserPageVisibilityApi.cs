@@ -11,7 +11,10 @@ namespace FlatRedBall2.BlazorGL;
 public sealed partial class BrowserPageVisibilityApi : IBrowserPageVisibilityApi
 {
     private JSObject? _document;
-    private JSObject Document => _document ??= JSHost.GlobalThis.GetPropertyAsJSObject("document")!;
+    // Shared proxy (see BrowserCanvasApi): re-fetch if other code disposed its reference to document.
+    private JSObject Document => _document is { IsDisposed: false }
+        ? _document
+        : _document = JSHost.GlobalThis.GetPropertyAsJSObject("document")!;
 
     /// <summary>Adds the <c>visibilitychange</c> listener; one instance per page.</summary>
     public BrowserPageVisibilityApi() => AddEventListener("visibilitychange", () => VisibilityChanged?.Invoke());

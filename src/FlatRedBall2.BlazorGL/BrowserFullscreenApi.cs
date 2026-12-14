@@ -18,20 +18,17 @@ namespace FlatRedBall2.BlazorGL;
 public sealed partial class BrowserFullscreenApi : IBrowserFullscreenApi
 {
     private JSObject? _document;
-    private JSObject Document => _document ??= JSHost.GlobalThis.GetPropertyAsJSObject("document")!;
+    // Shared proxy (see BrowserCanvasApi): re-fetch if other code disposed its reference to document.
+    private JSObject Document => _document is { IsDisposed: false }
+        ? _document
+        : _document = JSHost.GlobalThis.GetPropertyAsJSObject("document")!;
 
     /// <inheritdoc />
     public bool IsEnabled => Document.GetPropertyAsBoolean("fullscreenEnabled");
 
     /// <inheritdoc />
-    public bool IsActive
-    {
-        get
-        {
-            using var element = Document.GetPropertyAsJSObject("fullscreenElement");
-            return element != null;
-        }
-    }
+    // Never disposed: the element's proxy is shared with every other reference to it.
+    public bool IsActive => Document.GetPropertyAsJSObject("fullscreenElement") != null;
 
     /// <inheritdoc />
     public void Request() => Observe(RequestJs(), "requestFullscreen");

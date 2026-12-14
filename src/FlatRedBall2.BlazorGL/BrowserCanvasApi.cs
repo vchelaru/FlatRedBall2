@@ -10,8 +10,10 @@ namespace FlatRedBall2.BlazorGL;
 /// </summary>
 public sealed partial class BrowserCanvasApi : IBrowserCanvasApi
 {
+    // A JS object has one JSObject proxy, shared by every holder, so other code (Gum's input, a
+    // game's own interop) disposing its reference to the canvas disposes this one. Re-fetch then.
     private JSObject? _canvas;
-    private JSObject Canvas => _canvas ??= GetElementById("theCanvas");
+    private JSObject Canvas => _canvas is { IsDisposed: false } ? _canvas : _canvas = GetElementById("theCanvas");
 
     [JSImport("globalThis.document.getElementById")]
     private static partial JSObject GetElementById(string id);
