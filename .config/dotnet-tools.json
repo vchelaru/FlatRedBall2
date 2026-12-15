@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "gumcli": {
-      "version": "2026.12.13.2-preview.2",
+      "version": "2026.12.14.2-preview.4",
       "commands": ["gumcli"]
     }
   }
