@@ -8,7 +8,7 @@ namespace Mahjong.Diagnostics;
 
 /// <summary>
 /// Opt-in timing run (<c>?mjdiag</c> on web, <c>--mjdiag</c> on desktop). The game boots straight into a
-/// fixed deal, then measures steady frames, one match and one Restart, and writes ONE
+/// fixed deal, then measures steady frames, one match, one Restart and the atlas rebuild at max zoom, and writes ONE
 /// <c>[mahjong-diag] {json}</c> line. Times are CPU time inside Update + Draw, in milliseconds.
 /// <c>mjdiag=&lt;group&gt;</c> hides one group of visuals for the whole run (see <see cref="GameScreen.DiagnosticHideGroup"/>),
 /// to attribute frame time to it.
@@ -30,6 +30,8 @@ public sealed class PerfScript
     private int _phase;
     private int _frame;
     private double _matchTapMs;
+    private int _bakesBeforeZoom;
+    private double _bakeMsBeforeZoom;
     private readonly string? _hideGroup;
 
     public PerfScript(Action<string> writeLine, string? argOrQuery = null)
@@ -63,7 +65,7 @@ public sealed class PerfScript
         return false;
     }
 
-    public bool IsDone => _phase > 3;
+    public bool IsDone => _phase > 4;
 
     /// <summary>Sets up a <see cref="GameScreen"/> for the run: the fixed deal and any hidden group.</summary>
     public void Configure(GameScreen screen)
@@ -116,7 +118,16 @@ public sealed class PerfScript
                 _afterRestart.Add(ms);
                 if (_frame >= AfterFrames)
                 {
-                    Report();
+                    (_bakesBeforeZoom, _bakeMsBeforeZoom) = (Rendering.TileAtlas.BakeCount, Rendering.TileAtlas.BakeMilliseconds);
+                    screen.ZoomBy(1000, screen.TileCenter(0));
+                    Next();
+                }
+                break;
+            case 4:
+                // The atlas rebuilds once the zoom settles.
+                if (Rendering.TileAtlas.BakeCount > _bakesBeforeZoom || _frame >= AfterFrames)
+                {
+                    Report(screen);
                     Next();
                 }
                 break;
@@ -129,7 +140,7 @@ public sealed class PerfScript
         _frame = 0;
     }
 
-    private void Report()
+    private void Report(GameScreen screen)
     {
         var sorted = _steady.OrderBy(v => v).ToList();
         var sb = new StringBuilder("{");
@@ -144,7 +155,10 @@ public sealed class PerfScript
         Append(sb, "restartFirstFrameMs", _afterRestart[0]);
         Append(sb, "restartNextMaxMs", _afterRestart.Skip(1).Max());
         Append(sb, "atlasBakes", Rendering.TileAtlas.BakeCount);
-        Append(sb, "atlasBakeMs", Rendering.TileAtlas.BakeMilliseconds);
+        Append(sb, "atlasBakeMs", _bakeMsBeforeZoom);
+        Append(sb, "maxZoomBakeMs", Rendering.TileAtlas.BakeMilliseconds - _bakeMsBeforeZoom);
+        Append(sb, "maxZoomAtlasWidth", screen.Atlas.Texture.Width);
+        Append(sb, "maxZoomAtlasHeight", screen.Atlas.Texture.Height);
         sb.Length--;
         sb.Append('}');
         _writeLine(LinePrefix + sb);
