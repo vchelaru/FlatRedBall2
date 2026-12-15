@@ -35,7 +35,7 @@
   // zooming in allows; zooming out always reaches the whole board.
   "readableTilePoints": 30,
   "startZoomTilePoints": 52,
-  "maxZoomTilePoints": 120,
+  "maxZoomTilePoints": 240,
   // Zoom factor per mouse-wheel notch.
   "wheelZoomStep": 1.15,
   // A press that moves farther than this (points) is a pan, not a tile tap.

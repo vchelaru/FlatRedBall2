@@ -17,8 +17,10 @@ internal sealed class TileAtlas
 {
     // Room around the tile body for TileGum's drop shadow (offset 6,14, blur 10 in the Gum component).
     public const float PadLeft = 16, PadTop = 16, PadRight = 28, PadBottom = 36;
-    // Fits every WebGL implementation.
-    private const int MaxTextureSize = 2048;
+    // KNI exposes no device max texture size, so this is hard-coded. 4096 keeps the atlas 1:1 at max zoom
+    // (2048 held tiles near 120 px, so max zoom upscaled them about 2x). WebGL2 promises only 2048, but
+    // effectively every WebGL2 device reports at least 4096.
+    private const int MaxTextureSize = 4096;
 
     private static TileAtlas? _cached;
 
@@ -87,11 +89,15 @@ internal sealed class TileAtlas
         FaceHeight = height - depth;
         Depth = depth;
         OutlineCornerRadius = tile.Highlight.CornerRadius;
-        Layout = new TileAtlasLayout(width + PadLeft + PadRight, tile.Height + PadTop + PadBottom, scale, MaxTextureSize);
+        Layout = CreateLayout(width, height, scale);
         Texture = new RenderTarget2D(device, Layout.TextureWidth, Layout.TextureHeight, mipMap: false,
             SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         Bake(device, tile, dimAlpha);
     }
+
+    /// <summary>The cell grid for a tile of <paramref name="width"/> by <paramref name="height"/> world units plus its shadow room.</summary>
+    public static TileAtlasLayout CreateLayout(float width, float height, float scale) =>
+        new(width + PadLeft + PadRight, height + PadTop + PadBottom, scale, MaxTextureSize);
 
     /// <param name="scale">
     /// Texture pixels per world unit: the camera's pixels per unit, so sprites drawn pixel-snapped sample the
