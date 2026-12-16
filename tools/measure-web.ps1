@@ -36,6 +36,8 @@
 .PARAMETER WindowSize   Headless window size as 'width,height'. Default '1280,720'. The canvas fills it, so
                         this sets the back-buffer size (fill-rate comparisons).
 .PARAMETER KeepLogs     Keep the server/browser raw logs and print their folder (for debugging a silent run).
+.PARAMETER Uncapped     Lift Chrome's vsync/rAF frame cap (--disable-gpu-vsync --disable-frame-rate-limit), so FPS is
+                        not clamped to the display refresh rate.
 
 .EXAMPLE
     pwsh tools/measure-web.ps1 -Query '?diag=perf&frames=300' -StopPattern '\[frb-diag\]'
@@ -53,7 +55,8 @@ param(
     [string]$BrowserPath,
     [int]$Port = 5199,
     [string]$WindowSize = '1280,720',
-    [switch]$KeepLogs
+    [switch]$KeepLogs,
+    [switch]$Uncapped
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'measure-web.lib.ps1')
@@ -155,7 +158,7 @@ try {
     }
     if (-not $ready) { throw "Server not ready within $TimeoutSeconds s:`n$(Get-Content -LiteralPath $serverLog, $serverErr -ErrorAction SilentlyContinue | Out-String)" }
 
-    $browserArgs = Get-BrowserArguments -Url "$serverUrl/$Query" -ProfileDir $ProfileDir -Angle $Angle -WindowSize $WindowSize
+    $browserArgs = Get-BrowserArguments -Url "$serverUrl/$Query" -ProfileDir $ProfileDir -Angle $Angle -WindowSize $WindowSize -Uncapped:$Uncapped
     $browser = Start-Process $BrowserPath -ArgumentList (ConvertTo-QuotedArgument $browserArgs) -PassThru -RedirectStandardOutput $browserOut -RedirectStandardError $browserErr
     $started.Add($browser.Id)
 

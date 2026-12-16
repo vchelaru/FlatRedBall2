@@ -14,7 +14,9 @@ function Get-BrowserArguments {
         [Parameter(Mandatory)][string]$Url,
         [Parameter(Mandatory)][string]$ProfileDir,
         [ValidateSet('d3d11', 'swiftshader', 'gl', 'metal')][string]$Angle = 'd3d11',
-        [ValidatePattern('^\d+,\d+$')][string]$WindowSize = '1280,720'
+        [ValidatePattern('^\d+,\d+$')][string]$WindowSize = '1280,720',
+        # Lifts Chrome's vsync/rAF cap so FPS can exceed the display refresh rate (throughput benchmarks).
+        [switch]$Uncapped
     )
     @(
         '--headless=new'
@@ -27,7 +29,7 @@ function Get-BrowserArguments {
         '--disable-background-networking'
         "--window-size=$WindowSize"
         '--autoplay-policy=no-user-gesture-required'
-    ) + $script:AngleBackends[$Angle] + @($Url)
+    ) + $script:AngleBackends[$Angle] + $(if ($Uncapped) { @('--disable-gpu-vsync', '--disable-frame-rate-limit') } else { @() }) + @($Url)
 }
 
 # Returns the page's console text from one Chrome stderr line, or $null for any other log line.
