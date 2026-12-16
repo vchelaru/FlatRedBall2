@@ -7,9 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Plain KNI, no FlatRedBall2 engine. -->
-    <PackageReference Include="nkast.Xna.Framework" />
-    <PackageReference Include="nkast.Xna.Framework.Graphics" />
-    <PackageReference Include="nkast.Xna.Framework.Game" />
+    <!-- Compile-only: the head picks the MonoGame platform package. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" PrivateAssets="All" />
     <PackageReference Include="StbImageSharp" />
     <PackageReference Include="StbImageWriteSharp" />
   </ItemGroup>

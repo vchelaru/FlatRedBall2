@@ -10,5 +10,7 @@
     <ProjectReference Include="../../../src/FlatRedBall2.csproj" />
     <InternalsVisibleTo Include="Mahjong.Tests" />
     <PackageReference Include="QRCoder" />
+    <!-- Compile-only: the head picks the MonoGame platform package. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" PrivateAssets="All" />
   </ItemGroup>
 </Project>

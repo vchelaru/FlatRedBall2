@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="ZXing.Net" />
     <PackageReference Include="xunit" />

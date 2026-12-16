@@ -10,10 +10,7 @@
     <!-- Raw KNI packages only — no FlatRedBall2 engine reference. This isolates the test to the
          same primitive as diagnostics/MusicPitchSpike (DynamicSoundEffectInstance.Pitch), just
          on the KNI/BlazorGL backend instead of MonoGame.Framework.DesktopGL. -->
-    <PackageReference Include="nkast.Xna.Framework" />
-    <PackageReference Include="nkast.Xna.Framework.Graphics" />
-    <PackageReference Include="nkast.Xna.Framework.Game" />
-    <PackageReference Include="nkast.Xna.Framework.Input" />
-    <PackageReference Include="nkast.Xna.Framework.Audio" />
+    <!-- Compile-only: the head picks the MonoGame platform package. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" PrivateAssets="All" />
   </ItemGroup>
 </Project>
