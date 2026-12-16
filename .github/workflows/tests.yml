@@ -311,7 +311,8 @@ jobs:
   # Build-only (no tests): the engine job above never compiles a web head, so a
   # browser-incompatible API can break every web head on main with no check failing (#1441).
   # Builds every samples/*.Web head (found by glob) and the multiplatform template's web head.
-  # Web heads set WasmBuildNative, so they need the wasm-tools workload.
+  # Web heads set WasmBuildNative, so they need the wasm-tools workload; restoring it for one head
+  # covers them all (same target framework).
   web-build:
     name: Build web heads (ubuntu)
     runs-on: ubuntu-latest
@@ -326,7 +327,8 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Install wasm-tools workload
-        run: dotnet workload install wasm-tools
+        # restore picks the workload for the projects' target framework (wasm-tools-net10 under a newer SDK).
+        run: dotnet workload restore samples/Solitaire/Solitaire.Web/Solitaire.Web.csproj
 
       - name: Cache NuGet packages
         uses: actions/cache@v4

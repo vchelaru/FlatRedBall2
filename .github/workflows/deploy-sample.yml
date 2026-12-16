@@ -32,9 +32,11 @@ jobs:
             8.0.x
             10.0.x
 
-      # Web heads set WasmBuildNative, which needs the wasm-tools workload.
+      # Web heads set WasmBuildNative, which needs the wasm-tools workload. Every web head targets the
+      # same framework, so restoring it for one covers them all.
       - name: Install wasm-tools workload
-        run: dotnet workload install wasm-tools
+        # restore picks the workload for the projects' target framework (wasm-tools-net10 under a newer SDK).
+        run: dotnet workload restore samples/Solitaire/Solitaire.Web/Solitaire.Web.csproj
 
       # Samples live under samples/; feasibility spikes with a web head live under diagnostics/.
       - name: Locate ${{ inputs.sample }}
