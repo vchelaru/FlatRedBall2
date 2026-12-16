@@ -1,11 +1,15 @@
 <#
 .SYNOPSIS
-    Runs a web (BlazorGL) dev server, or serves a static folder, and kills the server's whole process
+    Serves a static folder (a publish wwwroot), or runs a dev server, and kills the server's whole process
     tree when it stops: after -RunSeconds, on Ctrl+C, on error, or when this script itself is killed.
 
 .DESCRIPTION
-    `timeout <n> dotnet run` kills only the wrapper and leaves the `dotnet` server listening, which then
-    serves a stale static-web-asset manifest after the next rebuild. Use this instead.
+    MonoGame's `dotnet run` web host picks a random port, so serve a web head's publish wwwroot with
+    -StaticDir:
+        dotnet publish samples/Solitaire/Solitaire.Web -c Debug
+        pwsh tools/serve-web.ps1 -StaticDir samples/Solitaire/Solitaire.Web/bin/Debug/net10.0/publish/wwwroot
+    Project mode is for a dev server that honors --urls. `timeout <n> dotnet run` kills only the wrapper
+    and leaves the `dotnet` server listening; use this instead.
 
     Only processes this script owns are killed: the tree it started, plus (project mode) any process
     whose command line carries both this project's path and this server URL, which also clears an
@@ -13,15 +17,15 @@
     in a kill-on-close job object, so it dies even when this script is killed without cleanup.
     Refuses a port that is already in use. Runs at below-normal priority.
 
-.PARAMETER Project     Web head .csproj, served with `dotnet run` on http://127.0.0.1:<Port>.
-.PARAMETER StaticDir   Serve this folder (e.g. a publish wwwroot) with tools/serve-static.ps1 instead.
+.PARAMETER StaticDir   Serve this folder (e.g. a publish wwwroot) with tools/serve-static.ps1.
+.PARAMETER Project     Or a .csproj, served with `dotnet run -- --urls http://127.0.0.1:<Port>` (MonoGame web heads ignore --urls).
 .PARAMETER Port        Local port. Default 5199.
 .PARAMETER RunSeconds  Stop after this many seconds once the server is up. 0 (default) runs until Ctrl+C.
 .PARAMETER NoBuild     Pass --no-build to `dotnet run`.
 .PARAMETER StartTimeoutSeconds  Give up if the server does not answer within this time (build included). Default 300.
 
 .EXAMPLE
-    pwsh tools/serve-web.ps1 -Project samples/IGB4/IGB4.BlazorGL -RunSeconds 600
+    pwsh tools/serve-web.ps1 -StaticDir samples/Solitaire/Solitaire.Web/bin/Debug/net10.0/publish/wwwroot -RunSeconds 600
 #>
 param(
     [string]$Project,
