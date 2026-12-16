@@ -13,10 +13,6 @@ CLAUDE.local.md
 # assigned as project-relative .ttf paths (dynamic KernSmith generation reads the .ttf directly).
 **/GumProject/FontCache/
 
-# Content prefetch manifest generated at build time by FlatRedBall2.BlazorGL's
-# build/*.targets into each web project's wwwroot/
-**/wwwroot/content-manifest.json
-
 # Visual Studio / Rider / IDE
 **/.vs/
 
