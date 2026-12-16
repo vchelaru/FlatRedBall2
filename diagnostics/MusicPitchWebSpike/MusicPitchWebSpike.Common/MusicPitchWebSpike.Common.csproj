@@ -7,10 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Raw KNI packages only — no FlatRedBall2 engine reference. This isolates the test to the
-         same primitive as diagnostics/MusicPitchSpike (DynamicSoundEffectInstance.Pitch), just
-         on the KNI/BlazorGL backend instead of MonoGame.Framework.DesktopGL. -->
-    <!-- Compile-only: the head picks the MonoGame platform package. -->
+    <!-- Raw MonoGame only, no FlatRedBall2 engine reference. This isolates the test to the same
+         primitive as diagnostics/MusicPitchSpike (DynamicSoundEffectInstance.Pitch), on the web
+         backend. Compile-only: the head picks the platform package. -->
     <PackageReference Include="MonoGame.Framework.DesktopGL" PrivateAssets="All" />
   </ItemGroup>
 </Project>
