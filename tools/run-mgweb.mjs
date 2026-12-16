@@ -84,6 +84,9 @@ for (let i = 0; ; i++) {
 }
 start(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', `--window-size=${width},${height}`,
+    // A real device scale factor: under Emulation's deviceScaleFactor alone, ResizeObserver's
+    // devicePixelContentBoxSize still reports CSS pixels, so MonoGame would size the buffer at 1x.
+    `--force-device-scale-factor=${dpr}`,
     '--use-gl=angle', '--use-angle=d3d11', `--remote-debugging-port=${debugPort}`, 'about:blank']);
 
 let wsUrl;
