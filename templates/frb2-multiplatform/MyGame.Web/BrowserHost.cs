@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices.JavaScript;
+using FlatRedBall2;
 using FlatRedBall2.Diagnostics;
 using FlatRedBall2.IO;
 using Microsoft.Xna.Framework;
