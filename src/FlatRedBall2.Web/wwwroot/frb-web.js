@@ -10,7 +10,7 @@
 // canvas). Any other option is passed to MonoGame's start() unchanged.
 
 import { start as startMonoGame } from "../../_monogame/monogame-web-host.js";
-import { installPointerRefresh } from "./pointer-refresh.js";
+import { installPointerRefresh, sizeCanvasBuffer } from "./canvas-input.js";
 
 // Perf diagnostics opt-in: opening the page with ?diag=perf (optionally &frames=N, default 300)
 // makes the engine print one "[frb-diag] {json}" console line after N frames and set
@@ -44,6 +44,9 @@ export function start(options = {}) {
     // Right-click belongs to the game.
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     installPointerRefresh(globalThis, canvas, MouseEvent);
+    sizeCanvasBuffer(canvas, globalThis.devicePixelRatio);
+    // BrowserHost.CreateGame reads its size to start the back buffer at the canvas size.
+    globalThis.frbCanvas = canvas;
 
     return startMonoGame({
         ...options,

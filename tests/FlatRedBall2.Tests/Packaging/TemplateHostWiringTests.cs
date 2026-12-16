@@ -57,7 +57,7 @@ public class TemplateHostWiringTests
 
     [Theory]
     [InlineData("boot-screen.js")]
-    [InlineData("pointer-refresh.js")]
+    [InlineData("canvas-input.js")]
     [InlineData("frb-web.js")]
     public void Template_VendoredPageScript_MatchesPackageCopy(string file)
     {

@@ -6,12 +6,12 @@ using Xunit;
 
 namespace FlatRedBall2.Tests.Packaging;
 
-// pointer-refresh.js is an ES module with no DOM dependency beyond the event targets it is given,
+// canvas-input.js is an ES module with no DOM dependency beyond the event targets it is given,
 // so these tests import it under node with fake window and canvas objects.
-public class PointerRefreshTests
+public class CanvasInputTests
 {
     private static string ModulePath => Path.Combine(
-        TemplatePackageReferenceTests.RepoRootForTests, "src", "FlatRedBall2.Web", "wwwroot", "pointer-refresh.js");
+        TemplatePackageReferenceTests.RepoRootForTests, "src", "FlatRedBall2.Web", "wwwroot", "canvas-input.js");
 
     // win.fire(type, event) runs the capture listeners the way the browser does before the canvas's
     // own handlers; canvas.sent records what the module dispatched to the canvas.
@@ -29,7 +29,7 @@ public class PointerRefreshTests
 
     private static string RunNode(string script)
     {
-        var scriptPath = Path.Combine(Path.GetTempPath(), $"frb-pointer-refresh-{Guid.NewGuid():N}.mjs");
+        var scriptPath = Path.Combine(Path.GetTempPath(), $"frb-canvas-input-{Guid.NewGuid():N}.mjs");
         File.WriteAllText(scriptPath, Harness + script);
         try
         {
@@ -76,5 +76,32 @@ public class PointerRefreshTests
             out(sent.length);");
 
         result.ShouldBe("0");
+    }
+
+    [Theory]
+    [InlineData(1, "[1280,720]")]
+    [InlineData(2, "[2560,1440]")]
+    [InlineData(1.5, "[1920,1080]")]
+    [InlineData(0, "[1280,720]")]
+    public void SizeCanvasBuffer_DisplayedSize_SetsTheBufferToDevicePixels(double dpr, string expected)
+    {
+        // A 300x150 default buffer is what BrowserHost would otherwise start the back buffer from.
+        var result = RunNode($@"
+            const c = {{ clientWidth: 1280, clientHeight: 720, width: 300, height: 150 }};
+            m.sizeCanvasBuffer(c, {dpr.ToString(System.Globalization.CultureInfo.InvariantCulture)});
+            out([c.width, c.height]);");
+
+        result.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void SizeCanvasBuffer_HiddenCanvas_KeepsAOnePixelBuffer()
+    {
+        var result = RunNode(@"
+            const c = { clientWidth: 0, clientHeight: 0, width: 300, height: 150 };
+            m.sizeCanvasBuffer(c, 2);
+            out([c.width, c.height]);");
+
+        result.ShouldBe("[1,1]");
     }
 }

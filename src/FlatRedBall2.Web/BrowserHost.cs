@@ -45,6 +45,7 @@ public static partial class BrowserHost
         service.BrowserPageVisibility = new BrowserPageVisibilityApi();
 
         var game = createGame();
+        MatchBackBufferToCanvas(game);
         if (perfProbe != null)
             game.Components.Add(new PerfProbeComponent(game, perfProbe));
         return game;
@@ -58,6 +59,23 @@ public static partial class BrowserHost
         public PerfProbeComponent(Game game, PerfDiagnosticsProbe probe) : base(game) => _probe = probe;
 
         public override void Update(GameTime gameTime) => _probe.OnTick();
+    }
+
+    // MonoGame converts pointer input with the back buffer size current when it handles the event.
+    // Left at its 800x480 default until the first resize, a click during the engine's first frames
+    // (which can block the page for seconds) lands in the wrong place, so the back buffer starts at
+    // the canvas size frb-web.js set (window.frbCanvas).
+    private static void MatchBackBufferToCanvas(Game game)
+    {
+        if (game.Services.GetService(typeof(IGraphicsDeviceManager)) is not GraphicsDeviceManager graphics)
+            return;
+        var canvas = JSHost.GlobalThis.GetPropertyAsJSObject("frbCanvas");
+        var width = canvas?.GetPropertyAsInt32("width") ?? 0;
+        var height = canvas?.GetPropertyAsInt32("height") ?? 0;
+        if (width <= 0 || height <= 0)
+            return;
+        graphics.PreferredBackBufferWidth = width;
+        graphics.PreferredBackBufferHeight = height;
     }
 
     private static string? GetLocationSearch() =>
