@@ -80,9 +80,10 @@ public class GameScreen : Screen
 
     // Tableau room the board is fitted to, eased toward what the tallest column needs.
     private const double TableauRoomEaseSeconds = 0.25;
-    private float _tableauRoom = BoardLayout.BaseTableauRoom;
-    private float _tableauRoomFrom = BoardLayout.BaseTableauRoom;
-    private float _tableauRoomTo = BoardLayout.BaseTableauRoom;
+    private static readonly float InitialTableauRoom = BoardLayout.BaseTableauRoom(BoardShape.LandscapeTopBar);
+    private float _tableauRoom = InitialTableauRoom;
+    private float _tableauRoomFrom = InitialTableauRoom;
+    private float _tableauRoomTo = InitialTableauRoom;
     private double _tableauRoomEaseStart;
 
     // Fullscreen is web only, hidden where the browser can't go fullscreen (iPhone Safari).
@@ -291,7 +292,7 @@ public class GameScreen : Screen
     {
         if (_dragRun.Count == 0 && !_cardFactory.Instances.Any(e => e.IsMoving))
         {
-            float target = BoardLayout.TableauRoomFor(_state.Tableaus.Select(ColumnCounts));
+            float target = BoardLayout.TableauRoomFor(_shape, _state.Tableaus.Select(ColumnCounts));
             if (target != _tableauRoomTo)
             {
                 _tableauRoomFrom = _tableauRoom;
@@ -328,6 +329,12 @@ public class GameScreen : Screen
         _gum.TableauContainer.StackSpacing = spacing;
 
         ApplyHudLayout(canvasWidth);
+
+        if (_cardFactory != null)
+        {
+            var face = BoardLayout.Face(_shape);
+            foreach (var entity in _cardFactory.Instances) entity.Face = face;
+        }
 
         _layoutCanvasWidth = _canvasWidth;
         _layoutCanvasHeight = _canvasHeight;
@@ -392,7 +399,11 @@ public class GameScreen : Screen
         {
             foreach (var card in pile.Cards)
             {
-                var entity = _cardFactory.Create(e => e.Model = card);
+                var entity = _cardFactory.Create(e =>
+                {
+                    e.Model = card;
+                    e.Face = BoardLayout.Face(_layoutShape);
+                });
                 _entityFor[card] = entity;
             }
         }
@@ -497,8 +508,10 @@ public class GameScreen : Screen
         int faceDown = 0;
         foreach (var card in pile.Cards) if (!card.IsFaceUp) faceDown++;
         float room = BoardLayout.TableauBottom(_shape, _layoutCanvasHeight) - BoardLayout.TableauTop(_shape);
-        return BoardLayout.FanSpacing(faceDown, pile.Count - faceDown, room);
+        return BoardLayout.FanSpacing(faceDown, pile.Count - faceDown, room, FaceUpSpacing);
     }
+
+    private float FaceUpSpacing => BoardLayout.FaceUpSpacing(_layoutShape, _layoutCanvasHeight);
 
     private void PlaceCard(Card card, float x, float y, float z, bool animate, bool isVisible)
     {
@@ -757,7 +770,7 @@ public class GameScreen : Screen
         for (int i = 0; i < _dragRun.Count; i++)
         {
             _dragRun[i].X = anchorX;
-            _dragRun[i].Y = anchorY - i * BoardLayout.FaceUpOffset;
+            _dragRun[i].Y = anchorY - i * FaceUpSpacing;
         }
     }
 

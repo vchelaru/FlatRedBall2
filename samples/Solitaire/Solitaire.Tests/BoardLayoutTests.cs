@@ -16,9 +16,11 @@ public class BoardLayoutTests
         public BoardShape Shape => Fit.Shape;
     }
 
-    private static Window Open(float widthPx, float heightPx, float tableauRoom = BoardLayout.BaseTableauRoom)
+    // tableauRoom defaults to the shape's base room. The shape depends only on the aspect ratio.
+    private static Window Open(float widthPx, float heightPx, float? tableauRoom = null)
     {
-        var fit = BoardLayout.Fit(widthPx / heightPx, tableauRoom);
+        var shape = BoardLayout.Fit(widthPx / heightPx, 0f).Shape;
+        var fit = BoardLayout.Fit(widthPx / heightPx, tableauRoom ?? BoardLayout.BaseTableauRoom(shape));
         return fit.DominantAxis == DominantAxis.Width
             ? new Window(fit, fit.Resolution, fit.Resolution * heightPx / widthPx, widthPx / fit.Resolution)
             : new Window(fit, fit.Resolution * widthPx / heightPx, fit.Resolution, heightPx / fit.Resolution);
@@ -65,15 +67,16 @@ public class BoardLayoutTests
         var win = Open(w, h);
 
         float widthUse = BoardLayout.RequiredWidth(win.Shape) / win.CanvasWidth;
-        float heightUse = BoardLayout.RequiredHeight(win.Shape, BoardLayout.BaseTableauRoom) / win.CanvasHeight;
+        float heightUse = BoardLayout.RequiredHeight(win.Shape, BoardLayout.BaseTableauRoom(win.Shape)) / win.CanvasHeight;
 
         Math.Max(widthUse, heightUse).ShouldBe(1f, 0.001f);
         widthUse.ShouldBeLessThanOrEqualTo(1.001f);
         heightUse.ShouldBeLessThanOrEqualTo(1.001f);
     }
 
-    // The corner rank reaches 32.4 units below a card's top edge (measured from a render).
-    private const float CornerIndexDepth = 32.4f;
+    // The corner rank reaches 32.4 units below a card's top edge at FontSize 26 (measured from a
+    // render), drawn from Y 4, so its depth scales with the font size.
+    private static float CornerIndexDepth(int fontSize) => 4f + (32.4f - 4f) * fontSize / 26f;
 
     [Theory]
     [InlineData(800, 360)]
@@ -81,19 +84,107 @@ public class BoardLayoutTests
     [InlineData(1254, 569)]
     [InlineData(412, 915)]
     [InlineData(450, 800)]
+    [InlineData(390, 844)]
+    [InlineData(600, 700)]   // squat portrait window: height-bound
     [InlineData(800, 640)]
     [InlineData(1280, 720)]
     public void WorstCaseColumn_ShrinksTheBoardSoItFitsWithEveryFaceUpRankReadable(int w, int h)
     {
         // 6 face-down + 13 face-up, the tallest column Klondike allows.
-        float needed = BoardLayout.TableauRoomFor(new[] { (6, 13) });
+        var shape = Open(w, h).Shape;
+        float needed = BoardLayout.TableauRoomFor(shape, new[] { (6, 13) });
         var win = Open(w, h, needed);
         float room = BoardLayout.TableauBottom(win.Shape, win.CanvasHeight) - BoardLayout.TableauTop(win.Shape);
+        float faceUp = BoardLayout.FaceUpSpacing(win.Shape, win.CanvasHeight);
 
-        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room);
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room, faceUp);
 
         (BoardLayout.CardHeight + 6 * fan.FaceDown + 12 * fan.FaceUp).ShouldBeLessThanOrEqualTo(room + 0.01f);
-        fan.FaceUp.ShouldBeGreaterThanOrEqualTo(CornerIndexDepth);
+        fan.FaceUp.ShouldBeGreaterThanOrEqualTo(CornerIndexDepth(BoardLayout.Face(win.Shape).RankFontSize));
+    }
+
+    // Portrait is width-bound: 7 columns set the card width and a phone has height to spare.
+    [Theory]
+    [InlineData(450, 800, 57.5f)]   // was 55.6 px
+    [InlineData(412, 915, 52.8f)]   // was 50.9 px
+    [InlineData(390, 844, 49.9f)]   // was 48.1 px
+    public void PhonePortrait_TighterColumnGap_WidensCards(int w, int h, float minCardWidthPx)
+    {
+        var win = Open(w, h);
+
+        (BoardLayout.CardWidth * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(minCardWidthPx);
+    }
+
+    // The spare portrait height goes into the face-up strip, the tap target of every fanned card.
+    [Theory]
+    [InlineData(450, 800, 36f)]   // was 23.6 px
+    [InlineData(412, 915, 33f)]   // was 21.6 px
+    [InlineData(390, 844, 31f)]   // was 20.5 px
+    public void FaceUpSpacing_PhonePortrait_UsesSpareHeightForTallerStrips(int w, int h, float minStripPx)
+    {
+        var win = Open(w, h);
+
+        (BoardLayout.FaceUpSpacing(win.Shape, win.CanvasHeight) * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(minStripPx);
+    }
+
+    // The suit PNGs are padded: at SuitIcon size 20 the visible glyph is 36 units tall (measured
+    // from a render), centered on the card plus the face's Y offset. A strip that shows a sliver of
+    // it reads as clutter, and the glyph must clear the bottom corner rank on a full card.
+    private static float SuitGlyphTop(CardFace face) => BoardLayout.CardHeight / 2f + face.SuitIconY - 0.9f * face.SuitIconSize;
+    private static float SuitGlyphBottom(CardFace face) => BoardLayout.CardHeight / 2f + face.SuitIconY + 0.9f * face.SuitIconSize;
+
+    [Theory]
+    [InlineData(450, 800)]
+    [InlineData(412, 915)]
+    [InlineData(300, 1000)]
+    public void FaceUpSpacing_Portrait_StripStaysAboveTheSuitIcon(int w, int h)
+    {
+        var win = Open(w, h);
+        var face = BoardLayout.Face(win.Shape);
+
+        BoardLayout.FaceUpSpacing(win.Shape, win.CanvasHeight).ShouldBeLessThanOrEqualTo(SuitGlyphTop(face));
+        SuitGlyphBottom(face).ShouldBeLessThanOrEqualTo(BoardLayout.CardHeight - CornerIndexDepth(face.RankFontSize));
+    }
+
+    // At 9:16 the tallest column fits at the taller strip without shrinking the cards.
+    [Fact]
+    public void WorstCaseColumn_Portrait916_KeepsTheCardSize()
+    {
+        float needed = BoardLayout.TableauRoomFor(BoardShape.Portrait, new[] { (6, 13) });
+
+        Open(450, 800, needed).PxPerUnit.ShouldBe(Open(450, 800).PxPerUnit, 0.0001f);
+    }
+
+    [Fact]
+    public void Face_Portrait_HasABiggerRankThanLandscape()
+    {
+        BoardLayout.Face(BoardShape.Portrait).RankFontSize.ShouldBeGreaterThan(BoardLayout.Face(BoardShape.LandscapeGutter).RankFontSize);
+    }
+
+    [Theory]
+    [InlineData(BoardShape.LandscapeGutter)]
+    [InlineData(BoardShape.LandscapeTopBar)]
+    public void FaceUpSpacingAndFace_Landscape_AreUnchanged(BoardShape shape)
+    {
+        BoardLayout.FaceUpSpacing(shape, canvasHeight: 900f).ShouldBe(34f);
+        BoardLayout.Face(shape).ShouldBe(new CardFace(RankFontSize: 26, SuitIconSize: 20f, SuitIconY: 0f));
+    }
+
+    // Each card's hit box is exactly its width, so a gap between columns means a tap lands on one
+    // column only.
+    [Theory]
+    [InlineData(450, 800)]
+    [InlineData(390, 844)]
+    public void ColumnLeft_Portrait_NeighborColumnsDoNotOverlap(int w, int h)
+    {
+        var win = Open(w, h);
+
+        for (int column = 0; column < 6; column++)
+        {
+            float gap = BoardLayout.ColumnLeft(win.Shape, win.CanvasWidth, column + 1)
+                - (BoardLayout.ColumnLeft(win.Shape, win.CanvasWidth, column) + BoardLayout.CardWidth);
+            (gap * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(2f);
+        }
     }
 
     [Fact]
@@ -101,7 +192,7 @@ public class BoardLayoutTests
     {
         var dealt = new[] { (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1) };
 
-        BoardLayout.TableauRoomFor(dealt).ShouldBe(BoardLayout.BaseTableauRoom);
+        BoardLayout.TableauRoomFor(BoardShape.LandscapeTopBar, dealt).ShouldBe(BoardLayout.BaseTableauRoom(BoardShape.LandscapeTopBar));
     }
 
     // The base room is the tallest dealt column (6 face-down) with two more face-up cards on it, so
@@ -109,8 +200,9 @@ public class BoardLayoutTests
     [Fact]
     public void TableauRoomFor_TwoCardsOnTheTallestDealtColumn_IsTheBaseRoom()
     {
-        BoardLayout.TableauRoomFor(new[] { (6, 3) }).ShouldBe(BoardLayout.BaseTableauRoom);
-        BoardLayout.TableauRoomFor(new[] { (6, 4) }).ShouldBeGreaterThan(BoardLayout.BaseTableauRoom);
+        var shape = BoardShape.LandscapeTopBar;
+        BoardLayout.TableauRoomFor(shape, new[] { (6, 3) }).ShouldBe(BoardLayout.BaseTableauRoom(shape));
+        BoardLayout.TableauRoomFor(shape, new[] { (6, 4) }).ShouldBeGreaterThan(BoardLayout.BaseTableauRoom(shape));
     }
 
     [Fact]
@@ -118,14 +210,14 @@ public class BoardLayoutTests
     {
         var columns = new[] { (0, 1), (6, 13), (2, 4) };
 
-        BoardLayout.TableauRoomFor(columns).ShouldBe(
+        BoardLayout.TableauRoomFor(BoardShape.LandscapeTopBar, columns).ShouldBe(
             BoardLayout.CardHeight + 6 * BoardLayout.MinFaceDownOffset + 12 * BoardLayout.FaceUpOffset);
     }
 
     [Fact]
     public void TableauRoomFor_ColumnsShortenAgain_ReturnsToBaseRoom()
     {
-        BoardLayout.TableauRoomFor(new[] { (2, 3), (0, 3) }).ShouldBe(BoardLayout.BaseTableauRoom);
+        BoardLayout.TableauRoomFor(BoardShape.Portrait, new[] { (2, 3), (0, 3) }).ShouldBe(BoardLayout.BaseTableauRoom(BoardShape.Portrait));
     }
 
     [Theory]
@@ -144,8 +236,8 @@ public class BoardLayoutTests
     public void PhoneLandscape_TallColumn_ShrinksCardsOnlyAsMuchAsNeeded()
     {
         float big = Open(915, 412).PxPerUnit;
-        float mid = Open(915, 412, BoardLayout.TableauRoomFor(new[] { (3, 8) })).PxPerUnit;
-        float worst = Open(915, 412, BoardLayout.TableauRoomFor(new[] { (6, 13) })).PxPerUnit;
+        float mid = Open(915, 412, BoardLayout.TableauRoomFor(BoardShape.LandscapeGutter, new[] { (3, 8) })).PxPerUnit;
+        float worst = Open(915, 412, BoardLayout.TableauRoomFor(BoardShape.LandscapeGutter, new[] { (6, 13) })).PxPerUnit;
 
         mid.ShouldBeLessThan(big);
         worst.ShouldBeLessThan(mid);
@@ -212,10 +304,12 @@ public class BoardLayoutTests
     }
 
     // Rounded screen corners and edge-swipe gestures clip cards hugging the edge.
-    [Fact]
-    public void Portrait_SideMarginClearsRoundedCornersAndExceedsColumnGap()
+    [Theory]
+    [InlineData(412, 915)]
+    [InlineData(390, 844)]
+    public void Portrait_SideMarginClearsRoundedCornersAndExceedsColumnGap(int w, int h)
     {
-        var win = Open(412, 915);
+        var win = Open(w, h);
         float margin = BoardLayout.LeftMargin(win.Shape, win.CanvasWidth);
 
         margin.ShouldBeGreaterThan(BoardLayout.ColumnSpacing(win.Shape));
@@ -261,7 +355,8 @@ public class BoardLayoutTests
     [Fact]
     public void FanSpacing_ShortColumn_UsesNaturalOffsets()
     {
-        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 1, room: BoardLayout.BaseTableauRoom);
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 1,
+            room: BoardLayout.BaseTableauRoom(BoardShape.LandscapeTopBar), BoardLayout.FaceUpOffset);
 
         fan.FaceDown.ShouldBe(BoardLayout.FaceDownOffset);
         fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
@@ -270,7 +365,8 @@ public class BoardLayoutTests
     [Fact]
     public void FanSpacing_WorstCaseColumn_FillsItsOwnRoomExactly()
     {
-        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13, room: BoardLayout.TableauRoomFor(new[] { (6, 13) }));
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 13,
+            room: BoardLayout.TableauRoomFor(BoardShape.LandscapeTopBar, new[] { (6, 13) }), BoardLayout.FaceUpOffset);
 
         fan.FaceDown.ShouldBe(BoardLayout.MinFaceDownOffset, 0.01f);
         fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
@@ -280,7 +376,7 @@ public class BoardLayoutTests
     public void FanSpacing_OnlyFaceDownCardsCompress()
     {
         // Natural: 112 + 6*12 + 5*34 = 354.
-        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 6, room: 320f);
+        var fan = BoardLayout.FanSpacing(faceDownCount: 6, faceUpCount: 6, room: 320f, BoardLayout.FaceUpOffset);
 
         fan.FaceUp.ShouldBe(BoardLayout.FaceUpOffset);
         fan.FaceDown.ShouldBe((320f - 112f - 5 * 34f) / 6f, 0.01f);
