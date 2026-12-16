@@ -60,10 +60,12 @@ public static class BoardLayout
     public const float FaceUpOffset = 34f;
 
     /// <summary>
-    /// Tableau room the board reserves while every column is short: a dealt column plus a few moves.
-    /// Sets the normal card size.
+    /// Tableau room the board reserves while every column is short: the tallest dealt column
+    /// (6 face-down) with two more face-up cards, its face-down cards squeezed. Sets the normal card
+    /// size, so the opening deal fills the screen height and the board first shrinks when a column
+    /// outgrows this.
     /// </summary>
-    public const float BaseTableauRoom = 240f;
+    public const float BaseTableauRoom = CardHeight + 6 * MinFaceDownOffset + 2 * FaceUpOffset;
 
     // Portrait: 7 cards + 6 gaps of 8 + 20 margin each side, clear of rounded screen corners.
     public const int PortraitBoardWidth = 648;

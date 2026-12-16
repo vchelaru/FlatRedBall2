@@ -25,16 +25,17 @@ public class BoardLayoutTests
     }
 
     [Theory]
-    [InlineData(800, 360)]
-    [InlineData(915, 412)]   // Galaxy landscape
-    [InlineData(812, 375)]
-    [InlineData(1254, 569)]
+    [InlineData(844, 340)]   // iPhone Safari landscape with toolbars
+    [InlineData(960, 380)]
     public void Fit_WideLandscape_UsesSideRail(int w, int h)
     {
         Open(w, h).Shape.ShouldBe(BoardShape.LandscapeRail);
     }
 
     [Theory]
+    [InlineData(800, 370)]   // 19.5:9 phone: the short top bar beats the rail's width
+    [InlineData(915, 412)]   // Galaxy landscape
+    [InlineData(800, 450)]
     [InlineData(800, 640)]   // desktop default window
     [InlineData(1280, 720)]
     public void Fit_SquarishLandscape_UsesTopBar(int w, int h)
@@ -103,6 +104,15 @@ public class BoardLayoutTests
         BoardLayout.TableauRoomFor(dealt).ShouldBe(BoardLayout.BaseTableauRoom);
     }
 
+    // The base room is the tallest dealt column (6 face-down) with two more face-up cards on it, so
+    // the first moves never shrink the board.
+    [Fact]
+    public void TableauRoomFor_TwoCardsOnTheTallestDealtColumn_IsTheBaseRoom()
+    {
+        BoardLayout.TableauRoomFor(new[] { (6, 3) }).ShouldBe(BoardLayout.BaseTableauRoom);
+        BoardLayout.TableauRoomFor(new[] { (6, 4) }).ShouldBeGreaterThan(BoardLayout.BaseTableauRoom);
+    }
+
     [Fact]
     public void TableauRoomFor_TallColumn_IsThatColumnAtReadableOffsets()
     {
@@ -115,12 +125,12 @@ public class BoardLayoutTests
     [Fact]
     public void TableauRoomFor_ColumnsShortenAgain_ReturnsToBaseRoom()
     {
-        BoardLayout.TableauRoomFor(new[] { (2, 3), (0, 4) }).ShouldBe(BoardLayout.BaseTableauRoom);
+        BoardLayout.TableauRoomFor(new[] { (2, 3), (0, 3) }).ShouldBe(BoardLayout.BaseTableauRoom);
     }
 
     [Theory]
-    [InlineData(915, 412, 75f)]
-    [InlineData(800, 360, 66f)]
+    [InlineData(800, 370, 68f)]   // was 66 px
+    [InlineData(800, 450, 83f)]   // was 77 px
     public void PhoneLandscape_NormalBoard_KeepsBigCards(int w, int h, float minCardWidthPx)
     {
         var win = Open(w, h);
@@ -140,9 +150,8 @@ public class BoardLayoutTests
     }
 
     [Theory]
-    [InlineData(800, 360)]
-    [InlineData(915, 412)]
-    [InlineData(812, 375)]
+    [InlineData(844, 340)]
+    [InlineData(960, 380)]
     public void Hud_PhoneLandscape_RoundTouchButtonsEitherSideOfBoardClearOfNotch(int w, int h)
     {
         var win = Open(w, h);
@@ -162,7 +171,7 @@ public class BoardLayoutTests
     [Fact]
     public void PhoneLandscape_BoardCenteredBetweenSymmetricRails()
     {
-        var win = Open(915, 412);
+        var win = Open(844, 340);
         var hud = BoardLayout.Hud(win.Shape, win.CanvasWidth);
 
         float boardLeft = BoardLayout.LeftMargin(win.Shape, win.CanvasWidth);
