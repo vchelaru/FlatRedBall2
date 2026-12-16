@@ -11,7 +11,7 @@ public class Game1 : Game
     public Game1()
     {
         var graphics = new GraphicsDeviceManager(this);
-        graphics.GraphicsProfile = GraphicsProfile.FL10_0;
+        graphics.GraphicsProfile = GraphicsProfile.HiDef;
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
     }

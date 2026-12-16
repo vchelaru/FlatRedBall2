@@ -3,7 +3,7 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Threading.Tasks;
 using FlatRedBall2.Rendering;
 
-namespace FlatRedBall2.BlazorGL;
+namespace FlatRedBall2.Web;
 
 /// <summary>
 /// The browser Fullscreen API as an <see cref="IBrowserFullscreenApi"/>. Fullscreen is requested on
@@ -18,7 +18,8 @@ namespace FlatRedBall2.BlazorGL;
 public sealed partial class BrowserFullscreenApi : IBrowserFullscreenApi
 {
     private JSObject? _document;
-    // Shared proxy (see BrowserCanvasApi): re-fetch if other code disposed its reference to document.
+    // A JS object has one JSObject proxy shared by every holder, so other code (Gum's input, a
+    // game's own interop) disposing its reference to document disposes this one. Re-fetch then.
     private JSObject Document => _document is { IsDisposed: false }
         ? _document
         : _document = JSHost.GlobalThis.GetPropertyAsJSObject("document")!;

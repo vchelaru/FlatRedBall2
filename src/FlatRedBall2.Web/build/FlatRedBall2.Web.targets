@@ -1,0 +1,31 @@
+<!--
+  Auto-imported by any project that references the FlatRedBall2.Web NuGet package (a project
+  reference has to import it explicitly).
+-->
+<Project>
+
+  <!--
+    The SDK globs wwwroot/** into @(Content) at evaluation, before any build target runs. A file a
+    target writes into wwwroot (content copied from a Common project, a packed .gumpkg) is therefore
+    not a static web asset on a fresh build: the dev server and publish 404 it, MonoGame's web host
+    leaves it out of the content it copies into the browser file system, and it only appears on the
+    next build. This target re-globs after those writers have run. A head lists its own
+    wwwroot-writing targets in FrbWwwrootContentTargets so they are guaranteed to run first.
+  -->
+  <!-- The browser-wasm publish trims, and the trimmer strips the parameterless constructors that
+       MonoGame.Extended's XmlSerializer-based TMX parser (TileMap) needs: "TiledMapXml cannot be
+       serialized because it does not have a parameterless constructor". -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="MonoGame.Extended" />
+  </ItemGroup>
+
+  <Target Name="FrbRegisterGeneratedWwwrootContent"
+          DependsOnTargets="$(FrbWwwrootContentTargets)"
+          BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets;GenerateStaticWebAssetsManifest"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Content Include="wwwroot\Content\**\*.*" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

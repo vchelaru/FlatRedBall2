@@ -24,8 +24,8 @@ public class Game1 : Game
         _startup?.Mark("Game1 constructor");
         if (perfReport != null) _perf = new PerfScript(perfReport, perfOptions);
         _graphics = new GraphicsDeviceManager(this);
-        // Apos.Shapes needs SM 4.0+, which KNI's FL10_0 profile provides.
-        _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
+        // Apos.Shapes needs SM 4.0+, which the HiDef profile provides.
+        _graphics.GraphicsProfile = GraphicsProfile.HiDef;
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
 

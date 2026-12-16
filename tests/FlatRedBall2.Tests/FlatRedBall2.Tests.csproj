@@ -15,16 +15,7 @@
   <ItemGroup>
     <PackageReference Include="AsepriteDotNet" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="nkast.Xna.Framework" />
-    <PackageReference Include="nkast.Xna.Framework.Graphics" />
-    <PackageReference Include="nkast.Xna.Framework.Game" />
-    <PackageReference Include="nkast.Xna.Framework.Input" />
-    <PackageReference Include="nkast.Xna.Framework.Content" />
-    <PackageReference Include="nkast.Xna.Framework.Audio" />
-    <PackageReference Include="nkast.Xna.Framework.Media" />
-    <PackageReference Include="nkast.Kni.Platform.SDL2.GL">
-      <PrivateAssets>All</PrivateAssets>
-    </PackageReference>
+    <PackageReference Include="MonoGame.Framework.DesktopGL" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">

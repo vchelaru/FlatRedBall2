@@ -15,8 +15,8 @@ public class Game1 : Game
     {
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes (used transitively by FlatRedBall2 shape rendering) needs SM 4.0+.
-        // KNI's FL10_0 profile provides it; the Reach default crashes at startup.
-        _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
+        // the HiDef profile provides it; the Reach default crashes at startup.
+        _graphics.GraphicsProfile = GraphicsProfile.HiDef;
         Content.RootDirectory = "Content";
         IsMouseVisible = false;
 

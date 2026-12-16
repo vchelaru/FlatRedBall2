@@ -4,7 +4,7 @@
     Gum content deployment mode (loose .gumj vs. bundled .gumpkg)
     ================================================================
     Imported by every Solitaire .csproj so Common, Desktop, and
-    BlazorGL flip together.
+    Web flip together.
 
     Toggle:
       dotnet build -p:UseGumPackage=true    # bundle: pack + ship .gumpkg only (DEFAULT)
@@ -13,7 +13,7 @@
     Default is BUNDLE. Gum 2026.6 picks the load mode purely from the
     file EXTENSION the game passes to GumProjectFile (.gumpkg = bundle,
     .gumj = loose) with NO sibling probing — a probe would be a
-    guaranteed 404 on Blazor/WASM. So the deployed artifact and the
+    guaranteed 404 on the web. So the deployed artifact and the
     path in code must agree: this file defines the GUM_BUNDLE compile
     constant when bundling, and Game1 selects the extension from it
     (#if GUM_BUNDLE).
@@ -54,7 +54,7 @@
     BeforeTargets="AssignTargetPaths" hook ensures the .gumpkg exists
     before Content items are resolved into the build. Inputs/Outputs
     keep the target incremental — pack only re-runs when something in
-    the Gum project changed. Every other importer (Desktop, BlazorGL) gets
+    the Gum project changed. Every other importer (Desktop, Web) gets
     the .gumpkg through EnsureGumPackage below rather than packing itself.
   -->
   <ItemGroup Condition="'$(UseGumPackage)' == 'true' AND '$(MSBuildProjectName)' == 'Solitaire.Common'">
