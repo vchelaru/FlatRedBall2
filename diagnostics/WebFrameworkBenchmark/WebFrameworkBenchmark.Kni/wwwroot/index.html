@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>WebFrameworkBenchmark (KNI BlazorGL)</title>
+    <base href="./" />
+    <script>
+        // Functions BrowserInterop.cs imports; identical in both heads.
+        globalThis.benchQuery = () => globalThis.location.search;
+        globalThis.benchNow = () => performance.now();
+        globalThis.benchUserAgent = () => navigator.userAgent;
+        globalThis.benchRenderer = () => {
+            const gl = document.createElement('canvas').getContext('webgl2');
+            if (!gl) return 'no webgl2';
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        };
+    </script>
+</head>
+<body style="margin: 0; overflow: hidden; background: #000;">
+    <div id="canvasHolder" style="position: fixed; inset: 0;">
+        <canvas id="theCanvas" style="display:block; width:100%; height:100%; touch-action:none;"></canvas>
+    </div>
+    <div id="app"></div>
+
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <!-- KNI wasm shims, same list and version as KNI's BlazorGL template / FlatRedBall2.BlazorGL frb-host.js. -->
+    <script src="_content/nkast.Wasm.JSInterop/js/JSObject.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Window.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Document.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Navigator.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Gamepad.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Dom/js/Media.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.XHR/js/XHR.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Canvas/js/Canvas.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Canvas/js/CanvasGLContext.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.Audio/js/Audio.10.0.3.js"></script>
+    <script src="_content/nkast.Wasm.XR/js/XR.10.0.3.js"></script>
+    <script>
+        function tickJS() {
+            window.theInstance.invokeMethod('TickDotNet');
+            window.requestAnimationFrame(tickJS);
+        }
+        window.initRenderJS = function (instance) {
+            window.theInstance = instance;
+            var canvas = document.getElementById('theCanvas');
+            // Fill the page like the MonoGame host does, so both back buffers are the same size.
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            window.requestAnimationFrame(tickJS);
+        };
+        // debugLevel 0: no .NET debugger support (it slows the interpreter). Matches FlatRedBall2.BlazorGL's default.
+        Blazor.start({
+            configureRuntime: function (dotnet) { dotnet.withConfig({ debugLevel: 0 }); }
+        }).catch(function (e) { console.error(e); });
+    </script>
+</body>
+</html>
