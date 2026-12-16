@@ -3,6 +3,8 @@ using FlatRedBall2.Web;
 using MonoGame.Runtime.Browser.WebGL2;
 using PremultiplyBench;
 
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]
+
 #if WASM_AOT
 BenchGame.PlatformName = "Web-AOT";
 #else
