@@ -1,8 +1,7 @@
-// Loads a published FlatRedBall2 web build (MonoGame WebGL2) in headless Chrome on the real GPU
-// (ANGLE d3d11), prints its console output, runs a list of steps, and saves screenshots with a label
-// drawn over the page.
+// Loads a FlatRedBall2 web build (MonoGame WebGL2) in headless Chrome, prints its console output,
+// runs a list of steps, and saves screenshots with a label drawn over the page.
 //
-//   node tools/run-mgweb.mjs <publish wwwroot> <screenshot dir> [options]
+//   node tools/run-mgweb.mjs <publish wwwroot | https URL> <screenshot dir> [options]
 //     --width N --height N   viewport in CSS pixels (default 1280x720)
 //     --dpr N                device pixel ratio (default 1); --mobile also emulates touch
 //     --query "?a=b"         appended to the page URL
@@ -10,6 +9,20 @@
 //     --steps file.json      steps to run (default: wait 8 s, then one shot "mgweb-1.png")
 //     --seconds N            hard cap for the whole run (default 120)
 //     --port N               static server port (default 5291); DevTools uses N+4000
+//     --base path            serve the wwwroot under this URL path (default /), e.g.
+//                            FlatRedBall2/Solitaire for the subpath the site is deployed to. Leave
+//                            off the leading slash: Git Bash rewrites "/x" arguments into Windows paths
+//     --angle NAME           ANGLE backend (default d3d11 on Windows, swiftshader elsewhere);
+//                            swiftshader renders on the CPU, for machines without a GPU
+//     --chrome PATH          Chrome executable (default: CHROME_PATH, else the usual install path)
+//     --boot-check           pass/fail check that the game starts: loads the page with
+//                            ?diag=perf&frames=30, waits for the engine to report those frames
+//                            (window.__frbDiag), saves "boot.png", and exits 1 on an [frb-error]
+//                            line, a page exception, or no frames within --boot-timeout seconds
+//                            (default 90)
+//
+// A URL instead of a wwwroot loads that page directly (no local server); --base and --port's
+// server do not apply.
 //
 // Steps (JSON array, run in order):
 //   { "wait": 1000 }                         milliseconds
@@ -26,39 +39,53 @@
 // kills only what it started.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const positional = [];
 const opt = {};
 for (let i = 0; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
         const key = argv[i].slice(2);
-        if (key === 'mobile') opt.mobile = true; else opt[key] = argv[++i];
+        if (key === 'mobile' || key === 'boot-check') opt[key] = true; else opt[key] = argv[++i];
     }
     else positional.push(argv[i]);
 }
 const [rootArg, outArg] = positional;
-if (!rootArg || !outArg) { console.error('usage: node run-mgweb.mjs <wwwroot> <outdir> [options]'); process.exit(2); }
-const root = path.resolve(rootArg), outDir = path.resolve(outArg);
+if (!rootArg || !outArg) { console.error('usage: node run-mgweb.mjs <wwwroot | URL> <outdir> [options]'); process.exit(2); }
+const liveUrl = /^https?:\/\//.test(rootArg) ? rootArg : null;
+const root = liveUrl ? null : path.resolve(rootArg), outDir = path.resolve(outArg);
 fs.mkdirSync(outDir, { recursive: true });
+const isWindows = process.platform === 'win32';
 const width = Number(opt.width ?? 1280), height = Number(opt.height ?? 720), dpr = Number(opt.dpr ?? 1);
+const bootCheck = !!opt['boot-check'];
 const defaultLabel = opt.label ?? 'MonoGame web';
-const steps = opt.steps ? JSON.parse(fs.readFileSync(opt.steps, 'utf8')) : [{ wait: 8000 }, { shot: 'mgweb-1.png' }];
-const port = Number(opt.port ?? 5291), debugPort = Number(opt.port ?? 5291) + 4000;
-const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const steps = opt.steps ? JSON.parse(fs.readFileSync(opt.steps, 'utf8'))
+    : bootCheck ? [{ waitFor: 'globalThis.__frbDiag', timeout: Number(opt['boot-timeout'] ?? 90) * 1000 }, { shot: 'boot.png' }]
+    : [{ wait: 8000 }, { shot: 'mgweb-1.png' }];
+const query = opt.query ?? (bootCheck ? '?diag=perf&frames=30' : '');
+const port = Number(opt.port ?? 5291), debugPort = port + 4000;
+const base = ('/' + (opt.base ?? '/').replace(/^\/+|\/+$/g, '') + '/').replace('//', '/');
+const angle = opt.angle ?? (isWindows ? 'd3d11' : 'swiftshader');
+const chrome = opt.chrome ?? process.env.CHROME_PATH
+    ?? (isWindows ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'google-chrome');
 const lock = path.join(os.tmpdir(), 'frb-run-mgweb.lock');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mgweb-profile-'));
 const children = [];
+let server;
 
 if (fs.existsSync(lock)) { console.error('another run holds ' + lock); process.exit(2); }
 fs.writeFileSync(lock, String(process.pid));
 process.on('exit', () => {
-    // Synchronous: an async spawn would not run before the process exits, orphaning the server.
-    for (const c of children) { try { spawnSync('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { } }
+    // Synchronous: an async kill would not run before the process exits, orphaning children.
+    for (const c of children) {
+        try {
+            if (isWindows) spawnSync('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' });
+            else process.kill(-c.pid, 'SIGKILL');
+        } catch { }
+    }
     try { fs.unlinkSync(lock); } catch { }
     try { fs.rmSync(profile, { recursive: true, force: true }); } catch { }
 });
@@ -66,44 +93,84 @@ process.on('SIGINT', () => process.exit(130));
 setTimeout(() => { console.error('hard cap reached'); process.exit(3); }, Number(opt.seconds ?? 120) * 1000).unref();
 
 function start(cmd, args) {
-    const c = spawn(cmd, args, { stdio: 'ignore' });
+    // detached on Linux/macOS gives the child its own process group, so exit can kill the whole tree.
+    const c = spawn(cmd, args, { stdio: 'ignore', detached: !isWindows });
     children.push(c);
     try { os.setPriority(c.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { }
     return c;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// A server already on the port would serve some other build.
-let portInUse = false;
-try { await fetch(`http://127.0.0.1:${port}/`); portInUse = true; } catch { }
-if (portInUse) { console.error(`port ${port} is already serving something; pass --port`); process.exit(2); }
+const contentTypes = {
+    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.ogg': 'audio/ogg',
+    '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8',
+};
 
-start('pwsh', ['-NoProfile', '-File', path.join(here, 'serve-static.ps1'), '-Root', root, '-Port', String(port)]);
-for (let i = 0; ; i++) {
-    try { await fetch(`http://127.0.0.1:${port}/index.html`); break; } catch { if (i > 50) throw new Error('server did not start'); await sleep(200); }
+// Static server for the wwwroot, mounted at --base like the deployed site. Anything outside --base
+// is a 404, so a URL that only works at the site root fails here as it would on GitHub Pages.
+function serve() {
+    server = http.createServer((req, res) => {
+        let urlPath;
+        try { urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
+        if (!urlPath.startsWith(base)) { res.writeHead(404).end(); return; }
+        let rel = urlPath.slice(base.length);
+        if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+        const full = path.resolve(root, rel);
+        if (!full.startsWith(root + path.sep) || !fs.existsSync(full) || !fs.statSync(full).isFile()) {
+            console.log('[server] 404 ' + urlPath);
+            res.writeHead(404).end();
+            return;
+        }
+        res.writeHead(200, { 'Content-Type': contentTypes[path.extname(full).toLowerCase()] ?? 'application/octet-stream' });
+        fs.createReadStream(full).pipe(res);
+    });
+    return new Promise((res, rej) => { server.once('error', rej); server.listen(port, '127.0.0.1', res); });
 }
-start(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+
+let pageUrl;
+if (liveUrl) pageUrl = liveUrl + query;
+else {
+    // A server already on the port would serve some other build.
+    try { await serve(); } catch { console.error(`port ${port} is already in use; pass --port`); process.exit(2); }
+    server.unref();
+    pageUrl = `http://127.0.0.1:${port}${base}${query}`;
+}
+
+const angleArgs = angle === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [`--use-angle=${angle}`];
+// Ubuntu 24.04 (GitHub's runner image) blocks the unprivileged user namespaces Chrome's sandbox needs.
+const sandboxArgs = isWindows ? [] : ['--no-sandbox'];
+start(chrome, ['--headless=new', ...sandboxArgs, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', `--window-size=${width},${height}`,
     // A real device scale factor: under Emulation's deviceScaleFactor alone, ResizeObserver's
     // devicePixelContentBoxSize still reports CSS pixels, so MonoGame would size the buffer at 1x.
     `--force-device-scale-factor=${dpr}`,
-    '--use-gl=angle', '--use-angle=d3d11', `--remote-debugging-port=${debugPort}`, 'about:blank']);
+    '--use-gl=angle', ...angleArgs, `--remote-debugging-port=${debugPort}`, 'about:blank']);
 
 let wsUrl;
 for (let i = 0; !wsUrl; i++) {
     try { wsUrl = (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find(t => t.type === 'page')?.webSocketDebuggerUrl; } catch { }
-    if (!wsUrl) { if (i > 50) throw new Error('chrome did not start'); await sleep(200); }
+    if (!wsUrl) { if (i > 100) throw new Error('chrome did not start'); await sleep(200); }
 }
 const ws = new WebSocket(wsUrl);
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
 let nextId = 1;
 const pending = new Map();
+const failures = [];
 ws.onmessage = ev => {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
-    if (msg.method === 'Runtime.consoleAPICalled')
-        console.log(`[${msg.params.type}] ` + msg.params.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 3000));
-    if (msg.method === 'Runtime.exceptionThrown') console.log('[page-exception] ' + JSON.stringify(msg.params.exceptionDetails).slice(0, 3000));
+    if (msg.method === 'Runtime.consoleAPICalled') {
+        const text = msg.params.args.map(a => a.value ?? a.description ?? '').join(' ');
+        console.log(`[${msg.params.type}] ` + text.slice(0, 3000));
+        if (text.includes('[frb-error]')) failures.push(text.slice(0, 500));
+    }
+    if (msg.method === 'Runtime.exceptionThrown') {
+        const details = JSON.stringify(msg.params.exceptionDetails).slice(0, 3000);
+        console.log('[page-exception] ' + details);
+        failures.push('page exception: ' + details.slice(0, 500));
+    }
 };
 const send = (method, params = {}) => new Promise(res => { const id = nextId++; pending.set(id, res); ws.send(JSON.stringify({ id, method, params })); });
 const evaluate = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
@@ -120,13 +187,20 @@ await send('Runtime.enable');
 await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile: !!opt.mobile });
 if (opt.mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html${opt.query ?? ''}` });
+console.log('[driver] loading ' + pageUrl);
+await send('Page.navigate', { url: pageUrl });
 
+let waitTimedOut = false;
 for (const s of steps) {
+    if (bootCheck && failures.length) break;
     if (s.wait !== undefined) await sleep(s.wait);
     else if (s.waitFor !== undefined) {
         const end = Date.now() + (s.timeout ?? 30000);
-        while (!(await evaluate(s.waitFor))) { if (Date.now() > end) { console.log('[driver] waitFor timed out: ' + s.waitFor); break; } await sleep(250); }
+        while (!(await evaluate(s.waitFor))) {
+            if (bootCheck && failures.length) break;
+            if (Date.now() > end) { console.log('[driver] waitFor timed out: ' + s.waitFor); waitTimedOut = true; break; }
+            await sleep(250);
+        }
     }
     else if (s.shot !== undefined) await shot(s.shot, s.label ?? defaultLabel);
     else if (s.click !== undefined) {
@@ -151,5 +225,15 @@ for (const s of steps) {
     else if (s.eval !== undefined) console.log('[driver] eval ' + JSON.stringify(await evaluate(s.eval)));
     else if (s.reload) await send('Page.reload', {});
     else if (s.resize !== undefined) await send('Emulation.setDeviceMetricsOverride', { width: s.resize[0], height: s.resize[1], deviceScaleFactor: dpr, mobile: !!opt.mobile });
+}
+
+if (bootCheck) {
+    if (waitTimedOut) failures.push('the game did not report running frames in time');
+    if (failures.length) {
+        try { await shot('boot-failed.png', 'BOOT FAILED'); } catch { }
+        for (const f of failures) console.error('::error::boot check failed: ' + f);
+        process.exit(1);
+    }
+    console.log('[driver] boot check passed: ' + JSON.stringify(await evaluate('globalThis.__frbDiag')).slice(0, 300));
 }
 process.exit(0);

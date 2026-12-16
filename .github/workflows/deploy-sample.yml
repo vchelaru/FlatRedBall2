@@ -62,30 +62,33 @@ jobs:
           test -f publish/wwwroot/_monogame/monogame-web-host.js
           test -f publish/wwwroot/_content/FlatRedBall2.Web/frb-web.js
 
-      - name: Diagnose published content (TEMP)
-        shell: bash
-        run: |
-          echo "=== publish/wwwroot/Content (final, deployed) ==="
-          find publish/wwwroot/Content -type f 2>/dev/null | sort || echo "(no Content/ dir)"
-          echo
-          echo "=== source wwwroot/Content (where MGCB writes) ==="
-          find ${{ env.SAMPLE_ROOT }}/${{ inputs.sample }}.Web/wwwroot/Content -type f 2>/dev/null | sort || echo "(empty)"
-
       # No base-href rewrite: the page and MonoGame's host use relative URLs, so the site works
       # under the /FlatRedBall2/<sample>/ GitHub Pages subpath as published.
 
-      - name: Add .nojekyll
+      # deploy-id.txt lets the post-deploy check tell this deploy from the one GitHub Pages served before.
+      - name: Add .nojekyll and deploy id
         shell: bash
-        run: touch publish/wwwroot/.nojekyll
+        run: |
+          touch publish/wwwroot/.nojekyll
+          echo "${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}" > publish/wwwroot/deploy-id.txt
 
-      # peaceiris/actions-gh-pages does `git add` inside the publish dir, which honors any
-      # .gitignore files it finds. The source projects keep a wwwroot/Content/.gitignore to
-      # exclude copied and generated content from source control — that file gets copied into publish/ and
-      # would silently strip every asset from the deploy. Remove all .gitignore files from
-      # publish/ before handing off.
-      - name: Strip .gitignore files from publish output
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Everything below checks publish/wwwroot exactly as it will be deployed, so nothing may
+      # change that folder after these steps. The host aborts startup on the first manifest entry
+      # it cannot download. A .gitignore in the folder also fails: peaceiris/actions-gh-pages runs
+      # `git add` there, which would drop files the manifest lists.
+      - name: Check every content manifest entry ships
         shell: bash
-        run: find publish/wwwroot -name .gitignore -delete
+        run: node tools/check-web-manifest.mjs publish/wwwroot
+
+      # Served under the same subpath as GitHub Pages. SwiftShader: the runner has no GPU.
+      - name: Boot check (local)
+        shell: bash
+        run: node tools/run-mgweb.mjs publish/wwwroot boot-local --boot-check --base FlatRedBall2/${{ inputs.sample }} --angle swiftshader --boot-timeout 120 --seconds 180
 
       - name: Deploy to gh-pages/${{ inputs.sample }}
         uses: peaceiris/actions-gh-pages@v4
@@ -96,3 +99,35 @@ jobs:
           destination_dir: ${{ inputs.sample }}
           keep_files: true
           commit_message: 'Deploy ${{ inputs.sample }} (${{ github.sha }})'
+
+      # GitHub Pages builds the gh-pages push asynchronously: wait (10 minutes at most) until the
+      # live site serves this deploy's id, then boot it. The page's other files can trail the id
+      # briefly on the CDN, so a failed boot is retried a few times before the job fails.
+      - name: Boot check (live)
+        shell: bash
+        run: |
+          url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/${{ inputs.sample }}/"
+          want="$(cat publish/wwwroot/deploy-id.txt)"
+          for i in $(seq 1 60); do
+            got="$(curl -fsSL "${url}deploy-id.txt?t=$(date +%s%N)" || true)"
+            [ "$got" = "$want" ] && break
+            [ "$i" = 60 ] && { echo "::error::$url did not serve deploy $want within 10 minutes (got '$got')"; exit 1; }
+            sleep 10
+          done
+          echo "live site serves deploy $want"
+          for attempt in 1 2 3; do
+            node tools/run-mgweb.mjs "$url" boot-live --boot-check --angle swiftshader --boot-timeout 120 --seconds 180 && exit 0
+            echo "boot attempt $attempt failed"; sleep 30
+          done
+          exit 1
+
+      - name: Upload boot check screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-check-${{ inputs.sample }}
+          path: |
+            boot-local
+            boot-live
+          if-no-files-found: ignore
+          retention-days: 7

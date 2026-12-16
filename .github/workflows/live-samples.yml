@@ -1,0 +1,66 @@
+name: Live samples
+
+# Nightly boot check of every deployed web sample on GitHub Pages. A failure opens an issue per
+# sample, or comments on that sample's open one. Runs only on the schedule or by hand.
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+jobs:
+  boot:
+    name: Boot ${{ matrix.sample }} (live)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # deploy-sample.yml's samples, without the diagnostics spikes.
+        sample: [IGB4, Mahjong, PlatformKing, ShmupSpace, Solitaire]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Boot check
+        id: boot
+        run: |
+          url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/${{ matrix.sample }}/"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          node tools/run-mgweb.mjs "$url" boot --boot-check --angle swiftshader --boot-timeout 120 --seconds 180 2>&1 | tee boot.log
+
+      - name: Open or update the issue
+        if: failure() && steps.boot.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAMPLE: ${{ matrix.sample }}
+          URL: ${{ steps.boot.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Live web sample fails to boot: $SAMPLE"
+          errors="$(grep -E '\[frb-error\]|::error::|\[page-exception\]|hard cap' boot.log | sed 's/^::error:://' | head -20)"
+          [ -n "$errors" ] || errors="$(tail -20 boot.log)"
+          body="$(printf '%s did not boot in the nightly check.\n\n```\n%s\n```\n\nRun: %s' "$URL" "$errors" "$RUN_URL")"
+          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-${{ matrix.sample }}
+          path: boot
+          if-no-files-found: ignore
+          retention-days: 7

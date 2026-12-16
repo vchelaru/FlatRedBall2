@@ -30,7 +30,7 @@
   <!--
     Raw runtime-loaded assets (JSON, PNG, .achx) must live in the project's PHYSICAL wwwroot/Content/
     so they are static web assets, which MonoGame's web host copies into the browser file system
-    before Main runs. The copied tree is gitignored via wwwroot/Content/.gitignore.
+    before Main runs. The copied tree is gitignored by the repo root .gitignore.
   -->
   <ItemGroup>
     <_CommonRawAssets Include="..\ShmupSpace.Common\Content\**\*.*"
