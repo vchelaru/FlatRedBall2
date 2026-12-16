@@ -5,7 +5,7 @@ namespace FlatRedBall.AnimationChain;
 
 /// <summary>
 /// Converts <c>AnimationEditorCommon</c>'s renderer-agnostic <see cref="PixelRectangle"/>
-/// to MonoGame/KNI's <see cref="Rectangle"/> for use with <see cref="Microsoft.Xna.Framework.Graphics.SpriteBatch"/>.
+/// to MonoGame's <see cref="Rectangle"/> for use with <see cref="Microsoft.Xna.Framework.Graphics.SpriteBatch"/>.
 /// </summary>
 public static class PixelRectangleExtensions
 {

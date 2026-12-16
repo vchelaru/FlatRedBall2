@@ -6,7 +6,7 @@ namespace FlatRedBall2.IO;
 /// The slice of the browser's <c>localStorage</c> that <see cref="BrowserStorageBackend"/> needs:
 /// synchronous and string-only, mirroring the Web Storage API. A seam so the backend runs under
 /// plain .NET in tests; the real implementation is a thin JavaScript-interop wrapper in
-/// <c>FlatRedBall2.BlazorGL</c>.
+/// <c>FlatRedBall2.Web</c>.
 /// <para>
 /// Any failure (storage blocked, quota exceeded) must surface as an <see cref="IOException"/>, with
 /// the failed <see cref="SetItem"/> leaving the previous value in place.

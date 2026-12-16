@@ -6,8 +6,7 @@ using Microsoft.Xna.Framework.Content;
 namespace FlatRedBall2;
 
 /// <summary>
-/// KNI <see cref="ContentManager"/> that can unload a single asset. KNI keeps one flat disposable
-/// list per manager and has no <c>UnloadAsset</c>, so this owns its own cache: each load records
+/// <see cref="ContentManager"/> that can unload a single asset. It owns its own cache: each load records
 /// the disposables it creates into that asset's own set via <c>ReadAsset</c>'s callback.
 /// External references inside an asset load through <see cref="Load{T}"/> and get their own
 /// entry, so unloading a parent never disposes a child it shares with another asset.
@@ -51,7 +50,7 @@ internal class UnloadableContentManager : ContentManager
                 return hit;
         }
 
-        // No lock across ReadAsset: KNI supports loading from several threads, and external
+        // No lock across ReadAsset: loads can run on several threads, and external
         // references re-enter Load. Each load records into its own set, so callbacks from
         // concurrent loads can't land in the wrong asset.
         var disposables = new HashSet<IDisposable>();
@@ -71,7 +70,7 @@ internal class UnloadableContentManager : ContentManager
                     d.Dispose();
                 return raced;
             }
-            // A cached asset of a different T is replaced (as KNI's own Load does), but its
+            // A cached asset of a different T is replaced (as ContentManager.Load does), but its
             // disposables stay on the entry so UnloadAsset still releases them.
             entry.Asset = result;
             entry.Disposables.UnionWith(disposables);
@@ -109,6 +108,6 @@ internal class UnloadableContentManager : ContentManager
         base.Unload();
     }
 
-    // Same key KNI's own Load uses: forward slashes, compared case-insensitively.
+    // Same key ContentManager.Load uses: forward slashes, compared case-insensitively.
     private static string NormalizeKey(string assetName) => assetName.Replace('\\', '/');
 }

@@ -7,7 +7,7 @@ namespace FlatRedBall2.IO;
 
 /// <summary>
 /// Keeps data in the browser's <c>localStorage</c> (through <see cref="IBrowserStorageApi"/>), which
-/// survives reloads and browser restarts. Installed automatically by the BlazorGL host.
+/// survives reloads and browser restarts. Installed automatically by <c>FlatRedBall2.Web</c>.
 /// <para>
 /// Gotchas: <c>localStorage</c> holds strings only, so bytes are stored as base64 (about 33% larger),
 /// and the browser caps it at roughly 5 MiB per origin, shared by every page on that origin. A write

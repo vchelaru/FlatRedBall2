@@ -46,9 +46,8 @@ public class TileMap
     private float _y;
 
     // Test seam — and the layer that routes TMX reads through TitleContainer instead of File.IO,
-    // so the same code path works on backends without a filesystem (KNI Blazor / WASM).
-    // TitleContainer.OpenStream resolves relative paths against the title location on every
-    // backend: the working directory on DesktopGL, an HTTP fetch on Blazor.
+    // so desktop and web share one code path. TitleContainer.OpenStream resolves relative
+    // paths against the title location on every platform.
     internal static Func<string, GraphicsDevice, Tilemap> TmxLoader { get; set; } = DefaultTmxLoader;
 
     // Cache for resource streams (textures, TSX files) keyed by resolved path.
@@ -287,7 +286,7 @@ public class TileMap
 
     // Reused while the delta is unchanged (the usual fixed-timestep case): the MGEx renderer only
     // reads ElapsedGameTime, and GameTime is a class, so a fresh instance per frame would allocate
-    // on the hot path. Rebuilt via the constructor because KNI's ElapsedGameTime setter is not public.
+    // on the hot path. Rebuilt via the constructor when the delta changes.
     private Microsoft.Xna.Framework.GameTime _animationGameTime = new();
     private float _animationDeltaSeconds = float.NaN;
 

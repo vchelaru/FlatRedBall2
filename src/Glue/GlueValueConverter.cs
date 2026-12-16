@@ -245,14 +245,10 @@ internal static class GlueValueConverter
     /// </summary>
     /// <remarks>
     /// Reading these off <c>Color</c>'s static properties would be far shorter, but reflection over
-    /// a type in another assembly is not trim-safe, and rooting it by attribute fails too: the
-    /// backing assembly is <c>MonoGame.Framework</c> on desktop and an <c>nkast.Xna.Framework</c>
-    /// assembly on the web target, so no single <c>DynamicDependency</c> resolves on both. Under
-    /// trimming the table would come back empty and every named colour would silently fall back to
+    /// a type in another assembly is not trim-safe. Under trimming the table would come back empty and every named colour would silently fall back to
     /// the engine default — a failure visible only after publish.
-    /// <para>The list is the XNA standard set, which both backends implement. Backend-specific names
-    /// are deliberately excluded: one that exists on only one of them breaks that target's build,
-    /// and Glue never writes them. A name outside this list converts to nothing and warns, which is
+    /// <para>The list is the XNA standard set. Names outside it are deliberately excluded: Glue never
+    /// writes them. A name outside this list converts to nothing and warns, which is
     /// loud and fixable — extend the list rather than reaching back for reflection.</para>
     /// </remarks>
     private static Dictionary<string, XnaColor> BuildNamedColors() =>

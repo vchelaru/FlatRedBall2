@@ -97,8 +97,8 @@ public class AnimationChainListSave
     /// Loads a .achx (XML) or .achj (JSON) file — dialect chosen by <paramref name="filePath"/>'s
     /// extension, so callers don't need their own <c>.achj</c>-vs-<c>.achx</c> branch (#887).
     /// Production code should prefer <c>ContentLoader.LoadAnimationChainList(path)</c>, which
-    /// routes the read through the service's stream seam (TitleContainer on DesktopGL, HTTP
-    /// fetch on Blazor). This overload exists for tooling and tests that work without a
+    /// routes the read through the service's stream seam (TitleContainer on every
+    /// platform). This overload exists for tooling and tests that work without a
     /// <c>ContentLoader</c>.
     /// </summary>
     /// <param name="filePath">Path to the file, interpreted by <paramref name="streamProvider"/>.
