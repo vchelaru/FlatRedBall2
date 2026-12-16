@@ -23,10 +23,11 @@
     `gumcli convert-to-json` — source-generated System.Text.Json, no
     reflection, smaller/faster to parse than XML (see #814).
 
-    Web needs the bundle — loose .ganj animation files can't be
-    enumerated over HTTP, so animations silently don't load in loose
-    mode on WASM. Flip to loose for desktop authoring when you want
-    Gum-editor round-trip + FRB2 hot reload on the raw files.
+    Loose mode also runs on the web: MonoGame copies wwwroot/Content into
+    the browser file system before Main. The bundle is the default because
+    it is one download instead of one per file. Flip to loose for desktop
+    authoring when you want Gum-editor round-trip + FRB2 hot reload on the
+    raw files.
 
     See frb-skills/gum-packaging/SKILL.md for the full story.
     ================================================================
