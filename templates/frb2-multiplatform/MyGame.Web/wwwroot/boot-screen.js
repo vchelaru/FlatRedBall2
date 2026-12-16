@@ -1,41 +1,28 @@
-// FlatRedBall2.BlazorGL pre-boot loading screen. Opt in with one <script> in index.html, placed
-// BEFORE _framework/blazor.webassembly.js (it has to be installed before the runtime download
+// FlatRedBall2.Web pre-boot loading screen. Opt in with one classic <script> in index.html, placed
+// BEFORE the module that starts the game (it has to be installed before the runtime download
 // starts to count it). It injects its own DOM and CSS, so index.html carries no markup.
 //
 // What it shows: the logo, an indeterminate bar, and "Loading" with the running size of the
-// _framework/ download. There is deliberately no status text for engine init: it runs as one
-// synchronous block, so the browser could not repaint a changing line while it ran. The bar
-// animates with a transform, which keeps moving while the main thread is busy. Nothing in
-// Content/ is counted; frb-host.js prefetches that concurrently and it is not what the player is
-// waiting on.
+// _framework/ download. The bar animates with a transform, which keeps moving while the main
+// thread is busy in engine init.
 //
 // Safety rules this file follows, all of them load-bearing:
-//   - It chains window.frbBeforeTick and never replaces it, in either load order (see
-//     installBeforeTickChain), so a page hook keeps working.
-//   - It removes itself after the game has completed a couple of frames, and on timers if the
-//     frame signal never arrives, so a stale copy cannot cover a working game.
-//   - It asks the host (frb-host.js, through window.frbSkipTick) to skip the first tick, so the
-//     browser paints the screen before the engine's synchronous init blocks the thread. A host
-//     that never asks simply does not skip.
+//   - It removes itself when the game reports its first frame (frb-web.js calls
+//     window.frbBootFirstFrame), and on a timer if that never arrives, so a stale copy cannot
+//     cover a working game.
 //   - It never asks for a click: the game's own click-to-start stays the only audio gate.
 //   - A boot failure stays on screen with a short message and a Reload button (see the comment
 //     in createView for why it is manual) instead of hanging, and the console
 //     gets one "[frb-boot-screen] boot failure: rule=... url=... status=..." line naming why.
 //     Only files the runtime cannot start without count (see classifyFrameworkUrl), and nothing
-//     latches once a frame has completed.
+//     latches once a frame has been drawn.
 //
-// This file is yours when vendored (like frb-host.js). There is no customization API; to change
-// the look, edit the CSS in createView.
+// This file is yours when vendored. There is no customization API; to change the look, edit the
+// CSS in createView.
 (function (root) {
     'use strict';
 
-    // Completed game ticks before the screen goes away. The first real tick builds the Game and
-    // runs all engine and Gum init synchronously, so a completed tick means a frame has been drawn.
-    // A tick the host skipped (see skipTick) draws nothing and does not count.
-    var FRAMES_BEFORE_HIDE = 2;
-    // The host loop is up (window.theInstance exists) but frbBeforeTick never reached us.
-    var HOST_GRACE_MS = 5000;
-    // Nothing happened at all, e.g. frb-host.js was never loaded. Long enough for a slow
+    // Nothing happened at all, e.g. frb-web.js was never loaded. Long enough for a slow
     // connection pulling a large AOT runtime.
     var MAX_VISIBLE_MS = 600000;
     var POLL_MS = 100;
@@ -45,8 +32,8 @@
     // Network-level failures of a _framework/ GET are retried this many times before the boot is
     // reported as failed. Chromium fails a request bound to an HTTP/2 session that is going away
     // (a certificate-verifier rebuild, common in a freshly launched browser) with ERR_FAILED and
-    // never retries it itself, and Blazor's loader does not either (#1467). Only pages that load
-    // this file get the retry; without boot-screen.js Blazor sees the first failure.
+    // never retries it itself, and the .NET loader does not either (#1467). Only pages that load
+    // this file get the retry; without boot-screen.js the loader sees the first failure.
     var FRAMEWORK_FETCH_RETRIES = 1;
 
     function formatBytes(n) {
@@ -60,7 +47,7 @@
         catch (e) { return false; }
     }
 
-    var ESSENTIAL = [/\.(wasm|dll)$/i, /\/dotnet(\.[^\/]*)?\.js$/i, /\/blazor\.webassembly(\.[^\/]*)?\.js$/i, /\/blazor\.boot\.json$/i];
+    var ESSENTIAL = [/\.(wasm|dll)$/i, /\/dotnet(\.[^\/]*)?\.js$/i];
 
     // 'none' for anything outside _framework/, 'essential' for what the runtime cannot start
     // without, 'optional' for the rest (symbols, source maps, dev-server and hot-reload helpers,
@@ -83,7 +70,7 @@
         return text;
     }
 
-    // env: { now(): ms, onHide(): void, log(level, message): void, onSkip(): void }. Pure state machine; the DOM
+    // env: { now(): ms, onHide(): void, log(level, message): void }. Pure state machine; the DOM
     // and timers live in start().
     function createController(env) {
         var c = {
@@ -92,9 +79,7 @@
             failure: null,
             hidden: false,
             dirty: true,
-            beforeTickCalls: 0,
-            skippedTicks: 0,
-            hostReadyAt: null,
+            firstFrameSeen: false,
             startedAt: env.now()
         };
         var log = env.log || function () { };
@@ -106,24 +91,20 @@
             c.dirty = true;
         };
 
-        // Real (non-skipped) ticks that have finished, as of the current frbBeforeTick. Call N means
-        // N-1 ticks have been through the host loop, and skipped ones drew nothing.
-        function completedTicks() { return Math.max(0, c.beforeTickCalls - 1 - c.skippedTicks); }
-
-        // A failure sticks: neither the frame count nor the timers dismiss it. The exception is a
-        // failure reported after a real tick has completed: the game is running, so it is logged
-        // and dropped. (The first real tick that throws reports before the next frbBeforeTick, so
-        // it still latches.) rule is a short id; info optionally has url, status and message.
+        // A failure sticks: neither the first-frame signal nor the timer dismisses it. The
+        // exception is a failure reported after a frame was drawn: the game is running, so it is
+        // logged and dropped. rule is a short id; info optionally has url, status and message.
         c.fail = function (rule, info) {
-            if (c.hidden || c.failed) return;
+            if (c.failed) return;
             rule = rule || 'unknown';
-            if (completedTicks() >= 1) {
+            if (c.firstFrameSeen) {
                 if (!ignoredOnce[rule]) {
                     ignoredOnce[rule] = true;
                     log('warn', 'boot failure ignored, game already running: ' + describe(rule, info));
                 }
                 return;
             }
+            if (c.hidden) return;
             c.failed = true;
             c.failure = { rule: rule, url: info && info.url, status: info && info.status, message: info && info.message };
             c.dirty = true;
@@ -142,72 +123,18 @@
             env.onHide();
         };
 
-        // One call per frbBeforeTick, which runs before that frame's TickDotNet. So call N means
-        // N-1 ticks have gone through the host loop.
-        c.beforeTick = function () {
-            if (c.hidden) return;
-            c.beforeTickCalls++;
-            if (!c.failed && completedTicks() >= FRAMES_BEFORE_HIDE) c.hide();
+        // The game drew its first frame. A failure already on screen stays.
+        c.firstFrame = function () {
+            c.firstFrameSeen = true;
+            if (!c.failed) c.hide();
         };
 
-        // Asked by the host once per frame, right after frbBeforeTick. True exactly once, on the
-        // first frame: the host then skips that frame's TickDotNet, so the browser gets a frame to
-        // paint this screen's latest state before init blocks the thread. onSkip lets the DOM side
-        // render synchronously, because the poll timer cannot run once init starts.
-        c.skipTick = function () {
-            if (c.hidden || c.failed || c.skippedTicks > 0 || c.beforeTickCalls !== 1) return false;
-            c.skippedTicks = 1;
-            if (env.onSkip) env.onSkip();
-            return true;
-        };
-
-        // probe: { hostReady: bool, errorUiVisible: bool }
-        c.poll = function (probe) {
-            if (c.hidden) return;
-            var now = env.now();
-            if (probe.errorUiVisible && completedTicks() < 1) c.fail('blazor-error-ui', { message: probe.errorUiText });
-            if (c.failed) return;
-            if (probe.hostReady && c.hostReadyAt === null) c.hostReadyAt = now;
-            if (c.hostReadyAt !== null && c.beforeTickCalls === 0 && now - c.hostReadyAt > HOST_GRACE_MS) c.hide();
-            else if (now - c.startedAt > MAX_VISIBLE_MS) c.hide();
+        c.poll = function () {
+            if (c.hidden || c.failed) return;
+            if (env.now() - c.startedAt > MAX_VISIBLE_MS) c.hide();
         };
 
         return c;
-    }
-
-    // Makes win.frbBeforeTick call onTick and then whatever the page assigns to it, whether the
-    // page assigns before or after this runs. A setter keeps the assignment from replacing us;
-    // the re-entrancy guard stops the common "prev = window.frbBeforeTick; window.frbBeforeTick =
-    // function () { prev(); ... }" pattern from recursing into itself. Returns a function that
-    // puts a plain property back.
-    function installBeforeTickChain(win, onTick) {
-        var user = win.frbBeforeTick;
-        var busy = false;
-        var wrapper = function () {
-            if (busy) return;
-            busy = true;
-            try {
-                onTick();
-                if (typeof user === 'function') return user.apply(this, arguments);
-            } finally {
-                busy = false;
-            }
-        };
-        try {
-            Object.defineProperty(win, 'frbBeforeTick', {
-                configurable: true,
-                enumerable: true,
-                get: function () { return wrapper; },
-                set: function (fn) { user = fn; }
-            });
-        } catch (e) {
-            return function () { };
-        }
-        return function restore() {
-            Object.defineProperty(win, 'frbBeforeTick', {
-                configurable: true, enumerable: true, writable: true, value: user
-            });
-        };
     }
 
     function isGetRequest(input, init) {
@@ -286,7 +213,7 @@
             '#frb-boot-screen .frb-bar{width:56%;max-width:340px;height:4px;border-radius:2px;margin-top:28px;' +
             'overflow:hidden;position:relative;background:#2a2a2a}' +
             // transform, not left: a transform animation keeps moving while the main thread is
-            // busy inside the engine's synchronous init.
+            // busy inside engine init.
             '#frb-boot-screen .frb-fill{position:absolute;top:0;left:0;height:100%;width:35%;background:#e3141a;' +
             'border-radius:2px;will-change:transform;animation:frb-boot-slide 1.4s ease-in-out infinite}' +
             '@keyframes frb-boot-slide{from{transform:translateX(-100%)}to{transform:translateX(286%)}}' +
@@ -341,8 +268,8 @@
         // launched browser rebuilds its certificate verifier several times in its first few
         // seconds. When that happens Chromium makes every current HTTP/2 session go away, and the
         // requests still queued in the session waiting for a stream id (a server allows about 100
-        // concurrent streams, Blazor requests every _framework/ file at once) fail with that error.
-        // Blazor's loader does not retry a failed fetch, so the runtime never starts. It is common
+        // concurrent streams, the loader requests every _framework/ file at once) fail with that error.
+        // The .NET loader does not retry a failed fetch, so the runtime never starts. It is common
         // on a Debug dev server over https (~270 requests), rarer on a Release publish (~120
         // requests), and needs an HTTP/2 host plus a browser that started moments before the page
         // loaded.
@@ -393,7 +320,6 @@
         var doc = win.document;
         var view = createView(doc, function () { win.location.reload(); });
 
-        var restoreChain = function () { };
         var restoreFetch = function () { };
         var timer = 0;
         var controller = createController({
@@ -401,16 +327,10 @@
                 try { win.console[level]('[frb-boot-screen] ' + message); } catch (e) { }
             },
             now: function () { return win.performance && win.performance.now ? win.performance.now() : Date.now(); },
-            // Called as the host skips the first tick: paint the latest byte count now, since the
-            // poll timer cannot run once the engine's synchronous init starts.
-            onSkip: function () {
-                if (controller.dirty) { controller.dirty = false; view.render(controller); }
-            },
             onHide: function () {
                 win.clearInterval(timer);
                 win.removeEventListener('error', onError, true);
                 restoreFetch();
-                restoreChain();
                 view.remove();
             }
         });
@@ -423,7 +343,6 @@
             else if (kind === 'optional') controller.note('script-error', { url: src, message: e.message });
         }
 
-        restoreChain = installBeforeTickChain(win, controller.beforeTick);
         restoreFetch = installFetchCounter(win, {
             onBytes: controller.addBytes,
             onFail: controller.fail,
@@ -431,19 +350,14 @@
         }, function () { return !controller.hidden; });
         win.addEventListener('error', onError, true);
 
-        // Asked by frb-host.js once per frame; true only for the first one.
-        win.frbSkipTick = controller.skipTick;
-        // Called from the engine through Pages/Index.razor.cs; no-ops once the screen is gone.
+        // Both called by frb-web.js from the MonoGame host's onFirstFrame/onError callbacks;
+        // no-ops once the screen is gone.
+        win.frbBootFirstFrame = controller.firstFrame;
         win.frbBootFailed = function (message) { controller.fail('frbBootFailed', { message: message }); };
 
         view.render(controller);
         timer = win.setInterval(function () {
-            var errorUi = doc.getElementById('blazor-error-ui');
-            controller.poll({
-                hostReady: !!win.theInstance,
-                errorUiVisible: !!errorUi && win.getComputedStyle(errorUi).display !== 'none',
-                errorUiText: errorUi ? (errorUi.textContent || '').replace(/\s+/g, ' ').trim() : ''
-            });
+            controller.poll();
             if (!controller.hidden && controller.dirty) {
                 controller.dirty = false;
                 view.render(controller);
@@ -459,9 +373,8 @@
         classifyFrameworkUrl: classifyFrameworkUrl,
         createController: createController,
         createView: createView,
-        installBeforeTickChain: installBeforeTickChain,
         installFetchCounter: installFetchCounter,
-        constants: { FRAMES_BEFORE_HIDE: FRAMES_BEFORE_HIDE, HOST_GRACE_MS: HOST_GRACE_MS, MAX_VISIBLE_MS: MAX_VISIBLE_MS }
+        constants: { MAX_VISIBLE_MS: MAX_VISIBLE_MS }
     };
 
     // Under node (the repo's Packaging tests) the file is a module and does not touch a page.

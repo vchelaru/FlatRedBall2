@@ -3,7 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices.JavaScript;
 using FlatRedBall2.IO;
 
-namespace GameNamespace.BlazorGL;
+namespace GameNamespace.Web;
 
 /// <summary>
 /// The browser's <c>window.localStorage</c> as an <see cref="IBrowserStorageApi"/>. All logic lives in
@@ -13,7 +13,7 @@ namespace GameNamespace.BlazorGL;
 /// </summary>
 /// <remarks>
 /// Synchronous <c>[JSImport]</c> with the <c>globalThis.</c> prefix needs no JavaScript file. Do not
-/// replace these with <c>IJSRuntime</c> calls: the game loop runs inside a JS animation frame, and
+/// replace these with async interop calls: the game loop runs inside a JS animation frame, and
 /// blocking on an async interop call from there can report failure for a write that landed.
 /// </remarks>
 public sealed partial class LocalStorageApi : IBrowserStorageApi

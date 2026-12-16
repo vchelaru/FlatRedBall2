@@ -18,18 +18,18 @@ public class TemplatePackageReferenceTests
 
         Regex.IsMatch(csproj, @"<PackageReference\s+Include=""Apos\.Shapes""")
             .ShouldBeFalse(
-                "Desktop templates must not pin Apos.Shapes; version flows transitively from FlatRedBall2.Kni.");
+                "Desktop templates must not pin Apos.Shapes; version flows transitively from FlatRedBall2.MonoGame.");
     }
 
     [Fact]
-    public void BlazorGLTemplate_DoesNotPinAposShapesKni()
+    public void WebTemplate_DoesNotPinAposShapes()
     {
         var csproj = File.ReadAllText(
-            Path.Combine(RepoRoot, "templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj"));
+            Path.Combine(RepoRoot, "templates/frb2-multiplatform/MyGame.Web/MyGame.Web.csproj"));
 
-        Regex.IsMatch(csproj, @"<PackageReference\s+Include=""Apos\.Shapes\.KNI""")
+        Regex.IsMatch(csproj, @"<PackageReference\s+Include=""Apos\.Shapes""")
             .ShouldBeFalse(
-                "BlazorGL templates must not pin Apos.Shapes.KNI; version flows transitively from FlatRedBall2.Kni.");
+                "The web template must not pin Apos.Shapes; version flows transitively from FlatRedBall2.MonoGame.");
     }
 
     // Visual Studio picks the first project in the .slnx as the default startup project, so a

@@ -95,7 +95,7 @@
         // exception is a failure reported after a frame was drawn: the game is running, so it is
         // logged and dropped. rule is a short id; info optionally has url, status and message.
         c.fail = function (rule, info) {
-            if (c.hidden || c.failed) return;
+            if (c.failed) return;
             rule = rule || 'unknown';
             if (c.firstFrameSeen) {
                 if (!ignoredOnce[rule]) {
@@ -104,6 +104,7 @@
                 }
                 return;
             }
+            if (c.hidden) return;
             c.failed = true;
             c.failure = { rule: rule, url: info && info.url, status: info && info.status, message: info && info.message };
             c.dirty = true;

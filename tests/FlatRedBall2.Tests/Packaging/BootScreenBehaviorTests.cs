@@ -6,14 +6,14 @@ using Xunit;
 
 namespace FlatRedBall2.Tests.Packaging;
 
-// boot-screen.js is plain browser JS with its decision logic (frame counting, failsafe timers,
-// frbBeforeTick chaining, _framework byte counting) separated from the DOM, and it exports that
+// boot-screen.js is plain browser JS with its decision logic (first-frame hiding, the failsafe
+// timer, _framework byte counting) separated from the DOM, and it exports that
 // logic as a node module when loaded outside a page. These tests run it under node, which the CI
 // runner has; a machine without node fails here rather than silently skipping the coverage.
 public class BootScreenBehaviorTests
 {
     private static string BootScreenPath => Path.Combine(
-        TemplatePackageReferenceTests.RepoRootForTests, "src", "FlatRedBall2.BlazorGL", "wwwroot", "boot-screen.js");
+        TemplatePackageReferenceTests.RepoRootForTests, "src", "FlatRedBall2.Web", "wwwroot", "boot-screen.js");
 
     private static string RunNode(string script)
     {
@@ -42,148 +42,57 @@ public class BootScreenBehaviorTests
         }
     }
 
-    private static string RunNodeRaw(string script, string hostPath)
-    {
-        var scriptPath = Path.Combine(Path.GetTempPath(), $"frb-host-{Guid.NewGuid():N}.js");
-        File.WriteAllText(scriptPath, script);
-        try
-        {
-            var startInfo = new ProcessStartInfo("node", $"\"{scriptPath}\"")
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            startInfo.Environment["HOST_PATH"] = hostPath;
-            using var process = Process.Start(startInfo)!;
-            var stdout = process.StandardOutput.ReadToEnd();
-            var stderr = process.StandardError.ReadToEnd();
-            process.WaitForExit();
-            process.ExitCode.ShouldBe(0, stderr);
-            return stdout;
-        }
-        finally
-        {
-            File.Delete(scriptPath);
-        }
-    }
-
     [Fact]
-    public void InstallBeforeTickChain_PageAssignsHookAfterInstall_RunsBothAndKeepsPageHook()
+    public void Controller_FirstFrame_HidesTheScreenOnce()
     {
-        // Pattern B pages assign window.frbBeforeTick in an inline script after frb-host.js, i.e.
-        // after this file installed itself. A plain property would be replaced and the screen
-        // would never see a frame.
-        var result = RunNode(@"
-            const win = {}; let ours = 0, theirs = 0;
-            b.installBeforeTickChain(win, () => ours++);
-            win.frbBeforeTick = () => theirs++;
-            win.frbBeforeTick(); win.frbBeforeTick();
-            out({ ours, theirs });");
-
-        result.ShouldBe("{\"ours\":2,\"theirs\":2}");
-    }
-
-    [Fact]
-    public void InstallBeforeTickChain_PageHookPresentBeforeInstall_StillRuns()
-    {
-        var result = RunNode(@"
-            let ours = 0, theirs = 0;
-            const win = { frbBeforeTick: () => theirs++ };
-            b.installBeforeTickChain(win, () => ours++);
-            win.frbBeforeTick();
-            out({ ours, theirs });");
-
-        result.ShouldBe("{\"ours\":1,\"theirs\":1}");
-    }
-
-    [Fact]
-    public void InstallBeforeTickChain_PageWrapsPreviousHook_DoesNotRecurse()
-    {
-        // The usual chaining idiom reads the old value and calls it from the new one. The old
-        // value is our wrapper, which would call the new hook, which would call it again.
-        var result = RunNode(@"
-            const win = {}; let ours = 0, theirs = 0;
-            b.installBeforeTickChain(win, () => ours++);
-            const prev = win.frbBeforeTick;
-            win.frbBeforeTick = function () { prev(); theirs++; };
-            win.frbBeforeTick();
-            out({ ours, theirs });");
-
-        result.ShouldBe("{\"ours\":1,\"theirs\":1}");
-    }
-
-    [Fact]
-    public void InstallBeforeTickChain_Restore_LeavesPlainPropertyHoldingPageHook()
-    {
-        // With the screen gone the page must see exactly what it assigned, as a plain property.
-        var result = RunNode(@"
-            const win = {}; const mine = () => {};
-            const restore = b.installBeforeTickChain(win, () => {});
-            win.frbBeforeTick = mine;
-            restore();
-            const d = Object.getOwnPropertyDescriptor(win, 'frbBeforeTick');
-            out({ same: win.frbBeforeTick === mine, plain: 'value' in d });");
-
-        result.ShouldBe("{\"same\":true,\"plain\":true}");
-    }
-
-    [Fact]
-    public void Controller_BeforeTickCalls_HidesOnlyAfterTwoCompletedFrames()
-    {
-        // The first frbBeforeTick runs before the first TickDotNet, which is where the Game is
-        // built; call N means N-1 ticks are done. Hiding on call 1 or 2 would expose a black page
-        // through engine and Gum init.
+        // frb-web.js forwards MonoGame's onFirstFrame here: the game is on screen.
         var result = RunNode(@"
             let hidden = 0;
             const c = b.createController({ now: () => 0, onHide: () => hidden++ });
-            const states = [];
-            for (let i = 0; i < 3; i++) { c.beforeTick(); states.push(c.hidden); }
-            out({ states, hidden });");
+            const before = c.hidden;
+            c.firstFrame(); c.firstFrame();
+            out({ before, after: c.hidden, hidden });");
 
-        result.ShouldBe("{\"states\":[false,false,true],\"hidden\":1}");
+        result.ShouldBe("{\"before\":false,\"after\":true,\"hidden\":1}");
     }
 
     [Fact]
-    public void Controller_FailedThenFramesAndTimeouts_StaysVisible()
+    public void Controller_PollBeforeTheCap_StaysVisible()
+    {
+        // Engine init can take seconds after the download; only the first frame or the cap hides it.
+        var result = RunNode(@"
+            let now = 0;
+            const c = b.createController({ now: () => now, onHide: () => {} });
+            now = b.constants.MAX_VISIBLE_MS - 1;
+            c.poll();
+            out(c.hidden);");
+
+        result.ShouldBe("false");
+    }
+
+    [Fact]
+    public void Controller_FailedThenFirstFrameAndTimeout_StaysVisible()
     {
         var result = RunNode(@"
             let now = 0;
             const c = b.createController({ now: () => now, onHide: () => {} });
             c.fail();
-            for (let i = 0; i < 10; i++) c.beforeTick();
+            c.firstFrame();
             now = b.constants.MAX_VISIBLE_MS * 2;
-            c.poll({ hostReady: true, errorUiVisible: false });
+            c.poll();
             out({ hidden: c.hidden, failed: c.failed });");
 
         result.ShouldBe("{\"hidden\":false,\"failed\":true}");
     }
 
     [Fact]
-    public void Controller_HostReadyButHookNeverCalled_HidesAfterGrace()
-    {
-        // A host whose loop never reaches frbBeforeTick must not leave the screen over a game.
-        var result = RunNode(@"
-            let now = 1000;
-            const c = b.createController({ now: () => now, onHide: () => {} });
-            c.poll({ hostReady: true, errorUiVisible: false });
-            now += b.constants.HOST_GRACE_MS - 1;
-            c.poll({ hostReady: true, errorUiVisible: false });
-            const before = c.hidden;
-            now += 2;
-            c.poll({ hostReady: true, errorUiVisible: false });
-            out({ before, after: c.hidden });");
-
-        result.ShouldBe("{\"before\":false,\"after\":true}");
-    }
-
-    [Fact]
-    public void Controller_NeverAnyHostSignal_HidesAtAbsoluteCap()
+    public void Controller_NoFirstFrame_HidesAtAbsoluteCap()
     {
         var result = RunNode(@"
             let now = 0;
             const c = b.createController({ now: () => now, onHide: () => {} });
             now = b.constants.MAX_VISIBLE_MS + 1;
-            c.poll({ hostReady: false, errorUiVisible: false });
+            c.poll();
             out(c.hidden);");
 
         result.ShouldBe("true");
@@ -192,8 +101,8 @@ public class BootScreenBehaviorTests
     [Fact]
     public void InstallFetchCounter_FrameworkAndContentResponses_CountsOnlyFramework()
     {
-        // initRenderJS prefetches every Content/ file during the runtime download; counting that
-        // would overstate what the player is waiting on.
+        // MonoGame's web host fetches every Content/ file before Main; counting that would
+        // overstate the runtime download the screen reports.
         var result = RunNode(@"
             const make = (n) => new Response(new Uint8Array(n));
             const win = {
@@ -222,7 +131,7 @@ public class BootScreenBehaviorTests
                 fetch: () => Promise.reject(new Error('net')),
             };
             b.installFetchCounter(win, { onBytes: () => {}, onFail: () => failures++ }, () => true);
-            win.fetch('_framework/blazor.boot.json').catch(() => callerSawRejection = true)
+            win.fetch('_framework/dotnet.native.wasm').catch(() => callerSawRejection = true)
                 .then(() => out({ failures, callerSawRejection }));");
 
         result.ShouldBe("{\"failures\":1,\"callerSawRejection\":true}");
@@ -230,7 +139,7 @@ public class BootScreenBehaviorTests
 
     // Chromium reports ERR_FAILED for a request bound to an HTTP/2 session that goes away at a
     // certificate-verifier rebuild and never retries it (#1467). The wrapper retries once, so the
-    // caller (Blazor's loader) gets the retried result and the screen never sees the first failure.
+    // caller (the .NET runtime loader) gets the retried result and the screen never sees the first failure.
     private const string RetryHarness = @"
         const run = async (fetchImpl, call) => {
             let calls = 0, failures = 0, bytes = 0;
@@ -298,46 +207,29 @@ public class BootScreenBehaviorTests
     }
 
     [Fact]
-    public void Controller_FailAfterAFrameCompleted_DoesNotLatchAndLogsWhyItWasIgnored()
+    public void Controller_FailAfterFirstFrame_IsIgnoredAndLogged()
     {
-        // Once a tick has completed the game is running; a late 404 or script error must not
+        // Once the first frame is drawn the game is running; a late 404 or script error must not
         // put a failure message over it.
         var result = RunNode(@"
             const logs = [];
             const c = b.createController({ now: () => 0, onHide: () => {}, log: (level, msg) => logs.push(level + ' ' + msg) });
-            c.beforeTick(); c.beforeTick();
-            c.fail('blazor-error-ui', { message: 'late' });
-            c.beforeTick();
+            c.firstFrame();
+            c.fail('onError', { message: 'late' });
             out({ failed: c.failed, hidden: c.hidden, logs });");
 
-        result.ShouldBe("{\"failed\":false,\"hidden\":true,\"logs\":[\"warn boot failure ignored, game already running: rule=blazor-error-ui message=late\"]}");
-    }
-
-    [Fact]
-    public void Controller_FailFirstTickThrew_StillLatches()
-    {
-        // The C# side reports a first-tick exception while the next frbBeforeTick (call 2) has not
-        // run yet, so it must still count as a boot failure.
-        var result = RunNode(@"
-            const c = b.createController({ now: () => 0, onHide: () => {}, log: () => {} });
-            c.beforeTick();
-            c.fail('frbBootFailed', { message: 'InvalidOperationException: boom' });
-            for (let i = 0; i < 5; i++) c.beforeTick();
-            out({ failed: c.failed, hidden: c.hidden });");
-
-        result.ShouldBe("{\"failed\":true,\"hidden\":false}");
+        result.ShouldBe("{\"failed\":false,\"hidden\":true,\"logs\":[\"warn boot failure ignored, game already running: rule=onError message=late\"]}");
     }
 
     [Theory]
     [InlineData("_framework/dotnet.native.abc123.wasm", "essential")]
     [InlineData("_framework/Game.abc123.wasm", "essential")]
     [InlineData("_framework/dotnet.js", "essential")]
-    [InlineData("_framework/blazor.webassembly.js", "essential")]
-    [InlineData("_framework/blazor.boot.json", "essential")]
+    [InlineData("_framework/Game.dll", "essential")]
+    [InlineData("_framework/dotnet.native.js", "essential")]
     [InlineData("_framework/Game.pdb", "optional")]
     [InlineData("_framework/dotnet.js.map", "optional")]
-    [InlineData("_framework/aspnetcore-browser-refresh.js", "optional")]
-    [InlineData("_framework/blazor-hotreload.js", "optional")]
+    [InlineData("_framework/dotnet.boot.js", "essential")]
     [InlineData("_framework/icudt.dat", "optional")]
     [InlineData("Content/Shader.xnb", "none")]
     public void ClassifyFrameworkUrl_Url_SeparatesBootEssentialFromOptional(string url, string expected)
@@ -377,76 +269,6 @@ public class BootScreenBehaviorTests
             win.fetch('_framework/dotnet.native.abc.wasm').then(() => new Promise((r) => setTimeout(r, 20))).then(() => out(reported));");
 
         result.ShouldBe("[\"fetch-non-ok\",404,\"_framework/dotnet.native.abc.wasm\"]");
-    }
-
-    [Fact]
-    public void Controller_SkipTick_SkipsTheFirstTickOnlyOnce()
-    {
-        // The host asks before every tick. Skipping the first one gives the browser a frame to
-        // paint the screen before engine init blocks the thread; skipping more would just stall.
-        var result = RunNode(@"
-            const c = b.createController({ now: () => 0, onHide: () => {} });
-            const asked = [];
-            for (let i = 0; i < 4; i++) { c.beforeTick(); asked.push(c.skipTick()); }
-            out(asked);");
-
-        result.ShouldBe("[true,false,false,false]");
-    }
-
-    [Fact]
-    public void Controller_SkipTick_HidesOnlyAfterTwoRealFrames()
-    {
-        // The skipped tick draws nothing, so it must not count toward the frames that prove the
-        // game is on screen: hide on call 4, not call 3.
-        var result = RunNode(@"
-            const c = b.createController({ now: () => 0, onHide: () => {} });
-            const states = [];
-            for (let i = 0; i < 4; i++) { c.beforeTick(); c.skipTick(); states.push(c.hidden); }
-            out(states);");
-
-        result.ShouldBe("[false,false,false,true]");
-    }
-
-    [Fact]
-    public void Controller_SkipTick_FirstRealTickThrew_StillLatches()
-    {
-        // With the first tick skipped, the Game is built in tick 2, so its exception arrives
-        // after the second frbBeforeTick. That is still a boot failure, not a running game.
-        var result = RunNode(@"
-            const c = b.createController({ now: () => 0, onHide: () => {}, log: () => {} });
-            c.beforeTick(); c.skipTick();
-            c.beforeTick(); c.skipTick();
-            c.fail('frbBootFailed', { message: 'InvalidOperationException: boom' });
-            for (let i = 0; i < 5; i++) { c.beforeTick(); c.skipTick(); }
-            out({ failed: c.failed, hidden: c.hidden });");
-
-        result.ShouldBe("{\"failed\":true,\"hidden\":false}");
-    }
-
-    [Fact]
-    public void Controller_SkipTick_FailureAfterOneRealFrame_IsIgnored()
-    {
-        var result = RunNode(@"
-            const c = b.createController({ now: () => 0, onHide: () => {}, log: () => {} });
-            c.beforeTick(); c.skipTick();
-            c.beforeTick(); c.skipTick();
-            c.beforeTick(); c.skipTick();
-            c.fail('blazor-error-ui', { message: 'late' });
-            out({ failed: c.failed });");
-
-        result.ShouldBe("{\"failed\":false}");
-    }
-
-    [Fact]
-    public void Controller_AlreadyFailed_DoesNotSkipATick()
-    {
-        var result = RunNode(@"
-            const c = b.createController({ now: () => 0, onHide: () => {}, log: () => {} });
-            c.fail('x');
-            c.beforeTick();
-            out(c.skipTick());");
-
-        result.ShouldBe("false");
     }
 
     [Fact]
@@ -534,91 +356,6 @@ public class BootScreenBehaviorTests
             out({ phaseElement: classes.includes('frb-phase'), texts });");
 
         result.ShouldBe("{\"phaseElement\":false,\"texts\":[\"Loading\",\"2 KB\"]}");
-    }
-
-    [Theory]
-    [InlineData("src/FlatRedBall2.BlazorGL/wwwroot/frb-host.js")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/wwwroot/frb-host.js")]
-    public void FrbHost_TickJs_SkipsTheTickWhenTheHookSaysSo(string relativePath)
-    {
-        // The loop still schedules the next frame when a tick is skipped; only the .NET call is
-        // withheld. Without the hook (no boot screen, or an older one) every frame ticks.
-        var hostPath = Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        var result = RunNodeRaw(@"
-            const vm = require('vm'); const fs = require('fs');
-            const run = (skipHook) => {
-                let ticks = 0, scheduled = 0;
-                const win = { addEventListener: () => {}, requestAnimationFrame: () => scheduled++, theInstance: { invokeMethod: () => ticks++ } };
-                if (skipHook) { let first = true; win.frbSkipTick = () => { const s = first; first = false; return s; }; }
-                const ctx = { window: win, document: { write: () => {}, querySelector: () => null }, console };
-                vm.runInNewContext(fs.readFileSync(process.env.HOST_PATH, 'utf8') + '\n;globalThis.__tick = tickJS;', ctx);
-                ctx.__tick(); ctx.__tick();
-                return { ticks, scheduled };
-            };
-            process.stdout.write(JSON.stringify({ withHook: run(true), withoutHook: run(false) }));", hostPath);
-
-        result.ShouldBe("{\"withHook\":{\"ticks\":1,\"scheduled\":2},\"withoutHook\":{\"ticks\":2,\"scheduled\":2}}");
-    }
-
-    private const string HostStartHarness = @"
-        const vm = require('vm'); const fs = require('fs');
-        // autostart: the value of the blazor script tag's autostart attribute (null = tag has none,
-        // undefined = no tag at all).
-        const run = (autostart, search = '') => {
-            const started = [], configs = [];
-            const tag = autostart === undefined ? null : { getAttribute: (n) => (n === 'autostart' ? autostart : null) };
-            const win = { addEventListener: () => {}, requestAnimationFrame: () => {}, location: { search },
-                Blazor: { start: (o) => { started.push(o); return Promise.resolve(); } } };
-            const ctx = { window: win, document: { write: () => {}, querySelector: () => tag }, console };
-            vm.runInNewContext(fs.readFileSync(process.env.HOST_PATH, 'utf8'), ctx);
-            if (started.length) started[0].configureRuntime({ withConfig: (c) => configs.push(c) });
-            return { starts: started.length, configs };
-        };";
-
-    [Theory]
-    [InlineData("src/FlatRedBall2.BlazorGL/wwwroot/frb-host.js")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/wwwroot/frb-host.js")]
-    public void FrbHost_AutostartDisabled_StartsBlazorWithParallelDownloadsBelowKestrelStreamLimit(string relativePath)
-    {
-        // Blazor's own loader sets maxParallelDownloads to 1,000,000 and disables retry, so a dev
-        // server with 100 HTTP/2 streams queues the rest of the _framework/ burst, and a browser
-        // cert-verifier rebuild then fails every queued request (#1467). The cap must stay under 100.
-        var hostPath = Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        var result = RunNodeRaw(HostStartHarness + @"
-            const r = run('false');
-            const caps = r.configs.map((c) => c.maxParallelDownloads);
-            process.stdout.write(JSON.stringify({ starts: r.starts, capped: caps.length === 1 && caps[0] > 0 && caps[0] < 100 }));", hostPath);
-
-        result.ShouldBe("{\"starts\":1,\"capped\":true}");
-    }
-
-    [Theory]
-    [InlineData("src/FlatRedBall2.BlazorGL/wwwroot/frb-host.js")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/wwwroot/frb-host.js")]
-    public void FrbHost_AutostartDisabled_TurnsDebuggerSupportOffUnlessTheUrlAsksForIt(string relativePath)
-    {
-        // The dev server's runtime config has debugLevel -1 (debugger support), which makes interpreted
-        // code 2-6x slower, start-up included. The host defaults it off; ?debug brings it back.
-        var hostPath = Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        var result = RunNodeRaw(HostStartHarness + @"
-            const level = (search) => run('false', search).configs[0].debugLevel;
-            process.stdout.write(JSON.stringify([level(''), level('?debug'), level('?x=1&debug'), level('?debugger=1')]));", hostPath);
-
-        result.ShouldBe("[0,-1,-1,0]");
-    }
-
-    [Theory]
-    [InlineData("src/FlatRedBall2.BlazorGL/wwwroot/frb-host.js")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/wwwroot/frb-host.js")]
-    public void FrbHost_AutostartNotDisabled_LeavesBlazorAloneInsteadOfStartingItTwice(string relativePath)
-    {
-        // A page that still lets Blazor autostart has already started it; a second Blazor.start
-        // throws "Blazor has already started".
-        var hostPath = Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        var result = RunNodeRaw(HostStartHarness + @"
-            process.stdout.write(JSON.stringify({ noAttribute: run(null).starts, noTag: run(undefined).starts }));", hostPath);
-
-        result.ShouldBe("{\"noAttribute\":0,\"noTag\":0}");
     }
 
     [Fact]

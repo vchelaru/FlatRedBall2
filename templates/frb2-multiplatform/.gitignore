@@ -4,4 +4,3 @@ Content/obj/
 .vs/
 *.user
 *.suo
-**/wwwroot/content-manifest.json

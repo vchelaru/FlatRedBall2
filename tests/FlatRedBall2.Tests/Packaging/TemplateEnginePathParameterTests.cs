@@ -37,7 +37,7 @@ public class TemplateEnginePathParameterTests : IClassFixture<TemplateEnginePath
         }
 
         var common = File.ReadAllText(Path.Combine(output, "Game.Common", "Game.Common.csproj"));
-        common.ShouldContain(@"<PackageReference Include=""FlatRedBall2.Kni"" />");
+        common.ShouldContain(@"<PackageReference Include=""FlatRedBall2.MonoGame"" />");
 
         foreach (var csproj in Directory.GetFiles(output, "*.csproj", SearchOption.AllDirectories))
         {
@@ -60,7 +60,7 @@ public class TemplateEnginePathParameterTests : IClassFixture<TemplateEnginePath
         var output = _fixture.Generate(template, EnginePath);
 
         var common = File.ReadAllText(Path.Combine(output, "Game.Common", "Game.Common.csproj"));
-        common.ShouldNotContain("FlatRedBall2.Kni\"");
+        common.ShouldNotContain("FlatRedBall2.MonoGame\"");
         ProjectReferences(Path.Combine(output, "Game.Common", "Game.Common.csproj"))
             .ShouldContain("../../FlatRedBall2/src/FlatRedBall2.csproj");
 
@@ -145,7 +145,7 @@ public class TemplateEnginePathParameterTests : IClassFixture<TemplateEnginePath
         }
     }
 
-    // Project-level files only: generated .cs legitimately contains C# "#if KNI" directives.
+    // Project-level files only: generated .cs legitimately contains C# "#if" directives.
     private static IEnumerable<string> TextFiles(string root) =>
         Directory.GetFiles(root, "*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".csproj") || f.EndsWith(".slnx") || f.EndsWith(".props"));

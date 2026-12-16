@@ -5,13 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>GameNamespace</RootNamespace>
   </PropertyGroup>
-
   <ItemGroup>
     <!--#if (EnginePath != "")
     <ProjectReference Include="__EnginePath1__/src/FlatRedBall2.csproj" />
     #endif-->
     <!--#if (EnginePath == "")-->
-    <PackageReference Include="FlatRedBall2.Kni" />
+    <PackageReference Include="FlatRedBall2.MonoGame" />
     <!--#endif-->
+    <!-- Compile-only: each head picks the MonoGame platform package. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" PrivateAssets="All" />
   </ItemGroup>
 </Project>
