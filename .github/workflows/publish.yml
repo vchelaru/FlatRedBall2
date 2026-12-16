@@ -29,8 +29,10 @@ jobs:
             exit 0
           fi
 
-          # Query NuGet for the latest version of the primary package
-          VERSIONS=$(curl -sf https://api.nuget.org/v3-flatcontainer/flatredball2.kni/index.json | jq -r '.versions[-1]')
+          # Query NuGet for the latest FlatRedBall2.Templates version. Every run of this workflow
+          # publishes the templates and nothing else does, so it carries the newest version of the
+          # whole set (FlatRedBall2.MonoGame, AnimationChain.Common, templates).
+          VERSIONS=$(curl -sf https://api.nuget.org/v3-flatcontainer/flatredball2.templates/index.json | jq -r '.versions[-1]')
           if [ -z "$VERSIONS" ] || [ "$VERSIONS" = "null" ]; then
             echo "::error::Could not fetch latest version from NuGet"
             exit 1
@@ -79,7 +81,7 @@ jobs:
         run: dotnet nuget push "out/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   # Depends on publish-animationchain-common so FlatRedBall.AnimationChain.Common is already on
-  # nuget.org (matching this same resolved version) before FlatRedBall2.Kni's auto-generated
+  # nuget.org (matching this same resolved version) before FlatRedBall2.MonoGame's auto-generated
   # dependency on it needs to resolve. See src/AnimationChain.Common/AnimationChain.Common.csproj
   # for why this dependency exists at all.
   publish:
@@ -94,7 +96,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # nuget.org indexing lags a push, sometimes by more than 10 minutes; a consumer restoring FlatRedBall2.Kni
+      # nuget.org indexing lags a push, sometimes by more than 10 minutes; a consumer restoring FlatRedBall2.MonoGame
       # right after this job finishes needs FlatRedBall.AnimationChain.Common to already be resolvable
       # at this exact version, not just pushed. `needs: publish-animationchain-common` only guarantees
       # the push happened first, not that it's indexed yet.
@@ -120,7 +122,7 @@ jobs:
 
       # The csproj hardcodes its PackageId, so no -p:PackageId override is needed (a global
       # override would also propagate to the AnimationChain.Common ProjectReference).
-      - name: Build and Pack (FlatRedBall2.Kni)
+      - name: Build and Pack (FlatRedBall2.MonoGame)
         run: >
           dotnet pack src/FlatRedBall2.csproj
           -c Release
