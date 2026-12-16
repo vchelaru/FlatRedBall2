@@ -11,7 +11,7 @@
 //
 // Safety rules this file follows, all of them load-bearing:
 //   - It chains window.frbBeforeTick and never replaces it, in either load order (see
-//     installBeforeTickChain), so Pattern B canvas re-pinning keeps working.
+//     installBeforeTickChain), so a page hook keeps working.
 //   - It removes itself after the game has completed a couple of frames, and on timers if the
 //     frame signal never arrives, so a stale copy cannot cover a working game.
 //   - It asks the host (frb-host.js, through window.frbSkipTick) to skip the first tick, so the
