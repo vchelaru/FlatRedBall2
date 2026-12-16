@@ -58,7 +58,7 @@ public sealed class AchxLoader : IDisposable
     /// <summary>
     /// Loads the .achx/.achj using a custom stream provider — dialect chosen by
     /// <paramref name="achxPath"/>'s extension. Use this for non-filesystem environments
-    /// (Blazor WASM, embedded resources, unit tests) where <see cref="File.OpenRead(string)"/> is
+    /// (embedded resources, unit tests) where <see cref="File.OpenRead(string)"/> is
     /// unavailable. The <paramref name="textureStreamProvider"/> is called with the resolved
     /// texture path; return <c>null</c> from the stream provider to skip a texture.
     /// </summary>

@@ -137,9 +137,9 @@ public class DisplaySettings
     /// fixed-canvas is the safer default and avoids surprise aspect distortion on mid-play resize.
     /// <para>
     /// Applied only when this screen is the starting screen. Ignored when <see cref="WindowMode"/> is
-    /// <see cref="WindowMode.FullscreenBorderless"/>. On KNI BlazorGL, set this to <c>true</c> when the
-    /// host canvas is allowed to drive the back-buffer size; the engine still honors
-    /// <see cref="AspectPolicy"/> and pillarbox/letterboxes inside the host-managed canvas.
+    /// <see cref="WindowMode.FullscreenBorderless"/>. On the web the canvas always
+    /// drives the back-buffer size, whatever this says; the engine still honors
+    /// <see cref="AspectPolicy"/> and pillarbox/letterboxes inside the canvas.
     /// </para>
     /// </summary>
     public bool AllowUserResizing { get; set; } = false;

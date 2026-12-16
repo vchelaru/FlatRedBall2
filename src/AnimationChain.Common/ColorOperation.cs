@@ -5,7 +5,7 @@ namespace FlatRedBall2.Animation;
 /// <c>AnimationFrame.Blue</c>) combines with the sprite's texture. A frame with a <c>null</c> operation
 /// inherits the most recent earlier frame in its chain that sets one (see
 /// <c>FlatRedBall2.AnimationEditorCommon.EffectiveFrameColor</c>); if none does, R/G/B are not applied.
-/// FRB2 and the FlatRedBall.AnimationChain.MonoGame/KNI packages apply it; other <c>.achx</c> consumers
+/// FRB2 and the FlatRedBall.AnimationChain.MonoGame package apply it; other <c>.achx</c> consumers
 /// (Gum, FRB1) decide for themselves.
 /// </summary>
 public enum ColorOperation

@@ -9,7 +9,7 @@ namespace FlatRedBall2.Utilities;
 /// available, without overriding a value the user already set.
 /// </summary>
 /// <remarks>
-/// MonoGame/KNI's <c>Game</c> constructor calls SDL_Init before any engine code runs, so
+/// MonoGame's <c>Game</c> constructor calls SDL_Init before any engine code runs, so
 /// <see cref="ApplyWaylandFallback"/> must be called at the very top of <c>Program.cs</c>,
 /// before constructing the game. Calling it later (e.g. from <c>CustomInitialize</c>) has
 /// no effect, since SDL has already picked a video driver by then.

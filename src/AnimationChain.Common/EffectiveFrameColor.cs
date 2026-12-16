@@ -15,7 +15,7 @@ public readonly record struct ResolvedFrameColor(
 /// <see cref="AnimationFrameSave.ColorOperation"/> inherits the most recent earlier frame in the same chain
 /// that sets it; inheritance never crosses chains. A frame with <see cref="AnimationFrameSave.SkipColorKeyframe"/>
 /// (other than the first) contributes no channels, since its own values are ignored. The FlatRedBall2 engine, the
-/// FlatRedBall.AnimationChain.MonoGame/KNI packages, and the AnimationEditor all resolve through this
+/// FlatRedBall.AnimationChain.MonoGame package, and the AnimationEditor all resolve through this
 /// type so the editor preview matches the game.
 /// </summary>
 public static class EffectiveFrameColor

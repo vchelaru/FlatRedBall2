@@ -390,8 +390,8 @@ public partial class FlatRedBallService
     internal static string ToTitleContainerPath(string path) => path.TrimStart('/', '\\');
 
     /// <summary>
-    /// How Gum reads files on this host, or null to keep Gum's own routing. A browser has no
-    /// filesystem, so reads go through TitleContainer (HTTP on BlazorGL). Desktop reads absolute
+    /// How Gum reads files on this host, or null to keep Gum's own routing. A browser reads
+    /// through TitleContainer. Desktop reads absolute
     /// paths from disk, which TitleContainer rejects; it gets an explicit reader because a
     /// <c>.gumpkg</c> bundle sends every file it doesn't contain to the previously installed hook
     /// and throws when there is none. Android and iOS already route to TitleContainer in Gum.
@@ -625,7 +625,7 @@ public partial class FlatRedBallService
         // EngineInitSettings.UseFontOversampling (default false, matching Gum's own default) rather
         // than unconditional: it's a project-wide call the game should make (pixel-art games want
         // blocky text), and turning it on for a Font left at Gum's "Arial" default requires KernSmith
-        // to resolve a system font, which fails on BlazorGL/WASM.
+        // to resolve a system font, which fails on the web.
         TextRuntime.UseFontOversampling = ResolveUseFontOversampling(settings);
         StartupTiming.EndPhase();
 
@@ -1201,8 +1201,8 @@ public partial class FlatRedBallService
     /// Call this from <c>Game1</c>'s constructor, passing the same screen type you will pass to
     /// <see cref="Start{T}"/>.
     /// <para>
-    /// On browser hosts (KNI BlazorGL) this is a no-op — the canvas DOM (sized by your
-    /// <c>index.html</c>/<c>Index.razor</c>) drives the back-buffer size automatically. Same Game1
+    /// On browser hosts this is a no-op — the canvas (sized by your
+    /// <c>index.html</c> CSS) drives the back-buffer size automatically. Same Game1
     /// code works on both backends.
     /// </para>
     /// </summary>
@@ -1372,7 +1372,7 @@ public partial class FlatRedBallService
             Storage.Backend = factory(name);
             return;
         }
-        // A browser without a factory (a host that does not use FlatRedBall2.BlazorGL) stays in-memory,
+        // A browser without a factory (a host that does not use FlatRedBall2.Web) stays in-memory,
         // with IsPersistent false, so a web build can never write to the WASM virtual file system by accident.
         if (IsBrowserHost) return;
 
@@ -1383,7 +1383,7 @@ public partial class FlatRedBallService
     /// <summary>
     /// For host integrations: builds the storage backend from <see cref="EngineInitSettings.StorageName"/>
     /// when <c>Initialize</c> runs, replacing the platform default (files on desktop, memory on web).
-    /// <c>FlatRedBall2.BlazorGL</c> sets it to browser storage; games do not need to. Set it before
+    /// <c>FlatRedBall2.Web</c> sets it to browser storage; games do not need to. Set it before
     /// <c>Initialize</c>.
     /// </summary>
     public Func<string, IO.IStorageBackend>? StorageBackendFactory { get; set; }
@@ -1391,7 +1391,7 @@ public partial class FlatRedBallService
     /// <summary>
     /// For host integrations: the browser Fullscreen API, used on the web by
     /// <see cref="ApplyWindowSettings"/> to honor <see cref="Rendering.WindowMode.FullscreenBorderless"/>.
-    /// <c>FlatRedBall2.BlazorGL</c> sets it; games do not need to. Null on desktop.
+    /// <c>FlatRedBall2.Web</c> sets it; games do not need to. Null on desktop.
     /// </summary>
     public Rendering.IBrowserFullscreenApi? BrowserFullscreen { get; set; }
 
@@ -1404,7 +1404,7 @@ public partial class FlatRedBallService
 
     /// <summary>
     /// For host integrations: the browser Page Visibility API, which makes a hidden tab or a locked
-    /// phone raise <see cref="FocusLost"/>. <c>FlatRedBall2.BlazorGL</c> sets it; games do not need
+    /// phone raise <see cref="FocusLost"/>. <c>FlatRedBall2.Web</c> sets it; games do not need
     /// to. Null on desktop.
     /// </summary>
     public Rendering.IBrowserPageVisibilityApi? BrowserPageVisibility
@@ -1565,7 +1565,7 @@ public partial class FlatRedBallService
     /// </para>
     /// <para>
     /// Adding <c>--frb-auto-out &lt;file&gt;</c> writes replies to that file instead of stdout, so they
-    /// never mix with lines KNI or game code print. Throws <see cref="ArgumentException"/> when the path is missing.
+    /// never mix with other lines the engine or game code print. Throws <see cref="ArgumentException"/> when the path is missing.
     /// </para>
     /// <para>
     /// Independently of <c>--frb-auto</c>, each <c>--frb-content-override &lt;contentPath&gt;=&lt;file&gt;</c>

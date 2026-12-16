@@ -43,7 +43,7 @@ Write the commands to a `.jsonl` file, one per line, ending with `quit`, and pip
 Game.exe --frb-auto --frb-auto-hide --frb-auto-out replies.jsonl < steps.jsonl
 ```
 
-`--frb-auto-out <file>` writes the replies to that file, which then holds only JSON lines. Without it, replies go to stdout behind KNI's own startup lines, which no game setting turns off. Give screenshot paths as absolute paths; relative ones resolve against the game's working directory.
+`--frb-auto-out <file>` writes the replies to that file, which then holds only JSON lines. Without it, replies share stdout with anything else the game prints. Give screenshot paths as absolute paths; relative ones resolve against the game's working directory.
 
 ### Hiding the window (Windows)
 
@@ -154,7 +154,7 @@ Captures queue: arming several, even one per stepped frame, writes every file in
 
 ## Gotchas
 
-- **stdout carries more than replies.** KNI prints factory-registration lines at startup, and any `Console.WriteLine` in game code lands there too. Use `--frb-auto-out` for a reply-only file; a client reading stdout instead must skip lines that don't start with `{`.
+- **stdout carries more than replies.** Any `Console.WriteLine` in the engine or game code lands there too. Use `--frb-auto-out` for a reply-only file; a client reading stdout instead must skip lines that don't start with `{`.
 - **Type names, not lowercase aliases.** `query target:"Player"` works; `query target:"player"` returns `unknown query target` unless you explicitly registered a `"player"` provider.
 - **Screen-scoped providers.** Custom providers registered in `GameScreen.CustomInitialize` don't exist while on `TitleScreen`. Reflection-based entity queries work only for types whose factories have been created — i.e., on the screen that owns them.
 - **`Engine.Gum.Cursor` and `Engine.Gum.Keyboard` are null while automation is active.** Both cast to Gum's concrete types, and automation has installed its own; read `Gum.Forms.FormsUtilities.Cursor`/`Keyboard` instead. Two injected presses within `ICursor.DoubleClickThreshold` of stepped time register as a double press and double click exactly as a real mouse would (a `TextBox` selects all its text on the second push).

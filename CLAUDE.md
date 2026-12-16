@@ -21,7 +21,7 @@ The only relevant question is "is this the right design?" — never "will this b
 
 ## Key Files
 
-- Main project: `src/FlatRedBall2.csproj` (KNI; `nkast.Xna.Framework*` versions pinned in the root `Directory.Packages.props`)
+- Main project: `src/FlatRedBall2.csproj` (MonoGame; `$(MonoGameVersion)` and the other package versions are pinned in the root `Directory.Packages.props`)
 - Code style: `.claude/code-style.md`
 - Deferred items: `design/TODOS.md`
 - Sample catalog, by skill (with gaps): `design/SAMPLES.md`
@@ -95,8 +95,8 @@ Invoke these with the Skill tool when working on specific topics:
 - `shaders` — Custom .fx shaders, precompiled XNBs, Wine/libmojoshader setup, version guard
 - `tweening` — `Entity.Tween` / `Screen.Tween` for animating floats with an easing curve (juice, UI slide-in, hit-flash)
 - `aecli` — Command-line `describe`/`check`/`new`/`edit --ops`/`--schema` for `.achx`/`.achj` files, no editor window
-- `sample-project-setup` — How to create a new sample `.csproj` (KNI desktop head, Common project, content pipeline)
-- `multiplatform-conversion` — Add a KNI BlazorGL (web/WASM) head to a desktop sample
+- `sample-project-setup` — How to create a new sample `.csproj` (MonoGame desktop head, Common project, content pipeline)
+- `multiplatform-conversion` — Add a MonoGame web (WebAssembly) head to a desktop sample
 - `desktop-distribution` — Self-contained per-RID publish profiles and the macOS .app layout
 
 ## Key Architecture Decisions

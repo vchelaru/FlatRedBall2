@@ -32,6 +32,10 @@ jobs:
             8.0.x
             10.0.x
 
+      # Web heads set WasmBuildNative, which needs the wasm-tools workload.
+      - name: Install wasm-tools workload
+        run: dotnet workload install wasm-tools
+
       # Samples live under samples/; feasibility spikes with a web head live under diagnostics/.
       - name: Locate ${{ inputs.sample }}
         shell: bash
@@ -40,19 +44,21 @@ jobs:
           [ -d "$root" ] || root=diagnostics/${{ inputs.sample }}
           echo "SAMPLE_ROOT=$root" >> "$GITHUB_ENV"
 
-      - name: Publish ${{ inputs.sample }}.BlazorGL
+      # The site is the publish output's wwwroot folder.
+      - name: Publish ${{ inputs.sample }}.Web
         run: >
           dotnet publish
-          ${{ env.SAMPLE_ROOT }}/${{ inputs.sample }}.BlazorGL/${{ inputs.sample }}.BlazorGL.csproj
+          ${{ env.SAMPLE_ROOT }}/${{ inputs.sample }}.Web/${{ inputs.sample }}.Web.csproj
           -c Release
           -o publish
 
-      # KNI loads its DynamicSoundEffectInstance AudioWorklet from js/streamProcessor2.js,
-      # which FlatRedBall2.BlazorGL's build targets add to every head. Fail before deploying
-      # a site where streamed audio would 404.
-      - name: Assert KNI streamProcessor2.js is published
+      # frb-web.js imports MonoGame's host from ../../_monogame/; fail before deploying a page
+      # that cannot start.
+      - name: Assert the web host scripts are published
         shell: bash
-        run: test -f publish/wwwroot/js/streamProcessor2.js
+        run: |
+          test -f publish/wwwroot/_monogame/monogame-web-host.js
+          test -f publish/wwwroot/_content/FlatRedBall2.Web/frb-web.js
 
       - name: Diagnose published content (TEMP)
         shell: bash
@@ -61,14 +67,10 @@ jobs:
           find publish/wwwroot/Content -type f 2>/dev/null | sort || echo "(no Content/ dir)"
           echo
           echo "=== source wwwroot/Content (where MGCB writes) ==="
-          find ${{ env.SAMPLE_ROOT }}/${{ inputs.sample }}.BlazorGL/wwwroot/Content -type f 2>/dev/null | sort || echo "(empty)"
+          find ${{ env.SAMPLE_ROOT }}/${{ inputs.sample }}.Web/wwwroot/Content -type f 2>/dev/null | sort || echo "(empty)"
 
-      - name: Rewrite base href for GitHub Pages subpath
-        shell: bash
-        run: |
-          sed -i 's|<base href="\./" />|<base href="/FlatRedBall2/${{ inputs.sample }}/" />|' \
-            publish/wwwroot/index.html
-          grep -q '<base href="/FlatRedBall2/${{ inputs.sample }}/"' publish/wwwroot/index.html
+      # No base-href rewrite: the page and MonoGame's host use relative URLs, so the site works
+      # under the /FlatRedBall2/<sample>/ GitHub Pages subpath as published.
 
       - name: Add .nojekyll
         shell: bash
@@ -76,7 +78,7 @@ jobs:
 
       # peaceiris/actions-gh-pages does `git add` inside the publish dir, which honors any
       # .gitignore files it finds. The source projects keep a wwwroot/Content/.gitignore to
-      # exclude generated XNBs from source control — that file gets copied into publish/ and
+      # exclude copied and generated content from source control — that file gets copied into publish/ and
       # would silently strip every asset from the deploy. Remove all .gitignore files from
       # publish/ before handing off.
       - name: Strip .gitignore files from publish output

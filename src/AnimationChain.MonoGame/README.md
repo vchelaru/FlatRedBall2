@@ -3,19 +3,10 @@
 A standalone library for loading and playing `.achx` (XML) or `.achj` (JSON) sprite animation
 files created by the [FlatRedBall AnimationEditor](https://github.com/vchelaru/FlatRedBall2) —
 `AchxLoader` picks the dialect from the file extension automatically.
-No FlatRedBall2 engine dependency required — drop it into any MonoGame or KNI project.
-
-## Choose a variant
-
-| Target platform | Package |
-|---|---|
-| MonoGame DesktopGL | `FlatRedBall.AnimationChain.MonoGame` |
-| KNI / Blazor WASM | `FlatRedBall.AnimationChain.KNI` |
+No FlatRedBall2 engine dependency required — drop it into any MonoGame project (desktop or web).
 
 ```sh
 dotnet add package FlatRedBall.AnimationChain.MonoGame
-# or
-dotnet add package FlatRedBall.AnimationChain.KNI
 ```
 
 ## Quick start
@@ -89,13 +80,13 @@ Use `SamplerState.PointClamp` for pixel art.
 - This package is not the FlatRedBall2 engine player. `Sprite.PlayAnimation`
   uses a different origin and Y axis — do not mix the two type systems.
 
-## Web / Blazor WASM (KNI)
+## Web (MonoGame WebGL2)
 
-The filesystem is unavailable in browser environments. Pre-fetch bytes and pass streams instead:
+MonoGame's web host copies the head's `wwwroot/Content` files into the browser file system before
+`Main` runs, so `_loader.Load("Content/player.achx")` works unchanged once the `.achx` and its PNGs
+are under `wwwroot/Content`. For bytes from anywhere else, pass streams:
 
 ```csharp
-var achxBytes = await httpClient.GetByteArrayAsync("Content/player.achx");
-var texBytes  = await httpClient.GetByteArrayAsync("Content/player.png");
 _animations = _loader.Load(
     new MemoryStream(achxBytes),
     texPath => new MemoryStream(texBytes));

@@ -7,7 +7,7 @@ namespace FlatRedBall2.AnimationEditorCommon;
 /// Extension methods on <see cref="ContentLoader"/> for loading animation content.
 /// One-call replacements for the two-step <c>FromFile(...).ToAnimationChainList(...)</c> pattern,
 /// and the preferred entry point in gameplay code — they route reads through the service's
-/// stream seam so the same call works on every backend (DesktopGL, KNI Blazor / WASM) and lets
+/// stream seam so the same call works on every backend (desktop and web) and lets
 /// tests inject in-memory bytes without touching global state.
 /// </summary>
 public static class ContentLoaderAnimationExtensions

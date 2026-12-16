@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Pure C#, zero MonoGame/KNI dependency by design. Split out of the main FlatRedBall2 engine
+    Pure C#, zero MonoGame dependency by design. Split out of the main FlatRedBall2 engine
     assembly so tooling that only needs the animation data (the AnimationEditor, an Avalonia app,
     not a MonoGame one) can reference just this project instead of the whole engine.
 
