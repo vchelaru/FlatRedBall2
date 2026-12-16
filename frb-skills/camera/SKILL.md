@@ -153,7 +153,7 @@ Engine.ApplyWindowSettings(new DisplaySettings
 });
 ```
 
-The new `DisplaySettings` also carries `AllowUserResizing`, which defaults to `false`; copy the current value or resizing turns off. On the web the same call uses the browser Fullscreen API (`FlatRedBall2.BlazorGL` wires it), `WindowMode` follows the browser when the player leaves with Esc, and `Engine.IsFullscreenSupported` is false where the page can't go fullscreen (iPhone Safari), so hide the toggle there.
+The new `DisplaySettings` also carries `AllowUserResizing`, which defaults to `false`; copy the current value or resizing turns off. On the web the same call uses the browser Fullscreen API (`FlatRedBall2.Web` wires it), `WindowMode` follows the browser when the player leaves with Esc, and `Engine.IsFullscreenSupported` is false where the page can't go fullscreen (iPhone Safari), so hide the toggle there.
 
 **Reacting to resize:** there is no resize event for game code. Under `AspectPolicy.Free`, compare `Camera.OrthogonalWidth/Height` against the last values each `CustomActivity`; the engine updates them at draw, so a change shows up the frame after.
 

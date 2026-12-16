@@ -30,7 +30,7 @@ See the `shapes` skill for all shape types and visual properties.
 
 ## Sprites and Textures
 
-Load textures via the XNA content pipeline (KNI) and render them with `Sprite`.
+Load textures via the MonoGame content pipeline and render them with `Sprite`.
 
 ### Loading a Texture
 
@@ -109,7 +109,7 @@ To use textures, you need a `Content/Content.mgcb` file in your sample project.
 
 **Which project owns it?** The flat `samples/*` layout keeps the `.mgcb` in the single game project (shown below). The `frb2-desktop` / `frb2-multiplatform` **templates** split into `*.Common` + `*.Desktop`: there the `.mgcb` and its pipeline source files live in the **`.Desktop` head**, because only the head runs the content builder, so a mgcb added to `Common` is silently never built. `Common/Content` holds raw, runtime-loaded assets (png-with-extension, tmx, achx, audio), which are linked into the head's output. See `multiplatform-conversion`.
 
-The templates ship no `.mgcb`. To build XNBs, add `nkast.Xna.Framework.Content.Pipeline.Builder` and `<KniContentReference Include="Content/Content.mgcb" />` to the head's `.csproj`; the builder does not find `.mgcb` files by itself. Output goes to `Content/bin/DesktopGL/` and is copied beside the exe.
+The templates ship no `.mgcb`. To build XNBs, add `MonoGame.Content.Builder.Task` to the head's `.csproj`; it builds the head's `Content/Content.mgcb` and copies the output beside the exe (`samples/AnimationChainSample` is a working example).
 
 ### 1. Create the Content directory and `.mgcb` file
 

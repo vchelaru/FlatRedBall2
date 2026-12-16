@@ -1,16 +1,16 @@
 ---
 name: gum-packaging
-description: "Bundle a Gum project into a single .gumpkg file (tar+brotli) for distribution. Trigger when shipping a built game, optimizing initial load on web/BlazorGL, or when the user mentions 'gum pack', '.gumpkg', or wants fewer loose Content files. Covers gumcli pack, runtime loading, and the loose-vs-bundle toggle for diagnostics."
+description: "Bundle a Gum project into a single .gumpkg file (tar+brotli) for distribution. Trigger when shipping a built game, optimizing initial load on web, or when the user mentions 'gum pack', '.gumpkg', or wants fewer loose Content files. Covers gumcli pack, runtime loading, and the loose-vs-bundle toggle for diagnostics."
 ---
 
 # Gum Packaging (.gumpkg)
 
-`gumcli pack` walks a Gum project's dependencies and writes a single tar+brotli bundle (`.gumpkg`) containing the elements, font cache, and external textures. The project can be either of Gum's two on-disk formats — XML (`.gumx`/`.gusx`/`.gucx`/`.gutx`/`.behx`) or JSON (`.gumj`/`.gusj`/`.gucj`/`.gutj`/`.behj`, converted from XML via `gumcli convert-to-json`) — pack and runtime bundle loading both resolve dependencies against whichever family the project actually is. At runtime, Gum picks loose vs. bundle **from the extension of the path you pass** — `.gumx`/`.gumj` load loose, `.gumpkg` loads the bundle. There is **no sibling probing**: the extension is the single source of truth (a probe would be a guaranteed-404 HTTP request on Blazor/WASM). So the path your code passes must match the artifact your build deployed.
+`gumcli pack` walks a Gum project's dependencies and writes a single tar+brotli bundle (`.gumpkg`) containing the elements, font cache, and external textures. The project can be either of Gum's two on-disk formats — XML (`.gumx`/`.gusx`/`.gucx`/`.gutx`/`.behx`) or JSON (`.gumj`/`.gusj`/`.gucj`/`.gutj`/`.behj`, converted from XML via `gumcli convert-to-json`) — pack and runtime bundle loading both resolve dependencies against whichever family the project actually is. At runtime, Gum picks loose vs. bundle **from the extension of the path you pass** — `.gumx`/`.gumj` load loose, `.gumpkg` loads the bundle. There is **no sibling probing**: the extension is the single source of truth (a probe would be a wasted lookup, and an HTTP request where content is fetched). So the path your code passes must match the artifact your build deployed.
 
 ## When to use
 
 - **Shipping a build** — fewer files to copy, faster startup on web targets, no static-asset manifest bloat.
-- **BlazorGL/WASM specifically** — many small `.gusx`/`.gucx`/`.png` files are slow to fetch over HTTP; one `.gumpkg` is one request.
+- **Web specifically** — many small `.gusx`/`.gucx`/`.png` files are slow to fetch over HTTP; one `.gumpkg` is one request.
 - **Don't pack during authoring** — the Gum editor saves loose files. Keep loose during development; pack for distribution.
 
 ## Pack command
@@ -56,9 +56,9 @@ FlatRedBallService.Default.Initialize(this, new EngineInitSettings
 });
 ```
 
-Define `GUM_BUNDLE` from the same MSBuild property that flips deployment (see the csproj pattern below). **Do not** probe `File.Exists` to choose at runtime — on streaming platforms (Blazor/WASM) that miss is a 404, which is exactly what the extension-as-source-of-truth design avoids.
+Define `GUM_BUNDLE` from the same MSBuild property that flips deployment (see the csproj pattern below). **Do not** probe `File.Exists` to choose at runtime — a miss is a wasted lookup, which is exactly what the extension-as-source-of-truth design avoids.
 
-**Web must bundle.** Loose `.ganx` animation files can't be enumerated over HTTP, so in loose mode on WASM animations silently don't load. Ship web as `.gumpkg`.
+**Ship web as `.gumpkg`.** Loose mode costs one HTTP download per file at startup.
 
 **A font left out of the `.gumpkg` becomes a loose-file request.** In bundle mode Gum serves every file it finds in the `.gumpkg` and falls back to FRB2's loose-file hook only on a miss. When `--include` omits `fontcache`, each `FontCache/*.fnt` read 404s on web and the text loses its intended font without an exception. Keep `fontcache` in `--include`, or copy `FontCache/` loose yourself.
 
@@ -66,9 +66,9 @@ Define `GUM_BUNDLE` from the same MSBuild property that flips deployment (see th
 
 The bundle loader requires **.NET 7+** (pure-managed brotli + tar). FRB2 targets net10.0+, so this is always satisfied.
 
-## Blazor / KNI WASM target
+## Web (WebAssembly) target
 
-Loading on Blazor WebAssembly works out of the box with FRB2 — `FlatRedBallService.Initialize` installs a `TitleContainer.OpenStream` hook on Gum's `FileManager` so all bundle and asset reads route through the static-web-asset manifest. No game-side code change is needed.
+Loading on the web works out of the box with FRB2 — `FlatRedBallService.Initialize` installs a `TitleContainer.OpenStream` hook on Gum's `FileManager` so all bundle and asset reads use the same path as on desktop. No game-side code change is needed.
 
 There's nothing to do per project, but be aware of two constraints if you ever pull bundles in outside FRB2:
 - The decompression must be pure-managed (Gum uses `BrotliSharpLib` + `SharpCompress`). The BCL `System.IO.Compression.BrotliStream` and `System.Formats.Tar` both throw `PlatformNotSupportedException` on browser-WASM.

@@ -37,7 +37,7 @@ Usings: `System.IO`, `Microsoft.Xna.Framework.Audio`, `Microsoft.Xna.Framework.M
 
 ### MGCB pipeline — for MP3 or compressed formats
 
-Needed only when the direct path's format limits bite. The `.mgcb` lives in the **`.Desktop` head**, not `Common`: only a head that references `nkast.Xna.Framework.Content.Pipeline.Builder` and declares `<KniContentReference Include="Content/Content.mgcb" />` builds XNBs, so a mgcb added to `Common` is silently never built. Put the `#begin` entry *and* the source file under `Desktop/Content/`. See `multiplatform-conversion` for the content-split rationale.
+Needed only when the direct path's format limits bite. The `.mgcb` lives in the **`.Desktop` head**, not `Common`: only a head that references `MonoGame.Content.Builder.Task` builds XNBs, so a mgcb added to `Common` is silently never built. Put the `#begin` entry *and* the source file under `Desktop/Content/`. See `multiplatform-conversion` for the content-split rationale.
 
 ```
 #begin Audio/song.mp3
