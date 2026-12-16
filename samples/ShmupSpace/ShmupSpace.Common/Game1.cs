@@ -22,8 +22,8 @@ public class Game1 : Game
 
         // 240x320 portrait design. AspectPolicy.Locked (default) + null FixedAspectRatio derives
         // the 0.75 aspect from the resolution, so resizing pillarboxes/letterboxes the playfield
-        // without changing its world extents. Same code runs on Desktop and BlazorGL — the engine
-        // ignores PreferredWindowWidth/Height on KNI (canvas DOM owns sizing).
+        // without changing its world extents. Same code runs on Desktop and Web; on the web the
+        // canvas owns sizing, so PreferredWindowWidth/Height have no effect there.
         var ds = FlatRedBallService.Default.DisplaySettings;
         ds.ResolutionWidth = 240;
         ds.ResolutionHeight = 320;

@@ -1,7 +1,7 @@
 <Project>
   <!--
     Web ships the Gum project as one .gumpkg (one HTTP request instead of ~140). Imported by the
-    BlazorGL head only; desktop stays loose so the Gum editor and content hot reload work on the raw files.
+    Web head only; desktop stays loose so the Gum editor and content hot reload work on the raw files.
 
       dotnet publish -p:UseGumPackage=true    # bundle (default)
       dotnet publish -p:UseGumPackage=false   # loose, for diagnostics

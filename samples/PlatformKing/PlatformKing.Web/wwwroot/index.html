@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlatformKing</title>
+    <style>
+        html, body { margin: 0; overflow: hidden; background: #000; }
+        #monogame-host { position: fixed; inset: 0; overflow: hidden; }
+        #canvas { display: block; width: 100%; height: 100%; border: 0; touch-action: none; }
+    </style>
+</head>
+<body>
+    <main id="monogame-host">
+        <canvas id="canvas"></canvas>
+    </main>
+    <script src="_content/FlatRedBall2.Web/boot-screen.js"></script>
+    <script type="module">
+        import { start } from "./_content/FlatRedBall2.Web/frb-web.js";
+        start();
+    </script>
+</body>
+</html>
