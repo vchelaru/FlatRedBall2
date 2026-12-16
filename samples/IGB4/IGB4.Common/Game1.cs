@@ -25,7 +25,7 @@ public class Game1 : Game
         if (frameStatsReport != null) FrameStatsProbe.Active = new FrameStatsProbe(frameStatsReport);
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+; the Reach default crashes at startup.
-        _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
+        _graphics.GraphicsProfile = GraphicsProfile.HiDef;
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
     }

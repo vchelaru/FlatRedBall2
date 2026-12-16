@@ -87,7 +87,7 @@ internal static class SharedGameHost
                 PreferredBackBufferWidth = 64,
                 PreferredBackBufferHeight = 64,
                 // Apos.Shapes needs shader model 4.0+; KNI's default Reach profile rejects it.
-                GraphicsProfile = GraphicsProfile.FL10_0,
+                GraphicsProfile = GraphicsProfile.HiDef,
             };
             return game;
         }

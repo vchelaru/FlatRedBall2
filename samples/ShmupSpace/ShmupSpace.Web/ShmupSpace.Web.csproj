@@ -1,0 +1,48 @@
+<!-- Web head on MonoGame's WebGL2 platform (needs the wasm-tools workload). -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>ShmupSpace.Web</RootNamespace>
+    <WasmBuildNative>true</WasmBuildNative>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <FrbWwwrootContentTargets>CopyCommonRawAssetsToWwwroot</FrbWwwrootContentTargets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.Native" />
+    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShmupSpace.Common\ShmupSpace.Common.csproj" />
+    <ProjectReference Include="..\..\..\src\FlatRedBall2.Web\FlatRedBall2.Web.csproj" />
+  </ItemGroup>
+
+  <!-- ProjectReference does not auto-import the referenced project's build/*.targets (that is a
+       NuGet-package-only mechanism), so import it explicitly. -->
+  <Import Project="..\..\..\src\FlatRedBall2.Web\build\FlatRedBall2.Web.targets" />
+
+  <!--
+    Raw runtime-loaded assets (JSON, PNG, .achx) must live in the project's PHYSICAL wwwroot/Content/
+    so they are static web assets, which MonoGame's web host copies into the browser file system
+    before Main runs. The copied tree is gitignored via wwwroot/Content/.gitignore.
+  -->
+  <ItemGroup>
+    <_CommonRawAssets Include="..\ShmupSpace.Common\Content\**\*.*"
+                      Exclude="..\ShmupSpace.Common\Content\**\*.mgcb;..\ShmupSpace.Common\Content\bin\**;..\ShmupSpace.Common\Content\obj\**" />
+  </ItemGroup>
+  <Target Name="CopyCommonRawAssetsToWwwroot"
+          BeforeTargets="AssignTargetPaths"
+          Inputs="@(_CommonRawAssets)"
+          Outputs="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')">
+    <Copy SourceFiles="@(_CommonRawAssets)"
+          DestinationFiles="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

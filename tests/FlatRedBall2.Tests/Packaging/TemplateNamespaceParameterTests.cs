@@ -37,11 +37,10 @@ public class TemplateNamespaceParameterTests
     [InlineData("templates/frb2-desktop/MyGame.Desktop/Program.cs", "new GameNamespace.Game1()")]
     [InlineData("templates/frb2-multiplatform/MyGame.Common/MyGame.Common.csproj", "<RootNamespace>GameNamespace</RootNamespace>")]
     [InlineData("templates/frb2-multiplatform/MyGame.Desktop/MyGame.Desktop.csproj", "<RootNamespace>GameNamespace</RootNamespace>")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj", "<RootNamespace>GameNamespace.BlazorGL</RootNamespace>")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/Program.cs", "namespace GameNamespace.BlazorGL")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/Program.cs", "new GameNamespace.Game1()")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/Pages/Index.razor.cs", "namespace GameNamespace.BlazorGL.Pages;")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/_Imports.razor", "@using GameNamespace.BlazorGL")]
+    [InlineData("templates/frb2-multiplatform/MyGame.Web/MyGame.Web.csproj", "<RootNamespace>GameNamespace.Web</RootNamespace>")]
+    [InlineData("templates/frb2-multiplatform/MyGame.Web/Program.cs", "namespace GameNamespace.Web;")]
+    [InlineData("templates/frb2-multiplatform/MyGame.Web/Program.cs", "new GameNamespace.Game1()")]
+    [InlineData("templates/frb2-multiplatform/MyGame.Web/BrowserHost.cs", "namespace GameNamespace.Web;")]
     public void RootNamespaceOccurrence_UsesNamespacePlaceholder(string relativeFilePath, string expectedText)
     {
         var content = File.ReadAllText(Path.Combine(RepoRoot, relativeFilePath));
@@ -49,16 +48,14 @@ public class TemplateNamespaceParameterTests
         content.ShouldContain(expectedText);
     }
 
-    // Project/folder identity (paths, AssemblyName, the .slnx, launch profile names, the window
-    // title) must stay driven by -n regardless of --namespace, so these must still say "MyGame"
+    // Project/folder identity (paths, the .slnx, the page title) must stay driven by -n regardless of --namespace, so these must still say "MyGame"
     // (the sourceName placeholder) rather than the new "GameNamespace" namespace placeholder.
     [Theory]
     [InlineData("templates/frb2-desktop/MyGame.Desktop/MyGame.Desktop.csproj", @"ProjectReference Include=""..\MyGame.Common\MyGame.Common.csproj""")]
     [InlineData("templates/frb2-desktop/MyGame.slnx", @"Path=""MyGame.Desktop/MyGame.Desktop.csproj""")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj", "<AssemblyName>MyGame.BlazorGL</AssemblyName>")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/Properties/launchSettings.json", "\"MyGame.BlazorGL\": {")]
-    [InlineData("templates/frb2-multiplatform/MyGame.BlazorGL/wwwroot/index.html", "<title>MyGame (Web)</title>")]
-    [InlineData("templates/frb2-multiplatform/MyGame.slnx", @"Path=""MyGame.BlazorGL/MyGame.BlazorGL.csproj""")]
+    [InlineData("templates/frb2-multiplatform/MyGame.Web/MyGame.Web.csproj", @"ProjectReference Include=""..\MyGame.Common\MyGame.Common.csproj""")]
+    [InlineData("templates/frb2-multiplatform/MyGame.Web/wwwroot/index.html", "<title>MyGame (Web)</title>")]
+    [InlineData("templates/frb2-multiplatform/MyGame.slnx", @"Path=""MyGame.Web/MyGame.Web.csproj""")]
     public void ProjectIdentityOccurrence_StaysTiedToProjectName(string relativeFilePath, string expectedText)
     {
         var content = File.ReadAllText(Path.Combine(RepoRoot, relativeFilePath));

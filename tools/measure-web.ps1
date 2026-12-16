@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Headless measurement of a FlatRedBall2 web (BlazorGL) build: serve it, load it in a headless
+    Headless measurement of a FlatRedBall2 web build: serve it, load it in a headless
     Chrome/Edge, and print the page's console output (e.g. the [frb-diag] line from ?diag=perf, or the
     StartupProfiler tree from EngineInitSettings.ProfileStartup).
 
@@ -10,10 +10,15 @@
     PID tree, the unique --user-data-dir, or project path + server URL) are ever killed. The user's own
     browser is never touched. Refuses a port that is already in use.
 
-    Build the head first (the script serves with --no-build).
+    Publish the head first. The default serves a Release publish of Solitaire.Web:
+        dotnet publish samples/Solitaire/Solitaire.Web -c Release
+    MonoGame's `dotnet run` web host picks a random port, so a publish wwwroot served with -StaticDir
+    is the way to measure a web head.
 
-.PARAMETER Project      Web head .csproj to serve with `dotnet run --no-build`. Default: Solitaire.BlazorGL.
-.PARAMETER StaticDir    Serve this folder with tools/serve-static.ps1 instead (publish wwwroot, experiment pages).
+.PARAMETER StaticDir    Folder to serve with tools/serve-static.ps1 (a publish wwwroot, experiment pages).
+                        Default: samples/Solitaire/Solitaire.Web/bin/Release/net10.0/publish/wwwroot.
+.PARAMETER Project      Serve a .csproj with `dotnet run --no-build -- --urls <url>` instead. Only for a dev server
+                        that honors --urls; MonoGame web heads do not.
 .PARAMETER Query        Appended to the URL, e.g. '?diag=perf&frames=300'.
 .PARAMETER StopPattern  Regex; stop as soon as a console line matches (e.g. '\[frb-diag\]'). Without it, runs to -RunSeconds.
 .PARAMETER RunSeconds   How long to let the page run once the server is up. Default 30.
@@ -36,8 +41,8 @@
     pwsh tools/measure-web.ps1 -Query '?diag=perf&frames=300' -StopPattern '\[frb-diag\]'
 #>
 param(
-    [string]$Project = (Join-Path $PSScriptRoot '..\samples\Solitaire\Solitaire.BlazorGL\Solitaire.BlazorGL.csproj'),
     [string]$StaticDir,
+    [string]$Project,
     [string]$Query = '',
     [string]$StopPattern,
     [int]$RunSeconds = 30,
@@ -82,6 +87,10 @@ function Stop-Owned {
     }
 }
 
+if (-not $StaticDir -and -not $Project) {
+    $StaticDir = Join-Path $PSScriptRoot '..\samples\Solitaire\Solitaire.Web\bin\Release\net10.0\publish\wwwroot'
+    if (-not (Test-Path -LiteralPath $StaticDir)) { throw "No publish at $StaticDir. Run: dotnet publish samples/Solitaire/Solitaire.Web -c Release" }
+}
 $projectDir = if ($StaticDir) { $null } else { Split-Path -Parent (Resolve-Path -LiteralPath $Project).Path }
 $ownsProfile = -not $ProfileDir
 if ($ownsProfile) { $ProfileDir = Join-Path ([IO.Path]::GetTempPath()) ("frb-measure-profile-" + [guid]::NewGuid().ToString('N').Substring(0, 8)) }

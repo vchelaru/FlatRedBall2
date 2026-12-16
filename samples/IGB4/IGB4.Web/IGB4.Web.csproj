@@ -1,0 +1,63 @@
+<!-- Web head on MonoGame's WebGL2 platform (needs the wasm-tools workload). -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>IGB4.Web</RootNamespace>
+    <WasmBuildNative>true</WasmBuildNative>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <FrbWwwrootContentTargets>PackIGB4GumProject;CopyCommonRawAssetsToWwwroot</FrbWwwrootContentTargets>
+    <IGB4CommonContentDir>$(MSBuildProjectDirectory)\..\IGB4.Common\Content\</IGB4CommonContentDir>
+    <IGB4WwwContentDir>$(MSBuildProjectDirectory)\wwwroot\Content\</IGB4WwwContentDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.Native" />
+    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IGB4.Common\IGB4.Common.csproj" />
+    <ProjectReference Include="..\..\..\src\FlatRedBall2.Web\FlatRedBall2.Web.csproj" />
+  </ItemGroup>
+
+  <!-- ProjectReference does not auto-import the referenced project's build/*.targets (that is a
+       NuGet-package-only mechanism), so import it explicitly. -->
+  <Import Project="..\..\..\src\FlatRedBall2.Web\build\FlatRedBall2.Web.targets" />
+
+  <!--
+    Static web assets are served only from the PHYSICAL wwwroot, so Common's content is copied
+    there. The Gum project ships as one .gumpkg (loose .ganj animations can't be enumerated over
+    HTTP); Game1 passes the .gumpkg path when OperatingSystem.IsBrowser(). Desktop stays loose.
+  -->
+  <ItemGroup>
+    <IGB4GumPackInputs Include="$(IGB4CommonContentDir)GumProject\**\*.*" />
+  </ItemGroup>
+
+  <Target Name="PackIGB4GumProject"
+          Inputs="@(IGB4GumPackInputs)"
+          Outputs="$(IGB4WwwContentDir)GumProject\GumProject.gumpkg">
+    <!-- gumcli is pinned once in the repo root's .config/dotnet-tools.json to the Gum NuGet
+         version, so the bundle format matches the runtime. -->
+    <Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <!-- gumcli pack does not create the -o directory. -->
+    <MakeDir Directories="$(IGB4WwwContentDir)GumProject" />
+    <Exec Command="dotnet gumcli pack ../IGB4.Common/Content/GumProject/GumProject.gumj -o wwwroot/Content/GumProject/GumProject.gumpkg"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="CopyCommonRawAssetsToWwwroot">
+    <ItemGroup>
+      <_CommonRawAssets Include="$(IGB4CommonContentDir)**\*.*"
+                        Exclude="$(IGB4CommonContentDir)GumProject\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CommonRawAssets)"
+          DestinationFiles="@(_CommonRawAssets -> '$(IGB4WwwContentDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

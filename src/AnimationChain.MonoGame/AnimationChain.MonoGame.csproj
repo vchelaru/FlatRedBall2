@@ -9,20 +9,15 @@
     <PackageId>FlatRedBall.AnimationChain.MonoGame</PackageId>
     <Authors>Victor Chelaru</Authors>
     <Description>
-      A standalone MonoGame (DesktopGL) library for loading and playing .achx (XML) or .achj
+      A standalone MonoGame library for loading and playing .achx (XML) or .achj
       (JSON) animation files created by the FlatRedBall AnimationEditor. No FlatRedBall2 engine
-      dependency required. For KNI / Blazor WASM targets, use FlatRedBall.AnimationChain.KNI instead.
+      dependency required.
     </Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/vchelaru/FlatRedBall2</PackageProjectUrl>
     <RepositoryUrl>https://github.com/vchelaru/FlatRedBall2</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-
-    <!-- Kni\AnimationChain.KNI.csproj compiles this directory's source explicitly (its own
-         EnableDefaultCompileItems is off) rather than sharing this project's own default glob —
-         two SDK projects sharing one folder hit an MSBuild parallel-build race (#966). -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);Kni\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -56,7 +51,7 @@
   <!--
     Precompiled ColorOperation.Add pixel shader (source: src/Shaders/AddColor.fx at the repo root).
     Compiled via ShadowDusk.Compiler (Target=OpenGL, Mgfx v10 container) since this package has no
-    content pipeline of its own; the same bytes load on MonoGame and KNI via new Effect(device, bytes).
+    content pipeline of its own; loaded via new Effect(device, bytes).
   -->
   <ItemGroup>
     <EmbeddedResource Include="Shaders/AddColor.mgfx" LogicalName="FlatRedBall.AnimationChain.Shaders.AddColor.mgfx" />

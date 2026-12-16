@@ -1,0 +1,55 @@
+<!-- Web head on MonoGame's WebGL2 platform (needs the wasm-tools workload). -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Mahjong.Web</RootNamespace>
+    <WasmBuildNative>true</WasmBuildNative>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <FrbWwwrootContentTargets>CopyCommonRawAssetsToWwwroot</FrbWwwrootContentTargets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.Native" />
+    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mahjong.Common\Mahjong.Common.csproj" />
+    <ProjectReference Include="..\..\..\src\FlatRedBall2.Web\FlatRedBall2.Web.csproj" />
+  </ItemGroup>
+
+  <!-- ProjectReference does not auto-import the referenced project's build/*.targets (that is a
+       NuGet-package-only mechanism), so import it explicitly. -->
+  <Import Project="..\..\..\src\FlatRedBall2.Web\build\FlatRedBall2.Web.targets" />
+
+  <!-- UseGumPackage toggle: bundle (default) ships one .gumpkg instead of the loose Gum files. -->
+  <Import Project="..\Mahjong.GumPackage.targets" />
+
+  <!--
+    Raw content (Gum project, JSON) must land in the physical wwwroot/Content/ to be a static web asset. Items are computed
+    inside the target: on a fresh checkout the .gumpkg only exists once PackGumProject has run in this build.
+  -->
+  <Target Name="CopyCommonRawAssetsToWwwroot"
+          BeforeTargets="AssignTargetPaths">
+    <ItemGroup Condition="'$(UseGumPackage)' != 'true'">
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.*" Exclude="..\Mahjong.Common\Content\**\*.gumpkg" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(UseGumPackage)' == 'true'">
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.*" Exclude="..\Mahjong.Common\Content\GumProject\**\*.*" />
+      <!-- Glob form so %(RecursiveDir) is GumProject\, landing it at wwwroot/Content/GumProject/. -->
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\*.gumpkg" />
+      <!-- Pack only bundles files the project references. Fonts/, Icons/ and Tiles/ hold files set from code (the tile
+           face fonts, the HUD icon and tile body SVGs) and their licenses, so they ship loose too; a file is only fetched when read.
+           Gum falls back to loose files for anything missing from the bundle. -->
+      <_CommonRawAssets Include="..\Mahjong.Common\Content\**\Fonts\*.*;..\Mahjong.Common\Content\**\Icons\*.*;..\Mahjong.Common\Content\**\Tiles\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CommonRawAssets)"
+          DestinationFiles="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

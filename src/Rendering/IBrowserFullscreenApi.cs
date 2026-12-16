@@ -3,7 +3,7 @@ namespace FlatRedBall2.Rendering;
 /// <summary>
 /// The slice of the browser Fullscreen API that <see cref="FlatRedBallService.ApplyWindowSettings"/>
 /// needs on the web. A seam so the engine logic runs under plain .NET in tests; the real
-/// implementation lives in <c>FlatRedBall2.BlazorGL</c>, which assigns it to
+/// implementation lives in <c>FlatRedBall2.Web</c>, which assigns it to
 /// <see cref="FlatRedBallService.BrowserFullscreen"/> automatically.
 /// </summary>
 public interface IBrowserFullscreenApi

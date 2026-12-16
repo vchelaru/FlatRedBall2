@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    Browser host for FlatRedBall2 games on MonoGame's WebGL2 web platform. A web head references
+    this project (or package) next to MonoGame.Framework.Native and MonoGame.Runtime.Browser.WebGL2.
+    The Razor SDK is only here to ship wwwroot/ as static web assets under _content/FlatRedBall2.Web/.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>FlatRedBall2.Web</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- [JSImport] source generation requires it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- NuGet metadata -->
+    <Authors>Victor Chelaru</Authors>
+    <Description>Browser host for FlatRedBall2 games on MonoGame's WebGL2 web platform: local-storage saves, fullscreen, high-DPI canvas sizing, page visibility, a loading screen and perf diagnostics.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/vchelaru/FlatRedBall2</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/vchelaru/FlatRedBall2</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile-only, like the engine: the web head brings MonoGame.Framework.Native. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FlatRedBall2.csproj" />
+  </ItemGroup>
+
+  <!-- Ship the targets file (auto-imported by package consumers). -->
+  <ItemGroup>
+    <None Include="build\FlatRedBall2.Web.targets" Pack="true" PackagePath="build\" />
+  </ItemGroup>
+
+</Project>

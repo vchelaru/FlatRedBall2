@@ -7,19 +7,18 @@ using Microsoft.Xna.Framework.Input;
 namespace MusicPitchWebSpike;
 
 // Interactive counterpart to diagnostics/MusicPitchSpike, for issue #799 — confirms
-// DynamicSoundEffectInstance.Pitch is audible (not just measurable) on KNI's BlazorGL
-// backend (Web Audio playbackRate), which the desktop spike could not exercise.
+// DynamicSoundEffectInstance.Pitch is audible (not just measurable) on MonoGame's web
+// platform (Web Audio), which the desktop spike could not exercise.
 //
-// No FlatRedBall2 engine involved — same isolation goal as the desktop spike, just on KNI.
+// No FlatRedBall2 engine involved — same isolation goal as the desktop spike, just on the web.
 // No content/pipeline needed either: every tone is generated synthetically at runtime.
 //
 // Press 1 / 2 / 3 to play a short tone at a different Pitch. All three should be clearly
 // audible at different pitches if DynamicSoundEffectInstance.Pitch works on this backend.
 public class Game1 : Game
 {
-    // KNI's BlazorGL backend throws if this doesn't match the browser's AudioContext sample
-    // rate (48000 on this machine/Chrome) — unlike desktop OpenAL, which resamples freely from
-    // any source rate. The real #799 feature will need to read the actual AudioContext rate at
+    // Matches the browser's AudioContext sample rate (48000 on this machine/Chrome). The real
+    // #799 feature will need to read the actual AudioContext rate at
     // runtime rather than hardcode one value; there's no single rate guaranteed across browsers.
     private const int SampleRate = 48000;
     private const int ChunkSamples = 4096;
@@ -40,7 +39,7 @@ public class Game1 : Game
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
-        // KNI BlazorGL needs this so the back buffer tracks the canvas DOM size.
+        // Lets the back buffer follow the browser canvas size.
         Window.AllowUserResizing = true;
         IsMouseVisible = true;
     }

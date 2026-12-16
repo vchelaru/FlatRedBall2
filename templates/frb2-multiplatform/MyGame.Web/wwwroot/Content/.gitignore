@@ -1,0 +1,4 @@
+# Copied from MyGame.Common/Content/ at build time by the CopyCommonRawAssetsToWwwroot
+# MSBuild target (in MyGame.Web.csproj). Source of truth lives in Common.
+*
+!.gitignore

@@ -19,8 +19,6 @@ public class Game1 : Game
         _sinceActivityStart = sinceActivityStart;
         _graphics = new GraphicsDeviceManager(this)
         {
-            // KNI's Android backend rejects FL10_0 ("Adapter '' does not support the FL10_0 profile")
-            // even on an OpenGL ES 3.2 device, so this spike uses HiDef.
             GraphicsProfile = GraphicsProfile.HiDef,
             IsFullScreen = true,
         };
@@ -55,7 +53,7 @@ public class Game1 : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        // The engine's ShapesBatch creates its ShapeBatch lazily on the first shape draw, and KNI
+        // The engine's ShapesBatch creates its ShapeBatch lazily on the first shape draw, and MonoGame
         // links shader programs at first draw, so the first Draw carries those costs.
         var sw = Stopwatch.StartNew();
         FlatRedBallService.Default.Draw();

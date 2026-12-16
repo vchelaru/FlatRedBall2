@@ -390,8 +390,8 @@ public partial class FlatRedBallService
     internal static string ToTitleContainerPath(string path) => path.TrimStart('/', '\\');
 
     /// <summary>
-    /// How Gum reads files on this host, or null to keep Gum's own routing. A browser has no
-    /// filesystem, so reads go through TitleContainer (HTTP on BlazorGL). Desktop reads absolute
+    /// How Gum reads files on this host, or null to keep Gum's own routing. A browser reads
+    /// through TitleContainer. Desktop reads absolute
     /// paths from disk, which TitleContainer rejects; it gets an explicit reader because a
     /// <c>.gumpkg</c> bundle sends every file it doesn't contain to the previously installed hook
     /// and throws when there is none. Android and iOS already route to TitleContainer in Gum.
@@ -625,7 +625,7 @@ public partial class FlatRedBallService
         // EngineInitSettings.UseFontOversampling (default false, matching Gum's own default) rather
         // than unconditional: it's a project-wide call the game should make (pixel-art games want
         // blocky text), and turning it on for a Font left at Gum's "Arial" default requires KernSmith
-        // to resolve a system font, which fails on BlazorGL/WASM.
+        // to resolve a system font, which fails on the web.
         TextRuntime.UseFontOversampling = ResolveUseFontOversampling(settings);
         StartupTiming.EndPhase();
 
@@ -654,7 +654,7 @@ public partial class FlatRedBallService
             StartupTiming.EndPhase();
         }
 
-        // Web only: KNI's polled mouse keeps just the latest state, so a press and release between
+        // Web only: a polled mouse keeps just the latest state, so a press and release between
         // two frames would never reach the cursor. Gum already listens for the browser's events.
         var cursor = Input.InternalCursor;
         _browserButtonHandler = change => cursor.RecordBrowserButtonChange(
@@ -1157,41 +1157,6 @@ public partial class FlatRedBallService
             DisplaySettings.WindowMode = Rendering.WindowMode.FullscreenBorderless;
     }
 
-    // Polled every frame rather than on resize events: KNI's own window-resize handler rewrites
-    // canvas.width to window.innerWidth (CSS pixels), and devicePixelRatio changes (browser zoom,
-    // moving between monitors) raise no resize event at all. Both are corrected here next frame.
-    private void SyncBrowserCanvas()
-    {
-        var api = BrowserCanvas;
-        if (!IsBrowserHost || api == null) return;
-        int cssWidth = api.CssWidth;
-        int cssHeight = api.CssHeight;
-        // A hidden or not-yet-laid-out canvas reports 0; keep the last good size.
-        if (cssWidth <= 0 || cssHeight <= 0) return;
-
-        double ratio = api.DevicePixelRatio > 0 ? api.DevicePixelRatio : 1;
-        int width = System.Math.Max(1, (int)System.Math.Round(cssWidth * ratio, MidpointRounding.AwayFromZero));
-        int height = System.Math.Max(1, (int)System.Math.Round(cssHeight * ratio, MidpointRounding.AwayFromZero));
-        if (api.BufferWidth != width || api.BufferHeight != height)
-            api.SetBufferSize(width, height);
-
-        var scale = new System.Numerics.Vector2(width / (float)cssWidth, height / (float)cssHeight);
-        Input.InternalCursor.PointerScale = scale;
-        // Gum Forms reads the pointer itself, also in CSS pixels. Automation swaps in its own
-        // cursor, which already works in buffer pixels, so only Gum's hardware cursor is scaled.
-        if (global::Gum.Forms.FormsUtilities.Cursor is global::Gum.Input.Cursor gumCursor)
-            gumCursor.TransformMatrix = Matrix.CreateScale(scale.X, scale.Y, 1f);
-
-        if (_graphicsManager == null) return;
-        var pp = _graphicsManager.GraphicsDevice.PresentationParameters;
-        if (pp.BackBufferWidth == width && pp.BackBufferHeight == height) return;
-        _graphicsManager.PreferredBackBufferWidth = width;
-        _graphicsManager.PreferredBackBufferHeight = height;
-        _graphicsManager.ApplyChanges();
-        for (int i = 0; i < CurrentScreen.Cameras.Count; i++)
-            UpdateCameraViewportAndExtents(CurrentScreen.Cameras[i], width, height);
-    }
-
     // Factory registry — populated automatically when a Factory<T> is constructed
     private readonly Dictionary<Type, IFactory> _factories = new();
 
@@ -1236,8 +1201,8 @@ public partial class FlatRedBallService
     /// Call this from <c>Game1</c>'s constructor, passing the same screen type you will pass to
     /// <see cref="Start{T}"/>.
     /// <para>
-    /// On browser hosts (KNI BlazorGL) this is a no-op — the canvas DOM (sized by your
-    /// <c>index.html</c>/<c>Index.razor</c>) drives the back-buffer size automatically. Same Game1
+    /// On browser hosts this is a no-op — the canvas (sized by your
+    /// <c>index.html</c> CSS) drives the back-buffer size automatically. Same Game1
     /// code works on both backends.
     /// </para>
     /// </summary>
@@ -1299,18 +1264,16 @@ public partial class FlatRedBallService
 
     /// <summary>
     /// Test seam for the client-size-changed handler. Recomputes the camera viewport and orthogonal
-    /// extents from the new surface dimensions, unless <paramref name="allowUserResizing"/> is false —
-    /// in which case the surface dimensions are owned by the host and the event is ignored. Use case:
-    /// fixed-size canvas on KNI BlazorGL, where browser-window resizes echo through ClientSizeChanged
-    /// with the browser's dimensions even though the canvas DOM stays at its CSS-pinned size.
+    /// extents from the new surface dimensions. On desktop a window the player cannot resize
+    /// (<paramref name="allowUserResizing"/> false) keeps its camera; in the browser the page's CSS
+    /// sizes the canvas and the back buffer follows it, so the camera always follows.
     /// </summary>
     internal void ApplyClientSizeChange(int width, int height, bool allowUserResizing, Camera camera)
     {
         if (width <= 0 || height <= 0)
             return;
 
-        // Fixed-size surface (host-managed): ignore resize echoes.
-        if (!allowUserResizing)
+        if (!allowUserResizing && !IsBrowserHost)
             return;
 
         UpdateCameraViewportAndExtents(camera, width, height);
@@ -1409,7 +1372,7 @@ public partial class FlatRedBallService
             Storage.Backend = factory(name);
             return;
         }
-        // A browser without a factory (a host that does not use FlatRedBall2.BlazorGL) stays in-memory,
+        // A browser without a factory (a host that does not use FlatRedBall2.Web) stays in-memory,
         // with IsPersistent false, so a web build can never write to the WASM virtual file system by accident.
         if (IsBrowserHost) return;
 
@@ -1420,7 +1383,7 @@ public partial class FlatRedBallService
     /// <summary>
     /// For host integrations: builds the storage backend from <see cref="EngineInitSettings.StorageName"/>
     /// when <c>Initialize</c> runs, replacing the platform default (files on desktop, memory on web).
-    /// <c>FlatRedBall2.BlazorGL</c> sets it to browser storage; games do not need to. Set it before
+    /// <c>FlatRedBall2.Web</c> sets it to browser storage; games do not need to. Set it before
     /// <c>Initialize</c>.
     /// </summary>
     public Func<string, IO.IStorageBackend>? StorageBackendFactory { get; set; }
@@ -1428,16 +1391,9 @@ public partial class FlatRedBallService
     /// <summary>
     /// For host integrations: the browser Fullscreen API, used on the web by
     /// <see cref="ApplyWindowSettings"/> to honor <see cref="Rendering.WindowMode.FullscreenBorderless"/>.
-    /// <c>FlatRedBall2.BlazorGL</c> sets it; games do not need to. Null on desktop.
+    /// <c>FlatRedBall2.Web</c> sets it; games do not need to. Null on desktop.
     /// </summary>
     public Rendering.IBrowserFullscreenApi? BrowserFullscreen { get; set; }
-
-    /// <summary>
-    /// For host integrations: the canvas measurements used on the web to keep the back buffer at
-    /// CSS size times <c>devicePixelRatio</c>, so phones and high-DPI screens render sharp.
-    /// <c>FlatRedBall2.BlazorGL</c> sets it; games do not need to. Null on desktop.
-    /// </summary>
-    public Rendering.IBrowserCanvasApi? BrowserCanvas { get; set; }
 
     /// <summary>
     /// Whether <see cref="ApplyWindowSettings"/> can enter fullscreen on this platform. Always true on
@@ -1448,7 +1404,7 @@ public partial class FlatRedBallService
 
     /// <summary>
     /// For host integrations: the browser Page Visibility API, which makes a hidden tab or a locked
-    /// phone raise <see cref="FocusLost"/>. <c>FlatRedBall2.BlazorGL</c> sets it; games do not need
+    /// phone raise <see cref="FocusLost"/>. <c>FlatRedBall2.Web</c> sets it; games do not need
     /// to. Null on desktop.
     /// </summary>
     public Rendering.IBrowserPageVisibilityApi? BrowserPageVisibility
@@ -1609,7 +1565,7 @@ public partial class FlatRedBallService
     /// </para>
     /// <para>
     /// Adding <c>--frb-auto-out &lt;file&gt;</c> writes replies to that file instead of stdout, so they
-    /// never mix with lines KNI or game code print. Throws <see cref="ArgumentException"/> when the path is missing.
+    /// never mix with other lines the engine or game code print. Throws <see cref="ArgumentException"/> when the path is missing.
     /// </para>
     /// <para>
     /// Independently of <c>--frb-auto</c>, each <c>--frb-content-override &lt;contentPath&gt;=&lt;file&gt;</c>
@@ -1763,7 +1719,6 @@ public partial class FlatRedBallService
         _frameProfile.ContentWatcherMs = ProfileClock.Ms(tWatch, System.Diagnostics.Stopwatch.GetTimestamp());
 
         SyncBrowserWindowMode();
-        SyncBrowserCanvas();
         Time.Update(gameTime, CurrentScreen.IsPaused);
 
         long tInput = System.Diagnostics.Stopwatch.GetTimestamp();

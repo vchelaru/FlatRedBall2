@@ -10,7 +10,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace FlatRedBall2;
 
 /// <summary>
-/// Per-screen content loader. Wraps KNI's <see cref="ContentManager"/> with extension-based
+/// Per-screen content loader. Wraps MonoGame's <see cref="ContentManager"/> with extension-based
 /// routing so <c>Load&lt;Texture2D&gt;("ship.png")</c> bypasses the XNB pipeline and loads PNG
 /// files directly from disk; tracked PNG textures additionally support in-place hot-reload via
 /// <see cref="TryReload"/>.
@@ -44,8 +44,8 @@ public class ContentLoader
 
     // Single I/O seam for every loader that reads bytes through this service: textures, .achx,
     // Adobe atlas XML, future .tmx / .gum / etc. Production default is TitleContent.OpenStream, i.e. TitleContainer plus --frb-content-override
-    // (resolves against the title location on every backend — working dir on DesktopGL,
-    // HTTP fetch on Blazor). Tests swap in an in-memory provider per service instance, so two
+    // (resolves against the title location on every platform; on the web that is the
+    // browser file system MonoGame fills from wwwroot/Content). Tests swap in an in-memory provider per service instance, so two
     // tests running in parallel can't trample each other.
     internal Func<string, Stream> StreamProvider { get; set; } = IO.TitleContent.OpenStream;
 
@@ -84,9 +84,9 @@ public class ContentLoader
     /// it for hot-reload via <see cref="TryReload"/>. Second call with the same path
     /// returns the cached instance.</description></item>
     /// <item><description><c>Load&lt;Texture2D&gt;("ship_0001")</c> (no extension) — goes
-    /// through KNI's compiled xnb pipeline. Not tracked for hot-reload (xnb is a
+    /// through MonoGame's compiled xnb pipeline. Not tracked for hot-reload (xnb is a
     /// build artifact and can't be reloaded at runtime).</description></item>
-    /// <item><description>Any other <c>T</c> — delegates to the KNI content pipeline.</description></item>
+    /// <item><description>Any other <c>T</c> — delegates to the MonoGame content pipeline.</description></item>
     /// </list>
     /// <para>
     /// <b>Cannot load JSON or save data.</b> JSON has no XNB representation; attempting
@@ -241,12 +241,10 @@ public class ContentLoader
         return true;
     }
 
-    // No backend's Texture2D.FromStream premultiplies (measured: MonoGame DesktopGL 3.8.5.1,
-    // KNI SDL2.GL and BlazorGL all return straight alpha), but the engine renders with
+    // Texture2D.FromStream does not premultiply (measured: MonoGame DesktopGL 3.8.5.1 returns
+    // straight alpha), but the engine renders with
     // BlendState.AlphaBlend, which expects premultiplied alpha. Without this pass antialiased
     // edges are too bright and fully transparent texels add their stored color as light.
-    // Swap for FromStream(..., DefaultColorProcessors.PremultiplyAlpha) once KNI ships
-    // kniEngine/kni#2740, which avoids this GetData/SetData round trip.
     private static void Premultiply(Texture2D texture)
     {
         var buffer = new Color[texture.Width * texture.Height];

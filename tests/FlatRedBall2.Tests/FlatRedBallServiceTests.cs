@@ -51,10 +51,8 @@ public class FlatRedBallServiceTests
     [Fact]
     public void ApplyClientSizeChange_AllowUserResizingFalse_LeavesCameraViewportUnchanged()
     {
-        // Repro for KNI BlazorGL fixed-size canvas: when AllowUserResizing is false, browser-window
-        // resizes echo through ClientSizeChanged with the browser's dimensions even though the canvas
-        // DOM is pinned. The engine must ignore the event so the camera viewport stays bound to the
-        // host-managed surface.
+        // On desktop a window the player cannot resize keeps the camera bound to the surface the
+        // game sized, whatever ClientSizeChanged reports.
         var engine = new FlatRedBallService();
         var camera = new Camera();
         camera.SetViewport(new Viewport(0, 0, 720, 960));
@@ -67,6 +65,22 @@ public class FlatRedBallServiceTests
         camera.Viewport.Height.ShouldBe(960);
         camera.OrthogonalWidth.ShouldBe(720);
         camera.OrthogonalHeight.ShouldBe(960);
+    }
+
+    [Fact]
+    public void ApplyClientSizeChange_BrowserHostAndAllowUserResizingFalse_FollowsTheCanvas()
+    {
+        // On the web the page's CSS sizes the canvas and MonoGame sizes the back buffer to match, so
+        // the camera has to follow every resize whatever AllowUserResizing says.
+        var engine = new FlatRedBallService { IsBrowserHost = true };
+        engine.DisplaySettings.AspectPolicy = AspectPolicy.Free;
+        var camera = new Camera();
+        camera.SetViewport(new Viewport(0, 0, 720, 960));
+
+        engine.ApplyClientSizeChange(1920, 1080, allowUserResizing: false, camera);
+
+        camera.Viewport.Width.ShouldBe(1920);
+        camera.Viewport.Height.ShouldBe(1080);
     }
 
     [Fact]

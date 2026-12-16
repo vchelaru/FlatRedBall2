@@ -66,7 +66,7 @@ dotnet new frb2-desktop -n YourGameName
 This creates a `YourGameName/` folder with two projects inside:
 
 - `YourGameName.Common/` — your game code (screens, entities), shared across all targets.
-- `YourGameName.Desktop/` — the desktop entry point that references `Common` (KNI, SDL2/OpenGL).
+- `YourGameName.Desktop/` — the desktop entry point that references `Common` (MonoGame DesktopGL).
 
 > **Targeting the browser too?** Use `frb2-multiplatform` instead of `frb2-desktop`. See [Multi-platform (Desktop + Web)](#multi-platform-desktop--web) below.
 
@@ -132,19 +132,25 @@ Same `--namespace` override as `frb2-desktop` above applies here too.
 This produces three projects sharing one `Common`:
 
 - `YourGameName.Common/` — game code (`net10.0`), shared by both heads.
-- `YourGameName.Desktop/` — desktop entry point (KNI SDL2/OpenGL, `net10.0`).
-- `YourGameName.BlazorGL/` — Blazor WebAssembly entry point (KNI, `net10.0`). Contains its own `App.razor`, `Pages/Index.razor`, `wwwroot/frb-host.js`, etc. — edit them freely; they're yours.
+- `YourGameName.Desktop/` — desktop entry point (MonoGame DesktopGL, `net10.0`).
+- `YourGameName.Web/` — WebAssembly entry point (MonoGame WebGL2, `net10.0`). Contains its own `Program.cs` and `wwwroot/` page files — edit them freely; they're yours.
 
-Run the desktop head as before. To run the web head:
+Run the desktop head as before. The web head needs the `wasm-tools` workload once:
 
 ```
-cd YourGameName/YourGameName.BlazorGL
+dotnet workload install wasm-tools
+```
+
+Then run it:
+
+```
+cd YourGameName/YourGameName.Web
 dotnet run
 ```
 
-This launches a local dev server (default `https://localhost:5001`) — open the URL and the game runs in the browser canvas. Apos.Shapes' shader is embedded directly in the package assembly, so neither Wine nor a shader compiler is needed on macOS/Linux.
+This builds the head and starts a local web server on a port that changes from run to run — open the URL it prints and the game runs in the browser canvas. To serve a fixed URL, `dotnet publish` and serve the publish `wwwroot` folder with any static file server. Apos.Shapes' shader is embedded directly in the package assembly, so neither Wine nor a shader compiler is needed on macOS/Linux.
 
-`Game1.cs` is identical on both heads (it sets `GraphicsProfile.FL10_0`). Code that differs between desktop and web can branch at runtime on `OperatingSystem.IsBrowser()`. Browsers have no filesystem, so route save data through `Engine.Storage` and content reads through `TitleContainer` rather than `System.IO.File`.
+`Game1.cs` is identical on both heads (it sets `GraphicsProfile.HiDef`). Code that differs between desktop and web can branch at runtime on `OperatingSystem.IsBrowser()`. The browser's file system holds the published `Content/` files but is lost on reload, so route save data through `Engine.Storage` rather than `System.IO.File`.
 
 ### Building against a local engine checkout
 
@@ -155,12 +161,12 @@ git clone https://github.com/vchelaru/FlatRedBall2.git
 dotnet new frb2-desktop -n YourGameName --EnginePath ../FlatRedBall2
 ```
 
-`--EnginePath` must be a path relative to the new `YourGameName/` solution folder, so `../FlatRedBall2` is a clone sitting next to it. Absolute paths are not supported: the template cannot reject them, and they produce references that do not resolve. The same parameter works with `frb2-multiplatform`. The generated `.csproj` files then use a `ProjectReference` to the engine's `src/FlatRedBall2.csproj` in place of the `FlatRedBall2.Kni` `PackageReference`, and the generated `.slnx` lists the engine projects. Without the parameter, the output is the NuGet-based project described above.
+`--EnginePath` must be a path relative to the new `YourGameName/` solution folder, so `../FlatRedBall2` is a clone sitting next to it. Absolute paths are not supported: the template cannot reject them, and they produce references that do not resolve. The same parameter works with `frb2-multiplatform`. The generated `.csproj` files then use a `ProjectReference` to the engine's `src/FlatRedBall2.csproj` in place of the `FlatRedBall2.MonoGame` `PackageReference`, and the generated `.slnx` lists the engine projects. Without the parameter, the output is the NuGet-based project described above.
 
 To switch an existing project, edit it by hand. In `YourGameName.Common.csproj`, replace
 
 ```xml
-<PackageReference Include="FlatRedBall2.Kni" />
+<PackageReference Include="FlatRedBall2.MonoGame" />
 ```
 
 with a `ProjectReference` whose path is relative to that `.csproj`:
@@ -175,14 +181,14 @@ If the project lives in a shared repository, the team must agree on where the en
 
 ## Manual setup (reference)
 
-The template above is the supported install path. If you have a reason to wire FlatRedBall2 into an existing project (e.g. you're integrating with a KNI or XNA-style project you already have), here's the minimum API surface — but note this snippet alone is **not** a complete working setup. You'll also need a configured KNI desktop project (SDL2.GL platform package, `Content/` folder, etc.) which the template handles for you.
+The template above is the supported install path. If you have a reason to wire FlatRedBall2 into an existing project (e.g. you're integrating with a MonoGame project you already have), here's the minimum API surface — but note this snippet alone is **not** a complete working setup. You'll also need a configured MonoGame project (a platform package such as `MonoGame.Framework.DesktopGL`, `Content/` folder, etc.) which the template handles for you.
 
 Inside an existing .NET project directory (one that already contains a `.csproj`):
 
 1. Install the NuGet package:
 
    ```
-   dotnet add package FlatRedBall2.Kni        # desktop and browser / Blazor WASM (.NET 10)
+   dotnet add package FlatRedBall2.MonoGame   # desktop and browser (.NET 10)
    ```
 
    > Running `dotnet add package` outside a project folder fails with `Could not find any project in <directory>` — it needs a `.csproj` in the working directory.
@@ -255,7 +261,7 @@ See the `samples/` directory for complete working examples.
 
 ## Troubleshooting
 
-**`FileNotFoundException: Could not load file or assembly 'Xna.Framework...'`** — usually a stale package restore where a referenced project resolved a different KNI version than what's copied to the output folder. Try this first:
+**`FileNotFoundException: Could not load file or assembly 'MonoGame.Framework...'`** — usually a stale package restore where a referenced project resolved a different MonoGame version than what's copied to the output folder. Try this first:
 
 ```
 dotnet clean

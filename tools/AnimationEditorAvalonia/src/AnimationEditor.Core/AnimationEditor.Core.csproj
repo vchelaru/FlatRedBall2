@@ -16,7 +16,7 @@
   <!--
     Only the .achx data model (AnimationChainListSave, AnimationFrameSave, ShapesSave,
     ColorOperation, etc.) is referenced, not the full engine (src/FlatRedBall2.csproj).
-    That project pulls in KNI, which this editor (Avalonia) doesn't need.
+    That project pulls in MonoGame, which this editor (Avalonia) doesn't need.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\AnimationChain.Common\AnimationChain.Common.csproj" />

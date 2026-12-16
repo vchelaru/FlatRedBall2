@@ -11,7 +11,6 @@ namespace AndroidSpike;
     Label = "AndroidSpike",
     MainLauncher = true,
     LaunchMode = LaunchMode.SingleInstance,
-    // Without this KNI throws "NaturalOrientation detection failed" in AndroidGameActivity.OnCreate.
     ScreenOrientation = ScreenOrientation.FullSensor,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize)]
 public class MainActivity : AndroidGameActivity

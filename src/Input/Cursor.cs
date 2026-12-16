@@ -69,10 +69,6 @@ public class Cursor : ICursor
     // press-starts-outside-the-window filter.
     internal (int Width, int Height)? WindowClientSize { get; set; }
 
-    // Maps hardware pointer positions to back-buffer pixels. On the web the browser reports CSS
-    // pixels while the buffer is CSS size times devicePixelRatio; (1,1) everywhere else.
-    internal System.Numerics.Vector2 PointerScale { get; set; } = System.Numerics.Vector2.One;
-
     // Set by the engine each frame from Game.IsActive.
     internal bool IsWindowFocused { get; set; } = true;
 
@@ -149,7 +145,7 @@ public class Cursor : ICursor
             ? new MouseState(_injectedX, _injectedY, _currentMouse.ScrollWheelValue,
                 _injectedPrimary, ButtonState.Released, _injectedSecondary,
                 ButtonState.Released, ButtonState.Released)
-            : FilterForeignPresses(ScaleToBuffer(ApplyButtonEvents(hardwareState)));
+            : FilterForeignPresses(ApplyButtonEvents(hardwareState));
 
         // ScrollWheelValue is cumulative since startup, so the first frame has no baseline.
         _scrollWheelDelta = _hasUpdated
@@ -167,7 +163,7 @@ public class Cursor : ICursor
             if (first.State != TouchLocationState.Released)
             {
                 _touchActive = true;
-                _touchScreenPos = new Vector2(first.Position.X, first.Position.Y) * PointerScale;
+                _touchScreenPos = new Vector2(first.Position.X, first.Position.Y);
             }
         }
 
@@ -289,9 +285,13 @@ public class Cursor : ICursor
         var played = _buttonEvents.Dequeue();
         _rawLeftPrev = Resolve(MouseButton.Left, played, _rawLeftPrev, hw.LeftButton);
         _rawRightPrev = Resolve(MouseButton.Right, played, _rawRightPrev, hw.RightButton);
-        return new MouseState(played.X ?? hw.X, played.Y ?? hw.Y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue,
-            hw.RawX, hw.RawY, _rawLeftPrev, hw.MiddleButton, _rawRightPrev, hw.XButton1, hw.XButton2);
+        return WithPositionAndButtons(hw, played.X ?? hw.X, played.Y ?? hw.Y, _rawLeftPrev, _rawRightPrev);
     }
+
+    // Copies hw with a new position and left/right buttons, keeping the wheels and other buttons.
+    private static MouseState WithPositionAndButtons(MouseState hw, int x, int y, ButtonState left, ButtonState right) =>
+        new MouseState(x, y, hw.ScrollWheelValue, left, hw.MiddleButton, right, hw.XButton1, hw.XButton2,
+            hw.HorizontalScrollWheelValue);
 
     private ButtonState Resolve(MouseButton button, ButtonEvent played, ButtonState last, ButtonState polled)
     {
@@ -308,14 +308,6 @@ public class Cursor : ICursor
     // another app has focus show up here too. A press belongs to the game only if it starts
     // inside the client area while focused; it then stays owned until release, wherever the
     // mouse goes. Foreign presses read as Released.
-    private MouseState ScaleToBuffer(MouseState hw)
-    {
-        if (PointerScale == System.Numerics.Vector2.One) return hw;
-        return new MouseState((int)MathF.Round(hw.X * PointerScale.X), (int)MathF.Round(hw.Y * PointerScale.Y),
-            hw.ScrollWheelValue, hw.HorizontalScrollWheelValue, hw.RawX, hw.RawY,
-            hw.LeftButton, hw.MiddleButton, hw.RightButton, hw.XButton1, hw.XButton2);
-    }
-
     private MouseState FilterForeignPresses(MouseState hw)
     {
         bool startsInside = IsWindowFocused && (WindowClientSize is not { } size ||
@@ -326,11 +318,9 @@ public class Cursor : ICursor
         _hardwareLeftPrev = hw.LeftButton;
         _hardwareRightPrev = hw.RightButton;
 
-        return new MouseState(hw.X, hw.Y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue,
-            hw.RawX, hw.RawY,
-            _leftOwned ? ButtonState.Pressed : ButtonState.Released, hw.MiddleButton,
-            _rightOwned ? ButtonState.Pressed : ButtonState.Released,
-            hw.XButton1, hw.XButton2);
+        return WithPositionAndButtons(hw, hw.X, hw.Y,
+            _leftOwned ? ButtonState.Pressed : ButtonState.Released,
+            _rightOwned ? ButtonState.Pressed : ButtonState.Released);
     }
 
     private static bool Owns(ButtonState now, ButtonState prev, bool owned, bool startsInside) =>

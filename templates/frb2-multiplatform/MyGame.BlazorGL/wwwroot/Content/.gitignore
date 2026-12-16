@@ -1,5 +1,0 @@
-# Copied from MyGame.Common/Content/ at build time by the CopyCommonRawAssetsToWwwroot
-# MSBuild target (in MyGame.BlazorGL.csproj). Source of truth lives in Common.
-# apos-shapes.xnb is copied at build time from templates/build/BlazorGL/ by
-# AposShapesPrecompiled.props.
-*

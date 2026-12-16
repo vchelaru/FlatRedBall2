@@ -9,29 +9,19 @@ namespace FlatRedBall2.Tests.Packaging;
 
 public class TemplateHostWiringTests
 {
-    private static string BlazorGLDir => Path.Combine(
-        TemplatePackageReferenceTests.RepoRootForTests, "templates", "frb2-multiplatform", "MyGame.BlazorGL");
+    private static string RepoRoot => TemplatePackageReferenceTests.RepoRootForTests;
+
+    private static string WebDir => Path.Combine(RepoRoot, "templates", "frb2-multiplatform", "MyGame.Web");
 
     [Fact]
-    public void Template_IndexPage_InstallsBrowserStorageBackend()
+    public void Template_WebProgram_CreatesTheGameThroughBrowserHost()
     {
-        // Without the factory, Engine.Storage silently stays in memory in a template web build (#1314).
-        var index = File.ReadAllText(Path.Combine(BlazorGLDir, "Pages", "Index.razor.cs"));
+        // BrowserHost installs Engine.Storage, fullscreen, page visibility and the ?diag=perf probe;
+        // a Program that constructs the game directly silently loses all four.
+        var program = File.ReadAllText(Path.Combine(WebDir, "Program.cs"));
 
-        index.ShouldContain("StorageBackendFactory");
-        index.ShouldContain("new BrowserStorageBackend(name, new LocalStorageApi())");
-    }
-
-    [Fact]
-    public void Template_IndexPage_DrivesPerfProbeAndReportsBootFailure()
-    {
-        // The template vendors the host page, so it must carry the engine page's ?diag=perf probe
-        // (#1318) and the boot-failure report (#1319); otherwise both silently do nothing there.
-        var index = File.ReadAllText(Path.Combine(BlazorGLDir, "Pages", "Index.razor.cs"));
-
-        index.ShouldContain("PerfDiagnosticsProbe.TryCreateFromQuery(");
-        index.ShouldContain("_perfProbe?.OnTick();");
-        index.ShouldContain("InvokeBootScreen(\"frbBootFailed\"");
+        program.ShouldContain("BrowserHost.CreateGame(() => new GameNamespace.Game1())");
+        program.ShouldContain("await BrowserGame.RunAsync(game);");
     }
 
     [Theory]
@@ -40,8 +30,7 @@ public class TemplateHostWiringTests
     public void Template_DesktopProgram_AppliesWaylandFallbackBeforeConstructingGame(string template)
     {
         // SDL picks its video driver inside the Game constructor, so the call must come first.
-        var program = File.ReadAllText(Path.Combine(
-            TemplatePackageReferenceTests.RepoRootForTests, "templates", template, "MyGame.Desktop", "Program.cs"));
+        var program = File.ReadAllText(Path.Combine(RepoRoot, "templates", template, "MyGame.Desktop", "Program.cs"));
 
         var fallback = program.IndexOf("LinuxVideoDriver.ApplyWaylandFallback();");
         var construct = program.IndexOf("new GameNamespace.Game1()");
@@ -50,25 +39,56 @@ public class TemplateHostWiringTests
         construct.ShouldBeGreaterThan(fallback);
     }
 
-    [Fact]
-    public void Template_VendoredLocalStorageApi_MatchesPackageCopy()
+    // FlatRedBall2.Web is not a NuGet package, so the template vendors its host; these keep the
+    // copies from drifting. Only the namespace (C#) or the MonoGame host import path (JS) differ.
+    [Theory]
+    [InlineData("BrowserHost.cs")]
+    [InlineData("LocalStorageApi.cs")]
+    [InlineData("BrowserFullscreenApi.cs")]
+    [InlineData("BrowserPageVisibilityApi.cs")]
+    public void Template_VendoredHostSource_MatchesPackageCopy(string file)
     {
-        // FlatRedBall2.BlazorGL is not a NuGet package, so the template vendors LocalStorageApi;
-        // this keeps the copy from drifting. Only the namespace may differ.
-        var packageCopy = File.ReadAllText(Path.Combine(
-            TemplatePackageReferenceTests.RepoRootForTests, "src", "FlatRedBall2.BlazorGL", "LocalStorageApi.cs"));
-        var templateCopy = File.ReadAllText(Path.Combine(BlazorGLDir, "LocalStorageApi.cs"));
+        var packageCopy = File.ReadAllText(Path.Combine(RepoRoot, "src", "FlatRedBall2.Web", file));
+        var templateCopy = File.ReadAllText(Path.Combine(WebDir, file));
 
-        templateCopy.Replace("namespace GameNamespace.BlazorGL;", "namespace FlatRedBall2.BlazorGL;")
+        templateCopy.Replace("namespace GameNamespace.Web;", "namespace FlatRedBall2.Web;")
+            .ReplaceLineEndings().ShouldBe(packageCopy.ReplaceLineEndings());
+    }
+
+    [Theory]
+    [InlineData("boot-screen.js")]
+    [InlineData("canvas-input.js")]
+    [InlineData("frb-web.js")]
+    public void Template_VendoredPageScript_MatchesPackageCopy(string file)
+    {
+        // The package serves its scripts from _content/FlatRedBall2.Web/, two folders below the
+        // page; the template serves them from the wwwroot root, beside _monogame/.
+        var packageCopy = File.ReadAllText(Path.Combine(RepoRoot, "src", "FlatRedBall2.Web", "wwwroot", file));
+        var templateCopy = File.ReadAllText(Path.Combine(WebDir, "wwwroot", file));
+
+        templateCopy.Replace("\"./_monogame/monogame-web-host.js\"", "\"../../_monogame/monogame-web-host.js\"")
             .ReplaceLineEndings().ShouldBe(packageCopy.ReplaceLineEndings());
     }
 
     [Fact]
-    public void Template_BlazorGLProject_AllowsUnsafeBlocksForJsImportGenerator()
+    public void Template_WebProject_AllowsUnsafeBlocksForJsImportGenerator()
     {
-        var csproj = File.ReadAllText(Path.Combine(BlazorGLDir, "MyGame.BlazorGL.csproj"));
+        var csproj = File.ReadAllText(Path.Combine(WebDir, "MyGame.Web.csproj"));
 
         csproj.ShouldContain("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>");
+    }
+
+    [Fact]
+    public void Template_WebProject_RootsTheSameAssembliesForTheTrimmerAsTheEngineTargets()
+    {
+        // Without the root, a published template game fails to load any TMX (TileMap's XmlSerializer
+        // loses its constructors to trimming).
+        static string[] Roots(string relativePath) =>
+            XDocument.Load(Path.Combine(RepoRoot, relativePath)).Descendants("TrimmerRootAssembly")
+                .Select(e => (string)e.Attribute("Include")!).Order().ToArray();
+
+        Roots("templates/frb2-multiplatform/MyGame.Web/MyGame.Web.csproj")
+            .ShouldBe(Roots("src/FlatRedBall2.Web/build/FlatRedBall2.Web.targets"));
     }
 
     [Fact]
@@ -76,8 +96,8 @@ public class TemplateHostWiringTests
     {
         // The template vendors the engine's FrbRegisterGeneratedWwwrootContent target (#2227).
         // Names and DependsOnTargets legitimately differ; when it runs and what it globs must not.
-        const string templateFile = "templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj";
-        const string engineFile = "src/FlatRedBall2.BlazorGL/build/FlatRedBall2.BlazorGL.targets";
+        const string templateFile = "templates/frb2-multiplatform/MyGame.Web/MyGame.Web.csproj";
+        const string engineFile = "src/FlatRedBall2.Web/build/FlatRedBall2.Web.targets";
         var template = DescribeTarget(templateFile, "RegisterCopiedWwwrootContent");
         var engine = DescribeTarget(engineFile, "FrbRegisterGeneratedWwwrootContent");
 
@@ -86,33 +106,10 @@ public class TemplateHostWiringTests
             $"in {engineFile}. Update the template copy to match the engine target.");
     }
 
-    [Fact]
-    public void Template_GenerateContentManifest_MatchesEngineTarget()
-    {
-        // Without its own copy the template never writes content-manifest.json, so frb-host.js
-        // prefetches nothing (#2236). Only comments may differ.
-        const string templateFile = "templates/frb2-multiplatform/MyGame.BlazorGL/MyGame.BlazorGL.csproj";
-        const string engineFile = "src/FlatRedBall2.BlazorGL/build/FlatRedBall2.BlazorGL.targets";
-
-        var template = WithoutComments(LoadTarget(templateFile, "GenerateContentManifest"));
-        var engine = WithoutComments(LoadTarget(engineFile, "GenerateContentManifest"));
-
-        template.ShouldBe(engine,
-            $"{templateFile} target GenerateContentManifest drifted from the one in {engineFile}. " +
-            "Update the template copy to match the engine target.");
-    }
-
     private static XElement LoadTarget(string relativePath, string targetName) =>
-        XDocument.Load(Path.Combine(TemplatePackageReferenceTests.RepoRootForTests, relativePath))
+        XDocument.Load(Path.Combine(RepoRoot, relativePath))
             .Descendants("Target")
             .Single(element => (string?)element.Attribute("Name") == targetName);
-
-    private static string WithoutComments(XElement target)
-    {
-        var copy = new XElement(target);
-        copy.DescendantNodes().OfType<XComment>().ToList().ForEach(comment => comment.Remove());
-        return copy.ToString(SaveOptions.DisableFormatting);
-    }
 
     // Reduces a target to what it does: BeforeTargets (order-free), Condition, and its Content items.
     private static string DescribeTarget(string relativePath, string targetName)

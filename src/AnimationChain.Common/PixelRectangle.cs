@@ -4,7 +4,7 @@ namespace FlatRedBall2.AnimationEditorCommon;
 
 /// <summary>
 /// A renderer-agnostic pixel-coordinate rectangle — the source-region type used by
-/// <see cref="AnimationFrameBase"/> so this project has no MonoGame/KNI dependency. Renderers
+/// <see cref="AnimationFrameBase"/> so this project has no MonoGame dependency. Renderers
 /// convert this to their own rectangle type (e.g. <c>Microsoft.Xna.Framework.Rectangle</c>) when
 /// drawing a frame.
 /// </summary>

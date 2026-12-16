@@ -11,7 +11,7 @@ FlatRedBall2's built-in shape rendering (`ShapesBatch`) uses Apos.Shapes, whose 
 
 ## Custom Shaders
 
-Adding your own `.fx` files to a project requires the MonoGame/KNI content pipeline to compile them at build time.
+Adding your own `.fx` files to a project requires the MonoGame content pipeline to compile them at build time.
 
 ### Windows
 
@@ -37,6 +37,6 @@ https://docs.monogame.net/articles/tutorials/building_2d_games/02_getting_starte
 
 For OpenGL/WebGL/DirectX targets, **`ShadowDusk`** compiles cross-platform without Wine — see the `shadowdusk` skill. Metal still requires the Wine path above.
 
-### KNI Backend
+### Engine-shipped effects
 
-KNI 4.3 reads effect format KNIFX v12; anything older prints the harmless "effect is for an older version of KNI and needs to be rebuilt" notice at startup. Compile engine-shipped GL shaders with ShadowDusk 0.25.0+ and `--target-runtime kni-knifx-v12` (`kni-knifx` and `.mgfx` still emit v11 and v10). `src/Rendering/Shaders/AddColor.knifx` is built that way; `AnimationChain.MonoGame` and `AnimationChain.KNI` keep an `.mgfx` copy so one build also loads on MonoGame and older KNI.
+The engine's own GL effect, `src/Rendering/Shaders/AddColor.mgfx`, is MGFX v10 built with ShadowDusk for OpenGL, embedded as a resource and loaded with `new Effect`. `AnimationChain.MonoGame` keeps an identical copy. One OpenGL `.mgfx` serves both DesktopGL and WebGL2.

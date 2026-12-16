@@ -13,12 +13,12 @@ public class Game1 : Game
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
-        // Apos.Shapes needs SM 4.0+; KNI's FL10_0 profile provides it. The Reach default crashes at startup.
-        _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
+        // Apos.Shapes needs SM 4.0+; the HiDef profile provides it. The Reach default crashes at startup.
+        _graphics.GraphicsProfile = GraphicsProfile.HiDef;
         Content.RootDirectory = "Content";
         IsMouseVisible = false;
         // 426x240 design resolution — pixel-art scale comes from window-vs-resolution.
-        // 1280x720 desktop window = ~3 px/world unit. KNI ignores window size (canvas DOM drives it).
+        // 1280x720 desktop window = ~3 px/world unit. On the web the canvas sets the size.
         var ds = FlatRedBallService.Default.DisplaySettings;
         ds.ResolutionWidth = 426;
         ds.ResolutionHeight = 240;

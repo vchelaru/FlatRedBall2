@@ -4,7 +4,7 @@
     Gum content deployment mode (loose .gumj vs. bundled .gumpkg)
     ================================================================
     Imported by every Solitaire .csproj so Common, Desktop, and
-    BlazorGL flip together.
+    Web flip together.
 
     Toggle:
       dotnet build -p:UseGumPackage=true    # bundle: pack + ship .gumpkg only (DEFAULT)
@@ -13,7 +13,7 @@
     Default is BUNDLE. Gum 2026.6 picks the load mode purely from the
     file EXTENSION the game passes to GumProjectFile (.gumpkg = bundle,
     .gumj = loose) with NO sibling probing — a probe would be a
-    guaranteed 404 on Blazor/WASM. So the deployed artifact and the
+    guaranteed 404 on the web. So the deployed artifact and the
     path in code must agree: this file defines the GUM_BUNDLE compile
     constant when bundling, and Game1 selects the extension from it
     (#if GUM_BUNDLE).
@@ -23,10 +23,11 @@
     `gumcli convert-to-json` — source-generated System.Text.Json, no
     reflection, smaller/faster to parse than XML (see #814).
 
-    Web needs the bundle — loose .ganj animation files can't be
-    enumerated over HTTP, so animations silently don't load in loose
-    mode on WASM. Flip to loose for desktop authoring when you want
-    Gum-editor round-trip + FRB2 hot reload on the raw files.
+    Loose mode also runs on the web: MonoGame copies wwwroot/Content into
+    the browser file system before Main. The bundle is the default because
+    it is one download instead of one per file. Flip to loose for desktop
+    authoring when you want Gum-editor round-trip + FRB2 hot reload on the
+    raw files.
 
     See frb-skills/gum-packaging/SKILL.md for the full story.
     ================================================================
@@ -54,7 +55,7 @@
     BeforeTargets="AssignTargetPaths" hook ensures the .gumpkg exists
     before Content items are resolved into the build. Inputs/Outputs
     keep the target incremental — pack only re-runs when something in
-    the Gum project changed. Every other importer (Desktop, BlazorGL) gets
+    the Gum project changed. Every other importer (Desktop, Web) gets
     the .gumpkg through EnsureGumPackage below rather than packing itself.
   -->
   <ItemGroup Condition="'$(UseGumPackage)' == 'true' AND '$(MSBuildProjectName)' == 'Solitaire.Common'">

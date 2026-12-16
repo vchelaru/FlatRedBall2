@@ -60,11 +60,11 @@ Test-Case 'owned: selects only the unique profile dir, not another browser' {
 }
 Test-Case 'owned: project server needs project path AND server url' {
     $procs = @(
-        [pscustomobject]@{ ProcessId = 10; CommandLine = 'dotnet exec F:\r\Solitaire.BlazorGL\bin\Debug\x.dll --urls http://127.0.0.1:5199' }
-        [pscustomobject]@{ ProcessId = 11; CommandLine = 'dotnet exec F:\r\Solitaire.BlazorGL\bin\Debug\x.dll --urls http://127.0.0.1:50511' }
+        [pscustomobject]@{ ProcessId = 10; CommandLine = 'dotnet exec F:\r\Solitaire.Web\bin\Debug\x.dll --urls http://127.0.0.1:5199' }
+        [pscustomobject]@{ ProcessId = 11; CommandLine = 'dotnet exec F:\r\Solitaire.Web\bin\Debug\x.dll --urls http://127.0.0.1:50511' }
         [pscustomobject]@{ ProcessId = 12; CommandLine = 'dotnet exec F:\other\x.dll --urls http://127.0.0.1:5199' }
     )
-    $ids = @(Select-OwnedProcess -Processes $procs -ProjectPath 'F:\r\Solitaire.BlazorGL' -ServerUrl 'http://127.0.0.1:5199' | ForEach-Object ProcessId)
+    $ids = @(Select-OwnedProcess -Processes $procs -ProjectPath 'F:\r\Solitaire.Web' -ServerUrl 'http://127.0.0.1:5199' | ForEach-Object ProcessId)
     Assert-Equal '10' ($ids -join ' ')
 }
 Test-Case 'owned: with no profile/project given, nothing is selected' {
@@ -206,9 +206,9 @@ Test-Case 'cleanup steps: measure-web.ps1 runs its whole finally block through I
 }
 
 Test-Case 'serve command: project runs dotnet on the port, ignoring the launch profile' {
-    $c = Get-ServeCommand -Project 'C:\p\G.BlazorGL.csproj' -Port 5180 -NoBuild $true -ScriptRoot 'C:\t'
+    $c = Get-ServeCommand -Project 'C:\p\G.Web.csproj' -Port 5180 -NoBuild $true -ScriptRoot 'C:\t'
     Assert-Equal 'dotnet' $c.Executable
-    Assert-Equal 'run --project C:\p\G.BlazorGL.csproj --no-build --no-launch-profile -- --urls http://127.0.0.1:5180' ($c.Arguments -join ' ')
+    Assert-Equal 'run --project C:\p\G.Web.csproj --no-build --no-launch-profile -- --urls http://127.0.0.1:5180' ($c.Arguments -join ' ')
     Assert-True (-not ((Get-ServeCommand -Project 'C:\p\G.csproj' -Port 1 -NoBuild $false).Arguments -contains '--no-build'))
 }
 Test-Case 'serve command: static dir runs serve-static, and exactly one source is required' {

@@ -1,0 +1,67 @@
+<!-- Web head on MonoGame's WebGL2 platform (needs the wasm-tools workload). -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Solitaire.Web</RootNamespace>
+    <WasmBuildNative>true</WasmBuildNative>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Runs before FlatRedBall2.Web.targets registers wwwroot/Content as static web assets. -->
+    <FrbWwwrootContentTargets>CopyCommonRawAssetsToWwwroot</FrbWwwrootContentTargets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.Native" />
+    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Solitaire.Common\Solitaire.Common.csproj" />
+    <ProjectReference Include="..\..\..\src\FlatRedBall2.Web\FlatRedBall2.Web.csproj" />
+  </ItemGroup>
+
+  <!-- ProjectReference does not auto-import the referenced project's build/*.targets (that is a
+       NuGet-package-only mechanism), so import it explicitly to get what package consumers
+       receive automatically. -->
+  <Import Project="..\..\..\src\FlatRedBall2.Web\build\FlatRedBall2.Web.targets" />
+
+  <!--
+    Common's content must land in the project's PHYSICAL wwwroot/Content/ so it is a static web
+    asset, which MonoGame's web host copies into the browser file system before Main runs.
+    Source of truth lives in Common.
+
+    See ../Solitaire.GumPackage.targets for the UseGumPackage toggle. In bundle mode
+    we exclude the loose Gum files so the runtime loads the .gumpkg.
+  -->
+  <Import Project="..\Solitaire.GumPackage.targets" />
+
+  <!--
+    Items are computed INSIDE the target, not at evaluation time: on a fresh checkout the
+    .gumpkg does not exist until Common's PackGumProject runs during this same build, and an
+    evaluation-time glob misses it. Recomputing here (after the ProjectReference chain has built)
+    sees it. SkipUnchangedFiles keeps re-runs cheap.
+  -->
+  <Target Name="CopyCommonRawAssetsToWwwroot"
+          BeforeTargets="AssignTargetPaths">
+    <ItemGroup Condition="'$(UseGumPackage)' != 'true'">
+      <_CommonRawAssets Include="..\Solitaire.Common\Content\**\*.*"
+                        Exclude="..\Solitaire.Common\Content\**\*.mgcb;..\Solitaire.Common\Content\bin\**;..\Solitaire.Common\Content\obj\**;..\Solitaire.Common\Content\**\*.gumpkg" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(UseGumPackage)' == 'true'">
+      <!-- Ship everything outside GumProject/ as-is, plus the single .gumpkg from inside GumProject/. -->
+      <_CommonRawAssets Include="..\Solitaire.Common\Content\**\*.*"
+                        Exclude="..\Solitaire.Common\Content\**\*.mgcb;..\Solitaire.Common\Content\bin\**;..\Solitaire.Common\Content\obj\**;..\Solitaire.Common\Content\GumProject\**\*.*" />
+      <!-- Glob form ensures %(RecursiveDir) resolves to "GumProject\" so the file lands at
+           wwwroot/Content/GumProject/GumProject.gumpkg (sibling of where the .gumj would be in loose mode). -->
+      <_CommonRawAssets Include="..\Solitaire.Common\Content\**\*.gumpkg" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CommonRawAssets)"
+          DestinationFiles="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

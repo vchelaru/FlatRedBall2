@@ -1,0 +1,64 @@
+<!-- Web head on MonoGame's WebGL2 platform (needs the wasm-tools workload:
+     dotnet workload install wasm-tools). -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>GameNamespace.Web</RootNamespace>
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- [JSImport] source generation (LocalStorageApi.cs and friends) requires it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.Native" />
+    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MyGame.Common\MyGame.Common.csproj" />
+  </ItemGroup>
+
+  <!-- The browser-wasm publish trims, and the trimmer strips the parameterless constructors that
+       MonoGame.Extended's XmlSerializer-based TMX parser (TileMap) needs: "TiledMapXml cannot be
+       serialized because it does not have a parameterless constructor". -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="MonoGame.Extended" />
+  </ItemGroup>
+
+  <!--
+    Raw runtime-loaded assets (TMX, JSON, PNG) must live in the project's PHYSICAL wwwroot/Content/
+    so they are static web assets, which MonoGame's web host copies into the browser file system
+    before Main runs. The copied tree is gitignored via wwwroot/Content/.gitignore.
+  -->
+  <ItemGroup>
+    <_CommonRawAssets Include="..\MyGame.Common\Content\**\*.*"
+                      Exclude="..\MyGame.Common\Content\**\*.mgcb;..\MyGame.Common\Content\bin\**;..\MyGame.Common\Content\obj\**" />
+  </ItemGroup>
+  <Target Name="CopyCommonRawAssetsToWwwroot"
+          BeforeTargets="AssignTargetPaths"
+          Inputs="@(_CommonRawAssets)"
+          Outputs="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')">
+    <Copy SourceFiles="@(_CommonRawAssets)"
+          DestinationFiles="@(_CommonRawAssets -> '$(MSBuildProjectDirectory)\wwwroot\Content\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    The SDK globs wwwroot/** at evaluation, before the copy above runs, so on a fresh build the
+    copied files are not static web assets. Re-glob after they are written. A copy of the
+    engine's FlatRedBall2.Web target (FrbRegisterGeneratedWwwrootContent).
+  -->
+  <Target Name="RegisterCopiedWwwrootContent"
+          DependsOnTargets="CopyCommonRawAssetsToWwwroot"
+          BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets;GenerateStaticWebAssetsManifest"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Content Include="wwwroot\Content\**\*.*" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+</Project>

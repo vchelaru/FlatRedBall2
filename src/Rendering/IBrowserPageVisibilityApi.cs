@@ -5,7 +5,7 @@ namespace FlatRedBall2.Rendering;
 /// <summary>
 /// The browser Page Visibility API (<c>document.visibilityState</c> and the <c>visibilitychange</c>
 /// event) that feeds <see cref="FlatRedBallService.FocusLost"/>/<see cref="FlatRedBallService.FocusGained"/>
-/// on the web. A seam so the engine logic runs under plain .NET in tests; <c>FlatRedBall2.BlazorGL</c>
+/// on the web. A seam so the engine logic runs under plain .NET in tests; <c>FlatRedBall2.Web</c>
 /// assigns the real one to <see cref="FlatRedBallService.BrowserPageVisibility"/> automatically.
 /// </summary>
 public interface IBrowserPageVisibilityApi

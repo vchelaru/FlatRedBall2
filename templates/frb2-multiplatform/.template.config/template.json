@@ -1,7 +1,7 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "FlatRedBall2",
-  "classifications": ["Games", "KNI", "Blazor", "FlatRedBall2"],
+  "classifications": ["Games", "MonoGame", "Web", "FlatRedBall2"],
   "identity": "FlatRedBall2.Templates.Multiplatform",
   "name": "FlatRedBall2 Multiplatform Game (Desktop + Web)",
   "shortName": "frb2-multiplatform",

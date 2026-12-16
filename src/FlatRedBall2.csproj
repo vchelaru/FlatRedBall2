@@ -2,9 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <AssemblyName>FlatRedBall2.Kni</AssemblyName>
     <!-- Sibling projects live in subfolders of src\; keep their sources out of the engine assembly. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);FlatRedBall2.BlazorGL\**;AnimationChain.MonoGame\**;AnimationChain.Common\**;Animation.Content\**;AnimationEditorCommon\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);FlatRedBall2.Web\**;AnimationChain.MonoGame\**;AnimationChain.Common\**;Animation.Content\**;AnimationEditorCommon\**</DefaultItemExcludes>
     <!--
       Generate the XML doc file alongside the .dll so IntelliSense lights up for consumers
       of the eventual NuGet package. CS1591 ("missing XML comment for publicly visible type
@@ -17,8 +16,8 @@
 
     <!-- NuGet Metadata -->
     <Authors>Victor Chelaru</Authors>
-    <Description>A modern, lightweight 2D game engine built on KNI (desktop and Blazor WebAssembly).</Description>
-    <PackageId>FlatRedBall2.Kni</PackageId>
+    <Description>A modern, lightweight 2D game engine built on MonoGame (desktop and web).</Description>
+    <PackageId>FlatRedBall2.MonoGame</PackageId>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/vchelaru/FlatRedBall2</PackageProjectUrl>
     <RepositoryUrl>https://github.com/vchelaru/FlatRedBall2</RepositoryUrl>
@@ -49,26 +48,27 @@
   </ItemGroup>
 
   <!-- StbTrueType is the only pure-managed KernSmith rasterizer backend, so it's the only one that
-       works on BlazorGL/wasm (KernSmith.KniGum only brings in the native FreeType backend). Desktop
-       doesn't need it, but the engine is a single assembly for both, so it ships unconditionally
-       rather than trying to split by RuntimeIdentifier. -->
+       works on the web (wasm). Desktop doesn't need it, but the engine is a single assembly for
+       both, so it ships unconditionally rather than trying to split by RuntimeIdentifier. -->
   <ItemGroup>
     <PackageReference Include="KernSmith.Rasterizers.StbTrueType" />
   </ItemGroup>
 
+  <!--
+    MonoGame is compile-only (PrivateAssets) so the engine never picks a platform: the head does.
+    Desktop heads reference MonoGame.Framework.DesktopGL; web heads reference
+    MonoGame.Framework.Native and MonoGame.Runtime.Browser.WebGL2. Every platform package ships the
+    same MonoGame.Framework assembly API, so one engine build runs on all of them.
+  -->
   <ItemGroup>
-    <PackageReference Include="Apos.Shapes.KNI" />
-    <PackageReference Include="Gum.KNI" />
-    <PackageReference Include="Gum.Shapes.KNI" />
-    <PackageReference Include="KernSmith.KniGum" />
-    <PackageReference Include="KNI.Extended" />
-    <PackageReference Include="nkast.Xna.Framework" />
-    <PackageReference Include="nkast.Xna.Framework.Content" />
-    <PackageReference Include="nkast.Xna.Framework.Graphics" />
-    <PackageReference Include="nkast.Xna.Framework.Audio" />
-    <PackageReference Include="nkast.Xna.Framework.Media" />
-    <PackageReference Include="nkast.Xna.Framework.Input" />
-    <PackageReference Include="nkast.Xna.Framework.Game" />
+    <PackageReference Include="Apos.Shapes" />
+    <PackageReference Include="Gum.MonoGame" />
+    <PackageReference Include="Gum.Shapes.MonoGame" />
+    <PackageReference Include="KernSmith.MonoGameGum" />
+    <PackageReference Include="MonoGame.Extended" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL">
+      <PrivateAssets>All</PrivateAssets>
+    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>
@@ -82,11 +82,11 @@
 
   <!--
     Precompiled ColorOperation.Add pixel shader (see src/Shaders/AddColor.fx for HLSL source).
-    Compiled once via ShadowDuskCLI 0.25.0 (target runtime `kni-knifx-v12`, KNIFX v12 container
-    that KNI 4.3 reads without the "older version of KNI" notice - see the `shadowdusk` skill)
+    Compiled via ShadowDusk (Target=OpenGL, Mgfx v10 container - see the `shadowdusk` skill)
     since this library has no content pipeline of its own; loaded via `new Effect(graphicsDevice, bytes)`.
+    The same bytes load on DesktopGL and on the WebGL2 web platform.
   -->
   <ItemGroup>
-    <EmbeddedResource Include="Rendering\Shaders\AddColor.knifx" LogicalName="FlatRedBall2.Rendering.Shaders.AddColor.knifx" />
+    <EmbeddedResource Include="Rendering\Shaders\AddColor.mgfx" LogicalName="FlatRedBall2.Rendering.Shaders.AddColor.mgfx" />
   </ItemGroup>
 </Project>

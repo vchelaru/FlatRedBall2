@@ -1,6 +1,6 @@
 <Solution>
   <Project Path="MyGame.Desktop/MyGame.Desktop.csproj" DefaultStartup="true" />
-  <Project Path="MyGame.BlazorGL/MyGame.BlazorGL.csproj" />
+  <Project Path="MyGame.Web/MyGame.Web.csproj" />
   <!--#if (EnginePath != "")
   <Project Path="__EnginePath0__/src/FlatRedBall2.csproj" />
   <Project Path="__EnginePath0__/src/AnimationChain.Common/AnimationChain.Common.csproj" />

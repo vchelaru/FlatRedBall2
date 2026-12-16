@@ -2,23 +2,13 @@
 
 The AnimationEditor saves animations as `.achx` (XML) or `.achj` (JSON) files. The `FlatRedBall.AnimationChain.MonoGame` NuGet package loads and plays these files in any MonoGame project. It has no dependency on the FlatRedBall2 engine or a game project structure — it works in a plain `Game` class.
 
-This page assumes you already have a `.achx` or `.achj` file and its spritesheet PNG, exported from AnimationEditor. This page also assumes that you have an existing _XNA-like_ (MonoGame or KNI) project.
+This page assumes you already have a `.achx` or `.achj` file and its spritesheet PNG, exported from AnimationEditor. This page also assumes that you have an existing MonoGame project (desktop or web).
 
 ## Install the package
 
-{% tabs %}
-{% tab title="First Tab" %}
 ```
 dotnet add package FlatRedBall.AnimationChain.MonoGame
 ```
-{% endtab %}
-
-{% tab title="KNI" %}
-```
-dotnet add package FlatRedBall.AnimationChain.Kni
-```
-{% endtab %}
-{% endtabs %}
 
 ## Add your files to the project
 
@@ -137,4 +127,4 @@ protected override void UnloadContent()
 
 ## Next steps
 
-For frame origin/offset details (`RelativeX`/`RelativeY`), authored color and `ColorOperation.Add`, and loading from a byte stream in a browser (Blazor WASM/KNI) instead of the filesystem, see the package's own README: [FlatRedBall.AnimationChain.MonoGame on NuGet](https://www.nuget.org/packages/FlatRedBall.AnimationChain.MonoGame).
+For frame origin/offset details (`RelativeX`/`RelativeY`), authored color and `ColorOperation.Add`, and loading from a byte stream instead of a file path, see the package's own README: [FlatRedBall.AnimationChain.MonoGame on NuGet](https://www.nuget.org/packages/FlatRedBall.AnimationChain.MonoGame).

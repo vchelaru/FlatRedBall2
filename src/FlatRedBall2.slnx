@@ -3,10 +3,8 @@
   <Project Path="../tests/FlatRedBall2.GoldenImage.Tests/FlatRedBall2.GoldenImage.Tests.csproj" />
   <Project Path="../tests/AnimationChain.Common.Tests/AnimationChain.Common.Tests.csproj" />
   <Project Path="../tests/AnimationChain.MonoGame.Tests/AnimationChain.MonoGame.Tests.csproj" />
-  <Project Path="../tests/AnimationChain.KNI.Tests/AnimationChain.KNI.Tests.csproj" />
   <Project Path="AnimationChain.Common/AnimationChain.Common.csproj" />
-  <Project Path="FlatRedBall2.BlazorGL/FlatRedBall2.BlazorGL.csproj" />
   <Project Path="FlatRedBall2.csproj" />
+  <Project Path="FlatRedBall2.Web/FlatRedBall2.Web.csproj" />
   <Project Path="AnimationChain.MonoGame/AnimationChain.MonoGame.csproj" />
-  <Project Path="AnimationChain.MonoGame/Kni/AnimationChain.KNI.csproj" />
 </Solution>

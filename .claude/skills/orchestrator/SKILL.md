@@ -121,7 +121,7 @@ Content mode decisions (do not ask — use these):
 
 **Briefs carry unmerged skill fixes.** A skill fix committed only on an unmerged sample branch is invisible to an agent that branches from `main`. When briefing such an agent, name the fixes that touch its work (or point it at the branch's skill file).
 
-**Blurry or pixelated text goes to its root cause, not a per-sample font tweak.** There are two root causes. The web canvas must render at devicePixelRatio. Gum must rasterize text at the pixel size it is drawn at (Gum issue 9195). Until both land, a font fix in one sample only moves the problem to the next one.
+**Blurry or pixelated text goes to its root cause, not a per-sample font tweak.** There are two root causes. The web canvas must render at devicePixelRatio, which MonoGame's web host does. Gum must rasterize text at the pixel size it is drawn at (Gum issue 9195). Until that lands, a font fix in one sample only moves the problem to the next one.
 
 **Review a screenshot as a UI designer before relaying it.** Check balance (is the main content centered, or is an offset backed by a frame?), alignment, equal spacing and edge margins of every control. "It renders" is not a review; send it back if any of these is off.
 

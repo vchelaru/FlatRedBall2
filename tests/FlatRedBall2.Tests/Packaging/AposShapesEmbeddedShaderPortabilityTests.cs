@@ -28,24 +28,24 @@ public class AposShapesEmbeddedShaderPortabilityTests
     {
         var assembly = typeof(ShapeBatch).Assembly;
         // Since Apos.Shapes 0.10.0 the 16 shader techniques ship as one chunked, compressed pack
-        // ("apos-shapes.knifx.pack"); its internal ShaderArchive unpacks one .knifx per technique.
+        // per graphics backend ("apos-shapes.ogl.pack" for OpenGL); its internal ShaderArchive unpacks one effect per technique.
         // The dx11 pack holds no GLSL.
-        const string Resource = "Apos.Shapes.apos-shapes.knifx.pack";
+        const string Resource = "Apos.Shapes.apos-shapes.ogl.pack";
         var archiveType = assembly.GetType("Apos.Shapes.ShaderArchive");
         var forMethod = archiveType?.GetMethod("For", BindingFlags.Public | BindingFlags.Static);
         var namesProperty = archiveType?.GetProperty("Names", BindingFlags.Public | BindingFlags.Instance);
         var readMethod = archiveType?.GetMethod("Read", BindingFlags.Public | BindingFlags.Instance);
         if (forMethod == null || namesProperty == null || readMethod == null || assembly.GetManifestResourceStream(Resource) == null)
             throw new InvalidOperationException(
-                "Apos.Shapes.KNI.dll no longer has the internal ShaderArchive over the embedded resource '" + Resource + "' -- " +
+                "Apos.Shapes.dll no longer has the internal ShaderArchive over the embedded resource '" + Resource + "' -- " +
                 "update this test to match the current package.");
 
         var archive = forMethod.Invoke(null, new object[] { Resource })!;
         var sb = new StringBuilder();
         foreach (var name in (System.Collections.Generic.IEnumerable<int>)namesProperty.GetValue(archive)!)
         {
-            var knifx = (byte[])readMethod.Invoke(archive, new object[] { name })!;
-            sb.Append(Encoding.Latin1.GetString(knifx));
+            var effect = (byte[])readMethod.Invoke(archive, new object[] { name })!;
+            sb.Append(Encoding.Latin1.GetString(effect));
         }
         var glsl = sb.ToString();
         glsl.Contains("gl_FragColor").ShouldBeTrue("the unpacked shader pack should hold GLSL, or this test checks nothing");

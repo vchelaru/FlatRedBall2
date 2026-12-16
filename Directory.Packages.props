@@ -22,60 +22,43 @@
     <NoWarn>$(NoWarn);NU1507</NoWarn>
   </PropertyGroup>
 
-  <!--
-    Apos.Shapes ships only buildTransitive assets and embeds its shader directly in the
-    assembly as of 0.7.2 — no MonoGame content pipeline, no Wine dependency. Both backend
-    packages are pinned to the same version here since they track the same upstream release.
-  -->
   <PropertyGroup>
-    <!-- 0.7.8 shipped ~10 hours before ShadowDusk fixed a trunc() lowering bug in its GLSL
-         rewriter (Apos.Shapes #34) that crashed any shape draw on macOS DesktopGL — see
+    <!-- Apos.Shapes embeds its shaders in the assembly: no content pipeline, no Wine. 0.7.8
+         shipped ~10 hours before ShadowDusk fixed a trunc() lowering bug in its GLSL rewriter
+         (Apos.Shapes #34) that crashed any shape draw on macOS DesktopGL — see
          AposShapesEmbeddedShaderPortabilityTests and issue #853. Keep at or above the first
-         fixed release (0.7.9). 0.9.3 ships each of the 16 shader techniques as its own .knifx on KNI GL
-         backends so only the one a draw needs compiles (Apos.Shapes #40, issue #1524).
-         0.10.0 moves to KNI 4.3, whose GL shaders load without the "effect is for an older
-         version of KNI" notice (Apos.Shapes #42, issue #1582). Gum 2026.12.14.2-preview.4
-         requires at least 0.11.1. -->
+         fixed release (0.7.9). Gum 2026.12.14.2-preview.4 requires at least 0.11.1. -->
     <AposShapesVersion>0.11.1</AposShapesVersion>
+    <!-- One MonoGame version for every MonoGame package: the browser platform
+         (MonoGame.Runtime.Browser.WebGL2) starts at 3.8.7, and desktop and web heads share one
+         engine build. -->
+    <MonoGameVersion>3.8.7-preview.1</MonoGameVersion>
+    <!-- Gum and KernSmith share date-based versions and release together. -->
+    <GumVersion>2026.12.14.2-preview.4</GumVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageVersion Include="AsepriteDotNet" Version="1.9.1" />
     <PackageVersion Include="FlatRedBall.InterpolationCore" Version="2026.11.27.1138" />
     <PackageVersion Include="NVorbis" Version="0.10.5" />
-    <!-- Samples: pure managed QR encoder (no System.Drawing in the core), so it runs on BlazorGL. -->
+    <!-- Samples: pure managed QR encoder (no System.Drawing in the core), so it runs on the web. -->
     <PackageVersion Include="QRCoder" Version="1.9.0" />
     <PackageVersion Include="Apos.Shapes" Version="$(AposShapesVersion)" />
-    <PackageVersion Include="Apos.Shapes.KNI" Version="$(AposShapesVersion)" />
-    <PackageVersion Include="Gum.KNI" Version="2026.12.14.2-preview.4" />
-    <PackageVersion Include="Gum.Shapes.KNI" Version="2026.12.14.2-preview.4" />
-    <!-- KernSmith moved from a 0.x scheme to the same date-based versioning as Gum, tracking
-         Gum's release cadence 1:1. 0.16.0 was its last 0.x release, so a floating "0.16.*" no
-         longer matches anything published; pin exactly like the Gum.* packages above. -->
-    <PackageVersion Include="KernSmith.KniGum" Version="2026.12.14.2-preview.4" />
+    <PackageVersion Include="Gum.MonoGame" Version="$(GumVersion)" />
+    <PackageVersion Include="Gum.Shapes.MonoGame" Version="$(GumVersion)" />
+    <PackageVersion Include="KernSmith.MonoGameGum" Version="$(GumVersion)" />
     <!-- Rasterizer backend package, pinned to the same version as the core KernSmith package
-         KernSmith.KniGum depends on transitively (2026.12.14.2-preview.4 -> KernSmith 0.31.0). -->
+         KernSmith.MonoGameGum depends on transitively (2026.12.14.2-preview.4 -> KernSmith 0.31.0). -->
     <PackageVersion Include="KernSmith.Rasterizers.StbTrueType" Version="0.31.0" />
-    <PackageVersion Include="MonoGame.Framework.DesktopGL" Version="3.8.5.1" />
-    <PackageVersion Include="MonoGame.Content.Builder.Task" Version="3.8.5.1" />
-    <PackageVersion Include="KNI.Extended" Version="6.0.0" />
-    <PackageVersion Include="nkast.Xna.Framework" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Content" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Graphics" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Audio" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Media" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Input" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Game" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Devices" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Storage" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.XR" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Content.Pipeline.Builder" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Kni.Platform.Blazor.GL" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Kni.Platform.SDL2.GL" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Kni.Platform.WinForms.DX11" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Kni.Platform.Android.GL" Version="4.3.9001" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.11" />
+    <PackageVersion Include="MonoGame.Extended" Version="6.0.0" />
+    <!-- Desktop heads, tests, and compile-only (PrivateAssets) references in libraries. -->
+    <PackageVersion Include="MonoGame.Framework.DesktopGL" Version="$(MonoGameVersion)" />
+    <!-- Web heads: the Native framework plus the WebGL2 browser runtime (needs the wasm-tools workload). -->
+    <PackageVersion Include="MonoGame.Framework.Native" Version="$(MonoGameVersion)" />
+    <PackageVersion Include="MonoGame.Runtime.Browser.WebGL2" Version="$(MonoGameVersion)" />
+    <PackageVersion Include="MonoGame.Framework.Android" Version="$(MonoGameVersion)" />
+    <PackageVersion Include="MonoGame.Framework.WindowsDX" Version="$(MonoGameVersion)" />
+    <PackageVersion Include="MonoGame.Content.Builder.Task" Version="$(MonoGameVersion)" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.11.*" />
     <PackageVersion Include="Shouldly" Version="4.*" />
     <PackageVersion Include="StbImageSharp" Version="2.30.16" />

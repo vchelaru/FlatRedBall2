@@ -7,31 +7,20 @@
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!-- FlatRedBall2.Kni is pinned to "*-*" (any prerelease) — CPM blocks floating
+    <!-- FlatRedBall2.MonoGame is pinned to "*-*" (any prerelease) — CPM blocks floating
          PackageVersion entries by default. -->
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
     <!-- NU1507 recommends NuGet package source mapping whenever CPM is combined with more
          than one configured package source. Suppress the advisory rather than take on
          source mapping here. -->
     <NoWarn>$(NoWarn);NU1507</NoWarn>
+    <MonoGameVersion>3.8.7-preview.1</MonoGameVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="FlatRedBall2.Kni" Version="*-*" />
-    <PackageVersion Include="nkast.Xna.Framework" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Content" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Graphics" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Audio" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Media" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Input" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Game" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Devices" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Storage" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.XR" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Xna.Framework.Content.Pipeline.Builder" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Kni.Platform.Blazor.GL" Version="4.3.9001" />
-    <PackageVersion Include="nkast.Kni.Platform.SDL2.GL" Version="4.3.9001" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.11" />
+    <PackageVersion Include="FlatRedBall2.MonoGame" Version="*-*" />
+    <PackageVersion Include="MonoGame.Framework.DesktopGL" Version="$(MonoGameVersion)" />
+    <PackageVersion Include="MonoGame.Framework.Native" Version="$(MonoGameVersion)" />
+    <PackageVersion Include="MonoGame.Runtime.Browser.WebGL2" Version="$(MonoGameVersion)" />
     <!-- MyGame.Tests (IncludeTests option) -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />

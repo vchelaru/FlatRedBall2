@@ -1,8 +1,8 @@
 <Solution>
-  <Project Path="../../src/FlatRedBall2.BlazorGL/FlatRedBall2.BlazorGL.csproj" />
+  <Project Path="../../src/FlatRedBall2.Web/FlatRedBall2.Web.csproj" />
   <Project Path="../../src/FlatRedBall2.csproj" />
   <Project Path="../../src/AnimationChain.Common/AnimationChain.Common.csproj" />
-  <Project Path="Solitaire.BlazorGL/Solitaire.BlazorGL.csproj" />
+  <Project Path="Solitaire.Web/Solitaire.Web.csproj" />
   <Project Path="Solitaire.Common/Solitaire.Common.csproj" />
   <Project Path="Solitaire.Desktop/Solitaire.Desktop.csproj" />
   <Project Path="Solitaire.Tests/Solitaire.Tests.csproj" />
