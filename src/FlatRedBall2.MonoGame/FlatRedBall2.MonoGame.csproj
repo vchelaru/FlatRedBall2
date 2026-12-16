@@ -1,0 +1,40 @@
+<!-- Port spike: the same engine sources as src/FlatRedBall2.csproj, built against MonoGame 3.8.7's
+     Native framework (the one its WebGL2 browser platform uses) instead of KNI. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>FlatRedBall2.MonoGame</AssemblyName>
+    <RootNamespace>FlatRedBall2</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);MONOGAME</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\**\*.cs"
+             Exclude="..\FlatRedBall2.MonoGame\**;..\FlatRedBall2.BlazorGL\**;..\AnimationChain.MonoGame\**;..\AnimationChain.Common\**;..\Animation.Content\**;..\AnimationEditorCommon\**;..\**\obj\**;..\**\bin\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AnimationChain.Common\AnimationChain.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AsepriteDotNet" />
+    <PackageReference Include="FlatRedBall.InterpolationCore" />
+    <PackageReference Include="NVorbis" />
+    <PackageReference Include="KernSmith.Rasterizers.StbTrueType" />
+    <PackageReference Include="Apos.Shapes" />
+    <PackageReference Include="Gum.MonoGame" />
+    <PackageReference Include="Gum.Shapes.MonoGame" />
+    <PackageReference Include="KernSmith.MonoGameGum" />
+    <PackageReference Include="MonoGame.Extended" />
+    <PackageReference Include="MonoGame.Framework.Native" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\Rendering\Shaders\AddColor.knifx" LogicalName="FlatRedBall2.Rendering.Shaders.AddColor.knifx" />
+  </ItemGroup>
+</Project>

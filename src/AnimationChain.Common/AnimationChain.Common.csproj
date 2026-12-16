@@ -89,6 +89,10 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>FlatRedBall2.Kni</_Parameter1>
     </AssemblyAttribute>
+    <!-- The same engine sources built against MonoGame (src/FlatRedBall2.MonoGame port spike). -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>FlatRedBall2.MonoGame</_Parameter1>
+    </AssemblyAttribute>
     <!-- FrameFlipTransform: shared by the standalone DrawAnimation extension in each backend variant. -->
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>AnimationChain.MonoGame</_Parameter1>

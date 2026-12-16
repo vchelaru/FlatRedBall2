@@ -289,9 +289,19 @@ public class Cursor : ICursor
         var played = _buttonEvents.Dequeue();
         _rawLeftPrev = Resolve(MouseButton.Left, played, _rawLeftPrev, hw.LeftButton);
         _rawRightPrev = Resolve(MouseButton.Right, played, _rawRightPrev, hw.RightButton);
-        return new MouseState(played.X ?? hw.X, played.Y ?? hw.Y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue,
-            hw.RawX, hw.RawY, _rawLeftPrev, hw.MiddleButton, _rawRightPrev, hw.XButton1, hw.XButton2);
+        return WithPositionAndButtons(hw, played.X ?? hw.X, played.Y ?? hw.Y, _rawLeftPrev, _rawRightPrev);
     }
+
+    // Copies hw with a new position and left/right buttons. KNI's MouseState also carries RawX/RawY
+    // and takes them in its constructor; MonoGame's has neither.
+    private static MouseState WithPositionAndButtons(MouseState hw, int x, int y, ButtonState left, ButtonState right) =>
+#if MONOGAME
+        new MouseState(x, y, hw.ScrollWheelValue, left, hw.MiddleButton, right, hw.XButton1, hw.XButton2,
+            hw.HorizontalScrollWheelValue);
+#else
+        new MouseState(x, y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue, hw.RawX, hw.RawY,
+            left, hw.MiddleButton, right, hw.XButton1, hw.XButton2);
+#endif
 
     private ButtonState Resolve(MouseButton button, ButtonEvent played, ButtonState last, ButtonState polled)
     {
@@ -311,9 +321,8 @@ public class Cursor : ICursor
     private MouseState ScaleToBuffer(MouseState hw)
     {
         if (PointerScale == System.Numerics.Vector2.One) return hw;
-        return new MouseState((int)MathF.Round(hw.X * PointerScale.X), (int)MathF.Round(hw.Y * PointerScale.Y),
-            hw.ScrollWheelValue, hw.HorizontalScrollWheelValue, hw.RawX, hw.RawY,
-            hw.LeftButton, hw.MiddleButton, hw.RightButton, hw.XButton1, hw.XButton2);
+        return WithPositionAndButtons(hw, (int)MathF.Round(hw.X * PointerScale.X), (int)MathF.Round(hw.Y * PointerScale.Y),
+            hw.LeftButton, hw.RightButton);
     }
 
     private MouseState FilterForeignPresses(MouseState hw)
@@ -326,11 +335,9 @@ public class Cursor : ICursor
         _hardwareLeftPrev = hw.LeftButton;
         _hardwareRightPrev = hw.RightButton;
 
-        return new MouseState(hw.X, hw.Y, hw.ScrollWheelValue, hw.HorizontalScrollWheelValue,
-            hw.RawX, hw.RawY,
-            _leftOwned ? ButtonState.Pressed : ButtonState.Released, hw.MiddleButton,
-            _rightOwned ? ButtonState.Pressed : ButtonState.Released,
-            hw.XButton1, hw.XButton2);
+        return WithPositionAndButtons(hw, hw.X, hw.Y,
+            _leftOwned ? ButtonState.Pressed : ButtonState.Released,
+            _rightOwned ? ButtonState.Pressed : ButtonState.Released);
     }
 
     private static bool Owns(ButtonState now, ButtonState prev, bool owned, bool startsInside) =>

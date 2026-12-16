@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>FlatRedBall2.Kni</AssemblyName>
     <!-- Sibling projects live in subfolders of src\; keep their sources out of the engine assembly. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);FlatRedBall2.BlazorGL\**;AnimationChain.MonoGame\**;AnimationChain.Common\**;Animation.Content\**;AnimationEditorCommon\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);FlatRedBall2.BlazorGL\**;FlatRedBall2.MonoGame\**;AnimationChain.MonoGame\**;AnimationChain.Common\**;Animation.Content\**;AnimationEditorCommon\**</DefaultItemExcludes>
     <!--
       Generate the XML doc file alongside the .dll so IntelliSense lights up for consumers
       of the eventual NuGet package. CS1591 ("missing XML comment for publicly visible type

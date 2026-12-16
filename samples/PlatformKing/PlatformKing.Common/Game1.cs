@@ -14,7 +14,11 @@ public class Game1 : Game
     {
         _graphics = new GraphicsDeviceManager(this);
         // Apos.Shapes needs SM 4.0+; KNI's FL10_0 profile provides it. The Reach default crashes at startup.
+#if MONOGAME
+        _graphics.GraphicsProfile = GraphicsProfile.HiDef; // MonoGame has no FL10_0; HiDef is its SM 4.0 profile.
+#else
         _graphics.GraphicsProfile = GraphicsProfile.FL10_0;
+#endif
         Content.RootDirectory = "Content";
         IsMouseVisible = false;
         // 426x240 design resolution — pixel-art scale comes from window-vs-resolution.
