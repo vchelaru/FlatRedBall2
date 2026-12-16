@@ -344,7 +344,7 @@ public class GameScreen : Screen
     private static void PlaceHudButton(HudButton button, HudLayout hud, int slot)
     {
         button.Visual.X = hud.SlotLeft(slot);
-        button.Visual.Y = hud.Top;
+        button.Visual.Y = hud.SlotTop(slot);
         button.SetSize(hud.Width, hud.Height, hud.FontSize, hud.ShowsCaption);
     }
 

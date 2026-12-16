@@ -25,16 +25,17 @@ public class BoardLayoutTests
     }
 
     [Theory]
+    [InlineData(800, 370)]   // 19.5:9 phone
     [InlineData(800, 360)]
     [InlineData(915, 412)]   // Galaxy landscape
-    [InlineData(812, 375)]
-    [InlineData(1254, 569)]
-    public void Fit_WideLandscape_UsesSideRail(int w, int h)
+    [InlineData(844, 340)]   // iPhone Safari landscape with toolbars
+    public void Fit_WideLandscape_UsesSideGutter(int w, int h)
     {
-        Open(w, h).Shape.ShouldBe(BoardShape.LandscapeRail);
+        Open(w, h).Shape.ShouldBe(BoardShape.LandscapeGutter);
     }
 
     [Theory]
+    [InlineData(800, 450)]   // 16:9: a gutter costs more width than a button row costs height
     [InlineData(800, 640)]   // desktop default window
     [InlineData(1280, 720)]
     public void Fit_SquarishLandscape_UsesTopBar(int w, int h)
@@ -103,6 +104,15 @@ public class BoardLayoutTests
         BoardLayout.TableauRoomFor(dealt).ShouldBe(BoardLayout.BaseTableauRoom);
     }
 
+    // The base room is the tallest dealt column (6 face-down) with two more face-up cards on it, so
+    // the first moves never shrink the board.
+    [Fact]
+    public void TableauRoomFor_TwoCardsOnTheTallestDealtColumn_IsTheBaseRoom()
+    {
+        BoardLayout.TableauRoomFor(new[] { (6, 3) }).ShouldBe(BoardLayout.BaseTableauRoom);
+        BoardLayout.TableauRoomFor(new[] { (6, 4) }).ShouldBeGreaterThan(BoardLayout.BaseTableauRoom);
+    }
+
     [Fact]
     public void TableauRoomFor_TallColumn_IsThatColumnAtReadableOffsets()
     {
@@ -115,12 +125,14 @@ public class BoardLayoutTests
     [Fact]
     public void TableauRoomFor_ColumnsShortenAgain_ReturnsToBaseRoom()
     {
-        BoardLayout.TableauRoomFor(new[] { (2, 3), (0, 4) }).ShouldBe(BoardLayout.BaseTableauRoom);
+        BoardLayout.TableauRoomFor(new[] { (2, 3), (0, 3) }).ShouldBe(BoardLayout.BaseTableauRoom);
     }
 
     [Theory]
-    [InlineData(915, 412, 75f)]
-    [InlineData(800, 360, 66f)]
+    [InlineData(800, 370, 82f)]   // was 66 px
+    [InlineData(915, 412, 91f)]   // was 76 px
+    [InlineData(844, 340, 75f)]   // was 70 px
+    [InlineData(800, 450, 89f)]   // was 77 px
     public void PhoneLandscape_NormalBoard_KeepsBigCards(int w, int h, float minCardWidthPx)
     {
         var win = Open(w, h);
@@ -140,34 +152,27 @@ public class BoardLayoutTests
     }
 
     [Theory]
-    [InlineData(800, 360)]
+    [InlineData(800, 370)]
     [InlineData(915, 412)]
-    [InlineData(812, 375)]
-    public void Hud_PhoneLandscape_RoundTouchButtonsEitherSideOfBoardClearOfNotch(int w, int h)
+    [InlineData(844, 340)]
+    public void Hud_PhoneLandscape_RoundButtonsInOneSideGutterTakeNoHeight(int w, int h)
     {
         var win = Open(w, h);
         var hud = BoardLayout.Hud(win.Shape, win.CanvasWidth);
+        float boardRight = BoardLayout.BoardRight(win.Shape, win.CanvasWidth);
 
         hud.ShowsCaption.ShouldBeFalse();
         hud.Width.ShouldBe(hud.Height);
         (hud.Height * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(44f);
-        (hud.SlotLeft(0) + hud.Width).ShouldBeLessThan(BoardLayout.LeftMargin(win.Shape, win.CanvasWidth));
-        hud.SlotLeft(1).ShouldBeGreaterThan(BoardLayout.BoardRight(win.Shape, win.CanvasWidth));
-        hud.Top.ShouldBe(BoardLayout.SlotTop(win.Shape));
-        // Clear of a 47 CSS px notch on either side.
-        (hud.SlotLeft(0) * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
-        ((win.CanvasWidth - hud.SlotLeft(1) - hud.Width) * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
-    }
-
-    [Fact]
-    public void PhoneLandscape_BoardCenteredBetweenSymmetricRails()
-    {
-        var win = Open(915, 412);
-        var hud = BoardLayout.Hud(win.Shape, win.CanvasWidth);
-
-        float boardLeft = BoardLayout.LeftMargin(win.Shape, win.CanvasWidth);
-        (win.CanvasWidth - BoardLayout.BoardRight(win.Shape, win.CanvasWidth)).ShouldBe(boardLeft, 0.01f);
-        (win.CanvasWidth - hud.SlotLeft(1) - hud.Width).ShouldBe(hud.SlotLeft(0), 0.01f);
+        // Both buttons stack right of the board, the first level with the card row.
+        hud.SlotLeft(0).ShouldBeGreaterThan(boardRight);
+        hud.SlotLeft(1).ShouldBe(hud.SlotLeft(0));
+        hud.SlotTop(0).ShouldBe(BoardLayout.SlotTop(win.Shape));
+        hud.SlotTop(1).ShouldBeGreaterThan(hud.SlotTop(0) + hud.Height);
+        (hud.SlotLeft(0) + hud.Width).ShouldBeLessThan(win.CanvasWidth);
+        // Cards clear a 47 CSS px notch on either side.
+        (BoardLayout.LeftMargin(win.Shape, win.CanvasWidth) * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
+        ((win.CanvasWidth - boardRight) * win.PxPerUnit).ShouldBeGreaterThanOrEqualTo(47f);
     }
 
     [Theory]
@@ -179,8 +184,8 @@ public class BoardLayoutTests
 
         hud.ShowsCaption.ShouldBeTrue();
         (hud.SlotLeft(0) + hud.Width).ShouldBe(BoardLayout.BoardRight(win.Shape, win.CanvasWidth), 0.01f);
-        hud.Top.ShouldBeGreaterThan(0f);
-        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(win.Shape));
+        hud.SlotTop(0).ShouldBeGreaterThan(0f);
+        (hud.SlotTop(0) + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(win.Shape));
     }
 
     [Fact]
@@ -242,8 +247,8 @@ public class BoardLayoutTests
     {
         var hud = BoardLayout.Hud(BoardShape.Portrait, canvasWidth: BoardLayout.PortraitBoardWidth);
 
-        hud.Top.ShouldBeGreaterThanOrEqualTo(BoardLayout.PortraitSafeTop);
-        (hud.Top + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(BoardShape.Portrait));
+        hud.SlotTop(0).ShouldBeGreaterThanOrEqualTo(BoardLayout.PortraitSafeTop);
+        (hud.SlotTop(0) + hud.Height).ShouldBeLessThan(BoardLayout.SlotTop(BoardShape.Portrait));
     }
 
     [Fact]
