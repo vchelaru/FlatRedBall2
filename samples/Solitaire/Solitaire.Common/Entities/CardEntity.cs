@@ -7,6 +7,7 @@ using FlatRedBall2.Tweening;
 using FlatRedBall.Glue.StateInterpolation;
 using RenderingLibrary.Graphics;
 using Solitaire.Cards;
+using Solitaire.Board;
 using Solitaire.Components;
 
 namespace Solitaire.Entities;
@@ -23,6 +24,30 @@ public class CardEntity : Entity
     private CancellationTokenSource? _pendingHideCts;
 
     public AARect HitBox { get; private set; } = null!;
+
+    /// <summary>Corner rank and center suit icon sizing. Only a change is written: a font size write rebuilds the font.</summary>
+    public CardFace Face
+    {
+        get => _face;
+        set
+        {
+            _face = value;
+            ApplyFace();
+        }
+    }
+    private CardFace _face = new(RankFontSize: 26, SuitIconSize: 20f, SuitIconY: 0f);
+
+    private void ApplyFace()
+    {
+        if (_gum is null) return;
+        if (_gum.RankText1.FontSize != _face.RankFontSize)
+        {
+            _gum.RankText1.FontSize = _face.RankFontSize;
+            _gum.RankText2.FontSize = _face.RankFontSize;
+        }
+        _gum.SuitIcon.Width = _gum.SuitIcon.Height = _face.SuitIconSize;
+        _gum.SuitIcon.Y = _face.SuitIconY;
+    }
 
     public Card? Model
     {
@@ -51,6 +76,7 @@ public class CardEntity : Entity
         Add(HitBox);
 
         ApplyModel();
+        ApplyFace();
     }
 
     private void ApplyModel()
