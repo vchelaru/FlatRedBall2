@@ -16,5 +16,16 @@
     <PackageReference Include="Gum.MonoGame" />
     <PackageReference Include="Gum.Shapes.MonoGame" />
     <PackageReference Include="Apos.Shapes" />
+    <PackageReference Include="KernSmith.MonoGameGum" />
+    <!-- The only pure-managed KernSmith rasterizer; the default (FreeType) is native code with no wasm build. -->
+    <PackageReference Include="KernSmith.Rasterizers.StbTrueType" />
+  </ItemGroup>
+
+  <!-- MonoGame web copies every static web asset under wwwroot/Content into the Emscripten file system
+       before Main runs, so plain File reads of Content/... work. Liberation Sans is SIL OFL 1.1, so its
+       license travels with it. -->
+  <ItemGroup>
+    <Content Include="..\..\samples\Solitaire\Solitaire.Common\Content\GumProject\Fonts\LiberationSans-*.*"
+             Link="wwwroot\Content\Fonts\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

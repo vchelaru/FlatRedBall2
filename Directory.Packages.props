@@ -64,6 +64,7 @@
     <!-- diagnostics/MonoGameWebGumApos only: Gum's MonoGame packages on MonoGame's web platform. -->
     <PackageVersion Include="Gum.MonoGame" Version="2026.12.14.2-preview.4" />
     <PackageVersion Include="Gum.Shapes.MonoGame" Version="2026.12.14.2-preview.4" />
+    <PackageVersion Include="KernSmith.MonoGameGum" Version="2026.12.14.2-preview.4" />
     <PackageVersion Include="KNI.Extended" Version="6.0.0" />
     <PackageVersion Include="nkast.Xna.Framework" Version="4.3.9001" />
     <PackageVersion Include="nkast.Xna.Framework.Content" Version="4.3.9001" />

@@ -1,6 +1,7 @@
 // Serves the Debug publish, loads it in headless Chrome on the real GPU (ANGLE d3d11), prints the
 // page's "[spike]" console lines, screenshots before and after clicking the Gum button through
-// real CDP mouse events, then kills everything it started.
+// real CDP mouse events, then the KernSmith oversampling view (Z) with oversampling on and off (O),
+// then kills everything it started.
 //   dotnet publish -c Debug
 //   node run-spike.mjs <screenshot-dir>
 // One server and one browser, below-normal priority, 90 s hard cap, lock file against a second copy.
@@ -121,4 +122,19 @@ for (let i = 0; i < 2; i++) {
 await sleep(300);
 await shot('spike-after.png');
 console.log('[driver] clicks logged: ' + consoleLines.filter(l => l.includes('button clicked')).length);
+
+// Oversampling view: Z zooms the Gum camera 3x; O turns oversampling off for the contrast shot.
+async function press(key, code, keyCode) {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode });
+    await sleep(150);
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode });
+}
+await press('z', 'KeyZ', 90);
+if (!await waitFor(/zoom view=True/, 3000)) console.log('[driver] Z press not seen');
+await sleep(800);
+await shot('spike-zoom-oversampled.png');
+await press('o', 'KeyO', 79);
+if (!await waitFor(/oversampling=False/, 3000)) console.log('[driver] O press not seen');
+await sleep(800);
+await shot('spike-zoom-not-oversampled.png');
 process.exit(0);
