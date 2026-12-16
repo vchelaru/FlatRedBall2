@@ -94,13 +94,20 @@ jobs:
           grep -qa StartAutomationMode /tmp/frb2-release-check/FlatRedBall2.dll
 
       # The multiplatform template's web head needs the wasm-tools workload, so its full solution
-      # builds in web-build; this job builds the desktop head and the tests.
+      # builds in web-build; this job builds the desktop head and the tests. Generated projects
+      # reference this checkout's engine (--EnginePath, relative to the new solution folder), so
+      # they test the template against the engine in this commit, not the last published package.
       - name: Build dotnet new templates
         run: |
-          dotnet build templates/frb2-desktop/MyGame.slnx --verbosity minimal
+          dotnet new install templates/frb2-desktop
           dotnet new install templates/frb2-multiplatform
+          repo="$PWD"
           cd "$RUNNER_TEMP"
-          dotnet new frb2-multiplatform -n WithTests --IncludeTests true
+          engine="$(realpath --relative-to="$RUNNER_TEMP/Desk" "$repo")"
+          dotnet new frb2-desktop -n Desk --EnginePath "$engine"
+          dotnet build Desk/Desk.slnx --verbosity minimal
+          engine="$(realpath --relative-to="$RUNNER_TEMP/WithTests" "$repo")"
+          dotnet new frb2-multiplatform -n WithTests --IncludeTests true --EnginePath "$engine"
           dotnet build WithTests/WithTests.Desktop/WithTests.Desktop.csproj --verbosity minimal
           dotnet build WithTests/WithTests.Tests/WithTests.Tests.csproj --verbosity minimal
           dotnet test WithTests/WithTests.Tests/WithTests.Tests.csproj --no-build --verbosity minimal
@@ -361,8 +368,9 @@ jobs:
       - name: Build multiplatform template (web head included)
         run: |
           dotnet new install templates/frb2-multiplatform
+          repo="$PWD"
           cd "$RUNNER_TEMP"
-          dotnet new frb2-multiplatform -n NoTests
+          dotnet new frb2-multiplatform -n NoTests --EnginePath "$(realpath --relative-to="$RUNNER_TEMP/NoTests" "$repo")"
           dotnet build NoTests/NoTests.slnx --verbosity minimal
 
   # Builds every runnable sample head, found by glob so a new sample is covered without editing
