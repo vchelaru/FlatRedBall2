@@ -1,0 +1,20 @@
+<!-- Spike: do Gum and Apos.Shapes run on MonoGame's WebGL2 web platform? Based on the mgweb template,
+     like diagnostics/WebFrameworkBenchmark/WebFrameworkBenchmark.MonoGame. -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>disable</Nullable>
+    <WasmBuildNative>true</WasmBuildNative>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.Native" />
+    <PackageReference Include="MonoGame.Runtime.Browser.WebGL2" />
+    <PackageReference Include="Gum.MonoGame" />
+    <PackageReference Include="Gum.Shapes.MonoGame" />
+    <PackageReference Include="Apos.Shapes" />
+  </ItemGroup>
+</Project>

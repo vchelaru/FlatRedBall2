@@ -61,6 +61,9 @@
     <!-- diagnostics/WebFrameworkBenchmark only: MonoGame's WebGL2 browser platform (preview). -->
     <PackageVersion Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
     <PackageVersion Include="MonoGame.Runtime.Browser.WebGL2" Version="3.8.7-preview.1" />
+    <!-- diagnostics/MonoGameWebGumApos only: Gum's MonoGame packages on MonoGame's web platform. -->
+    <PackageVersion Include="Gum.MonoGame" Version="2026.12.14.2-preview.4" />
+    <PackageVersion Include="Gum.Shapes.MonoGame" Version="2026.12.14.2-preview.4" />
     <PackageVersion Include="KNI.Extended" Version="6.0.0" />
     <PackageVersion Include="nkast.Xna.Framework" Version="4.3.9001" />
     <PackageVersion Include="nkast.Xna.Framework.Content" Version="4.3.9001" />

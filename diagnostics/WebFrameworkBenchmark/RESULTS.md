@@ -54,6 +54,25 @@ A Release publish of both heads works and gives the same numbers within a few pe
 - One machine and one browser. Each row is a single run, with the halves as the repeatability check.
 - `performance.now()` is coarsened to 0.1 ms on a page without cross-origin isolation. That is fine for averages but makes the p95 values coarse.
 
+## Gum / Apos.Shapes on MonoGame web
+
+Both run on MonoGame 3.8.7-preview.1's WebGL2 platform with no workaround. The spike is
+`diagnostics/MonoGameWebGumApos`, a code-only head from the same `mgweb` template, run in headless Chrome on ANGLE d3d11.
+
+| Library | Package | Verdict |
+|---|---|---|
+| Apos.Shapes | `Apos.Shapes` 0.11.1 | Works. Filled circle, rounded rectangle with border, and line draw correctly. Its shaders come precompiled (ShadowDusk) inside the assembly, and MonoGame's web GL path loads them. |
+| Gum (code-only, Forms) | `Gum.MonoGame` 2026.12.14.2-preview.4 | Works. Labels render with Gum's default font, and a real mouse click (CDP input events) fires `Button.Click` and updates the label. |
+| Gum shapes | `Gum.Shapes.MonoGame` 2026.12.14.2-preview.4 | Works. A filled `CircleRuntime` and a rounded `RectangleRuntime` render through `UseShapes()`. |
+
+- Restore pulls one `MonoGame.Framework` (the Native one). The Gum packages declare no MonoGame dependency, and Apos.Shapes' `MonoGame.Extended` 5.3.1 dependency builds against it as well.
+- Not covered: KernSmith (`KernSmith.MonoGameGum`, runtime .ttf fonts), loading a `.gumx` project, and Gum/Apos performance compared with KNI.
+
+```
+cd diagnostics/MonoGameWebGumApos; dotnet publish -c Debug
+node run-spike.mjs <screenshot-dir>   # serves, loads, clicks the button twice, saves before/after PNGs
+```
+
 ## Run it
 
 ```
