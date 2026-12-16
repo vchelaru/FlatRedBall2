@@ -4,3 +4,6 @@ Content/obj/
 .vs/
 *.user
 *.suo
+# The web head copies Common's Content into wwwroot/Content at build time. Keep this rule out of
+# wwwroot: everything under wwwroot/Content is published and listed in MonoGame's content manifest.
+*.Web/wwwroot/Content/

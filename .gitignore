@@ -5,6 +5,11 @@
 # Personal local Claude instructions
 CLAUDE.local.md
 
+# Web heads copy Common's Content into wwwroot/Content at build time; the source of truth lives in
+# Common. The rule lives here, not in a .gitignore inside wwwroot: everything under wwwroot/Content
+# is published and listed in MonoGame's content manifest.
+**/*.Web/wwwroot/Content/
+
 # Gum bundle output (produced by `gumcli pack`; loose source is checked in)
 **/*.gumpkg
 

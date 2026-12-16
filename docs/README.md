@@ -97,7 +97,7 @@ Content/obj/
 *.suo
 ```
 
-For web projects, keep the template's `wwwroot/Content/.gitignore` (that folder is build output).
+For web projects, keep the template's `*.Web/wwwroot/Content/` rule in its root `.gitignore` (that folder is build output). Don't put a `.gitignore` inside `wwwroot`: everything there is published, and the deployed page fails to start when a file in MonoGame's content manifest is missing.
 
 ### Step 3 — Build and run
 

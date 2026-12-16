@@ -373,6 +373,65 @@ jobs:
           dotnet new frb2-multiplatform -n NoTests --EnginePath "$(realpath --relative-to="$RUNNER_TEMP/NoTests" "$repo")"
           dotnet build NoTests/NoTests.slnx --verbosity minimal
 
+  # Publishes Solitaire's web head the way deploy-sample.yml does and runs the deploy's gate on the
+  # result: every content manifest entry must exist in the folder, and the page must boot in
+  # headless Chrome (SwiftShader, no GPU) under the /FlatRedBall2/Solitaire/ subpath.
+  web-boot:
+    name: Web publish boot check (ubuntu, Solitaire)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install wasm-tools workload
+        run: dotnet workload restore samples/Solitaire/Solitaire.Web/Solitaire.Web.csproj
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Test the content manifest check
+        run: node --test tools/check-web-manifest.test.mjs
+
+      - name: Publish Solitaire.Web
+        run: dotnet publish samples/Solitaire/Solitaire.Web/Solitaire.Web.csproj -c Release -o publish --verbosity minimal
+
+      # Same folder changes as deploy-sample.yml makes before its gate.
+      - name: Add .nojekyll and deploy id
+        run: |
+          touch publish/wwwroot/.nojekyll
+          echo "${{ github.sha }}" > publish/wwwroot/deploy-id.txt
+
+      - name: Check every content manifest entry ships
+        run: node tools/check-web-manifest.mjs publish/wwwroot
+
+      - name: Boot check
+        run: node tools/run-mgweb.mjs publish/wwwroot boot-local --boot-check --base FlatRedBall2/Solitaire --angle swiftshader --boot-timeout 120 --seconds 180
+
+      - name: Upload boot check screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-boot-solitaire
+          path: boot-local
+          if-no-files-found: ignore
+          retention-days: 3
+
   # Builds every runnable sample head, found by glob so a new sample is covered without editing
   # this file. Common projects build through their heads; Tests and web heads are covered by
   # other steps.
@@ -417,7 +476,7 @@ jobs:
     name: dotnet test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [engine-tests, animationeditor-app-tests, golden-image-tests, web-build, sample-builds, animationchain-pack, animationchain-common-pack]
+    needs: [engine-tests, animationeditor-app-tests, golden-image-tests, web-build, web-boot, sample-builds, animationchain-pack, animationchain-common-pack]
     if: ${{ always() }}
     steps:
       - name: All test and packaging jobs passed

@@ -78,7 +78,7 @@ Only a head that builds XNBs needs a `.mgcb`; see `content-and-assets`. On the w
 
 **Landmine: a file a target writes into `wwwroot` is not served on a fresh build.** The SDK globs `wwwroot/**` before any target runs, so the copy is missing until the next build. Set `<FrbWwwrootContentTargets>CopyCommonRawAssetsToWwwroot</FrbWwwrootContentTargets>` (semicolon-list every target that writes into `wwwroot/Content`, such as a `gumcli pack`), and `FrbRegisterGeneratedWwwrootContent` in `src/FlatRedBall2.Web/build/FlatRedBall2.Web.targets` runs them, then registers what they wrote.
 
-Gitignore the destination tree (`wwwroot/Content/.gitignore` excluding `*` except itself) so the copies aren't committed.
+Gitignore the destination tree from a `.gitignore` outside `wwwroot` (`*.Web/wwwroot/Content/`). **Landmine:** a `.gitignore` inside `wwwroot/Content` is published and listed in MonoGame's content manifest; the gh-pages deploy drops it, and the page aborts startup on the 404. `tools/check-web-manifest.mjs` catches this.
 
 ## Web head — minimum setup
 
