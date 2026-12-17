@@ -197,13 +197,14 @@ Add(scoreLabel, layer: hudLayer);
 
 `Add()`'s `PixelsPerUnit` also bakes in `Camera.Zoom` — so HUD zooms whenever you animate `Zoom` for a cinematic effect. `AddOverlay()` is immune to this too, but it's screen-wide and can't be confined to one camera's viewport in split-screen. For a per-camera, zoom-immune HUD (e.g. one player's minimap border that shouldn't zoom with their camera), pass a `Layer { IsScreenSpace = true }` to `Add()` instead — it parents to `Camera.ScreenSpaceRoot`, which tracks the window-vs-design-resolution scale but not `Zoom`.
 
-Rebuilding a font at a new size costs tens of milliseconds and re-rounds every glyph width to whole pixels, so text sized from `Camera.PixelsPerUnit` while the camera zooms both stalls the frame and visibly shifts letter spacing. Size once for where the zoom ends and hold that, rather than following the zoom.
+**A font is never rebuilt while its size is animating.** A rebuild costs tens of milliseconds and re-rounds every glyph width to whole pixels, so a rebuild mid-animation stalls the frame and visibly shifts letter spacing. Build the largest size the animation will reach and scale the bitmap down from it. Each kind of resizing below says how.
 
-### Two kinds of text resizing
+### Three kinds of text resizing
 
 - **The display changes size** (window resize, a phone whose resolution varies per player). Oversampling rasterizes at `FontSize × zoom` (times `GlobalFontScale`), above or below `FontSize`, so `Add()` UI left at its design `FontSize` and `FontScale = 1` is already exact at any window size, from the first frame. `AddOverlay()` renders 1:1.
 - **Landmine: oversampling ignores `FontScale`.** The drawn size is `FontSize × FontScale × zoom` but the raster is `FontSize × zoom`, so a `FontScale` other than 1 draws a resampled raster. Never pre-scale text for the zoom (`FontSize = size × zoom`, `FontScale = 1 / zoom`): oversampling then applies the zoom twice and live text comes out blurry. Text rendered into a render target through `GumBatch` is not oversampled at all, so that pre-scaling is right only there, at the target's scale.
 - **The text animates its size** (a score popup that grows or bounces, an announcement that scales in). Never animate `FontSize`: every new size builds a new font atlas, stalls the frame and jitters the kerning. Set `FontSize` to the animation's end size (or its largest size), and animate `FontScale` from there, at or below 1. Since oversampling ignores `FontScale`, the animation never rebuilds the font, and a scaled bitmap looks fine in motion.
+- **The zoom animates** (a `Camera.Zoom` tween, an eased `DisplaySettings.ResolutionWidth`/`ResolutionHeight`, a window-resize drag). The engine handles this: while any camera's zoom differs from its own previous frame, `FlatRedBallService.Draw` sets `TextRuntime.OversamplingRegenerateThresholdPixels` to `float.MaxValue`, and on the first unchanged frame it restores the game's own value, so Gum rebuilds once at the final size. A zoom-out keeps the larger font until then, and a zoom-in shows stretched text until it settles.
 
 Coordinate values for overlay elements are in back-buffer pixels (design coords × `PixelsPerUnit`). For hit-testing overlay UI from world-space cursor input:
 

@@ -76,6 +76,7 @@ public partial class FlatRedBallService
     // PixelsPerUnit==1 — the Gum batch's scale matrix becomes identity, and OverlayRoot's
     // pixel-sized canvas renders 1:1.
     private readonly Camera _overlayCamera = new Camera();
+    private readonly FontOversamplingZoomFreeze _fontOversamplingZoomFreeze = new FontOversamplingZoomFreeze();
 
     /// <summary>
     /// Constructs an engine instance and auto-detects <see cref="SourceContentRoots"/>. Most
@@ -1816,6 +1817,11 @@ public partial class FlatRedBallService
         // correct on window resize without per-camera ClientSizeChanged plumbing.
         for (int i = 0; i < CurrentScreen.Cameras.Count; i++)
             UpdateCameraViewportAndExtents(CurrentScreen.Cameras[i], pp.BackBufferWidth, pp.BackBufferHeight);
+
+        // Gum rebuilds oversampled fonts from Text.OnPreRender, so this must run before any camera
+        // draws. Freezes rebuilds while any camera's zoom is animating; one rebuild follows on settle.
+        TextRuntime.OversamplingRegenerateThresholdPixels = _fontOversamplingZoomFreeze.Update(
+            (IReadOnlyList<Rendering.Camera>)CurrentScreen.Cameras, TextRuntime.OversamplingRegenerateThresholdPixels);
 
         // Single full-window clear: letterbox color under Locked (gutter color stays in place even
         // when cameras don't cover the locked rect), or the primary camera's BackgroundColor under
