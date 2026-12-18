@@ -78,6 +78,29 @@ public class CursorTests
     }
 
     [Fact]
+    public void TrackpadPinchScale_NoSource_IsOne()
+    {
+        var cursor = new Cursor();
+        cursor.Update(Wheel(0), Sec(0));
+
+        cursor.TrackpadPinchScale.ShouldBe(1f);
+    }
+
+    [Fact]
+    public void TrackpadPinchScale_SourceReportedPinch_ReturnsItForThatFrameOnly()
+    {
+        var reports = new Queue<float>([1.25f, 1f]);
+        var cursor = new Cursor { TrackpadPinchSource = reports.Dequeue };
+
+        cursor.Update(Wheel(0), Sec(0));
+        float pinched = cursor.TrackpadPinchScale;
+        cursor.Update(Wheel(0), Sec(0.01));
+
+        pinched.ShouldBe(1.25f);
+        cursor.TrackpadPinchScale.ShouldBe(1f);
+    }
+
+    [Fact]
     public void PrimaryClick_TransitionDownToUp_ReturnsTrue()
     {
         var cursor = new Cursor();

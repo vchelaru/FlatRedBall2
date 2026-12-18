@@ -72,6 +72,15 @@ public interface ICursor
     int ScrollWheelDelta { get; }
 
     /// <summary>
+    /// How much a trackpad pinch zoomed since the previous frame, as a scale factor: above 1 when the
+    /// fingers spread, below 1 when they close, 1 with no pinch. Multiply a zoom by it each frame.
+    /// Web only (browsers report pinches to the page); always 1 on desktop. A pinch never shows up in
+    /// <see cref="ScrollWheelDelta"/>. Touchscreen pinches are not included; read those from
+    /// <c>TouchPanel</c>.
+    /// </summary>
+    float TrackpadPinchScale { get; }
+
+    /// <summary>
     /// Which device last drove the cursor, so a game can treat mouse and touch differently per
     /// press, for example firing on <see cref="PrimaryPressed"/> for a mouse but on
     /// <see cref="PrimaryClick"/> for a touch. Becomes <c>TouchScreen</c> when a touch starts and

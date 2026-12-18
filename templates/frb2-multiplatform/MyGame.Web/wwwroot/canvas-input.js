@@ -43,3 +43,43 @@ export function sizeCanvasBuffer(canvas, devicePixelRatio) {
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
 }
+
+/**
+ * Routes a trackpad pinch to the game as a smooth scale. Chrome, Edge and Firefox report a pinch as
+ * a wheel event with ctrlKey set; MonoGame's host rounds wheel input to one notch per 100 pixels,
+ * so a whole pinch would reach the game as one or two coarse zoom steps. Those events are stopped
+ * here, before the canvas sees them. Safari reports a pinch as gesture events and zooms the page
+ * unless they are cancelled.
+ * @param {EventTarget} win window; its capture-phase listeners run before the canvas's own.
+ * @returns {function(): number} the scale pinched since the last call (1 for none); resets it.
+ */
+export function installTrackpadPinch(win) {
+    let logScale = 0;
+    // Safari's scale since gesturestart, or null outside a gesture.
+    let gestureScale = null;
+    win.addEventListener("wheel", (e) => {
+        if (!e.ctrlKey || e.deltaMode !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        // Chromium sends deltaY = -100 * ln(scale), so the deltas of a pinch add up in log space.
+        if (gestureScale === null) logScale -= e.deltaY / 100;
+    }, { capture: true, passive: false });
+    win.addEventListener("gesturestart", (e) => {
+        e.preventDefault();
+        gestureScale = 1;
+    }, { capture: true, passive: false });
+    win.addEventListener("gesturechange", (e) => {
+        e.preventDefault();
+        if (gestureScale !== null && e.scale > 0) logScale += Math.log(e.scale / gestureScale);
+        gestureScale = e.scale;
+    }, { capture: true, passive: false });
+    win.addEventListener("gestureend", (e) => {
+        e.preventDefault();
+        gestureScale = null;
+    }, { capture: true, passive: false });
+    return () => {
+        const scale = Math.exp(logScale);
+        logScale = 0;
+        return scale;
+    };
+}
