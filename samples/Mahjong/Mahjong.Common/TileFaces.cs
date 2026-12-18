@@ -89,8 +89,8 @@ internal static class TileFaces
     public static IReadOnlyList<FaceShape> Shapes(int kind, float w, float h, float cornerRadius)
     {
         var art = new FaceCanvas();
-        var (label, chip) = TileIndex.For(kind);
-        DrawIndex(art.ForIndex(), kind, label, chip, w, h, cornerRadius);
+        var (label, chip, icon) = TileIndex.For(kind);
+        DrawIndex(art.ForIndex(), kind, label, chip, icon, w, h, cornerRadius);
         var (l, t, r, b) = FaceShapeGeometry.Bounds(FaceShapeGeometry.Points(art.Shapes, w * SampleStep));
         float gap = w * IndexGap;
         FitArt(art, kind, w, h, cornerRadius, (l - gap, t - gap, r + gap, b + gap));
@@ -125,7 +125,7 @@ internal static class TileFaces
         throw new InvalidOperationException($"Tile kind {kind}'s art does not fit a {w}x{h} face beside its index.");
     }
 
-    private static void DrawIndex(FaceCanvas art, int kind, string label, IndexChip chip, float w, float h, float cornerRadius)
+    private static void DrawIndex(FaceCanvas art, int kind, string label, IndexChip chip, IndexIcon icon, float w, float h, float cornerRadius)
     {
         var suit = TileKinds.GetSuit(kind);
         int rank = TileKinds.GetRank(kind);
@@ -171,7 +171,33 @@ internal static class TileFaces
             case IndexChip.Outline: Frame(art, cx, cy, square, square, outlineStroke, Color.Lerp(Ivory, color, 0.45f), w * 0.04f); break;
             default: Box(art, cx, cy, square, square, fill, w * 0.025f); break;
         }
-        IndexText(art, label, cx, cy, size, color);
+        switch (icon)
+        {
+            case IndexIcon.Flower: FlowerIcon(art, cx, cy, square * 0.34f, color, fill); break;
+            case IndexIcon.Leaf: LeafIcon(art, cx, cy, square * 0.56f, color, Color.Lerp(Ivory, color, 0.16f), w); break;
+            default: IndexText(art, label, cx, cy, size, color); break;
+        }
+    }
+
+    // Five round petals around a pale center, `r` from the center to the petal tips.
+    private static void FlowerIcon(FaceCanvas art, float cx, float cy, float r, Color color, Color center)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            float a = (i * 72 - 90) * MathF.PI / 180;
+            Disc(art, cx + MathF.Cos(a) * r * 0.58f, cy + MathF.Sin(a) * r * 0.58f, r * 0.42f, color);
+        }
+        Disc(art, cx, cy, r * 0.26f, center);
+    }
+
+    // A leaf pointing up-right with a pale midrib and a short stem off its lower-left tip; `size` is the leaf's box.
+    private static void LeafIcon(FaceCanvas art, float cx, float cy, float size, Color color, Color vein, float w)
+    {
+        // Shift up-right so leaf plus stem, not the leaf alone, sit centered.
+        float lx = cx + size * 0.08f, ly = cy - size * 0.08f;
+        Bar(art, lx - size * 0.45f, ly + size * 0.45f, lx - size * 0.62f, ly + size * 0.62f, w * 0.02f, color);
+        Teardrop(art, lx, ly, size, 0, color);
+        Bar(art, lx - size * 0.3f, ly + size * 0.3f, lx + size * 0.22f, ly - size * 0.22f, w * 0.012f, vein);
     }
 
     // Ink-center offset of each index glyph from Gum's line-box center, as a fraction of font size (+Y is down),
