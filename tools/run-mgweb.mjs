@@ -30,6 +30,8 @@
 //   { "shot": "name.png", "label": "..." }   label defaults to --label
 //   { "click": [x, y] }                      mouse click, CSS pixels
 //   { "tap": [x, y] }                        touch tap (needs --mobile)
+//   { "wheel": [x, y], "deltaY": -3, "ctrl": true }   one wheel event in pixels; ctrl is how
+//                                            browsers report a trackpad pinch
 //   { "key": "ArrowRight", "code": "ArrowRight", "keyCode": 39, "holdMs": 100 }
 //   { "eval": "js expression" }              result is printed
 //   { "reload": true }                       reload the page (storage persists)
@@ -209,6 +211,10 @@ for (const s of steps) {
         await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
         await sleep(s.holdMs ?? 50);
         await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    }
+    else if (s.wheel !== undefined) {
+        const [x, y] = s.wheel;
+        await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: s.deltaY ?? 0, modifiers: s.ctrl ? 2 : 0 });
     }
     else if (s.tap !== undefined) {
         const [x, y] = s.tap;

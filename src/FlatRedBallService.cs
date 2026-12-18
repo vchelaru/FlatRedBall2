@@ -1397,6 +1397,18 @@ public partial class FlatRedBallService
     public Rendering.IBrowserFullscreenApi? BrowserFullscreen { get; set; }
 
     /// <summary>
+    /// For host integrations: returns the trackpad pinch scale reported since the last call (1 for
+    /// none) and resets it. The cursor calls it once per frame to fill
+    /// <see cref="Input.ICursor.TrackpadPinchScale"/>. <c>FlatRedBall2.Web</c> sets it; games do not
+    /// need to. Null on desktop.
+    /// </summary>
+    public Func<float>? TrackpadPinchSource
+    {
+        get => Input.InternalCursor.TrackpadPinchSource;
+        set => Input.InternalCursor.TrackpadPinchSource = value;
+    }
+
+    /// <summary>
     /// Whether <see cref="ApplyWindowSettings"/> can enter fullscreen on this platform. Always true on
     /// desktop. On the web it is false when the browser does not allow page fullscreen (iPhone Safari)
     /// or the host supplies no <see cref="BrowserFullscreen"/>; hide a fullscreen button when false.
@@ -1821,7 +1833,8 @@ public partial class FlatRedBallService
         // Gum rebuilds oversampled fonts from Text.OnPreRender, so this must run before any camera
         // draws. Freezes rebuilds while any camera's zoom is animating; one rebuild follows on settle.
         TextRuntime.OversamplingRegenerateThresholdPixels = _fontOversamplingZoomFreeze.Update(
-            (IReadOnlyList<Rendering.Camera>)CurrentScreen.Cameras, TextRuntime.OversamplingRegenerateThresholdPixels);
+            (IReadOnlyList<Rendering.Camera>)CurrentScreen.Cameras, TextRuntime.OversamplingRegenerateThresholdPixels,
+            Time.UnscaledTimeSinceStart);
 
         // Single full-window clear: letterbox color under Locked (gutter color stays in place even
         // when cameras don't cover the locked rect), or the primary camera's BackgroundColor under

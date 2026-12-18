@@ -56,8 +56,7 @@ public class GameScreen : Screen
     private (System.Numerics.Vector2 Mid, float Distance)? _pinch;
     private System.Numerics.Vector2 _lastScreen;
     private int _lastTouchCount;
-    private const float ZoomSettleSeconds = 0.15f;
-    private float _zoomSettleSeconds;
+    private readonly ZoomSettle _zoomSettle = new();
     private (Gum.Wireframe.GraphicalUiElement Art, HudIcon Icon)[] _iconArts = [];
     public Board Board => _board;
     public Deal Deal => _deal;
@@ -239,9 +238,9 @@ public class GameScreen : Screen
     {
         UpdateView(time);
         // The window was resized or the zoom changed: re-render the atlas at the new pixel size, once the
-        // zoom has settled (until then the old atlas just draws scaled).
-        _zoomSettleSeconds += time.DeltaSeconds;
-        if (Math.Max(MinAtlasScale, Camera.PixelsPerUnit) != _atlasScale && _zoomSettleSeconds >= ZoomSettleSeconds)
+        // scale has settled (until then the old atlas just draws scaled).
+        bool settled = _zoomSettle.Update(Camera.PixelsPerUnit, time.DeltaSeconds);
+        if (Math.Max(MinAtlasScale, Camera.PixelsPerUnit) != _atlasScale && settled)
         {
             var atlas = GetAtlas();
             foreach (var tile in _tiles) tile.UseAtlas(atlas);
@@ -280,7 +279,6 @@ public class GameScreen : Screen
     {
         if (_view == null || (Camera.OrthogonalWidth, Camera.OrthogonalHeight) != _viewSize) ResetView();
         _view!.MaxZoom = _tuning.MaxZoomTilePoints / (_geometry.TileWidth * HudScale);
-        float zoomBefore = _view.Zoom;
 
         var cursor = Engine.Input.Cursor;
         var screen = cursor.ScreenPosition;
@@ -329,12 +327,17 @@ public class GameScreen : Screen
             _pressOnBoard = false;
         }
 
-        if (cursor.ScrollWheelDelta != 0 && !blocked)
-            _view.ZoomAt(MathF.Pow(_tuning.WheelZoomStep, MathF.Sign(cursor.ScrollWheelDelta)), cursor.WorldPosition);
+        if (!blocked)
+        {
+            // A trackpad pinch arrives as a scale each frame; a wheel notch is one fixed step.
+            if (cursor.TrackpadPinchScale != 1)
+                _view.ZoomAt(cursor.TrackpadPinchScale, cursor.WorldPosition);
+            if (cursor.ScrollWheelDelta != 0)
+                _view.ZoomAt(MathF.Pow(_tuning.WheelZoomStep, MathF.Sign(cursor.ScrollWheelDelta)), cursor.WorldPosition);
+        }
 
         _lastScreen = screen;
         _lastTouchCount = touches.Count;
-        if (_view.Zoom != zoomBefore) _zoomSettleSeconds = 0;
         Camera.Zoom = _view.Zoom;
         Camera.X = _view.X;
         Camera.Y = _view.Y;
@@ -385,14 +388,12 @@ public class GameScreen : Screen
     public void FitBoard()
     {
         _view?.Fit();
-        _zoomSettleSeconds = 0;
     }
 
     /// <summary>Zooms the board by <paramref name="factor"/> about a world point, within the zoom limits.</summary>
     public void ZoomBy(float factor, System.Numerics.Vector2 worldFocus)
     {
         _view?.ZoomAt(factor, worldFocus);
-        _zoomSettleSeconds = 0;
     }
 
     /// <summary>World-space center of a tile's face.</summary>

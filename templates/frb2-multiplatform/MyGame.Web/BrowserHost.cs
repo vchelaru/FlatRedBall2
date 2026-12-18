@@ -44,6 +44,8 @@ public static partial class BrowserHost
         service.BrowserFullscreen = new BrowserFullscreenApi();
         // A hidden tab or locked phone raises FocusLost.
         service.BrowserPageVisibility = new BrowserPageVisibilityApi();
+        // Trackpad pinches (ctrl+wheel, Safari gestures) reach Cursor.TrackpadPinchScale as a smooth scale.
+        service.TrackpadPinchSource = () => (float)TakeTrackpadPinchScaleJs();
 
         var game = createGame();
         MatchBackBufferToCanvas(game);
@@ -101,4 +103,8 @@ public static partial class BrowserHost
 
     [JSImport("globalThis.frbDiagPublish")]
     private static partial void DiagPublishJs(string json);
+
+    // Defined by frb-web.js's start().
+    [JSImport("globalThis.frbTakeTrackpadPinchScale")]
+    private static partial double TakeTrackpadPinchScaleJs();
 }

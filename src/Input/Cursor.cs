@@ -33,6 +33,7 @@ public class Cursor : ICursor
     private bool _isInWindow;
     private bool _hasUpdated;
     private int _scrollWheelDelta;
+    private float _trackpadPinchScale = 1f;
 
     private bool _touchActive;
     private bool _touchActivePrev;
@@ -152,6 +153,9 @@ public class Cursor : ICursor
             ? _currentMouse.ScrollWheelValue - _previousMouse.ScrollWheelValue
             : 0;
         _hasUpdated = true;
+        // Read every frame, injected or not, so a pinch made before injection can't arrive later.
+        float pinch = TrackpadPinchSource?.Invoke() ?? 1f;
+        _trackpadPinchScale = _injectedOnly ? 1f : pinch;
 
         _touchActivePrev = _touchActive;
         _touchActive = false;
@@ -465,6 +469,13 @@ public class Cursor : ICursor
 
     /// <inheritdoc/>
     public int ScrollWheelDelta => _scrollWheelDelta;
+
+    /// <inheritdoc/>
+    public float TrackpadPinchScale => _trackpadPinchScale;
+
+    // Returns the pinch scale reported since the last call (1 for none) and resets it. Set through
+    // FlatRedBallService.TrackpadPinchSource.
+    internal Func<float>? TrackpadPinchSource { get; set; }
 
     /// <inheritdoc/>
     /// <remarks>
