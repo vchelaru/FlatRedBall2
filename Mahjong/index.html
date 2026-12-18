@@ -1,21 +1,23 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Mahjong</title>
-    <base href="/FlatRedBall2/Mahjong/" />
+    <style>
+        html, body { margin: 0; overflow: hidden; background: #000; }
+        #monogame-host { position: fixed; inset: 0; overflow: hidden; }
+        #canvas { display: block; width: 100%; height: 100%; border: 0; touch-action: none; }
+    </style>
 </head>
-<body style="margin: 0; overflow: hidden; background: #000; touch-action: none;">
-    <div id="app">Loading...</div>
-    <div id="blazor-error-ui" style="display:none; position:fixed; bottom:0; left:0; width:100%; padding:0.6rem 1.25rem; background:lightyellow; z-index:1000;">
-        An unhandled error has occurred.
-        <a href="" class="reload">Reload</a>
-        <a class="dismiss" style="cursor:pointer; position:absolute; right:0.75rem; top:0.5rem;">x</a>
-    </div>
-
-    <script src="_content/FlatRedBall2.BlazorGL/boot-screen.js"></script>
-    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
-    <script src="_content/FlatRedBall2.BlazorGL/frb-host.js"></script>
+<body>
+    <main id="monogame-host">
+        <canvas id="canvas"></canvas>
+    </main>
+    <script src="_content/FlatRedBall2.Web/boot-screen.js"></script>
+    <script type="module">
+        import { start } from "./_content/FlatRedBall2.Web/frb-web.js";
+        start();
+    </script>
 </body>
 </html>
