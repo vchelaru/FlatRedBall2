@@ -19,6 +19,8 @@ The only relevant question is "is this the right design?" — never "will this b
 
 **Exception: the `.achx`/`.achj` file formats are not FRB2-owned.** They are shared with Gum and FRB1 and have consumers with years of existing files. `AnimationChainListSave` must keep reading and writing them byte-compatible: element/array schema, chain order, and duplicate chain names all preserved on a load→save round-trip.
 
+**Leave room for deferred options.** When a design ships one behavior now and defers alternatives (a different pivot, an extra mode), pick names, defaults and file fields so the alternative can be added later as a new optional setting whose default is today's behavior, and existing files and calls keep their meaning.
+
 ## Key Files
 
 - Main project: `src/FlatRedBall2.csproj` (MonoGame; `$(MonoGameVersion)` and the other package versions are pinned in the root `Directory.Packages.props`)
