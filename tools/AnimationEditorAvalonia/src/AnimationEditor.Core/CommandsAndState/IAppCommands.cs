@@ -525,6 +525,12 @@ namespace AnimationEditor.Core.CommandsAndState
         /// unambiguously means "don't touch".
         /// </summary>
         void SetFrameRelative(IReadOnlyList<AnimationFrameSave> frames, NumericEdit? newRelX, NumericEdit? newRelY);
+
+        /// <summary>
+        /// Sets ScaleX/Y (around the frame center) on every frame in <paramref name="frames"/>. A <c>null</c> axis is left
+        /// untouched per-frame, as in <see cref="SetFrameRelative"/>.
+        /// </summary>
+        void SetFrameScale(IReadOnlyList<AnimationFrameSave> frames, NumericEdit? newScaleX, NumericEdit? newScaleY);
         /// <summary>Edits R/G/B on every frame. Results clamp to -255..255; a relative edit on an
         /// unset channel starts from the value it inherits.</summary>
         void SetFrameColor(IReadOnlyList<AnimationFrameSave> frames, ChannelEdit red, ChannelEdit green, ChannelEdit blue);

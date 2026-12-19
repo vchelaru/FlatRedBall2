@@ -25,6 +25,12 @@ public enum SpriteFrameProperties
     /// </summary>
     Color = 4,
 
+    /// <summary>
+    /// The frame's <c>ScaleX</c>/<c>ScaleY</c>, applied at draw time around the frame's center. Does not change
+    /// <see cref="Sprite.Width"/>/<see cref="Sprite.Height"/>.
+    /// </summary>
+    Scale = 8,
+
     /// <summary>Every group (the default).</summary>
-    All = Flip | Offset | Color,
+    All = Flip | Offset | Color | Scale,
 }

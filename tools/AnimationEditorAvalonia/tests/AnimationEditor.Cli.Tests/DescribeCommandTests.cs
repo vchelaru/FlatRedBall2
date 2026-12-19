@@ -96,6 +96,44 @@ public class DescribeCommandTests : IDisposable
         frames[0].GetProperty("flipHorizontal").GetBoolean().ShouldBeFalse();
     }
 
+    private async Task SetScale() =>
+        (await _w.RunAsync("edit", _w.PathOf("hero.achx"), "--ops", _w.Write("ops.json", """
+            {"ops":[
+              {"op":"set-frame-scale","frame":"Walk/2","x":1.5,"y":0.5},
+              {"op":"set-frame-keyframe-curve","frame":"Walk/2","group":"scale","curve":"linear"}
+            ]}
+            """))).Code.ShouldBe(0);
+
+    [Fact]
+    public async Task Text_ShowsScaleAndScaleCurveOnlyWhenNonDefault()
+    {
+        await SetScale();
+
+        var r = await _w.RunAsync("describe", _w.PathOf("hero.achx"));
+
+        var lines = r.Out.Split('\n');
+        var walk2 = string.Join(" ", lines.SkipWhile(l => !l.StartsWith("  2  ")).Skip(1).TakeWhile(l => l.StartsWith("       ")));
+        walk2.ShouldContain("scale 1.5,0.5");
+        walk2.ShouldContain("scale-curve=Linear");
+        var walk0 = string.Join(" ", lines.SkipWhile(l => !l.StartsWith("  0  ")).Skip(1).TakeWhile(l => l.StartsWith("       ")));
+        walk0.ShouldNotContain("scale");
+    }
+
+    [Fact]
+    public async Task Json_HasScaleAndScaleKeyframeOnEveryFrame()
+    {
+        await SetScale();
+
+        var r = await _w.RunAsync("describe", _w.PathOf("hero.achx"), "--json");
+
+        using var doc = JsonDocument.Parse(r.Out);
+        var frames = doc.RootElement.GetProperty("chains")[0].GetProperty("frames");
+        frames[2].GetProperty("scale").GetProperty("x").GetDouble().ShouldBe(1.5);
+        frames[2].GetProperty("scale").GetProperty("y").GetDouble().ShouldBe(0.5);
+        frames[2].GetProperty("keyframes").GetProperty("scale").GetProperty("interpolation").GetString().ShouldBe("Linear");
+        frames[0].GetProperty("scale").GetProperty("x").GetDouble().ShouldBe(1);
+    }
+
     [Fact]
     public async Task MissingFile_ExitsNonZeroWithMessage()
     {

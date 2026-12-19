@@ -655,7 +655,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             string? texPath = _thumbnailService!.ResolveTexturePath(frame);
             _thumbnailService.GetImage(texPath);
             var sample = DrawnSample(chain, frame);
-            layers.Add(new PreviewLayer(frame, texPath, sample.OffsetX, sample.OffsetY, sample.Color));
+            layers.Add(new PreviewLayer(frame, texPath, sample.OffsetX, sample.OffsetY, sample.Color, sample.ScaleX, sample.ScaleY));
         }
         return layers.ToArray();
     }
@@ -669,7 +669,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             string? texPath = CacheKey(sprite.TexturePath);
             _thumbnailService!.GetImage(texPath);
             var sample = sprite.Sample();
-            layers[i] = new PreviewLayer(sprite.Frame, texPath, sample.OffsetX, sample.OffsetY, sample.Color);
+            layers[i] = new PreviewLayer(sprite.Frame, texPath, sample.OffsetX, sample.OffsetY, sample.Color, sample.ScaleX, sample.ScaleY);
         }
         return layers;
     }
@@ -968,7 +968,8 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
                                   _draggedGuideIdx, _draggingHGuide,
                                   BuildShapeInfos(), frameSample.OffsetX + flipDx, frameSample.OffsetY + flipDy,
                                   frameSample.Color, ResolveColor(chain, onionFrame),
-                                  Array.Empty<PreviewLayer>(), renderScaling, flipMatrix);
+                                  Array.Empty<PreviewLayer>(), renderScaling, flipMatrix,
+                                  frameSample.ScaleX, frameSample.ScaleY);
     }
 
     // -- Injected services -----------------------------------------------------
@@ -1272,12 +1273,12 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     {
         if (displayFrame is null) return default;
         if (chain is null)
-            return new KeyframeSample(displayFrame.RelativeX, displayFrame.RelativeY, ResolveColor(chain, displayFrame));
+            return new KeyframeSample(displayFrame.RelativeX, displayFrame.RelativeY, ResolveColor(chain, displayFrame), displayFrame.ScaleX, displayFrame.ScaleY);
 
         int displayIndex = chain.Frames.IndexOf(displayFrame);
         bool playheadOnFrame = _playback.CurrentFrameIndex == displayIndex;
         if (displayIndex < 0)
-            return new KeyframeSample(displayFrame.RelativeX, displayFrame.RelativeY, ResolveColor(chain, displayFrame));
+            return new KeyframeSample(displayFrame.RelativeX, displayFrame.RelativeY, ResolveColor(chain, displayFrame), displayFrame.ScaleX, displayFrame.ScaleY);
         return KeyframeSampler.Sample(chain, DocumentUnit, displayIndex, pinned && !playheadOnFrame ? 0 : _playback.FrameElapsed);
     }
 
@@ -3499,12 +3500,15 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         // Logical-to-device scale (display scaling) used to snap the sprite to whole device pixels.
         float RenderScaling,
         // Mid-flip squash/stretch for Frame (see FlipTransition); null when it is not animating.
-        (float a, float b, float c, float d)? FrameFlipMatrix = null);
+        (float a, float b, float c, float d)? FrameFlipMatrix = null,
+        // Display-frame scale (#2314), already glided by the stored curves.
+        float FrameScaleX = 1f, float FrameScaleY = 1f);
 
     /// <summary>One composited chain in a multi-select group preview (#576) — its current frame,
     /// resolved texture path, and its own resting RelativeX/Y offset and effective color.</summary>
     private record PreviewLayer(
-        AnimationFrameSave Frame, string? TexturePath, float OffsetX, float OffsetY, ResolvedFrameColor Color);
+        AnimationFrameSave Frame, string? TexturePath, float OffsetX, float OffsetY, ResolvedFrameColor Color,
+        float ScaleX = 1f, float ScaleY = 1f);
 
     /// <summary>
     /// Resolves a frame's sticky effective color within its chain. Returns an all-unset result
@@ -3697,7 +3701,8 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
 
                 float lcx = cx + layer.OffsetX * s.OffsetMultiplier * s.Zoom;
                 float lcy = cy - layer.OffsetY * s.OffsetMultiplier * s.Zoom;
-                DrawFrameCore(canvas, layer.Frame, layer.Color, limg, lcx, lcy, s.Zoom, alpha: 1.0f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu);
+                DrawFrameCore(canvas, layer.Frame, layer.Color, limg, lcx, lcy, s.Zoom, alpha: 1.0f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu,
+                    scaleX: layer.ScaleX, scaleY: layer.ScaleY);
             }
         }
         else
@@ -3708,7 +3713,8 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             {
                 float ocx = cx + s.OnionFrame.RelativeX * s.OffsetMultiplier * s.Zoom;
                 float ocy = cy - s.OnionFrame.RelativeY * s.OffsetMultiplier * s.Zoom;
-                DrawFrameCore(canvas, s.OnionFrame, s.OnionColor, onionImg, ocx, ocy, s.Zoom, alpha: 0.4f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu);
+                DrawFrameCore(canvas, s.OnionFrame, s.OnionColor, onionImg, ocx, ocy, s.Zoom, alpha: 0.4f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu,
+                    scaleX: s.OnionFrame.ScaleX, scaleY: s.OnionFrame.ScaleY);
             }
 
             if (s.Frame is not null &&
@@ -3717,7 +3723,8 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             {
                 float fcx = cx + s.FrameOffsetX * s.OffsetMultiplier * s.Zoom;
                 float fcy = cy - s.FrameOffsetY * s.OffsetMultiplier * s.Zoom;
-                DrawFrameCore(canvas, s.Frame, s.FrameColor, img, fcx, fcy, s.Zoom, alpha: 1.0f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu, s.FrameFlipMatrix);
+                DrawFrameCore(canvas, s.Frame, s.FrameColor, img, fcx, fcy, s.Zoom, alpha: 1.0f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu, s.FrameFlipMatrix,
+                    s.FrameScaleX, s.FrameScaleY);
             }
         }
 
@@ -3924,25 +3931,33 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         return FrameDisplayValues.DisplayedSize(frame, sw, sh);
     }
 
+    /// <param name="scaleX">The frame's (glided) horizontal scale (#2314), applied around (<paramref name="cx"/>, <paramref name="cy"/>) on top of <paramref name="zoom"/>.</param>
+    /// <param name="scaleY">The frame's (glided) vertical scale, see <paramref name="scaleX"/>.</param>
     internal static void DrawFrameCore(
         SKCanvas canvas, AnimationFrameSave frame, ResolvedFrameColor color, SKImage img,
         float cx, float cy, float zoom, float alpha, bool showOutline = true, float? snapRenderScaling = null,
-        GRContext? gpuContext = null, (float a, float b, float c, float d)? flipMatrixOverride = null)
+        GRContext? gpuContext = null, (float a, float b, float c, float d)? flipMatrixOverride = null,
+        float scaleX = 1f, float scaleY = 1f)
     {
         var (sx, sy, sw, sh) = ComputeSourceRect(frame);
 
         var src = SKRectI.Create(sx, sy, sw, sh);
         float dw = sw * zoom;
         float dh = sh * zoom;
+        bool frameScaled = scaleX != 1f || scaleY != 1f;
         // Live preview only (export passes null and keeps exact placement): the sprite is centred on
         // a panel whose size changes, so snap the on-screen footprint to whole device pixels or a
-        // 1 px resize sizzles it. A diagonal flip transposes the footprint.
-        if (snapRenderScaling is { } scale)
+        // 1 px resize sizzles it. A diagonal flip transposes the footprint. A scaled frame has no
+        // whole-pixel footprint to keep, so it is not snapped.
+        if (snapRenderScaling is { } scale && !frameScaled)
         {
             bool transposed = frame.FlipDiagonal;
             (cx, cy) = CanvasTransform.SnapCenterForPointSampling(
                 cx, cy, transposed ? dh : dw, transposed ? dw : dh, zoom, scale);
         }
+        // The frame scale is a world-axis scale around the frame's center, outside the flip (the runtime's order).
+        var frameScale = SKMatrix.CreateScale(scaleX, scaleY, cx, cy);
+        float drawnZoom = zoom * Math.Min(Math.Abs(scaleX), Math.Abs(scaleY));
         float dx = cx - dw / 2;
         float dy = cy - dh / 2;
         var dst = SKRect.Create(dx, dy, dw, dh);
@@ -3957,9 +3972,15 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         using var colorFilter = FrameColorFilter.Create(color.Operation, color.Red, color.Green, color.Blue);
         if (colorFilter is not null)
             paint.ColorFilter = colorFilter;
-        var sampling = zoom >= 1
+        var sampling = drawnZoom >= 1
             ? new SKSamplingOptions(SKFilterMode.Nearest)
             : new SKSamplingOptions(SKFilterMode.Linear);
+
+        if (frameScaled)
+        {
+            canvas.Save();
+            canvas.Concat(in frameScale);
+        }
 
         bool flip = flipMatrixOverride is not null
             || FlipScaleCalculator.IsFlipped(frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal);
@@ -3982,7 +4003,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         // at its edge. Nothing is cached, so there is nothing to invalidate. On the GPU path the
         // copy is a GPU render target, so the frame never round-trips through CPU memory; with no
         // GPU context (headless tests, export, software rendering) it falls back to a raster surface.
-        if (zoom < 1 && sw > 0 && sh > 0)
+        if (drawnZoom < 1 && sw > 0 && sh > 0)
         {
             var info = new SKImageInfo(sw, sh);
             using var surface = (gpuContext is null ? null : SKSurface.Create(gpuContext, budgeted: true, info))
@@ -3995,6 +4016,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             canvas.DrawImage(img, src, dst, sampling, paint);
 
         if (flip) canvas.Restore();
+        if (frameScaled) canvas.Restore();
 
         if (!showOutline) return;
 
@@ -4009,17 +4031,20 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         {
             // Mid-flip the outline follows the squashing sprite. Its corners are mapped by hand so
             // the 1 px stroke keeps its width instead of being squashed with the canvas.
+            var outlineMatrix = frameScale.PreConcat(matrix);
             var corners = new[]
             {
-                matrix.MapPoint(dst.Left, dst.Top), matrix.MapPoint(dst.Right, dst.Top),
-                matrix.MapPoint(dst.Right, dst.Bottom), matrix.MapPoint(dst.Left, dst.Bottom),
+                outlineMatrix.MapPoint(dst.Left, dst.Top), outlineMatrix.MapPoint(dst.Right, dst.Top),
+                outlineMatrix.MapPoint(dst.Right, dst.Bottom), outlineMatrix.MapPoint(dst.Left, dst.Bottom),
             };
             for (int i = 0; i < corners.Length; i++)
                 canvas.DrawLine(corners[i], corners[(i + 1) % corners.Length], op);
             return;
         }
 
-        canvas.DrawRect(ComputeOutlineDst(dst, frame.FlipDiagonal, cx, cy), op);
+        // The outline is mapped by hand rather than drawn under the scale, so its 1 px stroke keeps its width.
+        var outline = frameScale.MapRect(ComputeOutlineDst(dst, frame.FlipDiagonal, cx, cy));
+        canvas.DrawRect(outline, op);
     }
 
     /// <summary>

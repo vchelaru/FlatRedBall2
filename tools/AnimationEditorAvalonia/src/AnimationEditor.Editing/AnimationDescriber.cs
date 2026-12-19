@@ -104,10 +104,15 @@ public static class AnimationDescriber
                 w.WriteReal("x", PlainZero(f.RelativeX));
                 w.WriteReal("y", PlainZero(f.RelativeY));
                 w.WriteEndObject();
+                w.WriteStartObject("scale");
+                w.WriteReal("x", PlainZero(f.ScaleX));
+                w.WriteReal("y", PlainZero(f.ScaleY));
+                w.WriteEndObject();
                 WriteFlips(w, f.FlipHorizontal, f.FlipVertical, f.FlipDiagonal);
                 WriteColor(w, StoredColor(f));
                 w.WriteStartObject("keyframes");
                 WriteKeyframe(w, "offset", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Offset, f, chain), f.OffsetInterpolation, f.OffsetEasing);
+                WriteKeyframe(w, "scale", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Scale, f, chain), f.ScaleInterpolation, f.ScaleEasing);
                 WriteKeyframe(w, "color", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Color, f, chain), f.ColorInterpolation, f.ColorEasing);
                 w.WriteEndObject();
                 w.WriteStartArray("events");
@@ -181,11 +186,12 @@ public static class AnimationDescriber
         _ => shape is PolygonSave p ? (p.PointsInterpolation, p.PointsEasing) : (null, null),
     };
 
-    /// <summary>Offset and flip flags, each only when non-default (<c>offset 3,-2.5  flip H D</c>).</summary>
+    /// <summary>Offset, scale and flip flags, each only when non-default (<c>offset 3,-2.5  scale 2,1  flip H D</c>).</summary>
     private static string PlacementText(AnimationFrameSave f)
     {
         var parts = new List<string>();
         if (f.RelativeX != 0 || f.RelativeY != 0) parts.Add(FormattableString.Invariant($"offset {Num(f.RelativeX)},{Num(f.RelativeY)}"));
+        if (f.ScaleX != 1 || f.ScaleY != 1) parts.Add(FormattableString.Invariant($"scale {Num(f.ScaleX)},{Num(f.ScaleY)}"));
         var flips = FlipText(f.FlipHorizontal, f.FlipVertical, f.FlipDiagonal);
         if (flips.Length > 0) parts.Add(flips);
         return string.Join("  ", parts);
@@ -250,6 +256,7 @@ public static class AnimationDescriber
     {
         var parts = new List<string>();
         Add(parts, "offset", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Offset, f, chain), f.OffsetInterpolation, f.OffsetEasing);
+        Add(parts, "scale", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Scale, f, chain), f.ScaleInterpolation, f.ScaleEasing);
         Add(parts, "color", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Color, f, chain), f.ColorInterpolation, f.ColorEasing);
         return string.Join(" ", parts);
     }

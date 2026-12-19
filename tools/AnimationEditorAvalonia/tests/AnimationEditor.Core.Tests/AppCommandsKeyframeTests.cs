@@ -25,6 +25,40 @@ public class AppCommandsKeyframeTests
     }
 
     [Fact]
+    public void ScaleGroup_KeyframeAndCurve_WriteTheScaleFields_AndUndoRestoresThem()
+    {
+        var ctx = TestHelpers.SetupFreshAcls();
+        var chain = TestHelpers.MakeChain(ctx.Acls, "c", frameCount: 3);
+
+        ctx.AppCommands.SetFrameKeyframe(new[] { chain.Frames[1] }, KeyframeGroup.Scale, false);
+        ctx.AppCommands.SetFrameKeyframeCurve(new[] { chain.Frames[0] }, KeyframeGroup.Scale, KeyframeCurveChoice.Linear);
+
+        Assert.True(chain.Frames[1].SkipScaleKeyframe);
+        Assert.False(chain.Frames[1].SkipOffsetKeyframe);
+        Assert.Equal("Linear", chain.Frames[0].ScaleInterpolation);
+        Assert.Null(chain.Frames[0].OffsetInterpolation);
+        Assert.Contains(ctx.UndoManager.UndoHistory, c => c.Description == "Disable Scale Keyframe");
+
+        ctx.UndoManager.Undo();
+        ctx.UndoManager.Undo();
+        Assert.False(chain.Frames[1].SkipScaleKeyframe);
+        Assert.Null(chain.Frames[0].ScaleInterpolation);
+    }
+
+    [Fact]
+    public void SetFrameScale_SetsEachGivenAxis_AndUndoRestoresIt()
+    {
+        var ctx = TestHelpers.SetupFreshAcls();
+        var chain = TestHelpers.MakeChain(ctx.Acls, "c", frameCount: 2);
+
+        ctx.AppCommands.SetFrameScale(new[] { chain.Frames[1] }, 2, null);
+
+        Assert.Equal((2f, 1f), (chain.Frames[1].ScaleX, chain.Frames[1].ScaleY));
+        ctx.UndoManager.Undo();
+        Assert.Equal(1f, chain.Frames[1].ScaleX);
+    }
+
+    [Fact]
     public void SetFrameKeyframe_On_ClearsTheFlag_WithAGroupedDescription()
     {
         var ctx = TestHelpers.SetupFreshAcls();

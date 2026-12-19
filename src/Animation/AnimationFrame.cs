@@ -126,6 +126,29 @@ public class AnimationFrame : IKeyframeFrame
     /// </summary>
     public KeyframeCurve ColorCurve;
 
+    /// <summary>
+    /// Horizontal scale multiplier, around the frame's center (1 is unscaled; negative mirrors). Applied at draw time by
+    /// <see cref="FlatRedBall2.Rendering.Sprite"/> while <see cref="FlatRedBall2.Rendering.SpriteFrameProperties.Scale"/>
+    /// is frame-controlled; does not change <see cref="FlatRedBall2.Rendering.Sprite.Width"/> or resize <see cref="Shapes"/>.
+    /// </summary>
+    public float ScaleX = 1f;
+
+    /// <summary>Vertical scale multiplier, around the frame's center. See <see cref="ScaleX"/>.</summary>
+    public float ScaleY = 1f;
+
+    /// <summary>
+    /// When <c>true</c> this frame is not a scale keyframe: its <see cref="ScaleX"/>/<see cref="ScaleY"/> and
+    /// <see cref="ScaleCurve"/> are ignored, and the previous scale keyframe glides across it.
+    /// </summary>
+    public bool SkipScaleKeyframe;
+
+    /// <summary>Curve from this frame's scale to the next scale keyframe's. Default is snap.</summary>
+    public KeyframeCurve ScaleCurve;
+
+    float IKeyframeFrame.ScaleX => ScaleX;
+    float IKeyframeFrame.ScaleY => ScaleY;
+    bool IKeyframeFrame.SkipScaleKeyframe => SkipScaleKeyframe;
+    KeyframeCurve IKeyframeFrame.ScaleCurve => ScaleCurve;
     double IKeyframeFrame.DurationSeconds => FrameLength.TotalSeconds;
     float IKeyframeFrame.RelativeX => RelativeX;
     float IKeyframeFrame.RelativeY => RelativeY;

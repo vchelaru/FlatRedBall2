@@ -10,6 +10,8 @@ public enum ChainDataKind
 {
     Flip,
     SpriteOffset,
+    /// <summary>A frame scale other than 1 (#2314).</summary>
+    SpriteScale,
     /// <summary>Trimmed-atlas original size and trim offset (#2266).</summary>
     Trim,
     Color,
@@ -36,6 +38,7 @@ public static class ChainData
     [
         (ChainDataKind.Flip, "flip", AnyFrame(f => f.FlipHorizontal || f.FlipVertical || f.FlipDiagonal)),
         (ChainDataKind.SpriteOffset, "sprite offset", AnyFrame(f => f.RelativeX != 0f || f.RelativeY != 0f)),
+        (ChainDataKind.SpriteScale, "sprite scale", AnyFrame(f => f.ScaleX != 1f || f.ScaleY != 1f)),
         (ChainDataKind.Trim, "atlas trim", AnyFrame(f => f.OriginalWidth is not null || f.OriginalHeight is not null
             || f.TrimX is not null || f.TrimY is not null)),
         (ChainDataKind.Color, "color", AnyFrame(f => f.Red is not null || f.Green is not null || f.Blue is not null
@@ -44,7 +47,8 @@ public static class ChainData
         (ChainDataKind.Event, "event", AnyFrame(f => f.Events.Count > 0)),
         (ChainDataKind.Keyframe, "keyframe", AnyFrame(f => f.SkipOffsetKeyframe || f.SkipColorKeyframe
             || f.OffsetInterpolation is not null || f.OffsetEasing is not null
-            || f.ColorInterpolation is not null || f.ColorEasing is not null)),
+            || f.ColorInterpolation is not null || f.ColorEasing is not null
+            || f.SkipScaleKeyframe || f.ScaleInterpolation is not null || f.ScaleEasing is not null)),
         (ChainDataKind.FrameLength, "frame length", AnyFrame(f => f.FrameLength != 0f)),
         (ChainDataKind.FrameLengthUnderAMillisecond, "frame length under a millisecond",
             (_, frames, unit) => frames.Any(f => f.FrameLength != 0f && unit.ToMilliseconds(f.FrameLength) == 0)),

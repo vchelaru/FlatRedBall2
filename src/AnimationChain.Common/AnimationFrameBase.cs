@@ -95,6 +95,25 @@ public abstract class AnimationFrameBase : IKeyframeFrame
     /// </summary>
     public KeyframeCurve ColorCurve;
 
+    /// <summary>
+    /// Horizontal scale multiplier, around the frame's center (1 is unscaled). Does not resize <see cref="Shapes"/>.
+    /// Read the glided value through <see cref="AnimationPlayer{TFrame}.CurrentScale"/>.
+    /// </summary>
+    public float ScaleX = 1f;
+
+    /// <summary>Vertical scale multiplier, around the frame's center. See <see cref="ScaleX"/>.</summary>
+    public float ScaleY = 1f;
+
+    /// <summary>When <c>true</c> this frame is not a scale keyframe (see <see cref="AnimationFrameSave.SkipScaleKeyframe"/>).</summary>
+    public bool SkipScaleKeyframe;
+
+    /// <summary>The curve from this frame's scale to the next scale keyframe's. Default is snap.</summary>
+    public KeyframeCurve ScaleCurve;
+
+    float IKeyframeFrame.ScaleX => ScaleX;
+    float IKeyframeFrame.ScaleY => ScaleY;
+    bool IKeyframeFrame.SkipScaleKeyframe => SkipScaleKeyframe;
+    KeyframeCurve IKeyframeFrame.ScaleCurve => ScaleCurve;
     double IKeyframeFrame.DurationSeconds => FrameLength.TotalSeconds;
     float IKeyframeFrame.RelativeX => RelativeX;
     float IKeyframeFrame.RelativeY => RelativeY;

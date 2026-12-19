@@ -61,6 +61,8 @@ public class Sprite : IRenderable, IAttachable
     // ApplyCurrentFrame; equal to the current frame's own values unless the .achx stores a curve.
     private (float X, float Y) _frameOffset;
     private KeyframeColor _frameColor;
+    // Frame scale (#2314), keyframe-interpolated like the offset; applied at draw time around the frame's center.
+    private (float X, float Y) _frameScale = (1f, 1f);
     // Bumped whenever playback switches chain, so event dispatch can tell a handler replaced the animation.
     private int _playbackVersion;
 
@@ -659,6 +661,7 @@ public class Sprite : IRenderable, IAttachable
         // are exactly the current frame's own values.
         _frameOffset = KeyframeEvaluator.EvaluateOffset(chain, glideWraps, index, elapsed);
         _frameColor = KeyframeEvaluator.EvaluateColor(chain, glideWraps, index, elapsed);
+        _frameScale = KeyframeEvaluator.EvaluateScale(chain, glideWraps, index, elapsed);
         ApplyFrameProperties(frame, _frameControlledProperties);
         RecalculateDimensions();
 
@@ -904,6 +907,20 @@ public class Sprite : IRenderable, IAttachable
         return baseColor * Alpha;
     }
 
+    // The scale handed to SpriteBatch.Draw for a source region of srcW x srcH: Width/Height over the source size, times
+    // the frame's (glided) ScaleX/ScaleY while the Scale group is frame-controlled. The origin is the region's center,
+    // so the frame scales around its center. Extracted so it is testable without a GraphicsDevice.
+    internal Vector2 ComputeDrawScale(float srcW, float srcH)
+    {
+        var scale = new Vector2(Width / srcW, Height / srcH);
+        if (CurrentFrame != null && _frameControlledProperties.HasFlag(SpriteFrameProperties.Scale))
+        {
+            scale.X *= _frameScale.X;
+            scale.Y *= _frameScale.Y;
+        }
+        return scale;
+    }
+
     // The world position handed to SpriteBatch.Draw: AbsoluteX/Y, rounded to the camera's pixel grid
     // when this sprite is in camera.SnappedSprites and draws through a world-space batch. Screen-space
     // batches have no camera grid, so they are never snapped. Extracted so it is testable without a
@@ -933,7 +950,7 @@ public class Sprite : IRenderable, IAttachable
 
         var color    = ComputeDrawColor();
         var origin   = new Vector2(srcW / 2f, srcH / 2f);
-        var scale    = new Vector2(Width / srcW, Height / srcH);
+        var scale    = ComputeDrawScale(srcW, srcH);
         var position = ComputeDrawPosition(camera);
 
         // Only the add-color batches run the shader; set the offset for every sprite drawn through

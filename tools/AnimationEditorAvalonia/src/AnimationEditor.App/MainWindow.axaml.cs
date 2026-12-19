@@ -6074,6 +6074,9 @@ public partial class MainWindow : Window
         CommitLive(ApplyFrameOffset, PropFrameOffsetX, PropFrameOffsetY);
         PropFrameOffsetKeyframe.KeyframeToggled += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Offset, isKeyframe);
         PropFrameOffsetKeyframe.CurveChosen     += curve => ApplyKeyframeCurve(KeyframeGroup.Offset, curve);
+        CommitLive(ApplyFrameScale, PropFrameScaleX, PropFrameScaleY);
+        PropFrameScaleKeyframe.KeyframeToggled += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Scale, isKeyframe);
+        PropFrameScaleKeyframe.CurveChosen     += curve => ApplyKeyframeCurve(KeyframeGroup.Scale, curve);
         PropFrameColorKeyframe.KeyframeToggled     += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Color, isKeyframe);
         PropFrameColorKeyframe.CurveChosen         += curve => ApplyKeyframeCurve(KeyframeGroup.Color, curve);
         WireShapeKeyframe(PropRectOffsetKeyframe, ShapeKeyframeGroup.Offset, () => InspectorShapes(_selectedState.SelectedRectangles));
@@ -6685,6 +6688,13 @@ public partial class MainWindow : Window
                 SetValueOrMixed(PropFrameOffsetY, offsets.Select(o => NumericEdit.ToDecimal(o.Y)).ToList());
                 SetComputedLook(offsetState.FieldsEditable, PropFrameOffsetX, PropFrameOffsetY);
 
+                var scaleState = KeyframeInspectorState.For(KeyframeGroup.Scale, frames, _objectFinder.GetAnimationChainContaining);
+                PropFrameScaleKeyframe.Show(scaleState);
+                var scales = frames.Select(f => KeyframeInspectorState.DisplayScale(f, _objectFinder.GetAnimationChainContaining(f), CurrentFrameLengthUnit)).ToList();
+                SetValueOrMixed(PropFrameScaleX, scales.Select(s => NumericEdit.ToDecimal(s.X)).ToList());
+                SetValueOrMixed(PropFrameScaleY, scales.Select(s => NumericEdit.ToDecimal(s.Y)).ToList());
+                SetComputedLook(scaleState.FieldsEditable, PropFrameScaleX, PropFrameScaleY);
+
                 var colorState = KeyframeInspectorState.For(KeyframeGroup.Color, frames, _objectFinder.GetAnimationChainContaining);
                 PropFrameColorKeyframe.Show(colorState);
                 var colors = InspectorColors(frames);
@@ -7209,6 +7219,17 @@ public partial class MainWindow : Window
         NumericEdit? relY = EditOf(PropFrameOffsetY);
         if (relX is null && relY is null) return;
         _appCommands.SetFrameRelative(frames, relX, relY);
+    }
+
+    private void ApplyFrameScale()
+    {
+        if (_suppressPropRefresh) return;
+        var frames = InspectorKeyframeFrames(KeyframeGroup.Scale);
+        if (frames.Count == 0) return;
+        NumericEdit? scaleX = EditOf(PropFrameScaleX);
+        NumericEdit? scaleY = EditOf(PropFrameScaleY);
+        if (scaleX is null && scaleY is null) return;
+        _appCommands.SetFrameScale(frames, scaleX, scaleY);
     }
 
     private void ApplyFrameColor()

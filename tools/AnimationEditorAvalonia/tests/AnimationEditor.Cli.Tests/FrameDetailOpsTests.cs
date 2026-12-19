@@ -71,6 +71,37 @@ public class FrameDetailOpsTests : IDisposable
     [Theory]
     [InlineData("hero.achx")]
     [InlineData("hero.achj")]
+    public async Task FrameScaleOps_ApplyInOrder_AndSave(string file)
+    {
+        var r = await Edit(file, """
+            {"ops":[
+              {"op":"set-frame-scale","frame":"Walk/1","x":1.5,"y":0.5},
+              {"op":"set-frame-scale","frame":"Walk/1","x":"*2"},
+              {"op":"set-frame-keyframe-curve","frame":"Walk/0","group":"scale","curve":"linear"},
+              {"op":"set-frame-keyframe","frame":"Walk/2","group":"scale","value":false}
+            ]}
+            """);
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        var doc = Doc(file);
+        (Frame(doc, "Walk", 1).ScaleX, Frame(doc, "Walk", 1).ScaleY).ShouldBe((3f, 0.5f));
+        (Frame(doc, "Walk", 0).ScaleInterpolation, Frame(doc, "Walk", 0).OffsetInterpolation).ShouldBe(("Linear", (string?)null));
+        Frame(doc, "Walk", 2).SkipScaleKeyframe.ShouldBeTrue();
+        Frame(doc, "Walk", 2).SkipOffsetKeyframe.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SetFrameScale_WithNoAxis_Fails()
+    {
+        var r = await Edit("hero.achx", """{"ops":[{"op":"set-frame-scale","frame":"Walk/0"}]}""");
+
+        r.Code.ShouldBe(1, r.Out + r.Err);
+        (r.Out + r.Err).ShouldContain("scale");
+    }
+
+    [Theory]
+    [InlineData("hero.achx")]
+    [InlineData("hero.achj")]
     public async Task ShapeKeyframeAndReorderOps_ApplyInOrder_AndSave(string file)
     {
         var r = await Edit(file, """

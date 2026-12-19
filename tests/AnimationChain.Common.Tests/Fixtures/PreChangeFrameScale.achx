@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AnimationChainArraySave xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <FileRelativeTextures>true</FileRelativeTextures>
+  <TimeMeasurementUnit>Second</TimeMeasurementUnit>
+  <CoordinateType>UV</CoordinateType>
+  <AnimationChain>
+    <Name>Pulse</Name>
+    <Frame>
+      <FlipHorizontal>true</FlipHorizontal>
+      <TextureName>a.png</TextureName>
+      <FrameLength>0.1</FrameLength>
+      <LeftCoordinate>0</LeftCoordinate>
+      <RightCoordinate>1</RightCoordinate>
+      <TopCoordinate>0</TopCoordinate>
+      <BottomCoordinate>1</BottomCoordinate>
+      <RelativeX>2</RelativeX>
+      <RelativeY>-3</RelativeY>
+      <Red>200</Red>
+      <ColorOperation>Multiply</ColorOperation>
+      <OffsetInterpolation>Quadratic</OffsetInterpolation>
+      <OffsetEasing>InOut</OffsetEasing>
+      <ColorInterpolation>Linear</ColorInterpolation>
+    </Frame>
+    <Frame>
+      <TextureName>a.png</TextureName>
+      <FrameLength>0.2</FrameLength>
+      <LeftCoordinate>0</LeftCoordinate>
+      <RightCoordinate>1</RightCoordinate>
+      <TopCoordinate>0</TopCoordinate>
+      <BottomCoordinate>1</BottomCoordinate>
+      <Alpha>128</Alpha>
+      <SkipOffsetKeyframe>true</SkipOffsetKeyframe>
+    </Frame>
+    <Frame>
+      <TextureName>a.png</TextureName>
+      <FrameLength>0.15</FrameLength>
+      <LeftCoordinate>0</LeftCoordinate>
+      <RightCoordinate>1</RightCoordinate>
+      <TopCoordinate>0</TopCoordinate>
+      <BottomCoordinate>1</BottomCoordinate>
+      <ShapeCollectionSave>
+        <AxisAlignedRectangleSaves>
+          <AxisAlignedRectangleSave>
+            <X>1</X>
+            <Y>2</Y>
+            <Z>0</Z>
+            <ScaleX>8</ScaleX>
+            <ScaleY>4</ScaleY>
+            <Name>Hit</Name>
+            <Alpha>1</Alpha>
+            <Red>1</Red>
+            <Green>1</Green>
+            <Blue>1</Blue>
+          </AxisAlignedRectangleSave>
+        </AxisAlignedRectangleSaves>
+        <AxisAlignedCubeSaves />
+        <PolygonSaves />
+        <CircleSaves />
+        <SphereSaves />
+      </ShapeCollectionSave>
+    </Frame>
+  </AnimationChain>
+</AnimationChainArraySave>

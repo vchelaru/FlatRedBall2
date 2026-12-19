@@ -10,6 +10,9 @@ public enum KeyframeGroup
 
     /// <summary>The sprite color channels; stored as <c>SkipColorKeyframe</c>, <c>ColorInterpolation</c>, <c>ColorEasing</c>.</summary>
     Color,
+
+    /// <summary>The sprite scale (<c>ScaleX/Y</c>, around the frame center); stored as <c>SkipScaleKeyframe</c>, <c>ScaleInterpolation</c>, <c>ScaleEasing</c>.</summary>
+    Scale,
 }
 
 /// <summary>The property group a keyframe diamond and curve picker edit on a shape (#1478).</summary>

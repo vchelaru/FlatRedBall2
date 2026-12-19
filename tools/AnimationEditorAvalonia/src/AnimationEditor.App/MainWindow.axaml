@@ -1162,6 +1162,30 @@
                                                                        Increment="1" FormatString="0.###" />
                                                     </Grid>
                                                 </WrapPanel>
+                                                <!-- Scale group (#2314): same layout as Offset. Scales the sprite around the frame
+                                                     center; shapes are not scaled. Read-only while the scale keyframe is off. -->
+                                                <TextBlock Text="Scale"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource InkMid}"
+                                                           ToolTip.Tip="Scales the sprite around the frame center. Shapes are not scaled." />
+                                                <viewsControls:KeyframeControl x:Name="PropFrameScaleKeyframe" />
+                                                <WrapPanel>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="X" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropFrameScaleX" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="0.1" FormatString="0.###" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="Y" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropFrameScaleY" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="0.1" FormatString="0.###" />
+                                                    </Grid>
+                                                </WrapPanel>
                                                 <TextBlock Text="Flip"
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
