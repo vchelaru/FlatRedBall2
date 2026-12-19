@@ -38,9 +38,16 @@ internal static class RenderCommand
         if (gif && webp) return Usage("give --gif or --webp, not both.");
         if (gif || webp)
         {
-            if (StillOnly.FirstOrDefault(values.ContainsKey) is { } still) return Usage($"{still} is for PNGs; --gif and --webp play the whole chain.");
+            if (StillOnly.FirstOrDefault(values.ContainsKey) is { } still) return Usage($"{still} is for PNGs; --gif and --webp play the whole chain or sequence.");
+            var format = gif ? AnimatedImageFormat.Gif : AnimatedImageFormat.Webp;
+            var options = new AnimationExportOptions(format.FrameRates[0], transparent, background, scale);
+            if (SequenceFileReader.IsSequenceFile(file))
+            {
+                values.TryGetValue("--sequence", out var sequenceName);
+                return RenderSequenceAnimated(file, sequenceName, format, options, outDir);
+            }
             values.TryGetValue("--chain", out var chainName);
-            return RenderAnimated(file, chainName, gif ? AnimatedImageFormat.Gif : AnimatedImageFormat.Webp, transparent, background, scale, outDir);
+            return RenderAnimated(file, chainName, format, options, outDir);
         }
 
         StillBounds? bounds = null;
@@ -89,26 +96,40 @@ internal static class RenderCommand
     }
 
     // The options a still takes that mean nothing for a whole-chain animation.
-    private static readonly string[] StillOnly = ["--frame", "--at", "--sheet", "--shapes", "--grid", "--bounds"];
+    private static readonly string[] StillOnly = ["--frame", "--at", "--pass", "--sheet", "--shapes", "--grid", "--bounds"];
 
     // The editor's Export as GIF/WebP at the format's default frame rate (its dialog's first choice), one file named after the chain.
-    private static RenderOutcome RenderAnimated(string file, string? chainName, AnimatedImageFormat format, bool transparent, uint background, int scale, string outDir)
+    private static RenderOutcome RenderAnimated(string file, string? chainName, AnimatedImageFormat format, AnimationExportOptions options, string outDir)
     {
         if (RenderPlanner.PlanAnimation(file, chainName, out var error, out var usage) is not var (source, plan))
             return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
         if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
 
+        return Encode(() => AnimatedImageRenderers.Render(format, [source], plan.ResolveTexture, 1f, options), plan.Name + "." + format.Extension, outDir);
+    }
+
+    // One pass of the sequence, each image frame composed as render --at composes that time, at the format's default frame rate.
+    private static RenderOutcome RenderSequenceAnimated(string file, string? sequenceName, AnimatedImageFormat format, AnimationExportOptions options, string outDir)
+    {
+        if (RenderPlanner.PlanSequenceAnimation(file, sequenceName, format, options.FrameRate, out var error, out var usage) is not { } plan)
+            return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
+        if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
+
+        return Encode(() => AnimatedImageRenderers.Render(format, plan.Frames, plan.ResolveTexture, 1f, options), plan.Stems[0] + "." + format.Extension, outDir);
+    }
+
+    private static RenderOutcome Encode(Func<byte[]> render, string fileName, string outDir)
+    {
         byte[] image;
         try
         {
-            var options = new AnimationExportOptions(format.FrameRates[0], transparent, background, scale);
-            image = AnimatedImageRenderers.Render(format, [source], plan.ResolveTexture, 1f, options);
+            image = render();
         }
         catch (InvalidOperationException ex)
         {
             return Failed(EditErrorCode.Unspecified, ex.Message);
         }
-        return Write(outDir, [(plan.Name + "." + format.Extension, image)], plan.Warnings);
+        return Write(outDir, [(fileName, image)], []);
     }
 
     private static RenderOutcome Write(string outDir, IReadOnlyList<(string Name, byte[] Bytes)> images, IReadOnlyList<string> warnings)

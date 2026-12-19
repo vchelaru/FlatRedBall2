@@ -3,7 +3,9 @@ using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Utilities;
 using AnimationEditor.Views.Export;
 using FlatRedBall2.AnimationEditorCommon;
+using System.Text.Json;
 using Shouldly;
+using SkiaSharp;
 using Xunit;
 
 namespace AnimationEditor.Cli.Tests;
@@ -62,15 +64,95 @@ public class RenderAnimatedTests : IDisposable
         Directory.Exists(_w.PathOf("out")).ShouldBeFalse();
     }
 
-    [Fact]
-    public async Task Gif_OnASequenceFile_IsAUsageError_NamingChains()
-    {
-        var seqj = _w.PathOf("hero.seqj");
-        (await _w.RunAsync("new", seqj)).Code.ShouldBe(0);
+    // A 48x32 frame of the same sheet, shown on a second track from 0.2 s, behind Walk.
+    private const string WideChain = """
+        {"fileRelativeTextures":true,"timeMeasurementUnit":"Second","coordinateType":"Pixel","animationChains":[
+          {"name":"Big","frames":[{"textureName":"sheet.png","frameLength":0.3,
+            "leftCoordinate":0,"rightCoordinate":48,"topCoordinate":0,"bottomCoordinate":32}]}]}
+        """;
 
-        var r = await _w.RunAsync("render", seqj, "--gif", "--out", _w.PathOf("out"));
+    // Walk (0.4 s) glides its offset from x 0 to 8 over its first frame; Big joins on another track at 0.2 and plays to 0.5.
+    private async Task<string> WriteSequence()
+    {
+        (await _w.RunAsync("edit", _w.PathOf("hero.achj"), "--op", "set-frame-offset Walk/1 x=8", "--op", "set-frame-keyframe-curve Walk/0 group=offset curve=linear")).Code.ShouldBe(0);
+        _w.Write("wide.achj", WideChain);
+        var save = new SequenceListSave();
+        save.Sources.Add("hero.achj");
+        save.Sources.Add("wide.achj");
+        var seq = new SequenceSave { Name = "Run" };
+        seq.Tracks.Add(new SequenceTrackSave { Name = "Body", Chains = { new SequenceChainReferenceSave { Source = "hero.achj", Chain = "Walk", Start = 0 } } });
+        seq.Tracks.Add(new SequenceTrackSave { Name = "Wide", Chains = { new SequenceChainReferenceSave { Source = "wide.achj", Chain = "Big", Start = 0.2 } } });
+        save.Sequences.Add(seq);
+        var path = _w.PathOf("hero.seqj");
+        save.Save(path);
+        return path;
+    }
+
+    // Each frame of an animated image, composited, as RGBA, with the time it starts at in seconds.
+    private static List<(double Start, byte[] Rgba)> DecodeFrames(byte[] image)
+    {
+        using var codec = SKCodec.Create(new SKMemoryStream(image));
+        var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        using var bitmap = new SKBitmap(info);
+        var frames = new List<(double, byte[])>();
+        int startMs = 0;
+        for (int i = 0; i < codec.FrameCount; i++)
+        {
+            var frameInfo = codec.FrameInfo[i];
+            codec.GetPixels(info, bitmap.GetPixels(), new SKCodecOptions(i, frameInfo.RequiredFrame < 0 ? -1 : i - 1)).ShouldBe(SKCodecResult.Success);
+            frames.Add((startMs / 1000.0, bitmap.Bytes));
+            startMs += frameInfo.Duration;
+        }
+        return frames;
+    }
+
+    private static byte[] DecodePng(string path)
+    {
+        using var decoded = SKBitmap.Decode(path);
+        using var rgba = new SKBitmap(new SKImageInfo(decoded.Width, decoded.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        decoded.CopyTo(rgba, SKColorType.Rgba8888).ShouldBeTrue();
+        return rgba.Bytes;
+    }
+
+    [Theory]
+    [InlineData("--gif", "gif")]
+    [InlineData("--webp", "webp")]
+    public async Task Sequence_EachFrame_IsTheStillAtItsTime(string option, string extension)
+    {
+        var seqj = await WriteSequence();
+
+        var r = await _w.RunAsync("render", seqj, "--sequence", "Run", option, "--scale", "1", "--background", "black", "--out", _w.PathOf("out"));
+
+        r.Code.ShouldBe(0, r.Err);
+        var file = _w.PathOf($"out/Run.{extension}");
+        r.Out.Trim().ShouldBe(Path.GetFullPath(file));
+        var frames = DecodeFrames(File.ReadAllBytes(file));
+        frames.Count.ShouldBeGreaterThan(3, "the glide and the second track each add frames");
+        var times = string.Join(",", frames.Select(f => f.Start.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        var stills = await _w.RunAsync("render", seqj, "--sequence", "Run", "--at", times, "--scale", "1", "--background", "black", "--out", _w.PathOf("stills"), "--json");
+        stills.Code.ShouldBe(0, stills.Err);
+        var pngs = JsonDocument.Parse(stills.Out).RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetString()!).ToList();
+        for (int i = 0; i < frames.Count; i++)
+            frames[i].Rgba.ShouldBe(DecodePng(pngs[i]), $"frame {i} at {frames[i].Start}s");
+    }
+
+    [Fact]
+    public async Task Sequence_LastFrame_EndsAtTheSequenceLength()
+    {
+        var seqj = await WriteSequence();
+
+        (await _w.RunAsync("render", seqj, "--webp", "--out", _w.PathOf("out"))).Code.ShouldBe(0);
+
+        using var codec = SKCodec.Create(_w.PathOf("out/Run.webp"));
+        codec.FrameInfo.Sum(f => f.Duration).ShouldBe(500);
+    }
+
+    [Fact]
+    public async Task Gif_OfASequence_WithPass_IsAUsageError()
+    {
+        var r = await _w.RunAsync("render", await WriteSequence(), "--gif", "--pass", "1", "--out", _w.PathOf("out"));
 
         r.Code.ShouldBe(2);
-        r.Err.ShouldContain(".achx/.achj chains");
+        r.Err.ShouldContain("--pass is for PNGs");
     }
 }
