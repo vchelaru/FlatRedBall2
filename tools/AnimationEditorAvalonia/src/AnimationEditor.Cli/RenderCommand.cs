@@ -1,4 +1,5 @@
 using System.Globalization;
+using AnimationEditor.Core.Export;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Editing;
 using AnimationEditor.Views.Export;
@@ -14,7 +15,7 @@ internal sealed record RenderOutcome(IReadOnlyList<string> Files, IReadOnlyList<
     public bool Success => Errors.Count == 0 && UsageError is null;
 }
 
-/// <summary>Writes PNGs of a sequence at times, or of a chain at frames or times, using the editor's scene logic and frame drawing.</summary>
+/// <summary>Writes PNGs of a sequence at times, or of a chain at frames or times, using the editor's scene logic and frame drawing; or a whole chain as the editor's animated GIF or WebP.</summary>
 internal static class RenderCommand
 {
     public const int MaxScale = 16;
@@ -32,6 +33,15 @@ internal static class RenderCommand
         uint background = 0;
         if (values.TryGetValue("--background", out var bg) && !TryParseBackground(bg, out transparent, out background))
             return Usage("--background must be 'transparent', a name (black, white, gray) or #RRGGBB.");
+
+        bool gif = values.ContainsKey("--gif"), webp = values.ContainsKey("--webp");
+        if (gif && webp) return Usage("give --gif or --webp, not both.");
+        if (gif || webp)
+        {
+            if (StillOnly.FirstOrDefault(values.ContainsKey) is { } still) return Usage($"{still} is for PNGs; --gif and --webp play the whole chain.");
+            values.TryGetValue("--chain", out var chainName);
+            return RenderAnimated(file, chainName, gif ? AnimatedImageFormat.Gif : AnimatedImageFormat.Webp, transparent, background, scale, outDir);
+        }
 
         StillBounds? bounds = null;
         if (values.TryGetValue("--bounds", out var boundsText) && !boundsText.Equals("auto", StringComparison.OrdinalIgnoreCase))
@@ -74,17 +84,46 @@ internal static class RenderCommand
             return Failed(EditErrorCode.Unspecified, ex.Message);
         }
 
+        var named = images.Pngs.Select((png, i) => ((sheet ? plan.Name + "_sheet" : plan.Stems[i]) + ".png", png)).ToList();
+        return Write(outDir, named, plan.Warnings);
+    }
+
+    // The options a still takes that mean nothing for a whole-chain animation.
+    private static readonly string[] StillOnly = ["--frame", "--at", "--sheet", "--shapes", "--grid", "--bounds"];
+
+    // The editor's Export as GIF/WebP at the format's default frame rate (its dialog's first choice), one file named after the chain.
+    private static RenderOutcome RenderAnimated(string file, string? chainName, AnimatedImageFormat format, bool transparent, uint background, int scale, string outDir)
+    {
+        if (RenderPlanner.PlanAnimation(file, chainName, out var error, out var usage) is not var (source, plan))
+            return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
+        if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
+
+        byte[] image;
+        try
+        {
+            var options = new AnimationExportOptions(format.FrameRates[0], transparent, background, scale);
+            image = AnimatedImageRenderers.Render(format, [source], plan.ResolveTexture, 1f, options);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Failed(EditErrorCode.Unspecified, ex.Message);
+        }
+        return Write(outDir, [(plan.Name + "." + format.Extension, image)], plan.Warnings);
+    }
+
+    private static RenderOutcome Write(string outDir, IReadOnlyList<(string Name, byte[] Bytes)> images, IReadOnlyList<string> warnings)
+    {
         try
         {
             Directory.CreateDirectory(outDir);
             var files = new List<string>();
-            for (int i = 0; i < images.Pngs.Count; i++)
+            foreach (var (name, bytes) in images)
             {
-                var path = Path.GetFullPath(Path.Combine(outDir, (sheet ? plan.Name + "_sheet" : plan.Stems[i]) + ".png"));
-                File.WriteAllBytes(path, images.Pngs[i]);
+                var path = Path.GetFullPath(Path.Combine(outDir, name));
+                File.WriteAllBytes(path, bytes);
                 files.Add(path);
             }
-            return new RenderOutcome(files, []) { Warnings = plan.Warnings };
+            return new RenderOutcome(files, []) { Warnings = warnings };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
