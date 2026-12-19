@@ -29,8 +29,8 @@ generic package (namespaces `FlatRedBall.AnimationChain` / `FlatRedBall2.Animati
 `AnimationChainList<TFrame>`, `AnimationPlayer<TFrame>`, `AchxLoader`
 (`src/AnimationChain.MonoGame/AchxLoader.cs`) — is for raw MonoGame projects with no FRB2
 `Screen`/`Sprite`. Same names, different (generic) shape — don't conflate the two; see
-`samples/AnimationChainSample`. Its `SpriteBatch.DrawAnimation` applies frame scale (gliding, via
-`AnimationPlayer.CurrentScale`), flips and color, but offset and color snap per frame
+`samples/AnimationChainSample`. Its `SpriteBatch.DrawAnimation` applies frame offset, scale and color
+through `AnimationPlayer.CurrentOffset`/`CurrentScale`/`CurrentColor`, so their curves glide, plus flips
 (`src/AnimationChain.MonoGame/README.md`).
 
 ## Sprite Playback API

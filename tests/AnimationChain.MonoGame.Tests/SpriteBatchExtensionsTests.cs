@@ -1,4 +1,5 @@
 using FlatRedBall.AnimationChain;
+using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -158,5 +159,63 @@ public class SpriteBatchExtensionsFrameScaleTests
 
         Assert.Equal(108f, geometry.Position.X, 3);
         Assert.Equal(34f, geometry.Position.Y, 3);
+    }
+}
+
+public class SpriteBatchExtensionsGlideTests
+{
+    static AnimationPlayer<AnimationFrame> PlayerWith(params AnimationFrame[] frames)
+    {
+        var chain = new AnimationChain<AnimationFrame> { Name = "A" };
+        foreach (var frame in frames)
+        {
+            frame.SourceRectangle ??= new PixelRectangle(0, 0, 32, 16);
+            frame.FrameLength = TimeSpan.FromSeconds(1);
+            chain.Add(frame);
+        }
+        var player = new AnimationPlayer<AnimationFrame>(new AnimationChainList<AnimationFrame> { chain });
+        player.Play("A");
+        player.Update(TimeSpan.FromSeconds(0.5));
+        return player;
+    }
+
+    static KeyframeCurve Linear => KeyframeCurve.Parse("Linear", null);
+
+    [Fact]
+    public void ResolveGeometry_OffsetCurve_GlidesBetweenFrames()
+    {
+        var player = PlayerWith(
+            new AnimationFrame { OffsetCurve = Linear },
+            new AnimationFrame { RelativeX = 10f, RelativeY = -20f });
+
+        var geometry = SpriteBatchExtensions.ResolveGeometry(player, player.CurrentFrame!, new Vector2(100, 50), origin: null, scale: 2f);
+
+        Assert.Equal(110f, geometry.Position.X, 3);
+        Assert.Equal(30f, geometry.Position.Y, 3);
+    }
+
+    [Fact]
+    public void ResolveColor_MultiplyColorCurve_GlidesBetweenFrames()
+    {
+        var player = PlayerWith(
+            new AnimationFrame { ColorOperation = ColorOperation.Multiply, Red = 255, Green = 255, Blue = 255, Alpha = 255, ColorCurve = Linear },
+            new AnimationFrame { ColorOperation = ColorOperation.Multiply, Red = 55, Green = 255, Blue = 255, Alpha = 55 });
+
+        var result = SpriteBatchExtensions.ResolveColor(player, player.CurrentFrame!, color: null);
+
+        Assert.Equal(155, result.R);
+        Assert.Equal(155, result.A);
+    }
+
+    [Fact]
+    public void ResolveAddOffset_AddColorCurve_GlidesBetweenFrames()
+    {
+        var player = PlayerWith(
+            new AnimationFrame { ColorOperation = ColorOperation.Add, Red = 0, Green = 0, Blue = 0, ColorCurve = Linear },
+            new AnimationFrame { ColorOperation = ColorOperation.Add, Red = 102, Green = 0, Blue = 0 });
+
+        var offset = SpriteBatchExtensions.ResolveAddOffset(player);
+
+        Assert.Equal(51f / 255f, offset.X, 3);
     }
 }

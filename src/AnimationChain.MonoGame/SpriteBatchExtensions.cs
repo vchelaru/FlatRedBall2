@@ -17,10 +17,11 @@ public static class SpriteBatchExtensions
     /// Frame <see cref="AnimationFrameBase.ScaleX"/>/<see cref="AnimationFrameBase.ScaleY"/> multiply
     /// <paramref name="scale"/> around the frame center, read through
     /// <see cref="AnimationPlayer{TFrame}.CurrentScale"/> so a <see cref="AnimationFrameBase.ScaleCurve"/> glides.
-    /// Offset and color snap per frame: their curves are not applied.
     /// Per-frame <see cref="AnimationFrameBase.RelativeX"/> and <see cref="AnimationFrameBase.RelativeY"/>
     /// are unscaled source pixels from the .achx; they are added as <c>offset * scale</c>
-    /// (e.g. a kick frame that shifts the character forward).
+    /// (e.g. a kick frame that shifts the character forward). Offset and color are read through
+    /// <see cref="AnimationPlayer{TFrame}.CurrentOffset"/> and <see cref="AnimationPlayer{TFrame}.CurrentColor"/>,
+    /// so their curves glide too.
     /// <para>
     /// <b>Coordinate convention:</b> positive <c>RelativeY</c> moves the sprite down,
     /// matching standard MonoGame <see cref="SpriteBatch"/> coordinates. If your .achx was
@@ -43,7 +44,7 @@ public static class SpriteBatchExtensions
     /// <see cref="AnimationFrameBase.Red"/>/<see cref="AnimationFrameBase.Green"/>/<see cref="AnimationFrameBase.Blue"/>
     /// are multiplied into this when <see cref="AnimationFrameBase.ColorOperation"/> is
     /// <see cref="ColorOperation.Multiply"/>, and <see cref="AnimationFrameBase.Alpha"/> is always
-    /// multiplied into this color's alpha when set. See <see cref="AnimationFrameColor.Apply"/>.
+    /// multiplied into this color's alpha when set. See <see cref="AnimationFrameColor.Apply(KeyframeColor, ColorOperation?, Color)"/>.
     /// <see cref="ColorOperation.Add"/> is applied via a pixel shader instead — see the remarks below.
     /// </param>
     /// <param name="origin">
@@ -77,13 +78,13 @@ public static class SpriteBatchExtensions
         if (frame?.Texture == null) return;
 
         var geometry = ResolveGeometry(player, frame, position, origin, scale);
-        var drawColor = AnimationFrameColor.Apply(frame, ResolveBaseColor(color));
+        var drawColor = ResolveColor(player, frame, color);
         Rectangle? sourceRectangle = frame.SourceRectangle?.ToXnaRectangle();
 
         if (frame.ColorOperation == ColorOperation.Add)
         {
             var effect = AddColorEffect.Get(spriteBatch.GraphicsDevice);
-            effect.Parameters["ColorOffset"].SetValue(AnimationFrameColor.GetAddOffset(frame));
+            effect.Parameters["ColorOffset"].SetValue(ResolveAddOffset(player));
 
             spriteBatch.End();
             spriteBatch.Begin(effect: effect);
@@ -117,9 +118,8 @@ public static class SpriteBatchExtensions
         int width = frame.SourceRectangle?.Width ?? frame.Texture!.Width;
         int height = frame.SourceRectangle?.Height ?? frame.Texture!.Height;
         var resolvedOrigin = ResolveOrigin(origin, width, height);
-        var drawPos = new Vector2(
-            position.X + frame.RelativeX * scale,
-            position.Y + frame.RelativeY * scale);
+        var (offsetX, offsetY) = player.CurrentOffset;
+        var drawPos = new Vector2(position.X + offsetX * scale, position.Y + offsetY * scale);
 
         // Frame scale is around the frame center, but SpriteBatch scales around the origin. Shift the draw
         // position so the center lands where it would unscaled: center sits at pos + R((c - o) * s) on screen.
@@ -148,6 +148,14 @@ public static class SpriteBatchExtensions
         if (flip.FlipVertically)   effects |= SpriteEffects.FlipVertically;
         return (flip.RotationOffsetRadians, effects);
     }
+
+    /// <summary>The tint <see cref="DrawAnimation"/> draws <paramref name="frame"/> with.</summary>
+    internal static Color ResolveColor(AnimationPlayer<AnimationFrame> player, AnimationFrame frame, Color? color) =>
+        AnimationFrameColor.Apply(player.CurrentColor, frame.ColorOperation, ResolveBaseColor(color));
+
+    /// <summary>The add-color shader offset <see cref="DrawAnimation"/> uses for an <see cref="ColorOperation.Add"/> frame.</summary>
+    internal static Vector3 ResolveAddOffset(AnimationPlayer<AnimationFrame> player) =>
+        AnimationFrameColor.GetAddOffset(player.CurrentColor);
 
     /// <summary>Resolves the base tint <see cref="DrawAnimation"/> uses when <c>color</c> is omitted.</summary>
     internal static Color ResolveBaseColor(Color? color) => color ?? Color.White;
