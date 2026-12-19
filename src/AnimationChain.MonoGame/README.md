@@ -35,10 +35,13 @@ Copy the `.achx` and its PNGs next to each other (`CopyToOutputDirectory`).
 
 `DrawAnimation` uses MonoGame `SpriteBatch` conventions:
 
-- `position` is the **top-left** of the current frame's source rectangle
-  (before per-frame offset), in screen pixels. Y increases downward.
+- `position` is where `origin` lands (before per-frame offset), in screen
+  pixels. `origin` defaults to the frame center; pass `Vector2.Zero` to make
+  `position` the top-left. Y increases downward.
 - `scale` multiplies the source rectangle. A 16×32 frame at `scale: 3` is
   48×96 on screen.
+- Frame `ScaleX` / `ScaleY` multiply `scale` around the frame center,
+  gliding by `ScaleCurve` (read from `player.CurrentScale`).
 - `AnimationFrame.RelativeX` / `RelativeY` are **unscaled source pixels**
   from the `.achx`. `DrawAnimation` applies them as `offset * scale`.
   Positive `RelativeY` moves the sprite down.
@@ -55,7 +58,7 @@ float width = srcW * scale;
 float height = srcH * scale;
 spriteBatch.DrawAnimation(
     player,
-    new Vector2(x - width / 2f, y - height),
+    new Vector2(x, y - height / 2f), // default origin is the frame center
     Color.White,
     scale: scale);
 ```
@@ -75,8 +78,9 @@ Use `SamplerState.PointClamp` for pixel art.
   one `AnimationChainList`.
 - `DrawAnimation` applies authored multiply color, alpha, and `ColorOperation.Add`
   (Add ends and restarts the `SpriteBatch` — see the method remarks).
-  Per-frame **shapes** are data only. **`FlipDiagonal`** is authored and not
-  applied (`SpriteEffects` has no diagonal option).
+  Per-frame **shapes** are data only. `FlipDiagonal` is drawn as a quarter-turn
+  plus a mirror. Offset and color snap per frame: `OffsetCurve`/`ColorCurve`
+  glides are not applied (frame scale glides are).
 - This package is not the FlatRedBall2 engine player. `Sprite.PlayAnimation`
   uses a different origin and Y axis — do not mix the two type systems.
 
