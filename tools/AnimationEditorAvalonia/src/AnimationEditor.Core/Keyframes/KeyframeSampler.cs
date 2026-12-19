@@ -28,7 +28,11 @@ public static class KeyframeSampler
         frameIndex = Math.Clamp(frameIndex, 0, chain.Frames.Count - 1);
 
         var frames = SaveKeyframeFrame.Create(chain, unit.Unit);
-        bool wraps = PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong);
+        return Evaluate(frames, PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong), frameIndex, elapsedInFrame);
+    }
+
+    private static KeyframeSample Evaluate(SaveKeyframeFrame[] frames, bool wraps, int frameIndex, double elapsedInFrame)
+    {
         var (x, y) = KeyframeEvaluator.EvaluateOffset(frames, wraps, frameIndex, elapsedInFrame);
         var c = KeyframeEvaluator.EvaluateColor(frames, wraps, frameIndex, elapsedInFrame);
         var (scaleX, scaleY) = KeyframeEvaluator.EvaluateScale(frames, wraps, frameIndex, elapsedInFrame);
@@ -39,18 +43,21 @@ public static class KeyframeSampler
     /// The scale each frame of <paramref name="chain"/> shows at the moment playback reaches it (elapsed 0), in one pass:
     /// what a per-frame thumbnail draws. A frame that is not a scale keyframe gets the value glided to there.
     /// </summary>
-    public static FrameScale[] FrameStartScales(AnimationChainSave chain, FrameLengthUnit unit)
+    public static FrameScale[] FrameStartScales(AnimationChainSave chain, FrameLengthUnit unit) =>
+        Array.ConvertAll(FrameStartSamples(chain, unit), s => new FrameScale(s.ScaleX, s.ScaleY));
+
+    /// <summary>
+    /// Every frame of <paramref name="chain"/> as <see cref="Sample"/> gives it at elapsed 0, in one pass: offset, color
+    /// and scale glided to the frame's start where its keyframe is off.
+    /// </summary>
+    public static KeyframeSample[] FrameStartSamples(AnimationChainSave chain, FrameLengthUnit unit)
     {
-        var scales = new FrameScale[chain.Frames.Count];
-        if (scales.Length == 0) return scales;
+        var samples = new KeyframeSample[chain.Frames.Count];
+        if (samples.Length == 0) return samples;
         var frames = SaveKeyframeFrame.Create(chain, unit.Unit);
         bool wraps = PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong);
-        for (int i = 0; i < scales.Length; i++)
-        {
-            var (x, y) = KeyframeEvaluator.EvaluateScale(frames, wraps, i, 0);
-            scales[i] = new FrameScale(x, y);
-        }
-        return scales;
+        for (int i = 0; i < samples.Length; i++) samples[i] = Evaluate(frames, wraps, i, 0);
+        return samples;
     }
 
     /// <summary>

@@ -1732,7 +1732,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     /// The origin itself is always included, so empty content collapses the band back to the
     /// simple "origin stays on screen" clamp.
     /// <para>
-    /// The union of <b>all</b> frames (at their resting <c>RelativeX/Y</c> offsets) is used, not
+    /// The union of <b>all</b> frames (each at its offset and scale at the frame's start) is used, not
     /// the current playback frame, so the extent — and the scrollbar range and pan clamp derived
     /// from it — stays stable during playback instead of breathing frame-to-frame (#415).
     /// </para>
@@ -1754,15 +1754,15 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             Include(rect.MidX, rect.MidY, rect.Width / 2f, rect.Height / 2f);
         }
 
-        void IncludeFrame(AnimationFrameSave frame, FrameScale scale)
+        void IncludeFrame(AnimationFrameSave frame, KeyframeSample start)
         {
-            // Sprite footprint at the frame's resting offset and its scale at the frame's start. Pixel size scales by
+            // Sprite footprint at the frame's offset and scale at its start, glided where its keyframe is off. Pixel size scales by
             // zoom only (not OffsetMultiplier). Skip it when the texture isn't cached yet — the offset
             // center alone still keeps the frame reachable.
             string? texPath = _thumbnailService!.ResolveTexturePath(frame);
             if (texPath is not null &&
                 _thumbnailService.BitmapCache.TryGetValue(texPath, out var bm) && bm is not null)
-                IncludeSprite(frame, frame.RelativeX, frame.RelativeY, scale);
+                IncludeSprite(frame, start.OffsetX, start.OffsetY, start.Scale);
 
             if (frame.ShapesSave is null) return;
             foreach (var r in frame.ShapesSave.AARectSaves)
@@ -1790,11 +1790,13 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         var chain = _selectedState!.SelectedChain;
         if (chain is not null)
         {
-            var scales = KeyframeSampler.FrameStartScales(chain, DocumentUnit);
-            for (int i = 0; i < chain.Frames.Count; i++) IncludeFrame(chain.Frames[i], scales[i]);
+            var starts = KeyframeSampler.FrameStartSamples(chain, DocumentUnit);
+            for (int i = 0; i < chain.Frames.Count; i++) IncludeFrame(chain.Frames[i], starts[i]);
         }
         else if (_selectedState!.SelectedFrame is { } frame)
-            IncludeFrame(frame, FindOwningChain(frame) is { } owner ? DrawnSample(owner, frame).Scale : new FrameScale(frame.ScaleX, frame.ScaleY));
+            IncludeFrame(frame, FindOwningChain(frame) is { } owner
+                ? DrawnSample(owner, frame)
+                : new KeyframeSample(frame.RelativeX, frame.RelativeY, default, frame.ScaleX, frame.ScaleY));
 
         return (minX, maxX, minY, maxY);
     }
