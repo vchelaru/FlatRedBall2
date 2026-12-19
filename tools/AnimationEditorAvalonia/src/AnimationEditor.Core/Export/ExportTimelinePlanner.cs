@@ -34,22 +34,29 @@ public static class ExportTimelinePlanner
         if (playable.Count == 0) return Array.Empty<ExportTimelineFrame>();
 
         double duration = playable.Max(s => ChainClock.TotalLength(s.Chain, s.Unit));
+        return Plan(duration, time => playable.Select(source =>
+        {
+            var chain = source.Chain;
+            var (index, elapsed) = ChainClock.Locate(chain, time, source.Unit);
+            var sample = KeyframeSampler.Sample(chain, source.Unit, index, elapsed);
+            return new ExportLayer(chain, chain.Frames[index], sample.OffsetX, sample.OffsetY, sample.Color);
+        }).ToList(), frameRate, ticksPerSecond, minTicks);
+    }
+
+    /// <summary>
+    /// Samples <paramref name="layersAt"/> (seconds to the layers shown then, back to front) every <c>1 / frameRate</c>
+    /// seconds for <paramref name="duration"/>; identical consecutive steps become one longer frame.
+    /// </summary>
+    public static IReadOnlyList<ExportTimelineFrame> Plan(
+        double duration, Func<double, IReadOnlyList<ExportLayer>> layersAt, int frameRate, int ticksPerSecond, int minTicks)
+    {
         int[] delays = ExportTiming.PlanDelays(duration, frameRate, ticksPerSecond, minTicks);
 
         var frames = new List<ExportTimelineFrame>();
-        List<ExportLayer>? previous = null;
+        IReadOnlyList<ExportLayer>? previous = null;
         for (int step = 0; step < delays.Length; step++)
         {
-            double time = (double)step / frameRate;
-            var layers = new List<ExportLayer>(playable.Count);
-            foreach (var source in playable)
-            {
-                var chain = source.Chain;
-                var (index, elapsed) = ChainClock.Locate(chain, time, source.Unit);
-                var sample = KeyframeSampler.Sample(chain, source.Unit, index, elapsed);
-                layers.Add(new ExportLayer(chain, chain.Frames[index], sample.OffsetX, sample.OffsetY, sample.Color));
-            }
-
+            var layers = layersAt((double)step / frameRate);
             if (previous is not null && SameLayers(previous, layers))
             {
                 var last = frames[^1];
@@ -64,8 +71,9 @@ public static class ExportTimelinePlanner
         return frames;
     }
 
-    private static bool SameLayers(List<ExportLayer> a, List<ExportLayer> b)
+    private static bool SameLayers(IReadOnlyList<ExportLayer> a, IReadOnlyList<ExportLayer> b)
     {
+        if (a.Count != b.Count) return false;
         for (int i = 0; i < a.Count; i++)
         {
             if (!ReferenceEquals(a[i].Frame, b[i].Frame) || a[i].OffsetX != b[i].OffsetX || a[i].OffsetY != b[i].OffsetY

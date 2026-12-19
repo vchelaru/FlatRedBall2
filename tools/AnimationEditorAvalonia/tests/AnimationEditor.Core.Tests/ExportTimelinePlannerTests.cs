@@ -133,4 +133,18 @@ public class ExportTimelinePlannerTests
         timeline.Select(f => f.DelayTicks).ShouldBe(new[] { 10, 10 });
         timeline.Select(f => f.Layers[0].Color.Alpha).ShouldBe(new int?[] { 10, 20 });
     }
+
+    [Fact]
+    public void Plan_FromLayersAt_ALayerJoiningIsANewFrame_EvenWhenTheOthersAreUnchanged()
+    {
+        var walk = Chain("Walk", loop: true, (1f, 0f));
+        var big = Chain("Big", loop: true, (1f, 0f));
+        var walkLayer = new ExportLayer(walk, walk.Frames[0], 0, 0, default);
+        var bigLayer = new ExportLayer(big, big.Frames[0], 0, 0, default);
+
+        var timeline = ExportTimelinePlanner.Plan(0.2, t => t < 0.1 ? [walkLayer] : [walkLayer, bigLayer], 50, 100, 2);
+
+        timeline.Select(f => f.Layers.Count).ShouldBe(new[] { 1, 2 });
+        timeline.Select(f => f.DelayTicks).ShouldBe(new[] { 10, 10 });
+    }
 }
