@@ -13,7 +13,7 @@ internal readonly record struct AtlasEntry(int Page, int X, int Y, int Width, in
 
 /// <summary>
 /// Packs the filmstrips' frame thumbnails into a few large bitmaps, so drawing a strip is a run of copies from one texture
-/// instead of a bitmap draw per cell. Thumbnails are cut at the display's pixel height, with the frame's flip and tint
+/// instead of a bitmap draw per cell. Thumbnails are cut at the display's pixel height, with the frame's flip, tint and scale
 /// baked in, so a cell is copied 1:1 with no resampling. Pages are copied into immutable images for the render thread
 /// (<see cref="Snapshot"/>); the packing itself runs on the UI thread only.
 /// </summary>
@@ -27,7 +27,7 @@ internal sealed class FilmstripAtlas
     private static readonly SKSamplingOptions SamplingNearest = new(SKFilterMode.Nearest);
 
     private readonly record struct Key(
-        string Path, float Left, float Right, float Top, float Bottom, bool FlipH, bool FlipV, bool FlipD, int Height, ResolvedFrameColor Color);
+        string Path, float Left, float Right, float Top, float Bottom, bool FlipH, bool FlipV, bool FlipD, int Height, ResolvedFrameColor Color, FrameScale Scale);
 
     private sealed class Page(SKBitmap bitmap)
     {
@@ -69,19 +69,20 @@ internal sealed class FilmstripAtlas
     }
 
     /// <summary>
-    /// The thumbnail of <paramref name="plain"/> (a frame with no flips) cut from <paramref name="sheet"/> at
-    /// <paramref name="deviceHeight"/> pixels tall, with the flips applied; null when it can't be drawn from the atlas
-    /// (empty region, or wider than a page).
+    /// The thumbnail of <paramref name="frame"/> cut from <paramref name="sheet"/> at <paramref name="deviceHeight"/> pixels
+    /// tall, with its flips, tint and sampled <paramref name="scale"/> applied; null when it can't be drawn from the atlas
+    /// (empty region, zero scale, or wider than a page).
     /// </summary>
-    public AtlasEntry? Get(SKBitmap sheet, string path, AnimationFrameSave plain, bool flipH, bool flipV, bool flipD, ResolvedFrameColor color, int deviceHeight, out bool fallback)
+    public AtlasEntry? Get(SKBitmap sheet, string path, AnimationFrameSave frame, ResolvedFrameColor color, FrameScale scale, int deviceHeight, out bool fallback)
     {
-        var key = new Key(path, plain.LeftCoordinate, plain.RightCoordinate, plain.TopCoordinate, plain.BottomCoordinate, flipH, flipV, flipD, deviceHeight, color);
+        var key = new Key(path, frame.LeftCoordinate, frame.RightCoordinate, frame.TopCoordinate, frame.BottomCoordinate,
+            frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal, deviceHeight, color, scale);
         if (_entries.TryGetValue(key, out var known))
         {
             fallback = known.Fallback;
             return known.Entry;
         }
-        var entry = Build(sheet, plain, flipH, flipV, flipD, color, deviceHeight, out fallback);
+        var entry = Build(sheet, frame, color, scale, deviceHeight, out fallback);
         _entries[key] = (entry, fallback);
         if (_entries.Count > MaxEntries) _full = true;   // edits mint new keys; start over at the next frame
         return entry;
@@ -113,17 +114,14 @@ internal sealed class FilmstripAtlas
         return entry;
     }
 
-    private AtlasEntry? Build(SKBitmap sheet, AnimationFrameSave plain, bool flipH, bool flipV, bool flipD, ResolvedFrameColor color, int deviceHeight, out bool fallback)
+    private AtlasEntry? Build(SKBitmap sheet, AnimationFrameSave frame, ResolvedFrameColor color, FrameScale scale, int deviceHeight, out bool fallback)
     {
-        // The unflipped crop. A diagonal flip turns it a quarter, so its width becomes the displayed height.
-        using var thumb = ThumbnailService.RenderFrameThumbnail(sheet, plain, color,
-            flipD ? deviceHeight : MaxSourceSide, flipD ? MaxSourceSide : deviceHeight);
+        // Flips, scale and tint are baked in by the shared thumbnail renderer, so the copy below is 1:1.
+        using var thumb = ThumbnailService.RenderFrameThumbnail(sheet, frame, color, scale, MaxSourceSide, deviceHeight);
         fallback = false;
         if (thumb is null) return null;
 
-        bool flipped = flipH || flipV || flipD;
-        int width = flipD ? thumb.Height : thumb.Width;
-        int height = flipD ? thumb.Width : thumb.Height;
+        int width = thumb.Width, height = thumb.Height;
         fallback = true;   // from here on, a null result means the legacy bitmap path draws it
         if (width + 2 * Gutter > PageSize || height + 2 * Gutter > PageSize) return null;
 
@@ -134,22 +132,7 @@ internal sealed class FilmstripAtlas
         using var source = SKImage.FromBitmap(thumb);
         using var canvas = new SKCanvas(page.Bitmap);
         using var paint = new SKPaint { BlendMode = SKBlendMode.Src };
-        if (flipped)
-        {
-            // The same flip matrix the preview applies, turned about the middle of the sprite.
-            var (a, b, c, d) = FlipScaleCalculator.ComputeMatrix(flipH, flipV, flipD);
-            float sourceX = thumb.Width / 2f, sourceY = thumb.Height / 2f;
-            float destX = x + width / 2f, destY = y + height / 2f;
-            canvas.SetMatrix(new SKMatrix(
-                a, b, destX - (a * sourceX + b * sourceY),
-                c, d, destY - (c * sourceX + d * sourceY),
-                0, 0, 1));
-            canvas.DrawImage(source, 0, 0, SamplingNearest, paint);
-        }
-        else
-        {
-            canvas.DrawImage(source, x, y, SamplingNearest, paint);
-        }
+        canvas.DrawImage(source, x, y, SamplingNearest, paint);
         page.Dirty = true;
         _snapshotStale = true;
         return new AtlasEntry(_pages.IndexOf(page), x, y, width, height);

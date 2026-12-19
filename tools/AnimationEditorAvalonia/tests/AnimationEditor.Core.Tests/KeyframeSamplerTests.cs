@@ -141,4 +141,21 @@ public class KeyframeSamplerTests
 
         Assert.True(KeyframeSampler.IsAnimated(chain));
     }
+
+    [Fact]
+    public void FrameStartScales_GlidingKeyframes_GiveEachFrameTheValueAtItsStart()
+    {
+        // Frame 1 is not a scale keyframe, so it starts halfway along the linear glide from frame 0 to frame 2.
+        var chain = new AnimationChainSave { Name = "Squash" };
+        chain.Frames.Add(new AnimationFrameSave { FrameLength = 0.1f, ScaleInterpolation = "Linear" });
+        chain.Frames.Add(new AnimationFrameSave { FrameLength = 0.1f, SkipScaleKeyframe = true });
+        chain.Frames.Add(new AnimationFrameSave { FrameLength = 0.1f, ScaleX = 3f, ScaleY = 0.5f });
+
+        var scales = KeyframeSampler.FrameStartScales(chain, AnimationEditor.Core.Utilities.FrameLengthUnit.Seconds);
+
+        Assert.Equal(new AnimationEditor.Core.Rendering.FrameScale(1f, 1f), scales[0]);
+        Assert.Equal(2f, scales[1].X, 3);
+        Assert.Equal(0.75f, scales[1].Y, 3);
+        Assert.Equal(new AnimationEditor.Core.Rendering.FrameScale(3f, 0.5f), scales[2]);
+    }
 }

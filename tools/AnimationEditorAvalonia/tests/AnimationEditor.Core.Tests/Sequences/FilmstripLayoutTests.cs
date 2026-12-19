@@ -284,6 +284,18 @@ public class FilmstripLayoutTests
     }
 
     [Fact]
+    public void FramesOf_ScaledFrame_SpriteSizeIsTheScaledFootprint()
+    {
+        var chain = new AnimationChainSave();
+        chain.Frames.Add(new AnimationFrameSave { FrameLength = 0.2f, RightCoordinate = 32f, BottomCoordinate = 32f, ScaleX = 1.5f, ScaleY = -0.5f });
+
+        var frame = FilmstripLayout.FramesOf(chain, AnimationEditor.Core.Utilities.FrameLengthUnit.Seconds, _ => true).Single();
+
+        // A negative scale mirrors; it does not change the size.
+        (frame.SpriteWidth, frame.SpriteHeight).ShouldBe((48.0, 16.0));
+    }
+
+    [Fact]
     public void FramesOf_AnUnreadableTextureHasNoSpriteSize()
     {
         var chain = new AnimationChainSave();

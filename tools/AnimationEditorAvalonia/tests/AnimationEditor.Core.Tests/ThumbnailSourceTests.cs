@@ -1,3 +1,5 @@
+using AnimationEditor.Core.Rendering;
+using AnimationEditor.Core.Utilities;
 using AnimationEditor.Core.ViewModels;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
@@ -14,7 +16,7 @@ public class ThumbnailSourceTests
     {
         var chain = new AnimationChainSave { Name = "Empty" };
 
-        Assert.Null(ThumbnailSource.FromChain(chain));
+        Assert.Null(ThumbnailSource.FromChain(chain, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -30,11 +32,11 @@ public class ThumbnailSourceTests
         // Second frame must not influence the signature.
         chain.Frames.Add(new AnimationFrameSave { TextureName = "other.png" });
 
-        var source = ThumbnailSource.FromChain(chain);
+        var source = ThumbnailSource.FromChain(chain, FrameLengthUnit.Seconds);
 
         // An uncolored first frame resolves to all-null color channels.
         Assert.Equal(
-            new ThumbnailSource("sheet.png", 0f, 0.5f, 0f, 1f, false, false, false, null, null, null, null, null),
+            new ThumbnailSource("sheet.png", 0f, 0.5f, 0f, 1f, false, false, false, null, null, null, null, null, FrameScale.One),
             source);
     }
 
@@ -46,7 +48,7 @@ public class ThumbnailSourceTests
         var diagonal = new AnimationChainSave { Name = "B" };
         diagonal.Frames.Add(new AnimationFrameSave { TextureName = "sheet.png", RightCoordinate = 1f, BottomCoordinate = 1f, FlipDiagonal = true });
 
-        Assert.NotEqual(ThumbnailSource.FromChain(plain), ThumbnailSource.FromChain(diagonal));
+        Assert.NotEqual(ThumbnailSource.FromChain(plain, FrameLengthUnit.Seconds), ThumbnailSource.FromChain(diagonal, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -63,7 +65,7 @@ public class ThumbnailSourceTests
             ColorOperation = ColorOperation.Multiply, Red = 255, Green = 0, Blue = 0,
         });
 
-        Assert.NotEqual(ThumbnailSource.FromChain(plain), ThumbnailSource.FromChain(tinted));
+        Assert.NotEqual(ThumbnailSource.FromChain(plain, FrameLengthUnit.Seconds), ThumbnailSource.FromChain(tinted, FrameLengthUnit.Seconds));
     }
 
     // ── FromFrame effective (sticky) color ─────────────────────────────────────
@@ -81,7 +83,7 @@ public class ThumbnailSourceTests
         };
         var colors = EffectiveFrameColor.ResolveAll(frames);
 
-        var frame1Source = ThumbnailSource.FromFrame(frames[1], colors[1]);
+        var frame1Source = ThumbnailSource.FromFrame(frames[1], colors[1], FrameScale.One);
 
         Assert.Equal(200, frame1Source.Red);
         Assert.Equal(ColorOperation.Multiply, frame1Source.Operation);
@@ -95,7 +97,7 @@ public class ThumbnailSourceTests
         var blue = new AnimationChainSave { Name = "Blue" };
         blue.Frames.Add(new AnimationFrameSave { TextureName = "blue.png" });
 
-        Assert.NotEqual(ThumbnailSource.FromChain(red), ThumbnailSource.FromChain(blue));
+        Assert.NotEqual(ThumbnailSource.FromChain(red, FrameLengthUnit.Seconds), ThumbnailSource.FromChain(blue, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -114,7 +116,7 @@ public class ThumbnailSourceTests
             TextureName = "sheet.png", LeftCoordinate = 0.5f, RightCoordinate = 1f, BottomCoordinate = 1f,
         });
 
-        Assert.NotEqual(ThumbnailSource.FromChain(leftHalf), ThumbnailSource.FromChain(rightHalf));
+        Assert.NotEqual(ThumbnailSource.FromChain(leftHalf, FrameLengthUnit.Seconds), ThumbnailSource.FromChain(rightHalf, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -132,7 +134,7 @@ public class ThumbnailSourceTests
             TextureName = "sheet.png", RightCoordinate = 1f, BottomCoordinate = 1f, FlipHorizontal = true,
         });
 
-        Assert.NotEqual(ThumbnailSource.FromChain(normal), ThumbnailSource.FromChain(flipped));
+        Assert.NotEqual(ThumbnailSource.FromChain(normal, FrameLengthUnit.Seconds), ThumbnailSource.FromChain(flipped, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -150,6 +152,17 @@ public class ThumbnailSourceTests
             TextureName = "sheet.png", RightCoordinate = 1f, BottomCoordinate = 1f, FlipVertical = true,
         });
 
-        Assert.NotEqual(ThumbnailSource.FromChain(normal), ThumbnailSource.FromChain(flipped));
+        Assert.NotEqual(ThumbnailSource.FromChain(normal, FrameLengthUnit.Seconds), ThumbnailSource.FromChain(flipped, FrameLengthUnit.Seconds));
+    }
+
+    [Fact]
+    public void FromChain_FirstFrameScale_IsTheSampledScale()
+    {
+        var chain = new AnimationChainSave { Name = "Squash" };
+        chain.Frames.Add(new AnimationFrameSave { TextureName = "sheet.png", RightCoordinate = 1f, BottomCoordinate = 1f, ScaleX = 1.5f, ScaleY = 0.6f });
+
+        var source = ThumbnailSource.FromChain(chain, FrameLengthUnit.Seconds);
+
+        Assert.Equal(new FrameScale(1.5f, 0.6f), source!.Value.Scale);
     }
 }

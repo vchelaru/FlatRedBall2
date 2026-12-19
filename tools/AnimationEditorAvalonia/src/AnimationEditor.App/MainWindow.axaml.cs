@@ -5357,7 +5357,7 @@ public partial class MainWindow : Window
             if (node.Data is not AnimationChainSave chain)
                 continue;
 
-            var source = ThumbnailSource.FromChain(chain);
+            var source = ThumbnailSource.FromChain(chain, CurrentFrameLengthUnit);
             // Regenerate when the first-frame visual changed, or when we have a source
             // but no thumbnail yet (e.g. the texture was unresolvable on a prior pass).
             bool needsRegen = !Equals(source, node.ThumbnailSource)
@@ -5371,7 +5371,7 @@ public partial class MainWindow : Window
             node.Thumbnail = source is null
                 ? null
                 : _thumbnailService.GetFrameThumbnail(
-                    chain.Frames[0], EffectiveFrameColor.Resolve(chain.Frames, 0),
+                    chain.Frames[0], EffectiveFrameColor.Resolve(chain.Frames, 0), source.Value.Scale,
                     TreeChainThumbnailPixelSize, TreeChainThumbnailPixelSize);
             node.ThumbnailSource = source;
         }
@@ -5495,7 +5495,7 @@ public partial class MainWindow : Window
         // existing cell VMs alive — skipping the per-frame Skia thumbnail regeneration and the
         // playhead-VM teardown that caused the visible pop/fall-behind (#452). The highlight and
         // playhead offset below run on every call regardless.
-        var signature = TimelineStripSignature.From(chain);
+        var signature = TimelineStripSignature.From(chain, CurrentFrameLengthUnit);
         if (!signature.Equals(_timelineSignature))
         {
             RebuildTimelineStripCells(chain);
@@ -5600,8 +5600,9 @@ public partial class MainWindow : Window
         if (chain is not null)
         {
             var colors = EffectiveFrameColor.ResolveAll(chain.Frames);
+            var scales = KeyframeSampler.FrameStartScales(chain, CurrentFrameLengthUnit);
             for (int i = 0; i < chain.Frames.Count && i < _timelineFrames.Count; i++)
-                _timelineFrames[i].Thumbnail = _thumbnailService.GetFrameThumbnail(chain.Frames[i], colors[i], 22, 18);
+                _timelineFrames[i].Thumbnail = _thumbnailService.GetFrameThumbnail(chain.Frames[i], colors[i], scales[i], 22, 18);
         }
 
         // Cells were just recreated, so no frame is current until UpdateTimelineScrubber runs.
@@ -5638,7 +5639,7 @@ public partial class MainWindow : Window
         var overallSw = Stopwatch.StartNew();
         var groupTracks = PreviewCtrl.GroupTracks;
 
-        var newSignature = groupTracks.Select(t => TimelineStripSignature.From(t.Chain)).ToList();
+        var newSignature = groupTracks.Select(t => TimelineStripSignature.From(t.Chain, CurrentFrameLengthUnit)).ToList();
         if (_groupTimelineSignature != null && newSignature.SequenceEqual(_groupTimelineSignature))
         {
             RefreshGroupTimelineScrubbers();
@@ -5670,12 +5671,13 @@ public partial class MainWindow : Window
             {
                 stepSw.Restart();
                 var colors = EffectiveFrameColor.ResolveAll(chain.Frames);
+                var scales = KeyframeSampler.FrameStartScales(chain, CurrentFrameLengthUnit);
                 colorMs += stepSw.ElapsedMilliseconds;
 
                 for (int i = 0; i < chain.Frames.Count && i < track.Frames.Count; i++)
                 {
                     stepSw.Restart();
-                    track.Frames[i].Thumbnail = _thumbnailService.GetFrameThumbnail(chain.Frames[i], colors[i], 22, 18);
+                    track.Frames[i].Thumbnail = _thumbnailService.GetFrameThumbnail(chain.Frames[i], colors[i], scales[i], 22, 18);
                     thumbMs += stepSw.ElapsedMilliseconds;
                     thumbCount++;
                 }

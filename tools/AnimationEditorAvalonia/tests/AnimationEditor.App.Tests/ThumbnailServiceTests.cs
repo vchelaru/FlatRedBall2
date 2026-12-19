@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Rendering;
 using System.Collections.Generic;
 using System;
 using System.IO;
@@ -62,7 +63,7 @@ public class ThumbnailServiceTests
         using var source = new SKBitmap(64, 64);
         source.Erase(SKColors.Red);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(64, 64), default, 56, 56);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(64, 64), default, FrameScale.One, 56, 56);
 
         Assert.NotNull(thumb);
         Assert.Equal(56, thumb!.Width);
@@ -77,7 +78,7 @@ public class ThumbnailServiceTests
         using var source = SplitSheet(16, 8, SKColors.Red, SKColors.Blue);
 
         using var thumb = ThumbnailService.RenderFrameThumbnail(
-            source, Frame(8, 8), default, 56, 56);
+            source, Frame(8, 8), default, FrameScale.One, 56, 56);
 
         Assert.NotNull(thumb);
         for (int y = 0; y < thumb!.Height; y++)
@@ -97,7 +98,7 @@ public class ThumbnailServiceTests
         // would smear a band of blended pixels across the middle.
         using var source = SplitSheet(2, 1, SKColors.Red, SKColors.Blue);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(2, 1), default, 40, 40);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(2, 1), default, FrameScale.One, 40, 40);
 
         Assert.NotNull(thumb);
         for (int y = 0; y < thumb!.Height; y++)
@@ -125,7 +126,7 @@ public class ThumbnailServiceTests
         // blend at the seam instead of leaving a hard red/blue edge like point sampling would.
         using var source = SplitSheet(40, 2, SKColors.Red, SKColors.Blue);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, 60, 1000);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, FrameScale.One, 60, 1000);
 
         Assert.NotNull(thumb);
         var middle = thumb!.GetPixel(thumb.Width / 2, 0);
@@ -140,7 +141,7 @@ public class ThumbnailServiceTests
         // stay point-sampled — no blending near 1x.
         using var source = SplitSheet(40, 2, SKColors.Red, SKColors.Blue);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, 42, 1000);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, FrameScale.One, 42, 1000);
 
         Assert.NotNull(thumb);
         AssertNoBlendedPixels(thumb!, "1.05x magnification");
@@ -153,7 +154,7 @@ public class ThumbnailServiceTests
         // stay point-sampled — no needless blur just because 2x is close.
         using var source = SplitSheet(40, 2, SKColors.Red, SKColors.Blue);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, 78, 1000);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, FrameScale.One, 78, 1000);
 
         Assert.NotNull(thumb);
         AssertNoBlendedPixels(thumb!, "1.95x magnification");
@@ -166,7 +167,7 @@ public class ThumbnailServiceTests
         // borders the filtered band.
         using var source = SplitSheet(40, 2, SKColors.Red, SKColors.Blue);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, 80, 1000);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, FrameScale.One, 80, 1000);
 
         Assert.NotNull(thumb);
         AssertNoBlendedPixels(thumb!, "exact 2x magnification");
@@ -179,7 +180,7 @@ public class ThumbnailServiceTests
         // fix to (the unevenness artifact shrinks as scale grows past 2x) — must stay crisp.
         using var source = SplitSheet(40, 2, SKColors.Red, SKColors.Blue);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, 92, 1000);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(40, 2), default, FrameScale.One, 92, 1000);
 
         Assert.NotNull(thumb);
         AssertNoBlendedPixels(thumb!, "2.3x magnification");
@@ -210,7 +211,7 @@ public class ThumbnailServiceTests
         // same phase. Filtering must average, giving mid-grey.
         using var source = CheckerSheet(64);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(64, 64), default, 8, 8);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(64, 64), default, FrameScale.One, 8, 8);
 
         Assert.NotNull(thumb);
         for (int y = 0; y < thumb!.Height; y++)
@@ -229,7 +230,7 @@ public class ThumbnailServiceTests
         using var source = SplitSheet(16, 8, SKColors.Red, SKColors.Blue);
 
         using var thumb = ThumbnailService.RenderFrameThumbnail(
-            source, Frame(16, 8, flipH: true), default, 16, 8);
+            source, Frame(16, 8, flipH: true), default, FrameScale.One, 16, 8);
 
         Assert.NotNull(thumb);
         // Leftmost pixel should be blue (was originally on the right).
@@ -240,6 +241,48 @@ public class ThumbnailServiceTests
         var rightPx = thumb.GetPixel(thumb.Width - 1, 4);
         Assert.True(rightPx.Red > rightPx.Blue,
             $"Right edge pixel {rightPx} should be red after horizontal flip.");
+    }
+
+    // -- Frame scale (#2314): the scaled footprint is fitted into the box, like offset never clipped ------
+
+    [Fact]
+    public void RenderFrameThumbnail_SquashScale_FitsTheWiderFootprint()
+    {
+        // A 32x32 frame at scale (1.5, 0.6) shows 48x19.2; fitted into 50x50 it is 50 wide and 20 tall.
+        using var source = SplitSheet(32, 32, SKColors.Red, SKColors.Blue);
+
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(32, 32), default, new FrameScale(1.5f, 0.6f), 50, 50)!;
+
+        Assert.Equal((50, 20), (thumb.Width, thumb.Height));
+        Assert.Equal(SKColors.Red, thumb.GetPixel(2, 10));
+        Assert.Equal(SKColors.Blue, thumb.GetPixel(47, 10));
+    }
+
+    [Fact]
+    public void RenderFrameThumbnail_NegativeScaleX_MirrorsWithoutChangingTheSize()
+    {
+        using var source = SplitSheet(16, 8, SKColors.Red, SKColors.Blue);
+
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(16, 8), default, new FrameScale(-1f, 1f), 16, 8)!;
+
+        Assert.Equal((16, 8), (thumb.Width, thumb.Height));
+        Assert.Equal(SKColors.Blue, thumb.GetPixel(1, 4));
+        Assert.Equal(SKColors.Red, thumb.GetPixel(14, 4));
+    }
+
+    [AvaloniaFact]
+    public void GetFrameThumbnail_DifferentScale_ProducesDifferentCachedInstance()
+    {
+        var svc   = MakeSvc();
+        var path  = WriteTempPng(8, 8);
+        var frame = Frame(8, 8);
+        frame.TextureName = path;
+
+        var plain = svc.GetFrameThumbnail(frame, default, FrameScale.One, 56, 56);
+        var squashed = svc.GetFrameThumbnail(frame, default, new FrameScale(1.5f, 0.6f), 56, 56);
+
+        Assert.NotSame(plain, squashed);
+        Assert.Equal(22, squashed!.PixelSize.Height);
     }
 
     // -- Effective-color tint tests (Issue #528) ------------------------------
@@ -256,7 +299,7 @@ public class ThumbnailServiceTests
         source.Erase(SKColors.White);
         var blue = new ResolvedFrameColor(0, 0, 255, null, ColorOperation.Multiply);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(8, 8), blue, 8, 8);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(8, 8), blue, FrameScale.One, 8, 8);
 
         Assert.NotNull(thumb);
         var p = thumb!.GetPixel(4, 4);
@@ -273,7 +316,7 @@ public class ThumbnailServiceTests
         source.Erase(SKColors.White);
         var faded = new ResolvedFrameColor(null, null, null, 64, null);
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(8, 8), faded, 8, 8);
+        using var thumb = ThumbnailService.RenderFrameThumbnail(source, Frame(8, 8), faded, FrameScale.One, 8, 8);
 
         Assert.NotNull(thumb);
         var p = thumb!.GetPixel(4, 4);
@@ -291,9 +334,9 @@ public class ThumbnailServiceTests
         var frame = Frame(8, 8);
         frame.TextureName = path;
 
-        var plain = svc.GetFrameThumbnail(frame, default, 56, 56);
+        var plain = svc.GetFrameThumbnail(frame, default, FrameScale.One, 56, 56);
         var tinted = svc.GetFrameThumbnail(
-            frame, new ResolvedFrameColor(255, 0, 0, null, ColorOperation.Multiply), 56, 56);
+            frame, new ResolvedFrameColor(255, 0, 0, null, ColorOperation.Multiply), FrameScale.One, 56, 56);
 
         Assert.NotNull(plain);
         Assert.NotNull(tinted);
@@ -310,8 +353,8 @@ public class ThumbnailServiceTests
         frame.TextureName = path;
         var color = new ResolvedFrameColor(255, 0, 0, null, ColorOperation.Multiply);
 
-        var first  = svc.GetFrameThumbnail(frame, color, 56, 56);
-        var second = svc.GetFrameThumbnail(frame, color, 56, 56);
+        var first  = svc.GetFrameThumbnail(frame, color, FrameScale.One, 56, 56);
+        var second = svc.GetFrameThumbnail(frame, color, FrameScale.One, 56, 56);
 
         Assert.NotNull(first);
         Assert.Same(first, second);
@@ -348,9 +391,9 @@ public class ThumbnailServiceTests
         var frame = Frame(8, 8);
         frame.TextureName = path;
 
-        var first = svc.GetFrameThumbnail(frame, default, 56, 56);
+        var first = svc.GetFrameThumbnail(frame, default, FrameScale.One, 56, 56);
         svc.InvalidatePath(path);
-        var afterInvalidate = svc.GetFrameThumbnail(frame, default, 56, 56);
+        var afterInvalidate = svc.GetFrameThumbnail(frame, default, FrameScale.One, 56, 56);
 
         Assert.NotNull(first);
         Assert.NotNull(afterInvalidate);
@@ -366,8 +409,8 @@ public class ThumbnailServiceTests
         var frame = Frame(8, 8);
         frame.TextureName = path;
 
-        var first  = svc.GetFrameThumbnail(frame, default, 56, 56);
-        var second = svc.GetFrameThumbnail(frame, default, 56, 56);
+        var first  = svc.GetFrameThumbnail(frame, default, FrameScale.One, 56, 56);
+        var second = svc.GetFrameThumbnail(frame, default, FrameScale.One, 56, 56);
 
         Assert.NotNull(first);
         // Second call must hit the finished-thumbnail cache, not crop+wrap a fresh bitmap.
@@ -384,7 +427,7 @@ public class ThumbnailServiceTests
         var frame = Frame(64, 64);
         frame.TextureName = path;
 
-        var thumb = svc.GetFrameThumbnail(frame, default, 56, 56);
+        var thumb = svc.GetFrameThumbnail(frame, default, FrameScale.One, 56, 56);
 
         Assert.NotNull(thumb);
         Assert.Equal(56, thumb!.PixelSize.Width);
@@ -602,7 +645,7 @@ public class ThumbnailServiceTests
                 source.SetPixel(x, y, y < 8 ? SKColors.Red : SKColors.Blue);
 
         using var thumb = ThumbnailService.RenderFrameThumbnail(
-            source, Frame(8, 16, flipV: true), default, 8, 16);
+            source, Frame(8, 16, flipV: true), default, FrameScale.One, 8, 16);
 
         Assert.NotNull(thumb);
         // Top pixel should be blue (was originally at the bottom).

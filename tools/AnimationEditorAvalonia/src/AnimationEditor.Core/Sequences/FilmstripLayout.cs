@@ -1,5 +1,6 @@
 using AnimationEditor.Core.Utilities;
 using AnimationEditor.Core.CommandsAndState;
+using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Rendering;
 using FlatRedBall2.AnimationEditorCommon;
 using System;
@@ -10,7 +11,7 @@ namespace AnimationEditor.Core.Sequences;
 
 /// <summary>One frame of a chain as the filmstrip needs it: how long it shows and how big its sprite is on screen.</summary>
 /// <param name="Duration">Seconds the frame shows.</param>
-/// <param name="SpriteWidth">The sprite's width in pixels as displayed (a diagonal flip has already swapped width and height); 0 when unknown.</param>
+/// <param name="SpriteWidth">The sprite's width in pixels as displayed (a diagonal flip has already swapped width and height, and the frame's start scale is applied); 0 when unknown.</param>
 /// <param name="SpriteHeight">The sprite's height in pixels as displayed; 0 when unknown.</param>
 public readonly record struct FilmstripFrame(double Duration, double SpriteWidth, double SpriteHeight);
 
@@ -61,6 +62,7 @@ public static class FilmstripLayout
     public static IReadOnlyList<FilmstripFrame> FramesOf(AnimationChainSave chain, FrameLengthUnit unit, Func<AnimationFrameSave, bool> hasTexture)
     {
         var frames = new FilmstripFrame[chain.Frames.Count];
+        var scales = KeyframeSampler.FrameStartScales(chain, unit);
         for (int i = 0; i < frames.Length; i++)
         {
             var frame = chain.Frames[i];
@@ -70,7 +72,7 @@ public static class FilmstripLayout
                 frames[i] = new FilmstripFrame(duration, 0, 0);
                 continue;
             }
-            var (width, height) = FrameDisplayValues.DisplayedSize(
+            var (width, height) = scales[i].Footprint(
                 frame, Math.Abs(frame.RightCoordinate - frame.LeftCoordinate), Math.Abs(frame.BottomCoordinate - frame.TopCoordinate));
             frames[i] = new FilmstripFrame(duration, width, height);
         }

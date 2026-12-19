@@ -8,37 +8,37 @@ namespace AnimationEditor.Core.Tests;
 public class AchxThumbnailFrameSelectorTests
 {
     [Fact]
-    public void SelectFirstFrame_FirstChainEmpty_ReturnsFrameFromNextNonEmptyChain()
+    public void SelectFirstChain_FirstChainEmpty_ReturnsTheNextNonEmptyChain()
     {
         var acls = new AnimationChainListSave();
         acls.AnimationChains.Add(new AnimationChainSave { Name = "Empty" });
         var expected = new AnimationFrameSave { TextureName = "walk.png" };
         acls.AnimationChains.Add(new AnimationChainSave { Name = "Walk", Frames = { expected } });
 
-        var result = AchxThumbnailFrameSelector.SelectFirstFrame(acls);
+        var result = AchxThumbnailFrameSelector.SelectFirstChain(acls)?.Frames[0];
 
         Assert.Same(expected, result);
     }
 
     [Fact]
-    public void SelectFirstFrame_FirstChainHasFrames_ReturnsItsFirstFrame()
+    public void SelectFirstChain_FirstChainHasFrames_ReturnsIt()
     {
         var acls = new AnimationChainListSave();
         var expected = new AnimationFrameSave { TextureName = "idle.png" };
         acls.AnimationChains.Add(new AnimationChainSave { Name = "Idle", Frames = { expected, new AnimationFrameSave() } });
 
-        var result = AchxThumbnailFrameSelector.SelectFirstFrame(acls);
+        var result = AchxThumbnailFrameSelector.SelectFirstChain(acls)?.Frames[0];
 
         Assert.Same(expected, result);
     }
 
     [Fact]
-    public void SelectFirstFrame_NoChainsHaveFrames_ReturnsNull()
+    public void SelectFirstChain_NoChainsHaveFrames_ReturnsNull()
     {
         var acls = new AnimationChainListSave();
         acls.AnimationChains.Add(new AnimationChainSave { Name = "Empty" });
 
-        var result = AchxThumbnailFrameSelector.SelectFirstFrame(acls);
+        var result = AchxThumbnailFrameSelector.SelectFirstChain(acls)?.Frames[0];
 
         Assert.Null(result);
     }

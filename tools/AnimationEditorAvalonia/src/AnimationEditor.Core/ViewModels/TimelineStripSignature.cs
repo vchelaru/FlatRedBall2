@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.ViewModels;
@@ -26,7 +28,8 @@ public sealed class TimelineStripSignature : IEquatable<TimelineStripSignature>
         _frames = frames;
     }
 
-    public static TimelineStripSignature From(AnimationChainSave? chain)
+    /// <param name="unit">The chain's frame-length unit, which the sampled frame scales glide in.</param>
+    public static TimelineStripSignature From(AnimationChainSave? chain, FrameLengthUnit unit)
     {
         if (chain is null)
             return new TimelineStripSignature(null, Array.Empty<(float, ThumbnailSource, string)>());
@@ -35,11 +38,12 @@ public sealed class TimelineStripSignature : IEquatable<TimelineStripSignature>
         // N shows up in the signature of frames N…(next frame that re-sets that channel) — that's how
         // the strip knows to rebuild the downstream cells the edit re-tints, not just the edited one.
         var colors = EffectiveFrameColor.ResolveAll(chain.Frames);
+        var scales = KeyframeSampler.FrameStartScales(chain, unit);
         var frames = new (float, ThumbnailSource, string)[chain.Frames.Count];
         for (int i = 0; i < chain.Frames.Count; i++)
         {
             var frame = chain.Frames[i];
-            frames[i] = (frame.FrameLength, ThumbnailSource.FromFrame(frame, colors[i]), string.Join('\u001f',frame.Events.Select(e => e.Name)));
+            frames[i] = (frame.FrameLength, ThumbnailSource.FromFrame(frame, colors[i], scales[i]), string.Join('\u001f',frame.Events.Select(e => e.Name)));
         }
         return new TimelineStripSignature(chain, frames);
     }

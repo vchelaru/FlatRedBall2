@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Utilities;
 using AnimationEditor.Core.ViewModels;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
@@ -19,7 +20,7 @@ public class TimelineStripSignatureTests
     [Fact]
     public void From_NullChain_EqualsAnotherNullChain()
     {
-        Assert.Equal(TimelineStripSignature.From(null), TimelineStripSignature.From(null));
+        Assert.Equal(TimelineStripSignature.From(null, FrameLengthUnit.Seconds), TimelineStripSignature.From(null, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -31,7 +32,7 @@ public class TimelineStripSignatureTests
         chain.Frames.Add(Frame(0.1f));
         chain.Frames.Add(Frame(0.2f));
 
-        Assert.Equal(TimelineStripSignature.From(chain), TimelineStripSignature.From(chain));
+        Assert.Equal(TimelineStripSignature.From(chain, FrameLengthUnit.Seconds), TimelineStripSignature.From(chain, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -44,7 +45,7 @@ public class TimelineStripSignatureTests
         var b = new AnimationChainSave { Name = "B" };
         b.Frames.Add(Frame(0.1f));
 
-        Assert.NotEqual(TimelineStripSignature.From(a), TimelineStripSignature.From(b));
+        Assert.NotEqual(TimelineStripSignature.From(a, FrameLengthUnit.Seconds), TimelineStripSignature.From(b, FrameLengthUnit.Seconds));
     }
 
     [Fact]
@@ -54,10 +55,10 @@ public class TimelineStripSignatureTests
         var chain = new AnimationChainSave { Name = "Run" };
         var frame = Frame(0.1f);
         chain.Frames.Add(frame);
-        var before = TimelineStripSignature.From(chain);
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         frame.FrameLength = 0.5f;
-        var after = TimelineStripSignature.From(chain);
+        var after = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         Assert.NotEqual(before, after);
     }
@@ -67,10 +68,10 @@ public class TimelineStripSignatureTests
     {
         var chain = new AnimationChainSave { Name = "Run" };
         chain.Frames.Add(Frame(0.1f));
-        var before = TimelineStripSignature.From(chain);
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         chain.Frames.Add(Frame(0.1f));
-        var after = TimelineStripSignature.From(chain);
+        var after = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         Assert.NotEqual(before, after);
     }
@@ -81,10 +82,10 @@ public class TimelineStripSignatureTests
         var chain = new AnimationChainSave { Name = "Run" };
         chain.Frames.Add(Frame(0.1f, "a.png"));
         chain.Frames.Add(Frame(0.2f, "b.png"));
-        var before = TimelineStripSignature.From(chain);
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         (chain.Frames[0], chain.Frames[1]) = (chain.Frames[1], chain.Frames[0]);
-        var after = TimelineStripSignature.From(chain);
+        var after = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         Assert.NotEqual(before, after);
     }
@@ -97,11 +98,11 @@ public class TimelineStripSignatureTests
         var chain = new AnimationChainSave { Name = "Run" };
         var frame = Frame(0.1f);
         chain.Frames.Add(frame);
-        var before = TimelineStripSignature.From(chain);
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         frame.ColorOperation = ColorOperation.Multiply;
         frame.Red = 255; frame.Green = 0; frame.Blue = 0;
-        var after = TimelineStripSignature.From(chain);
+        var after = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         Assert.NotEqual(before, after);
     }
@@ -115,11 +116,11 @@ public class TimelineStripSignatureTests
         var frame0 = Frame(0.1f);
         chain.Frames.Add(frame0);
         chain.Frames.Add(Frame(0.1f));   // frame 1 sets no color → inherits frame 0's
-        var before = TimelineStripSignature.From(chain);
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         frame0.ColorOperation = ColorOperation.Multiply;
         frame0.Red = 128;
-        var after = TimelineStripSignature.From(chain);
+        var after = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         Assert.NotEqual(before, after);
     }
@@ -132,10 +133,10 @@ public class TimelineStripSignatureTests
         var chain = new AnimationChainSave { Name = "Run" };
         var frame = Frame(0.1f);
         chain.Frames.Add(frame);
-        var before = TimelineStripSignature.From(chain);
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         frame.FlipHorizontal = true;
-        var after = TimelineStripSignature.From(chain);
+        var after = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         Assert.NotEqual(before, after);
     }
@@ -146,10 +147,26 @@ public class TimelineStripSignatureTests
         // Events show on the cells, so editing them must rebuild the strip.
         var chain = new AnimationChainSave { Name = "Run" };
         chain.Frames.Add(Frame(0.1f));
-        var before = TimelineStripSignature.From(chain);
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
 
         chain.Frames[0].Events.Add(new AnimationFrameEvent { Name = "Step" });
 
-        Assert.NotEqual(before, TimelineStripSignature.From(chain));
+        Assert.NotEqual(before, TimelineStripSignature.From(chain, FrameLengthUnit.Seconds));
+    }
+
+    [Fact]
+    public void From_ScaleKeyframeEdited_ChangesTheGlidedFrameAfterItToo()
+    {
+        // Frame 1 is not a scale keyframe, so it shows the value glided from frame 0; editing frame 0's scale must
+        // rebuild frame 1's cell as well.
+        var chain = new AnimationChainSave { Name = "Squash" };
+        chain.Frames.Add(new AnimationFrameSave { FrameLength = 0.1f, ScaleInterpolation = "Linear" });
+        chain.Frames.Add(new AnimationFrameSave { FrameLength = 0.1f, SkipScaleKeyframe = true });
+        chain.Frames.Add(new AnimationFrameSave { FrameLength = 0.1f, ScaleX = 3f });
+        var before = TimelineStripSignature.From(chain, FrameLengthUnit.Seconds);
+
+        chain.Frames[2].ScaleX = 5f;
+
+        Assert.NotEqual(before, TimelineStripSignature.From(chain, FrameLengthUnit.Seconds));
     }
 }

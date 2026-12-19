@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Rendering;
 using AnimationEditor.App.Services;
 using AnimationEditor.Core.Sequences;
 using FlatRedBall2.AnimationEditorCommon;
@@ -18,8 +19,8 @@ public class SequenceThumbnailRendererTests
         return bm;
     }
 
-    private static SequenceThumbnailLayer Layer(string texture, float offsetX = 0, float offsetY = 0) =>
-        new(new AnimationFrameSave { TextureName = texture, RightCoordinate = 16, BottomCoordinate = 16 }, texture, offsetX, offsetY, default);
+    private static SequenceThumbnailLayer Layer(string texture, float offsetX = 0, float offsetY = 0, float scaleX = 1) =>
+        new(new AnimationFrameSave { TextureName = texture, RightCoordinate = 16, BottomCoordinate = 16 }, texture, offsetX, offsetY, default, new FrameScale(scaleX, 1));
 
     private static Task<SKBitmap?> Decode(string path) =>
         Task.FromResult<SKBitmap?>(path == "red" ? Solid(16, SKColors.Red) : path == "blue" ? Solid(16, SKColors.Blue) : null);
@@ -45,13 +46,24 @@ public class SequenceThumbnailRendererTests
         Assert.Equal(SKColors.Blue, thumb.GetPixel(22, 7).WithAlpha(255));
     }
 
+    [Fact]
+    public async Task AScaledSprite_TakesTheRoomItIsDrawnAt()
+    {
+        // Red is 32 wide at scale x2 (-16..16), blue 16 wide at offset 24 (16..32): 48 by 16 in total.
+        using var thumb = await SequenceThumbnailRenderer.RenderAsync([Layer("red", scaleX: 2), Layer("blue", offsetX: 24)], null, Decode, 48, 48);
+
+        Assert.Equal((48, 16), (thumb!.Width, thumb.Height));
+        Assert.Equal(SKColors.Red, thumb.GetPixel(28, 8).WithAlpha(255));
+        Assert.Equal(SKColors.Blue, thumb.GetPixel(36, 8).WithAlpha(255));
+    }
+
     // #1979
     [Fact]
     public async Task DiagonallyFlippedSprites_AreLaidOutAtTheSizeTheyAreDrawn()
     {
         // Each 16x8 region is drawn 8x16, so the two side by side are a 16x16 square.
         static SequenceThumbnailLayer Flipped(string texture, float offsetX) =>
-            new(new AnimationFrameSave { TextureName = texture, RightCoordinate = 16, BottomCoordinate = 8, FlipDiagonal = true }, texture, offsetX, 0, default);
+            new(new AnimationFrameSave { TextureName = texture, RightCoordinate = 16, BottomCoordinate = 8, FlipDiagonal = true }, texture, offsetX, 0, default, FrameScale.One);
 
         using var thumb = await SequenceThumbnailRenderer.RenderAsync([Flipped("red", 0), Flipped("blue", 8)], null, Decode, 28, 28);
 
@@ -75,7 +87,7 @@ public class SequenceThumbnailRendererTests
     public async Task OneSprite_IsFittedExactlyLikeAnAchxRowsFirstFrame()
     {
         var layer = Layer("red", offsetX: 40, offsetY: -9);
-        using var expected = ThumbnailService.RenderFrameThumbnail(Solid(16, SKColors.Red), layer.Frame, default, 28, 28);
+        using var expected = ThumbnailService.RenderFrameThumbnail(Solid(16, SKColors.Red), layer.Frame, default, FrameScale.One, 28, 28);
 
         using var thumb = await SequenceThumbnailRenderer.RenderAsync([layer], null, Decode, 28, 28);
 

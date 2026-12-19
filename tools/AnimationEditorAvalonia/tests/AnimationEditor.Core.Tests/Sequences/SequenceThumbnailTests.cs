@@ -173,6 +173,18 @@ public class SequenceThumbnailTests
     }
 
     [Fact]
+    public void LayersFor_AScaledFrame_CarriesItsScale()
+    {
+        using var dir = new TestHelpers.TempDir();
+        var document = Load(dir, Track("Body", ("body/body.achj", "Walk", 0, null)));
+        document.FindChain(document.Save.Sequences[0].Tracks[0].Chains[0])!.Frames[0].ScaleX = 1.5f;
+
+        var layer = SequenceThumbnailScene.LayersFor(document.Save.Sequences[0], document).Single();
+
+        layer.Scale.ShouldBe(new AnimationEditor.Core.Rendering.FrameScale(1.5f, 1f));
+    }
+
+    [Fact]
     public void Fit_OneSprite_FitsLikeASingleFrame_OffsetIgnored()
     {
         var layout = ThumbnailLayoutCalculator.Fit([new ThumbnailSpriteRect(32, 16, 40, -9)], 28, 28)!;
