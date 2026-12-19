@@ -98,4 +98,40 @@ public class PreviewFrameScaleHitTestTests
         Ranges(4f, 0.5f, 16, 16).ShouldBe(Ranges(1f, 1f, 64, 8));
         Ranges(1f, 1f, 16, 16).ShouldNotBe(Ranges(1f, 1f, 64, 8));
     }
+
+    [AvaloniaFact]
+    public void AFrameWithItsOffsetKeyframeOff_ScrollsWhereItIsGlided()
+    {
+        // Frames at x = 0, (off), 40, gliding linearly: the middle frame starts at x = 20 whatever its stored offset.
+        object Ranges(float middleX, bool middleSkipsOffset)
+        {
+            var (ctx, dir) = Build(1f, 1f);
+            try
+            {
+                var chain = ctx.SelectedState.SelectedChain!;
+                chain.Loop = false;
+                var first = chain.Frames[0];
+                first.OffsetInterpolation = "Linear";
+                AnimationFrameSave Copy(float x) => new()
+                {
+                    TextureName = first.TextureName, FrameLength = first.FrameLength, RightCoordinate = first.RightCoordinate,
+                    BottomCoordinate = first.BottomCoordinate, RelativeX = x, OffsetInterpolation = "Linear", ShapesSave = new ShapesSave()
+                };
+                var middle = Copy(middleX);
+                middle.SkipOffsetKeyframe = middleSkipsOffset;
+                chain.Frames.Add(middle);
+                chain.Frames.Add(Copy(40f));
+                ctx.SelectedState.SelectedChain = chain;
+
+                var (preview, window, _, _) = Show(ctx);
+                preview.SetZoomPercent(3200);
+                var ranges = preview.GetScrollBarRanges();
+                window.Close();
+                return ranges;
+            }
+            finally { System.IO.Directory.Delete(dir, true); }
+        }
+
+        Ranges(500f, middleSkipsOffset: true).ShouldBe(Ranges(20f, middleSkipsOffset: false));
+    }
 }

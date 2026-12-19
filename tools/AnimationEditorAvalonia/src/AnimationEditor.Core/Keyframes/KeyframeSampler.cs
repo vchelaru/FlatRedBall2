@@ -28,7 +28,11 @@ public static class KeyframeSampler
         frameIndex = Math.Clamp(frameIndex, 0, chain.Frames.Count - 1);
 
         var frames = SaveKeyframeFrame.Create(chain, unit.Unit);
-        bool wraps = PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong);
+        return Evaluate(frames, PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong), frameIndex, elapsedInFrame);
+    }
+
+    private static KeyframeSample Evaluate(SaveKeyframeFrame[] frames, bool wraps, int frameIndex, double elapsedInFrame)
+    {
         var (x, y) = KeyframeEvaluator.EvaluateOffset(frames, wraps, frameIndex, elapsedInFrame);
         var c = KeyframeEvaluator.EvaluateColor(frames, wraps, frameIndex, elapsedInFrame);
         var (scaleX, scaleY) = KeyframeEvaluator.EvaluateScale(frames, wraps, frameIndex, elapsedInFrame);
@@ -51,6 +55,20 @@ public static class KeyframeSampler
             scales[i] = new FrameScale(x, y);
         }
         return scales;
+    }
+
+    /// <summary>
+    /// Every frame of <paramref name="chain"/> as <see cref="Sample"/> gives it at elapsed 0, in one pass: offset, color
+    /// and scale glided to the frame's start where its keyframe is off.
+    /// </summary>
+    public static KeyframeSample[] FrameStartSamples(AnimationChainSave chain, FrameLengthUnit unit)
+    {
+        var samples = new KeyframeSample[chain.Frames.Count];
+        if (samples.Length == 0) return samples;
+        var frames = SaveKeyframeFrame.Create(chain, unit.Unit);
+        bool wraps = PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong);
+        for (int i = 0; i < samples.Length; i++) samples[i] = Evaluate(frames, wraps, i, 0);
+        return samples;
     }
 
     /// <summary>
