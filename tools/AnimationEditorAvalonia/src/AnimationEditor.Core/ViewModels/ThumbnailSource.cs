@@ -1,3 +1,6 @@
+using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Rendering;
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
 
@@ -8,7 +11,7 @@ namespace AnimationEditor.Core.ViewModels;
 /// Two equal <see cref="ThumbnailSource"/> values produce an identical thumbnail, so the
 /// animation tree only regenerates a chain icon when this changes — which happens on a
 /// frame reorder, a first-frame texture swap, a first-frame region edit, a first-frame
-/// flip toggle, a first-frame color/alpha edit, or a first-frame delete.
+/// flip toggle, a first-frame color/alpha edit, a first-frame scale edit, or a first-frame delete.
 /// <para>
 /// The color fields carry the frame's <em>effective</em> (sticky) color — the value a runtime
 /// would apply — not just what the frame explicitly sets. That's why editing an earlier frame's
@@ -29,16 +32,18 @@ public readonly record struct ThumbnailSource(
     int? Green,
     int? Blue,
     int? Alpha,
-    ColorOperation? Operation)
+    ColorOperation? Operation,
+    FrameScale Scale)
 {
     /// <summary>
     /// Returns the signature of a single frame's thumbnail-relevant visual state, given the
     /// frame's pre-resolved effective <paramref name="color"/> (from
     /// <see cref="EffectiveFrameColor.Resolve"/> / <see cref="EffectiveFrameColor.ResolveAll"/>).
     /// Requiring the resolved color as a parameter keeps callers that build a whole-strip signature
-    /// on the O(n) <see cref="EffectiveFrameColor.ResolveAll"/> path instead of an O(n²) per-frame walk.
+    /// on the O(n) <see cref="EffectiveFrameColor.ResolveAll"/> path instead of an O(n²) per-frame walk. The sampled
+    /// <paramref name="scale"/> (from <see cref="KeyframeSampler.FrameStartScales"/>) is required for the same reason.
     /// </summary>
-    public static ThumbnailSource FromFrame(AnimationFrameSave frame, ResolvedFrameColor color) =>
+    public static ThumbnailSource FromFrame(AnimationFrameSave frame, ResolvedFrameColor color, FrameScale scale) =>
         new(frame.TextureName,
             frame.LeftCoordinate,
             frame.RightCoordinate,
@@ -51,15 +56,16 @@ public readonly record struct ThumbnailSource(
             color.Green,
             color.Blue,
             color.Alpha,
-            color.Operation);
+            color.Operation,
+            scale);
 
     /// <summary>
     /// Returns the signature of <paramref name="chain"/>'s first frame, or <c>null</c>
     /// when the chain has no frames (the tree falls back to the generic chain icon). Frame 0's
     /// effective color is just its own set channels (nothing precedes it), so this is a cheap resolve.
     /// </summary>
-    public static ThumbnailSource? FromChain(AnimationChainSave chain) =>
+    public static ThumbnailSource? FromChain(AnimationChainSave chain, FrameLengthUnit unit) =>
         chain.Frames.Count == 0
             ? null
-            : FromFrame(chain.Frames[0], EffectiveFrameColor.Resolve(chain.Frames, 0));
+            : FromFrame(chain.Frames[0], EffectiveFrameColor.Resolve(chain.Frames, 0), KeyframeSampler.Sample(chain, unit, 0, 0).Scale);
 }

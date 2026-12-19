@@ -18,7 +18,7 @@ public readonly record struct ReferenceCell(int Cycle, double X, double Width, d
 /// <summary>One sprite of a composite cell: everything that decides how it is drawn, so equal layers draw equal pixels.</summary>
 public readonly record struct PoseLayer(
     string? Texture, float Left, float Right, float Top, float Bottom, bool FlipH, bool FlipV, bool FlipD,
-    ResolvedFrameColor Color, float OffsetX, float OffsetY);
+    ResolvedFrameColor Color, float OffsetX, float OffsetY, FrameScale Scale);
 
 /// <summary>
 /// What a sequence shows at an instant, as a cache key: its sprites back to front. Two instants with equal poses draw the
@@ -106,7 +106,7 @@ public static class ReferenceFilmstrip
             var frame = sprite.Frame;
             var sample = sprite.Sample();
             layers[i] = new PoseLayer(sprite.TexturePath, frame.LeftCoordinate, frame.RightCoordinate, frame.TopCoordinate, frame.BottomCoordinate,
-                frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal, sample.Color, sample.OffsetX, sample.OffsetY);
+                frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal, sample.Color, sample.OffsetX, sample.OffsetY, sample.Scale);
         }
         return new ScenePose(layers);
     }

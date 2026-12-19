@@ -19,6 +19,10 @@ public class ReferenceFilmstripTests
         {
             _chains["Walk"] = Chain("Walk", 0.5f, 0.5f);
             _chains["Run"] = Chain("Run", 1f);
+            var squash = Chain("Squash", 0.5f, 0.5f);
+            squash.Frames[0].ScaleInterpolation = "Linear";
+            squash.Frames[1].ScaleX = 3f;
+            _chains["Squash"] = squash;
         }
 
         private static AnimationChainSave Chain(string name, params float[] lengths)
@@ -117,6 +121,17 @@ public class ReferenceFilmstripTests
         early.ShouldBe(alsoFirstFrame);
         early.GetHashCode().ShouldBe(alsoFirstFrame.GetHashCode());
         early.ShouldNotBe(secondFrame);
+    }
+
+    [Fact]
+    public void PoseAt_GlidingScale_IsSampledAtTheInstant()
+    {
+        var (reference, target, file) = Setup(new SequenceSave { Name = "T", Tracks = { ChainTrack("Squash") } });
+
+        var pose = ReferenceFilmstrip.PoseAt(reference, target, 0.25, new Lookup(), file)!;
+
+        // Halfway through the 0.5 s glide from scale 1 to 3.
+        pose.Layers.Single().Scale.X.ShouldBe(2f, 0.001f);
     }
 
     [Fact]

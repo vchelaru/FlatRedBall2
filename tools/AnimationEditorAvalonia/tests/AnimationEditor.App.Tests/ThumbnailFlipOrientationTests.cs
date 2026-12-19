@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Rendering;
 using AnimationEditor.App.Controls;
 using AnimationEditor.App.Services;
 using FlatRedBall2.AnimationEditorCommon;
@@ -46,7 +47,7 @@ public class ThumbnailFlipOrientationTests
             FlipHorizontal = h, FlipVertical = v, FlipDiagonal = d,
         };
 
-        using var thumb = ThumbnailService.RenderFrameThumbnail(sheet, frame, default, 40, 40)!;
+        using var thumb = ThumbnailService.RenderFrameThumbnail(sheet, frame, default, FrameScale.One, 40, 40)!;
 
         using var image = SKImage.FromBitmap(sheet);
         using var preview = new SKBitmap(100, 100);

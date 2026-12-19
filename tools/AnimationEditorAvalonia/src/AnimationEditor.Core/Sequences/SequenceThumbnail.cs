@@ -1,4 +1,5 @@
 using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Rendering;
 using FlatRedBall2.AnimationEditorCommon;
 using System;
 using System.Collections.Generic;
@@ -8,9 +9,9 @@ using System.Text;
 
 namespace AnimationEditor.Core.Sequences;
 
-/// <summary>One sprite of a sequence thumbnail: its frame, its texture, and the sampled offset (Y up, in pixels) and color.</summary>
+/// <summary>One sprite of a sequence thumbnail: its frame, its texture, and the sampled offset (Y up, in pixels), color and scale.</summary>
 public sealed record SequenceThumbnailLayer(
-    AnimationFrameSave Frame, string? TexturePath, float OffsetX, float OffsetY, ResolvedFrameColor Color);
+    AnimationFrameSave Frame, string? TexturePath, float OffsetX, float OffsetY, ResolvedFrameColor Color, FrameScale Scale);
 
 /// <summary>
 /// Picks the instant a sequence's thumbnail shows, and the sprites there. Shared by the Open Project Folder rows and the
@@ -59,7 +60,7 @@ public static class SequenceThumbnailScene
             .Select(sprite =>
             {
                 var sample = sprite.Sample();
-                return new SequenceThumbnailLayer(sprite.Frame, sprite.TexturePath, sample.OffsetX, sample.OffsetY, sample.Color);
+                return new SequenceThumbnailLayer(sprite.Frame, sprite.TexturePath, sample.OffsetX, sample.OffsetY, sample.Color, sample.Scale);
             })
             .ToList();
     }
@@ -108,7 +109,7 @@ public static class ThumbnailLayoutCalculator
 public static class SequenceThumbnailCacheKey
 {
     /// <summary>Bump when the composite is drawn differently, so files from the old drawing are not served.</summary>
-    public const int RenderVersion = 1;
+    public const int RenderVersion = 2;
 
     /// <summary>One input line for a file: its path (relative to the <c>.seqj</c> folder), size and last-write time.</summary>
     public static string FileInput(string kind, string path, ulong? size, DateTimeOffset? modified) =>

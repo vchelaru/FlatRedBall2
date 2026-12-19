@@ -69,7 +69,7 @@ public class ProjectTreeThumbnailServiceTests
         return new AchxFileEntry(achxFile, folder, "hero.achx");
     }
 
-    private static AchxFileEntry MakeJsonEntry(string textureName, byte[] textureBytes)
+    private static AchxFileEntry MakeJsonEntry(string textureName, byte[] textureBytes, float scaleX = 1f, float scaleY = 1f)
     {
         var acls = new AnimationChainListSave { CoordinateType = TextureCoordinateType.UV };
         var chain = new AnimationChainSave { Name = "Walk" };
@@ -81,6 +81,8 @@ public class ProjectTreeThumbnailServiceTests
             RightCoordinate = 1,
             TopCoordinate = 0,
             BottomCoordinate = 1,
+            ScaleX = scaleX,
+            ScaleY = scaleY,
         });
         acls.AnimationChains.Add(chain);
 
@@ -117,6 +119,18 @@ public class ProjectTreeThumbnailServiceTests
         Assert.NotNull(thumb);
         Assert.Equal(28, thumb!.PixelSize.Width);
         Assert.Equal(28, thumb.PixelSize.Height);
+    }
+
+    [AvaloniaFact]
+    public async Task GetThumbnailAsync_SquashedFirstFrame_FitsTheScaledFootprint()
+    {
+        // A square frame at scale (1.5, 0.6) is 2.5 times wider than tall: 28 by 11 in a 28 box.
+        var entry = MakeJsonEntry("hero.png", EncodePng(64, 64, SKColors.Red), scaleX: 1.5f, scaleY: 0.6f);
+        var svc = new ProjectTreeThumbnailService(diskCacheDirectory: null);
+
+        var thumb = await svc.GetThumbnailAsync(entry, 28, 28);
+
+        Assert.Equal((28, 11), (thumb!.PixelSize.Width, thumb.PixelSize.Height));
     }
 
     [AvaloniaFact]

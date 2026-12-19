@@ -1,3 +1,5 @@
+using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Utilities;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Sequences;
 using Avalonia.Media.Imaging;
@@ -244,7 +246,8 @@ public sealed class ProjectTreeThumbnailService
             return null; // Unreadable or malformed .achx -- caller falls back to the generic icon.
         }
 
-        var frame = AchxThumbnailFrameSelector.SelectFirstFrame(acls);
+        var chain = AchxThumbnailFrameSelector.SelectFirstChain(acls);
+        var frame = chain?.Frames[0];
         if (frame is null || string.IsNullOrEmpty(frame.TextureName))
             return null;
 
@@ -261,7 +264,7 @@ public sealed class ProjectTreeThumbnailService
             : PixelFrameUvConverter.ToPixel(frame, textureBitmap.Width, textureBitmap.Height);
 
         using var thumb = ThumbnailService.RenderFrameThumbnail(
-            textureBitmap, pixelFrame, default, maxWidth, maxHeight);
+            textureBitmap, pixelFrame, default, KeyframeSampler.Sample(chain, FrameLengthUnit.Of(acls), 0, 0).Scale, maxWidth, maxHeight);
         return thumb is null ? null : ThumbnailService.ToAvaloniaBitmap(thumb);
     }
 

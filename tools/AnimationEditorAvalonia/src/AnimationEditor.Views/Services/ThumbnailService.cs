@@ -60,7 +60,7 @@ public sealed class ThumbnailService : IDisposable
     private readonly record struct ThumbnailKey(
         string Path, float Left, float Right, float Top, float Bottom,
         bool FlipHorizontal, bool FlipVertical, bool FlipDiagonal, int MaxWidth, int MaxHeight,
-        int? Red, int? Green, int? Blue, int? Alpha, ColorOperation? Operation);
+        int? Red, int? Green, int? Blue, int? Alpha, ColorOperation? Operation, FrameScale Scale);
 
     /// <summary>
     /// Finished-thumbnail cache. The service owns these bitmaps and is their sole disposer
@@ -260,18 +260,22 @@ public sealed class ThumbnailService : IDisposable
     /// data change via <see cref="EffectiveFrameColor.ResolveAll"/> and pass it in; do not resolve
     /// inside the playback render loop. <c>default</c> means no tint / full opacity.
     /// </para>
+    /// <para>
+    /// <paramref name="scale"/> is the frame's sampled scale (<see cref="AnimationEditor.Core.Keyframes.KeyframeSampler.FrameStartScales"/>);
+    /// see <see cref="RenderFrameThumbnail"/> for how it is drawn.
+    /// </para>
     /// </summary>
     public Avalonia.Media.Imaging.Bitmap? GetFrameThumbnail(
-        AnimationFrameSave frame, ResolvedFrameColor color, int maxWidth, int maxHeight) =>
-        GetFrameThumbnail(ResolveTexturePath(frame), frame, color, maxWidth, maxHeight);
+        AnimationFrameSave frame, ResolvedFrameColor color, FrameScale scale, int maxWidth, int maxHeight) =>
+        GetFrameThumbnail(ResolveTexturePath(frame), frame, color, scale, maxWidth, maxHeight);
 
     /// <summary>
-    /// <see cref="GetFrameThumbnail(AnimationFrameSave, ResolvedFrameColor, int, int)"/> with the texture already
+    /// <see cref="GetFrameThumbnail(AnimationFrameSave, ResolvedFrameColor, FrameScale, int, int)"/> with the texture already
     /// resolved, for a frame that does not belong to the open <c>.achx</c> (a sequence's source), whose relative
     /// texture name <see cref="ResolveTexturePath"/> would resolve against the wrong folder.
     /// </summary>
     public Avalonia.Media.Imaging.Bitmap? GetFrameThumbnail(
-        string? texturePath, AnimationFrameSave frame, ResolvedFrameColor color, int maxWidth, int maxHeight)
+        string? texturePath, AnimationFrameSave frame, ResolvedFrameColor color, FrameScale scale, int maxWidth, int maxHeight)
     {
         var path = texturePath;
         var bm   = GetBitmap(path);
@@ -281,11 +285,11 @@ public sealed class ThumbnailService : IDisposable
             path!.Replace('\\', '/'),
             frame.LeftCoordinate, frame.RightCoordinate, frame.TopCoordinate, frame.BottomCoordinate,
             frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal, maxWidth, maxHeight,
-            color.Red, color.Green, color.Blue, color.Alpha, color.Operation);
+            color.Red, color.Green, color.Blue, color.Alpha, color.Operation, scale);
         if (_thumbnailCache.TryGetValue(key, out var cachedBitmap))
             return cachedBitmap;
 
-        using var thumb = RenderFrameThumbnail(bm, frame, color, maxWidth, maxHeight);
+        using var thumb = RenderFrameThumbnail(bm, frame, color, scale, maxWidth, maxHeight);
         if (thumb is null) return null;
 
         var bitmap = ToAvaloniaBitmap(thumb);
@@ -349,7 +353,10 @@ public sealed class ThumbnailService : IDisposable
     /// Pure SkiaSharp core of <see cref="GetFrameThumbnail"/>: crops <paramref name="frame"/>'s
     /// pixel region out of <paramref name="source"/>, applies the effective (sticky) <paramref name="color"/>
     /// and alpha, and scales it to fit within <paramref name="maxWidth"/> × <paramref name="maxHeight"/>
-    /// (aspect-preserving). Returns <c>null</c> for a degenerate region. Exposed (internal) so tests
+    /// (aspect-preserving). Returns <c>null</c> for a degenerate region or a zero scale. The frame's flips and
+    /// <paramref name="frameScale"/> are applied as the preview applies them (the scale around the centre, outside the
+    /// flip), and the scaled footprint is what gets fitted, so a squash frame comes out wider, never clipped; like offset,
+    /// a uniform scale fits to the same picture. Exposed (internal) so tests
     /// can verify crop/scale/sampling/tint behaviour without going through file decode or Avalonia
     /// bitmap wrapping.
     /// <para>
@@ -360,7 +367,7 @@ public sealed class ThumbnailService : IDisposable
     /// </para>
     /// </summary>
     internal static SKBitmap? RenderFrameThumbnail(
-        SKBitmap source, AnimationFrameSave frame, ResolvedFrameColor color, int maxWidth, int maxHeight)
+        SKBitmap source, AnimationFrameSave frame, ResolvedFrameColor color, FrameScale frameScale, int maxWidth, int maxHeight)
     {
         float regionW = frame.RightCoordinate  - frame.LeftCoordinate;
         float regionH = frame.BottomCoordinate - frame.TopCoordinate;
@@ -372,16 +379,18 @@ public sealed class ThumbnailService : IDisposable
         int sw = Math.Clamp((int)regionW, 1, tw - sx);
         int sh = Math.Clamp((int)regionH, 1, th - sy);
 
-        // maxWidth x maxHeight is the displayed box. A diagonal flip turns the crop a quarter, so the
-        // crop's width fills the displayed height and the output is transposed.
+        // maxWidth x maxHeight is the displayed box, and the footprint (a diagonal flip turns the crop a quarter, the
+        // frame scale stretches it) is fitted into it, never clipped.
+        var (footW, footH) = frameScale.Footprint(frame, sw, sh);
+        if (footW <= 0f || footH <= 0f) return null;
         bool diagonal = frame.FlipDiagonal;
-        float scale = diagonal
-            ? Math.Min((float)maxWidth / sh, (float)maxHeight / sw)
-            : Math.Min((float)maxWidth / sw, (float)maxHeight / sh);
-        int cropW = Math.Max(1, (int)(sw * scale));
-        int cropH = Math.Max(1, (int)(sh * scale));
-        int finalW = diagonal ? cropH : cropW;
-        int finalH = diagonal ? cropW : cropH;
+        float scale = Math.Min(maxWidth / footW, maxHeight / footH);
+        int finalW = Math.Max(1, (int)(footW * scale));
+        int finalH = Math.Max(1, (int)(footH * scale));
+        // The crop before the flip and the frame scale; at scale 1 these are the whole-pixel output sizes.
+        float shownW = finalW / Math.Abs(frameScale.X), shownH = finalH / Math.Abs(frameScale.Y);
+        float cropW = diagonal ? shownH : shownW;
+        float cropH = diagonal ? shownW : shownH;
 
         // Crop the frame's region into its own bitmap first, then scale. Scaling a sub-rect of
         // the full sheet directly lets the sampler reach past the rect edges and pull in
@@ -418,11 +427,12 @@ public sealed class ThumbnailService : IDisposable
         if (colorFilter is not null)
             paint.ColorFilter = colorFilter;
 
-        // The same pivoted matrix the preview applies, about the output centre.
-        bool anyFlip = FlipScaleCalculator.IsFlipped(frame.FlipHorizontal, frame.FlipVertical, diagonal);
-        if (anyFlip)
+        // The same pivoted matrices the preview applies, about the output centre: the frame scale outside the flip.
+        canvas.Save();
+        if (!frameScale.IsOne)
+            canvas.Concat(SKMatrix.CreateScale(frameScale.X, frameScale.Y, finalW / 2f, finalH / 2f));
+        if (FlipScaleCalculator.IsFlipped(frame.FlipHorizontal, frame.FlipVertical, diagonal))
         {
-            canvas.Save();
             var matrix = AnimationEditor.App.Controls.PreviewControl.ComputeFlipMatrix(
                 frame.FlipHorizontal, frame.FlipVertical, diagonal, finalW / 2f, finalH / 2f);
             canvas.Concat(in matrix);
@@ -430,10 +440,10 @@ public sealed class ThumbnailService : IDisposable
 
         canvas.DrawImage(region,
             SKRect.Create((finalW - cropW) / 2f, (finalH - cropH) / 2f, cropW, cropH),
-            SelectSampling(scale),
+            SelectSampling(scale * Math.Min(Math.Abs(frameScale.X), Math.Abs(frameScale.Y))),
             paint);
 
-        if (anyFlip) canvas.Restore();
+        canvas.Restore();
         return thumb;
     }
 

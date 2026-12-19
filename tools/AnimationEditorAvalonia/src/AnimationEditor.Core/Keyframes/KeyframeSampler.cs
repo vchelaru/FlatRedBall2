@@ -1,10 +1,14 @@
+using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.Keyframes;
 
 /// <summary>The offset, resolved color and scale (around the frame's center) to display at one instant of a chain's playback.</summary>
-public readonly record struct KeyframeSample(float OffsetX, float OffsetY, ResolvedFrameColor Color, float ScaleX = 1f, float ScaleY = 1f);
+public readonly record struct KeyframeSample(float OffsetX, float OffsetY, ResolvedFrameColor Color, float ScaleX = 1f, float ScaleY = 1f)
+{
+    public FrameScale Scale => new(ScaleX, ScaleY);
+}
 
 /// <summary>
 /// Samples a chain the way the runtime plays it: the curves stored on each frame glide offset and
@@ -29,6 +33,24 @@ public static class KeyframeSampler
         var c = KeyframeEvaluator.EvaluateColor(frames, wraps, frameIndex, elapsedInFrame);
         var (scaleX, scaleY) = KeyframeEvaluator.EvaluateScale(frames, wraps, frameIndex, elapsedInFrame);
         return new KeyframeSample(x, y, new ResolvedFrameColor(c.Red, c.Green, c.Blue, c.Alpha, frames[frameIndex].ColorOperation), scaleX, scaleY);
+    }
+
+    /// <summary>
+    /// The scale each frame of <paramref name="chain"/> shows at the moment playback reaches it (elapsed 0), in one pass:
+    /// what a per-frame thumbnail draws. A frame that is not a scale keyframe gets the value glided to there.
+    /// </summary>
+    public static FrameScale[] FrameStartScales(AnimationChainSave chain, FrameLengthUnit unit)
+    {
+        var scales = new FrameScale[chain.Frames.Count];
+        if (scales.Length == 0) return scales;
+        var frames = SaveKeyframeFrame.Create(chain, unit.Unit);
+        bool wraps = PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong);
+        for (int i = 0; i < scales.Length; i++)
+        {
+            var (x, y) = KeyframeEvaluator.EvaluateScale(frames, wraps, i, 0);
+            scales[i] = new FrameScale(x, y);
+        }
+        return scales;
     }
 
     /// <summary>

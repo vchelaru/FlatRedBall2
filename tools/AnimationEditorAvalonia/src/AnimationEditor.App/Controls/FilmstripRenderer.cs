@@ -1,4 +1,5 @@
 using AnimationEditor.Core.Utilities;
+using AnimationEditor.Core.Keyframes;
 using AnimationEditor.App.Services;
 using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Sequences;
@@ -26,13 +27,12 @@ internal sealed partial class FilmstripRenderer
     private const double NumberMinCellWidth = 26;
     private static readonly IBrush AmberBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB4, 0x54));
 
-    // What never changes for a loaded chain: its texture paths, the frames without flips (the flip is applied when drawing,
-    // so a diagonal flip works too), and the effective colors.
-    private sealed class ChainInfo(string?[] paths, AnimationFrameSave[] plain, ResolvedFrameColor[] colors)
+    // What never changes for a loaded chain: its texture paths, the effective colors and the sampled frame scales.
+    private sealed class ChainInfo(string?[] paths, ResolvedFrameColor[] colors, FrameScale[] scales)
     {
         public readonly string?[] Paths = paths;
-        public readonly AnimationFrameSave[] Plain = plain;
         public readonly ResolvedFrameColor[] Colors = colors;
+        public readonly FrameScale[] Scales = scales;
     }
 
     private readonly record struct LayoutKey(AnimationChainSave Chain, bool Loop, double Played, double PixelsPerSecond, double Height);
@@ -115,7 +115,7 @@ internal sealed partial class FilmstripRenderer
     {
         if (Thumbnails is null || frameIndex < 0 || frameIndex >= chain.Frames.Count) return null;
         var info = InfoFor(document, source, chain);
-        return Thumbnails.GetFrameThumbnail(info.Paths[frameIndex], chain.Frames[frameIndex], info.Colors[frameIndex], size, size);
+        return Thumbnails.GetFrameThumbnail(info.Paths[frameIndex], chain.Frames[frameIndex], info.Colors[frameIndex], info.Scales[frameIndex], size, size);
     }
 
     private ChainInfo InfoFor(SequenceDocument document, string source, AnimationChainSave chain)
@@ -123,18 +123,9 @@ internal sealed partial class FilmstripRenderer
         if (_infos.TryGetValue(chain, out var info)) return info;
         int count = chain.Frames.Count;
         var paths = new string?[count];
-        var plain = new AnimationFrameSave[count];
         for (int i = 0; i < count; i++)
-        {
-            var frame = chain.Frames[i];
-            paths[i] = document.ResolveTexturePath(source, frame);
-            plain[i] = new AnimationFrameSave
-            {
-                LeftCoordinate = frame.LeftCoordinate, RightCoordinate = frame.RightCoordinate,
-                TopCoordinate = frame.TopCoordinate, BottomCoordinate = frame.BottomCoordinate,
-            };
-        }
-        info = new ChainInfo(paths, plain, EffectiveFrameColor.ResolveAll(chain.Frames));
+            paths[i] = document.ResolveTexturePath(source, chain.Frames[i]);
+        info = new ChainInfo(paths, EffectiveFrameColor.ResolveAll(chain.Frames), KeyframeSampler.FrameStartScales(chain, document.UnitOfSource(source)));
         _infos.Add(chain, info);
         return info;
     }
@@ -227,46 +218,26 @@ internal sealed partial class FilmstripRenderer
     {
         fallback = false;
         if (Thumbnails is null || info.Paths[cell.Frame] is not { } path || Thumbnails.GetBitmap(path) is not { } sheet) return null;
-        var frame = chain.Frames[cell.Frame];
         int target = Math.Max(1, (int)Math.Round(rowHeight * scaling));
-        return Atlas.Get(sheet, path, info.Plain[cell.Frame], frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal, info.Colors[cell.Frame], target, out fallback);
+        return Atlas.Get(sheet, path, chain.Frames[cell.Frame], info.Colors[cell.Frame], info.Scales[cell.Frame], target, out fallback);
     }
 
     private void DrawSprite(DrawingContext context, AnimationChainSave chain, ChainInfo info, FilmstripCell cell, Rect rect, double scaling)
     {
         if (Thumbnails is null) return;
-        var frame = chain.Frames[cell.Frame];
-        bool diagonal = frame.FlipDiagonal;
         int target = Math.Max(1, (int)Math.Round(rect.Height * scaling));
-        // The bitmap is the unflipped crop. A diagonal flip turns it a quarter, so its width becomes the displayed height.
-        var bitmap = Thumbnails.GetFrameThumbnail(info.Paths[cell.Frame], info.Plain[cell.Frame], info.Colors[cell.Frame],
-            diagonal ? target : MaxBitmapSide, diagonal ? MaxBitmapSide : target);
+        // Flips, scale and tint are baked into the bitmap, as in the atlas.
+        var bitmap = Thumbnails.GetFrameThumbnail(info.Paths[cell.Frame], chain.Frames[cell.Frame], info.Colors[cell.Frame], info.Scales[cell.Frame],
+            MaxBitmapSide, target);
         if (bitmap is null) return;
         if (Stats is { } drawn) drawn.Images++;
 
         double bitmapWidth = bitmap.PixelSize.Width / scaling;
         double bitmapHeight = bitmap.PixelSize.Height / scaling;
-        double shownWidth = diagonal ? bitmapHeight : bitmapWidth;
-        double shownHeight = diagonal ? bitmapWidth : bitmapHeight;
         double left = Math.Round(rect.X + cell.SpriteX);
-        double top = rect.Y + Math.Round((rect.Height - shownHeight) / 2);
-
-        if (!(frame.FlipHorizontal || frame.FlipVertical || diagonal))
-        {
-            context.DrawImage(bitmap, new Rect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height),
-                new Rect(left, top, bitmapWidth, bitmapHeight));
-            return;
-        }
-
-        // The same flip matrix the preview applies, turned about the middle of the sprite.
-        var (a, b, c, d) = FlipScaleCalculator.ComputeMatrix(frame.FlipHorizontal, frame.FlipVertical, diagonal);
-        var center = new Point(left + shownWidth / 2, top + shownHeight / 2);
-        var flip = Matrix.CreateTranslation(-center.X, -center.Y) * new Matrix(a, c, b, d, 0, 0) * Matrix.CreateTranslation(center.X, center.Y);
-        using (context.PushTransform(flip))
-        {
-            context.DrawImage(bitmap, new Rect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height),
-                new Rect(center.X - bitmapWidth / 2, center.Y - bitmapHeight / 2, bitmapWidth, bitmapHeight));
-        }
+        double top = rect.Y + Math.Round((rect.Height - bitmapHeight) / 2);
+        context.DrawImage(bitmap, new Rect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height),
+            new Rect(left, top, bitmapWidth, bitmapHeight));
     }
 
     private void DrawNumber(DrawingContext context, int number, Rect rect, IBrush brush)

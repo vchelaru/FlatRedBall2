@@ -1,6 +1,7 @@
 using AnimationEditor.Core.Utilities;
 using AnimationEditor.App.Services;
 using AnimationEditor.Core.CommandsAndState;
+using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Sequences;
 using AnimationEditor.Views.Controls;
@@ -594,6 +595,7 @@ public sealed class LibraryChipView : Border
     private bool _dragging;
     private ChipDragGhost? _ghost;
     private readonly ResolvedFrameColor[] _colors;
+    private readonly FrameScale[] _scales;
     private readonly Image _image = new() { Stretch = Stretch.None };
     private double _startedAt;
 
@@ -604,6 +606,7 @@ public sealed class LibraryChipView : Border
         _thumbnails = thumbnails;
         _library = library;
         _colors = EffectiveFrameColor.ResolveAll(chip.Chain.Frames);
+        _scales = KeyframeSampler.FrameStartScales(chip.Chain, chip.Unit);
 
         Width = 86;
         CornerRadius = new CornerRadius(5);
@@ -817,6 +820,6 @@ public sealed class LibraryChipView : Border
         FrameIndex = index;
         var frame = frames[index];
         _image.Source = _thumbnails?.GetFrameThumbnail(
-            _document.ResolveTexturePath(Chip.Source, frame), frame, _colors[index], ThumbWidth, ThumbHeight);
+            _document.ResolveTexturePath(Chip.Source, frame), frame, _colors[index], _scales[index], ThumbWidth, ThumbHeight);
     }
 }
