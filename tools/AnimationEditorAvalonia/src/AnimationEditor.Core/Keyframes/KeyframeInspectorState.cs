@@ -75,6 +75,18 @@ public static class KeyframeInspectorState
     }
 
     /// <summary>
+    /// The scale the inspector shows for <paramref name="frame"/>, same rule as <see cref="DisplayOffset"/>: its own when it
+    /// is a keyframe, else the value in effect at the start of the frame.
+    /// </summary>
+    public static (float X, float Y) DisplayScale(AnimationFrameSave frame, AnimationChainSave? chain, FrameLengthUnit unit)
+    {
+        if (chain is null || IsEffectivelyKeyframe(KeyframeGroup.Scale, frame, chain))
+            return (frame.ScaleX, frame.ScaleY);
+        var sample = KeyframeSampler.Sample(chain, unit, chain.Frames.IndexOf(frame), 0);
+        return (sample.ScaleX, sample.ScaleY);
+    }
+
+    /// <summary>
     /// The color channels the inspector shows for <paramref name="frame"/>: its own stored channels (so an
     /// omitted one stays blank) when it is a keyframe, else the value in effect at the start of the frame.
     /// </summary>
@@ -230,19 +242,27 @@ public static class KeyframeInspectorState
         return (null, allSame ? KeyframeCurvePicker.DescribeStored(first.Type, first.Easing) : "Mixed");
     }
 
-    internal static bool GetSkip(KeyframeGroup group, AnimationFrameSave frame) =>
-        group == KeyframeGroup.Offset ? frame.SkipOffsetKeyframe : frame.SkipColorKeyframe;
+    internal static bool GetSkip(KeyframeGroup group, AnimationFrameSave frame) => group switch
+    {
+        KeyframeGroup.Offset => frame.SkipOffsetKeyframe,
+        KeyframeGroup.Scale => frame.SkipScaleKeyframe,
+        _ => frame.SkipColorKeyframe,
+    };
 
     internal static void SetSkip(KeyframeGroup group, AnimationFrameSave frame, bool skip)
     {
         if (group == KeyframeGroup.Offset) frame.SkipOffsetKeyframe = skip;
+        else if (group == KeyframeGroup.Scale) frame.SkipScaleKeyframe = skip;
         else frame.SkipColorKeyframe = skip;
     }
 
-    internal static (string? Type, string? Easing) GetCurve(KeyframeGroup group, AnimationFrameSave frame) =>
-        group == KeyframeGroup.Offset
-            ? (frame.OffsetInterpolation, frame.OffsetEasing)
-            : (frame.ColorInterpolation, frame.ColorEasing);
+    /// <summary>The curve names <paramref name="frame"/> stores for <paramref name="group"/>.</summary>
+    public static (string? Type, string? Easing) GetCurve(KeyframeGroup group, AnimationFrameSave frame) => group switch
+    {
+        KeyframeGroup.Offset => (frame.OffsetInterpolation, frame.OffsetEasing),
+        KeyframeGroup.Scale => (frame.ScaleInterpolation, frame.ScaleEasing),
+        _ => (frame.ColorInterpolation, frame.ColorEasing),
+    };
 
     internal static void SetCurve(KeyframeGroup group, AnimationFrameSave frame, string? type, string? easing)
     {
@@ -250,6 +270,11 @@ public static class KeyframeInspectorState
         {
             frame.OffsetInterpolation = type;
             frame.OffsetEasing = easing;
+        }
+        else if (group == KeyframeGroup.Scale)
+        {
+            frame.ScaleInterpolation = type;
+            frame.ScaleEasing = easing;
         }
         else
         {

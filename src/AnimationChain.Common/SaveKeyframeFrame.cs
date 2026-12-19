@@ -22,6 +22,7 @@ public readonly struct SaveKeyframeFrame : IKeyframeFrame
         DurationSeconds = AnimationFrameSave.PlayedSeconds(frame.FrameLength, unit);
         OffsetCurve = KeyframeCurve.Parse(frame.OffsetInterpolation, frame.OffsetEasing);
         ColorCurve = KeyframeCurve.Parse(frame.ColorInterpolation, frame.ColorEasing);
+        ScaleCurve = KeyframeCurve.Parse(frame.ScaleInterpolation, frame.ScaleEasing);
         KeyframeShapes = frame.ShapesSave is { Shapes.Count: > 0 } shapes
             ? shapes.Shapes.OfType<ShapeSave>().Select(s => (IKeyframeShape)SaveKeyframeShape.Create(s)).ToArray()
             : Array.Empty<IKeyframeShape>();
@@ -72,6 +73,18 @@ public readonly struct SaveKeyframeFrame : IKeyframeFrame
 
     /// <inheritdoc/>
     public KeyframeCurve ColorCurve { get; }
+
+    /// <inheritdoc/>
+    public float ScaleX => _frame.ScaleX;
+
+    /// <inheritdoc/>
+    public float ScaleY => _frame.ScaleY;
+
+    /// <inheritdoc/>
+    public bool SkipScaleKeyframe => _frame.SkipScaleKeyframe;
+
+    /// <inheritdoc/>
+    public KeyframeCurve ScaleCurve { get; }
 
     /// <inheritdoc/>
     public IReadOnlyList<IKeyframeShape> KeyframeShapes { get; }

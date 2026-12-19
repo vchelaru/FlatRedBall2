@@ -54,6 +54,28 @@ public class AnimationPlayerTests
     }
 
     [Fact]
+    public void CurrentScale_LinearKeyframe_GlidesTowardNextFrame()
+    {
+        var list = MakeList(("Pulse", new[] { 1.0, 1.0 }));
+        var chain = list["Pulse"]!;
+        chain[0].ScaleCurve = KeyframeCurve.Parse("Linear", null);
+        chain[1].ScaleX = 3;
+        var player = new AnimationPlayer<TestFrame>(list);
+        player.Play("Pulse");
+
+        player.Update(TimeSpan.FromSeconds(0.5));
+
+        player.CurrentScale.X.ShouldBe(2f, 0.001f);
+        player.CurrentScale.Y.ShouldBe(1f);
+    }
+
+    [Fact]
+    public void CurrentScale_NothingPlaying_IsOne()
+    {
+        new AnimationPlayer<TestFrame>(MakeList(("Pulse", new[] { 1.0 }))).CurrentScale.ShouldBe((1f, 1f));
+    }
+
+    [Fact]
     public void CurrentColor_LinearKeyframe_GlidesTowardNextFrame()
     {
         var list = MakeList(("Fade", new[] { 1.0, 1.0 }));

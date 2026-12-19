@@ -9,7 +9,7 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
 {
     /// <summary>
     /// Captured values of every numeric field a bulk frame-edit operation can touch
-    /// (frame length, offsets, region, color, keyframe flags and curves). Used by <see cref="BulkFrameEditCommand"/>
+    /// (frame length, offsets, scale, region, color, keyframe flags and curves). Used by <see cref="BulkFrameEditCommand"/>
     /// to snapshot a frame before and after the operation.
     /// </summary>
     internal readonly record struct FrameFieldSnapshot(
@@ -22,7 +22,8 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         ColorOperation? ColorOperation,
         bool SkipOffsetKeyframe, bool SkipColorKeyframe,
         string? OffsetInterpolation, string? OffsetEasing,
-        string? ColorInterpolation, string? ColorEasing)
+        string? ColorInterpolation, string? ColorEasing,
+        float ScaleX, float ScaleY, bool SkipScaleKeyframe, string? ScaleInterpolation, string? ScaleEasing)
     {
         public static FrameFieldSnapshot Capture(AnimationFrameSave f) =>
             new(f, f.FrameLength, f.RelativeX, f.RelativeY,
@@ -30,7 +31,8 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
                 f.LeftCoordinate, f.RightCoordinate, f.TopCoordinate, f.BottomCoordinate,
                 f.Red, f.Green, f.Blue, f.Alpha, f.ColorOperation,
                 f.SkipOffsetKeyframe, f.SkipColorKeyframe,
-                f.OffsetInterpolation, f.OffsetEasing, f.ColorInterpolation, f.ColorEasing);
+                f.OffsetInterpolation, f.OffsetEasing, f.ColorInterpolation, f.ColorEasing,
+                f.ScaleX, f.ScaleY, f.SkipScaleKeyframe, f.ScaleInterpolation, f.ScaleEasing);
 
         public void RestoreToFrame()
         {
@@ -56,6 +58,11 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
             Frame.OffsetEasing        = OffsetEasing;
             Frame.ColorInterpolation  = ColorInterpolation;
             Frame.ColorEasing         = ColorEasing;
+            Frame.ScaleX              = ScaleX;
+            Frame.ScaleY              = ScaleY;
+            Frame.SkipScaleKeyframe   = SkipScaleKeyframe;
+            Frame.ScaleInterpolation  = ScaleInterpolation;
+            Frame.ScaleEasing         = ScaleEasing;
         }
     }
 

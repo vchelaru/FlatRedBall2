@@ -48,6 +48,16 @@ public class AnimationPlayer<TFrame> where TFrame : AnimationFrameBase
             : (0f, 0f);
 
     /// <summary>
+    /// The frame scale multipliers to draw at the current playback time, with keyframe interpolation applied. Equals
+    /// <see cref="CurrentFrame"/>'s own <c>ScaleX</c>/<c>ScaleY</c> unless the file stores a scale curve. (1, 1) when
+    /// nothing is playing.
+    /// </summary>
+    public (float X, float Y) CurrentScale =>
+        CurrentChain is { Count: > 0 } chain
+            ? KeyframeEvaluator.EvaluateScale(chain, GlidesAcrossLoop, FrameIndexIn(chain), ElapsedInCurrentFrame(chain))
+            : (1f, 1f);
+
+    /// <summary>
     /// The frame color channels to draw at the current playback time, with keyframe interpolation
     /// applied. Equals <see cref="CurrentFrame"/>'s own channels unless the file stores a color curve.
     /// All <c>null</c> when nothing is playing.

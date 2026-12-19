@@ -78,6 +78,16 @@ public class AnimationFrameSave
     public float RelativeY;
 
     /// <summary>
+    /// Horizontal scale multiplier for the frame's sprite, around the frame's center. 1 (the default, omitted from the
+    /// file) is unscaled; negative values mirror. Does not resize the frame's shapes, the same way the offset does not
+    /// move them. An FRB2 extension: Gum and FRB1 ignore it. Glides by <see cref="ScaleInterpolation"/>.
+    /// </summary>
+    public float ScaleX = 1f;
+
+    /// <summary>Vertical scale multiplier, around the frame's center. See <see cref="ScaleX"/>.</summary>
+    public float ScaleY = 1f;
+
+    /// <summary>
     /// Trimmed-atlas data (TexturePacker, Aseprite, libGDX): the untrimmed frame's width, in texels. Set all four of
     /// <see cref="OriginalWidth"/>, <see cref="OriginalHeight"/>, <see cref="TrimX"/> and <see cref="TrimY"/> together or
     /// none: a partial set is ignored by readers. <c>null</c> (omitted from the file) means the frame is not trimmed.
@@ -143,6 +153,13 @@ public class AnimationFrameSave
     public bool SkipColorKeyframe;
 
     /// <summary>
+    /// When <c>true</c>, this frame is not a <b>scale keyframe</b>: its own <see cref="ScaleX"/>/<see cref="ScaleY"/>
+    /// and <see cref="ScaleInterpolation"/> are ignored, as <see cref="SkipOffsetKeyframe"/> does for the offset.
+    /// Written only when <c>true</c>.
+    /// </summary>
+    public bool SkipScaleKeyframe;
+
+    /// <summary>
     /// How the offset gets from this keyframe to the next: an <c>InterpolationType</c> name from
     /// <c>FlatRedBall.InterpolationCore</c> (<c>Linear</c>, <c>Quadratic</c>, <c>Cubic</c>, <c>Back</c>,
     /// <c>Bounce</c>, <c>Elastic</c>, ...). <c>null</c> (omitted from the file) or <c>Instant</c> means snap,
@@ -163,6 +180,12 @@ public class AnimationFrameSave
 
     /// <summary>Easing for <see cref="ColorInterpolation"/>. Same rules as <see cref="OffsetEasing"/>.</summary>
     public string? ColorEasing;
+
+    /// <summary>The curve from this keyframe's scale to the next scale keyframe's. Same rules as <see cref="OffsetInterpolation"/>.</summary>
+    public string? ScaleInterpolation;
+
+    /// <summary>Easing for <see cref="ScaleInterpolation"/>. Same rules as <see cref="OffsetEasing"/>.</summary>
+    public string? ScaleEasing;
 
     /// <summary>Per-frame shape definitions. Empty by default.</summary>
     public ShapesSave? ShapesSave;

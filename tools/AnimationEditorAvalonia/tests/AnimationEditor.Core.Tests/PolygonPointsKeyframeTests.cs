@@ -392,10 +392,10 @@ public class PolygonPointsKeyframeTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { polys[1] }, Widths);
 
-        Assert.Equal("P Offset", plan.FirstLabel);
-        Assert.Equal("P Points", plan.SecondLabel);
-        Assert.NotNull(plan.First);
-        Assert.Equal(new double[] { 0, 20, 50 }, plan.Second!.KeyframeXs);
+        Assert.Equal("P Offset", plan.LabelAt(0));
+        Assert.Equal("P Points", plan.LabelAt(1));
+        Assert.NotNull(plan.LaneAt(0));
+        Assert.Equal(new double[] { 0, 20, 50 }, plan.LaneAt(1)!.KeyframeXs);
     }
 
     [Fact]
@@ -413,8 +413,8 @@ public class PolygonPointsKeyframeTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { rects[1] }, Widths);
 
-        Assert.Equal("R Offset", plan.FirstLabel);
-        Assert.Equal("R Size", plan.SecondLabel);
+        Assert.Equal("R Offset", plan.LabelAt(0));
+        Assert.Equal("R Size", plan.LabelAt(1));
     }
 
     [Fact]

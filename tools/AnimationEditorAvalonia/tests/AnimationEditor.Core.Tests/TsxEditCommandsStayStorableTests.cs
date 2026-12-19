@@ -173,6 +173,7 @@ public class TsxEditCommandsStayStorableTests : IDisposable
         Row(nameof(IAppCommands.SetChainsReverse), c => c.AppCommands.SetChainsReverse([First(c)], true)),
 
         Row(nameof(IAppCommands.SetFrameRelative), c => c.AppCommands.SetFrameRelative(Frames(c), 3, 4)),
+        Row(nameof(IAppCommands.SetFrameScale), c => c.AppCommands.SetFrameScale(Frames(c), 2, 3)),
         Row(nameof(IAppCommands.AdjustOffsetsJustifyBottom), c => c.AppCommands.AdjustOffsetsJustifyBottom(First(c))),
         Row(nameof(IAppCommands.AdjustOffsetsAdjustAll), c => c.AppCommands.AdjustOffsetsAdjustAll(First(c), 3f, 4f, relative: true)),
 

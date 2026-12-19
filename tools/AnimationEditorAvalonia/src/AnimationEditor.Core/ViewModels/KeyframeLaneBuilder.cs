@@ -209,13 +209,16 @@ public static class KeyframeLaneBuilder
     // Whether any keyframe's value differs from the previous keyframe's, compared on effective values.
     private static bool ValuesDiffer(AnimationChainSave chain, KeyframeGroup group, IReadOnlyList<int> keyframes)
     {
-        if (group == KeyframeGroup.Offset)
+        if (group != KeyframeGroup.Color)
         {
             for (int k = 1; k < keyframes.Count; k++)
             {
                 var prev = chain.Frames[keyframes[k - 1]];
                 var next = chain.Frames[keyframes[k]];
-                if (prev.RelativeX != next.RelativeX || prev.RelativeY != next.RelativeY) return true;
+                bool differs = group == KeyframeGroup.Offset
+                    ? prev.RelativeX != next.RelativeX || prev.RelativeY != next.RelativeY
+                    : prev.ScaleX != next.ScaleX || prev.ScaleY != next.ScaleY;
+                if (differs) return true;
             }
             return false;
         }

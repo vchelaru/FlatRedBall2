@@ -31,10 +31,22 @@ public class TimelineLanePlanTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[0], Widths);
 
-        Assert.NotNull(plan.First);
-        Assert.NotNull(plan.Second);
-        Assert.Equal("Offset", plan.FirstLabel);
-        Assert.Equal("Color", plan.SecondLabel);
+        Assert.NotNull(plan.LaneAt(0));
+        Assert.NotNull(plan.LaneAt(1));
+        Assert.Equal("Offset", plan.LabelAt(0));
+        Assert.Equal("Color", plan.LabelAt(1));
+    }
+
+    [Fact]
+    public void NoShapeSelected_EveryKeyframeGroupGetsItsOwnLane_IncludingScale()
+    {
+        var (chain, _) = Chain();
+        chain.Frames[1].ScaleX = 2;
+
+        var plan = TimelineLanePlanner.Build(chain, new object[0], Widths);
+
+        Assert.Equal(new[] { "Offset", "Color", "Scale" }, plan.Rows.Select(r => r.Label));
+        Assert.Equal(new double[] { 0, 20, 50 }, plan.Rows[2].Lane!.KeyframeXs);
     }
 
     [Fact]
@@ -44,10 +56,10 @@ public class TimelineLanePlanTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { rects[1] }, Widths);
 
-        Assert.Equal("Hit Offset", plan.FirstLabel);
-        Assert.Equal("Hit Size", plan.SecondLabel);
-        Assert.Equal(new double[] { 0, 20, 50 }, plan.First!.KeyframeXs);
-        Assert.Equal(new double[] { 0, 20, 50 }, plan.Second!.KeyframeXs);
+        Assert.Equal("Hit Offset", plan.LabelAt(0));
+        Assert.Equal("Hit Size", plan.LabelAt(1));
+        Assert.Equal(new double[] { 0, 20, 50 }, plan.LaneAt(0)!.KeyframeXs);
+        Assert.Equal(new double[] { 0, 20, 50 }, plan.LaneAt(1)!.KeyframeXs);
     }
 
     [Fact]
@@ -58,8 +70,8 @@ public class TimelineLanePlanTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { rects[0] }, Widths);
 
-        Assert.NotNull(plan.First);
-        Assert.Null(plan.Second);
+        Assert.NotNull(plan.LaneAt(0));
+        Assert.Null(plan.LaneAt(1));
     }
 
     [Fact]
@@ -70,8 +82,8 @@ public class TimelineLanePlanTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { rects[0] }, Widths);
 
-        Assert.Null(plan.First);
-        Assert.Null(plan.Second);
+        Assert.Null(plan.LaneAt(0));
+        Assert.Null(plan.LaneAt(1));
     }
 
     [Fact]
@@ -82,8 +94,8 @@ public class TimelineLanePlanTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { rects[0] }, Widths);
 
-        Assert.Null(plan.First);
-        Assert.Null(plan.Second);
+        Assert.Null(plan.LaneAt(0));
+        Assert.Null(plan.LaneAt(1));
     }
 
     [Fact]
@@ -100,9 +112,9 @@ public class TimelineLanePlanTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { polys[0] }, Widths);
 
-        Assert.NotNull(plan.First);
-        Assert.Equal("P Offset", plan.FirstLabel);
-        Assert.Null(plan.Second);
+        Assert.NotNull(plan.LaneAt(0));
+        Assert.Equal("P Offset", plan.LabelAt(0));
+        Assert.Null(plan.LaneAt(1));
     }
 
     [Fact]
@@ -112,8 +124,8 @@ public class TimelineLanePlanTests
 
         var plan = TimelineLanePlanner.Build(chain, new object[] { rects[0], rects[1] }, Widths);
 
-        Assert.Null(plan.First);
-        Assert.Null(plan.Second);
+        Assert.Null(plan.LaneAt(0));
+        Assert.Null(plan.LaneAt(1));
     }
 
     [Fact]
@@ -121,7 +133,7 @@ public class TimelineLanePlanTests
     {
         var plan = TimelineLanePlanner.Build(null, new object[0], Widths);
 
-        Assert.Null(plan.First);
-        Assert.Null(plan.Second);
+        Assert.Null(plan.LaneAt(0));
+        Assert.Null(plan.LaneAt(1));
     }
 }

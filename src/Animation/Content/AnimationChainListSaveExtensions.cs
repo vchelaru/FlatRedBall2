@@ -81,6 +81,10 @@ public static class AnimationChainListSaveExtensions
                     SkipColorKeyframe = frameSave.SkipColorKeyframe,
                     OffsetCurve = KeyframeCurve.Parse(frameSave.OffsetInterpolation, frameSave.OffsetEasing),
                     ColorCurve = KeyframeCurve.Parse(frameSave.ColorInterpolation, frameSave.ColorEasing),
+                    ScaleX = frameSave.ScaleX,
+                    ScaleY = frameSave.ScaleY,
+                    SkipScaleKeyframe = frameSave.SkipScaleKeyframe,
+                    ScaleCurve = KeyframeCurve.Parse(frameSave.ScaleInterpolation, frameSave.ScaleEasing),
                 };
 
                 frame.Texture = loadTexture(frameSave);

@@ -107,7 +107,7 @@ public static class FrameDetailEdit
         return Ok(Address(chain, frame));
     }
 
-    /// <summary>Sets the curve from a frame's offset or color keyframe to the next one. The frame must be a keyframe of that group.</summary>
+    /// <summary>Sets the curve from a frame's offset, scale or color keyframe to the next one. The frame must be a keyframe of that group.</summary>
     public static EditResult SetFrameKeyframeCurve(
         IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, KeyframeGroup group, KeyframeCurveChoice curve)
     {
@@ -117,9 +117,7 @@ public static class FrameDetailEdit
             return Fail(EditErrorCode.Refused,
                 $"{Address(chain, frame)} is not a {Word(group)} keyframe, so it has no curve; turn the keyframe on first (set-frame-keyframe).");
 
-        var (type, easing) = group == KeyframeGroup.Offset
-            ? (frame.OffsetInterpolation, frame.OffsetEasing)
-            : (frame.ColorInterpolation, frame.ColorEasing);
+        var (type, easing) = KeyframeInspectorState.GetCurve(group, frame);
         if (KeyframeCurvePicker.FromStored(type, easing) == curve) return Ok();
 
         commands.SetFrameKeyframeCurve([frame], group, curve);

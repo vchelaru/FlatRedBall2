@@ -49,6 +49,28 @@ public class GifRendererTests : IDisposable
     }
 
     [Fact]
+    public void Render_FrameScale_GrowsTheSpriteAroundItsCenter()
+    {
+        // A 1px red sprite at scale 1, then scaled 3x: the canvas fits the 3x3 frame and the small frame sits in its middle.
+        WriteRow(_folder, "sheet.png", SKColors.Red);
+        var chain = new AnimationChainSave { Name = "Pulse", Loop = true };
+        chain.Frames.Add(Frame("sheet.png", 0f, 1f));
+        var big = Frame("sheet.png", 0f, 1f);
+        big.ScaleX = 3;
+        big.ScaleY = 3;
+        chain.Frames.Add(big);
+
+        byte[] gif = Render(new[] { new ExportSourceChain(chain, AnimationEditor.Core.Utilities.FrameLengthUnit.Seconds) }, Solid());
+
+        using var codec = Open(gif);
+        Assert.Equal((3, 3), (codec.Info.Width, codec.Info.Height));
+        Assert.Equal(SKColors.White, PixelAt(gif, 0, 0, 0));
+        Assert.Equal(SKColors.Red, PixelAt(gif, 0, 1, 1));
+        Assert.Equal(SKColors.Red, PixelAt(gif, 1, 0, 0));
+        Assert.Equal(SKColors.Red, PixelAt(gif, 1, 2, 2));
+    }
+
+    [Fact]
     public void Render_FrameOffsets_WidenTheCanvasToHoldEveryPosition()
     {
         WriteRow(_folder, "sheet.png", SKColors.Red);

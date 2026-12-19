@@ -135,6 +135,21 @@ public class ExportTimelinePlannerTests
     }
 
     [Fact]
+    public void Plan_StoredLinearScaleCurve_GlidesTheScaleAcrossEachFrame()
+    {
+        // 0.1s at 50fps is 5 steps from scale 1 toward 2: 1, 1.2, 1.4, 1.6, 1.8, then 2.
+        var pulse = Chain("Pulse", loop: false, (0.1f, 0f), (0.1f, 0f));
+        pulse.Frames[0].ScaleInterpolation = "Linear";
+        pulse.Frames[1].ScaleX = 2;
+        pulse.Frames[1].ScaleY = 2;
+
+        var timeline = PlanGif(50, new ExportSourceChain(pulse, AnimationEditor.Core.Utilities.FrameLengthUnit.Seconds));
+
+        timeline.Take(5).Select(f => MathF.Round(f.Layers[0].ScaleX, 3)).ShouldBe(new[] { 1f, 1.2f, 1.4f, 1.6f, 1.8f });
+        timeline[5].Layers[0].ScaleY.ShouldBe(2f, tolerance: 1e-3f);
+    }
+
+    [Fact]
     public void Plan_FromLayersAt_ALayerJoiningIsANewFrame_EvenWhenTheOthersAreUnchanged()
     {
         var walk = Chain("Walk", loop: true, (1f, 0f));

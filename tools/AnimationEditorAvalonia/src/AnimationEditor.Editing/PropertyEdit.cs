@@ -174,6 +174,20 @@ public static class PropertyEdit
         return (frame.RelativeX, frame.RelativeY) == before ? Ok() : Ok(Address(chain, frame));
     }
 
+    /// <summary>Sets a frame's scale (around its center); a null axis is left as it is, and at least one must be given.</summary>
+    public static EditResult SetFrameScale(IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, float? x, float? y)
+    {
+        var check = CheckFrame(chain, frame);
+        if (check is not null) return check;
+        if (x is null && y is null) return Fail(EditErrorCode.InvalidValue, "A scale needs x, y or both.");
+        if ((x is { } nx && !NumberFields.InRange(nx)) || (y is { } ny && !NumberFields.InRange(ny)))
+            return Fail(EditErrorCode.InvalidValue, $"A scale is out of range: valid values are {NumberFields.RangeText}.");
+
+        var before = (frame.ScaleX, frame.ScaleY);
+        commands.SetFrameScale([frame], Edit(x), Edit(y));
+        return (frame.ScaleX, frame.ScaleY) == before ? Ok() : Ok(Address(chain, frame));
+    }
+
     /// <summary>Sets color channels (R/G/B -255..255, alpha 0..255) and/or the color operation; unset parts are left alone.</summary>
     public static EditResult SetFrameColor(IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FrameColorEdit edit)
     {

@@ -49,6 +49,18 @@ public interface IKeyframeFrame
     /// <summary>The curve from this frame's color to the next color keyframe's.</summary>
     KeyframeCurve ColorCurve { get; }
 
+    /// <summary>The frame's own horizontal scale multiplier (1 is unscaled). Ignored when <see cref="SkipScaleKeyframe"/> is set.</summary>
+    float ScaleX { get; }
+
+    /// <summary>The frame's own vertical scale multiplier (1 is unscaled). Ignored when <see cref="SkipScaleKeyframe"/> is set.</summary>
+    float ScaleY { get; }
+
+    /// <summary>When <c>true</c> the frame is not a scale keyframe: its own scale and curve are ignored.</summary>
+    bool SkipScaleKeyframe { get; }
+
+    /// <summary>The curve from this frame's scale to the next scale keyframe's.</summary>
+    KeyframeCurve ScaleCurve { get; }
+
     /// <summary>The frame's shapes, for shape keyframe interpolation. Empty when it has none.</summary>
     IReadOnlyList<IKeyframeShape> KeyframeShapes { get; }
 }
@@ -59,7 +71,7 @@ public readonly record struct KeyframeColor(int? Red, int? Green, int? Blue, int
 /// <summary>
 /// Evaluates per-frame keyframe interpolation (#1478). Every frame is a keyframe unless it opts out
 /// per group; a keyframe's curve runs to the next keyframe of the same group, spanning the summed
-/// frame lengths in between. Groups (Offset: <c>RelativeX/Y</c>; Color: red/green/blue/alpha) are
+/// frame lengths in between. Groups (Offset: <c>RelativeX/Y</c>; Scale: <c>ScaleX/Y</c>; Color: red/green/blue/alpha) are
 /// independent. The first frame is always a keyframe; a non-looping chain's last keyframe holds; a
 /// looping chain's last keyframe glides back to the first. With the default (snap) curve the result is
 /// exactly the frame's own value, so files without interpolation evaluate as they always did.
@@ -85,6 +97,10 @@ public static class KeyframeEvaluator
     public static KeyframeColor EvaluateColor(AnimationChainSave chain, int frameIndex, double elapsedInFrame, TimeMeasurementUnit unit = TimeMeasurementUnit.Second)
         => EvaluateColor(SaveKeyframeFrame.Create(chain, unit), GlidesAcrossLoop(chain), frameIndex, elapsedInFrame);
 
+    /// <summary>The scale multipliers to display, same contract as <see cref="EvaluateOffset(AnimationChainSave, int, double, TimeMeasurementUnit)"/>.</summary>
+    public static (float X, float Y) EvaluateScale(AnimationChainSave chain, int frameIndex, double elapsedInFrame, TimeMeasurementUnit unit = TimeMeasurementUnit.Second)
+        => EvaluateScale(SaveKeyframeFrame.Create(chain, unit), GlidesAcrossLoop(chain), frameIndex, elapsedInFrame);
+
     /// <summary>
     /// The offset to display <paramref name="elapsedInFrame"/> into frame <paramref name="frameIndex"/>.
     /// An empty list yields (0, 0); an out-of-range index clamps. Back curves (Anticipate, Overshoot)
@@ -107,6 +123,29 @@ public static class KeyframeEvaluator
         float eased = from.OffsetCurve.Evaluate(t);
         var to = frames[end];
         return (Lerp(from.RelativeX, to.RelativeX, eased), Lerp(from.RelativeY, to.RelativeY, eased));
+    }
+
+    /// <summary>
+    /// The scale multipliers to display, same contract as
+    /// <see cref="EvaluateOffset{TFrame}(IReadOnlyList{TFrame}, bool, int, double)"/> over the scale group. An empty
+    /// list yields (1, 1). Back curves can swing past the endpoints, below zero included.
+    /// </summary>
+    public static (float X, float Y) EvaluateScale<TFrame>(
+        IReadOnlyList<TFrame> frames, bool loop, int frameIndex, double elapsedInFrame)
+        where TFrame : IKeyframeFrame
+    {
+        if (frames.Count == 0) return (1f, 1f);
+        frameIndex = Math.Clamp(frameIndex, 0, frames.Count - 1);
+
+        FindSegment(frames, loop, frameIndex, elapsedInFrame, static f => f.SkipScaleKeyframe,
+            out int start, out int end, out float t);
+
+        var from = frames[start];
+        if (end < 0 || from.ScaleCurve.IsSnap) return (from.ScaleX, from.ScaleY);
+
+        float eased = from.ScaleCurve.Evaluate(t);
+        var to = frames[end];
+        return (Lerp(from.ScaleX, to.ScaleX, eased), Lerp(from.ScaleY, to.ScaleY, eased));
     }
 
     /// <summary>

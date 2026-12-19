@@ -3756,7 +3756,8 @@ public partial class MainWindow : Window
         // The keyframe lanes sit outside the cells' ScrollViewer so they must follow its scroll (#1478).
         TimelineScroll.ScrollChanged += (_, _) =>
         {
-            FirstLane.ScrollOffset = SecondLane.ScrollOffset = TimelineScroll.Offset.X;
+            foreach (var lane in KeyframeLanes.Children.OfType<KeyframeLaneControl>())
+                lane.ScrollOffset = TimelineScroll.Offset.X;
         };
         GroupTimelineTracks.ItemsSource = _groupTimelineTracks;
 
@@ -5536,25 +5537,52 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Shows the two keyframe lanes of <paramref name="plan"/> (null hides one): the Sprite's Offset and Color, or a
-    /// selected shape's Offset and Size (#1489). For the single-chain strip it sizes the dock to the cells plus the
-    /// visible lanes, so a chain with no keyframes keeps the original strip height (#1478). The group timeline
-    /// passes <paramref name="groupActive"/> and keeps its own height.
+    /// Shows the keyframe lanes of <paramref name="plan"/>, one row per keyframe group (a null lane hides its row): the
+    /// Sprite's groups, or a selected shape's (#1489). The rows are rebuilt only when the plan's keys change, so a
+    /// lane control survives refreshes of the same selection kind; an empty plan hides the rows it has. For the
+    /// single-chain strip it sizes the dock to the cells plus the visible lanes, so a chain with no keyframes keeps the
+    /// original strip height (#1478). The group timeline passes <paramref name="groupActive"/> and keeps its own height.
     /// </summary>
     private void SetKeyframeLanes(TimelineLanePlan plan, bool groupActive)
     {
-        FirstLane.Lane = plan.First;
-        SecondLane.Lane = plan.Second;
-        FirstLane.IsVisible = FirstLaneLabel.IsVisible = plan.First is not null;
-        SecondLane.IsVisible = SecondLaneLabel.IsVisible = plan.Second is not null;
-        FirstLaneLabel.Text = plan.FirstLabel;
-        SecondLaneLabel.Text = plan.SecondLabel;
-        ToolTip.SetTip(FirstLaneLabel, plan.FirstLabel);
-        ToolTip.SetTip(SecondLaneLabel, plan.SecondLabel);
+        var keys = plan.Rows.Select(r => r.Key).ToList();
+        if (keys.Count > 0 && !keys.SequenceEqual(_keyframeLaneKeys))
+        {
+            KeyframeLaneLabels.Children.Clear();
+            KeyframeLanes.Children.Clear();
+            foreach (string key in keys)
+            {
+                // MaxWidth is the transport row's width: this column is Auto-sized, so a long shape name (#1489)
+                // must trim rather than push the strip right.
+                var label = new TextBlock
+                {
+                    Name = key + "LaneLabel", Height = KeyframeLaneBuilder.LaneHeight, MaxWidth = 168,
+                    FontSize = 9, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                };
+                label.Bind(TextBlock.ForegroundProperty, label.GetResourceObservable("InkDim"));
+                KeyframeLaneLabels.Children.Add(label);
+                KeyframeLanes.Children.Add(new KeyframeLaneControl { Name = key + "Lane", ScrollOffset = TimelineScroll.Offset.X });
+            }
+            _keyframeLaneKeys = keys;
+        }
+
+        for (int i = 0; i < KeyframeLanes.Children.Count; i++)
+        {
+            var lane = (KeyframeLaneControl)KeyframeLanes.Children[i];
+            var label = (TextBlock)KeyframeLaneLabels.Children[i];
+            var row = i < plan.Rows.Count ? plan.Rows[i] : null;
+            lane.Lane = row?.Lane;
+            lane.IsVisible = label.IsVisible = row?.Lane is not null;
+            label.Text = row?.Label ?? "";
+            ToolTip.SetTip(label, label.Text);
+        }
         if (groupActive) return;
-        int lanes = (plan.First is null ? 0 : 1) + (plan.Second is null ? 0 : 1);
-        ApplyTimelineDockHeight(SingleTimelineAreaHeight + lanes * KeyframeLaneBuilder.LaneHeight);
+        ApplyTimelineDockHeight(SingleTimelineAreaHeight + plan.VisibleCount * KeyframeLaneBuilder.LaneHeight);
     }
+
+    // The keys of the lane rows now built, see SetKeyframeLanes.
+    private List<string> _keyframeLaneKeys = new();
 
     private void RebuildTimelineStripCells(AnimationChainSave? chain)
     {
@@ -6074,6 +6102,9 @@ public partial class MainWindow : Window
         CommitLive(ApplyFrameOffset, PropFrameOffsetX, PropFrameOffsetY);
         PropFrameOffsetKeyframe.KeyframeToggled += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Offset, isKeyframe);
         PropFrameOffsetKeyframe.CurveChosen     += curve => ApplyKeyframeCurve(KeyframeGroup.Offset, curve);
+        CommitLive(ApplyFrameScale, PropFrameScaleX, PropFrameScaleY);
+        PropFrameScaleKeyframe.KeyframeToggled += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Scale, isKeyframe);
+        PropFrameScaleKeyframe.CurveChosen     += curve => ApplyKeyframeCurve(KeyframeGroup.Scale, curve);
         PropFrameColorKeyframe.KeyframeToggled     += isKeyframe => ApplyKeyframeToggled(KeyframeGroup.Color, isKeyframe);
         PropFrameColorKeyframe.CurveChosen         += curve => ApplyKeyframeCurve(KeyframeGroup.Color, curve);
         WireShapeKeyframe(PropRectOffsetKeyframe, ShapeKeyframeGroup.Offset, () => InspectorShapes(_selectedState.SelectedRectangles));
@@ -6685,6 +6716,13 @@ public partial class MainWindow : Window
                 SetValueOrMixed(PropFrameOffsetY, offsets.Select(o => NumericEdit.ToDecimal(o.Y)).ToList());
                 SetComputedLook(offsetState.FieldsEditable, PropFrameOffsetX, PropFrameOffsetY);
 
+                var scaleState = KeyframeInspectorState.For(KeyframeGroup.Scale, frames, _objectFinder.GetAnimationChainContaining);
+                PropFrameScaleKeyframe.Show(scaleState);
+                var scales = frames.Select(f => KeyframeInspectorState.DisplayScale(f, _objectFinder.GetAnimationChainContaining(f), CurrentFrameLengthUnit)).ToList();
+                SetValueOrMixed(PropFrameScaleX, scales.Select(s => NumericEdit.ToDecimal(s.X)).ToList());
+                SetValueOrMixed(PropFrameScaleY, scales.Select(s => NumericEdit.ToDecimal(s.Y)).ToList());
+                SetComputedLook(scaleState.FieldsEditable, PropFrameScaleX, PropFrameScaleY);
+
                 var colorState = KeyframeInspectorState.For(KeyframeGroup.Color, frames, _objectFinder.GetAnimationChainContaining);
                 PropFrameColorKeyframe.Show(colorState);
                 var colors = InspectorColors(frames);
@@ -7209,6 +7247,17 @@ public partial class MainWindow : Window
         NumericEdit? relY = EditOf(PropFrameOffsetY);
         if (relX is null && relY is null) return;
         _appCommands.SetFrameRelative(frames, relX, relY);
+    }
+
+    private void ApplyFrameScale()
+    {
+        if (_suppressPropRefresh) return;
+        var frames = InspectorKeyframeFrames(KeyframeGroup.Scale);
+        if (frames.Count == 0) return;
+        NumericEdit? scaleX = EditOf(PropFrameScaleX);
+        NumericEdit? scaleY = EditOf(PropFrameScaleY);
+        if (scaleX is null && scaleY is null) return;
+        _appCommands.SetFrameScale(frames, scaleX, scaleY);
     }
 
     private void ApplyFrameColor()

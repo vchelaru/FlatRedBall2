@@ -3,8 +3,8 @@ using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.Keyframes;
 
-/// <summary>The offset and resolved color to display at one instant of a chain's playback.</summary>
-public readonly record struct KeyframeSample(float OffsetX, float OffsetY, ResolvedFrameColor Color);
+/// <summary>The offset, resolved color and scale (around the frame's center) to display at one instant of a chain's playback.</summary>
+public readonly record struct KeyframeSample(float OffsetX, float OffsetY, ResolvedFrameColor Color, float ScaleX = 1f, float ScaleY = 1f);
 
 /// <summary>
 /// Samples a chain the way the runtime plays it: the curves stored on each frame glide offset and
@@ -15,19 +15,20 @@ public static class KeyframeSampler
 {
     /// <summary>
     /// The offset and color <paramref name="elapsedInFrame"/> seconds into frame <paramref name="frameIndex"/>
-    /// (clamped to the chain). A missing or empty chain yields zero and unset color. The color operation is
-    /// the frame's resolved one; it never glides.
+    /// (clamped to the chain). A missing or empty chain yields zero offset, unset color and scale 1. The color
+    /// operation is the frame's resolved one; it never glides.
     /// </summary>
     public static KeyframeSample Sample(AnimationChainSave? chain, FrameLengthUnit unit, int frameIndex, double elapsedInFrame)
     {
-        if (chain is null || chain.Frames.Count == 0) return default;
+        if (chain is null || chain.Frames.Count == 0) return new KeyframeSample(0f, 0f, default);
         frameIndex = Math.Clamp(frameIndex, 0, chain.Frames.Count - 1);
 
         var frames = SaveKeyframeFrame.Create(chain, unit.Unit);
         bool wraps = PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong);
         var (x, y) = KeyframeEvaluator.EvaluateOffset(frames, wraps, frameIndex, elapsedInFrame);
         var c = KeyframeEvaluator.EvaluateColor(frames, wraps, frameIndex, elapsedInFrame);
-        return new KeyframeSample(x, y, new ResolvedFrameColor(c.Red, c.Green, c.Blue, c.Alpha, frames[frameIndex].ColorOperation));
+        var (scaleX, scaleY) = KeyframeEvaluator.EvaluateScale(frames, wraps, frameIndex, elapsedInFrame);
+        return new KeyframeSample(x, y, new ResolvedFrameColor(c.Red, c.Green, c.Blue, c.Alpha, frames[frameIndex].ColorOperation), scaleX, scaleY);
     }
 
     /// <summary>
@@ -55,6 +56,7 @@ public static class KeyframeSampler
         {
             if (!KeyframeCurve.Parse(frame.OffsetInterpolation, frame.OffsetEasing).IsSnap) return true;
             if (!KeyframeCurve.Parse(frame.ColorInterpolation, frame.ColorEasing).IsSnap) return true;
+            if (!KeyframeCurve.Parse(frame.ScaleInterpolation, frame.ScaleEasing).IsSnap) return true;
             if (frame.ShapesSave is null) continue;
             foreach (var shape in frame.ShapesSave.Shapes.OfType<ShapeSave>())
             {

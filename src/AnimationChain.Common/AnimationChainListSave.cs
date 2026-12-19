@@ -285,7 +285,7 @@ public class AnimationChainListSave
     /// FRB1's typed lists, and per-shape Z/Alpha/Red/Green/Blue preserved verbatim (see
     /// <see cref="Frb1ShapeData"/>). Opening and re-saving an unedited file is a no-op diff.
     /// Frame defaults are omitted to keep diffs small: <c>FlipHorizontal</c>/<c>FlipVertical</c>/
-    /// <c>FlipDiagonal</c> are written only when <c>true</c>; <c>RelativeX</c>/<c>RelativeY</c> only when non-zero.
+    /// <c>FlipDiagonal</c> are written only when <c>true</c>; <c>RelativeX</c>/<c>RelativeY</c> only when non-zero; <c>ScaleX</c>/<c>ScaleY</c> only when not 1.
     /// The <c>&lt;ShapeCollectionSave&gt;</c> wrapper is written only when a frame's
     /// <see cref="AnimationFrameSave.ShapesSave"/> is non-null, mirroring whether the source frame
     /// had one (some FRB1 files omit it for shapeless frames, others write an empty one).
@@ -449,6 +449,8 @@ public class AnimationChainListSave
         if (frame.FlipDiagonal) obj["flipDiagonal"] = true;
         if (frame.RelativeX != 0f) obj["relativeX"] = frame.RelativeX;
         if (frame.RelativeY != 0f) obj["relativeY"] = frame.RelativeY;
+        if (frame.ScaleX != 1f) obj["scaleX"] = frame.ScaleX;
+        if (frame.ScaleY != 1f) obj["scaleY"] = frame.ScaleY;
         if (frame.OriginalWidth.HasValue) obj["originalWidth"] = frame.OriginalWidth.Value;
         if (frame.OriginalHeight.HasValue) obj["originalHeight"] = frame.OriginalHeight.Value;
         if (frame.TrimX.HasValue) obj["trimX"] = frame.TrimX.Value;
@@ -464,6 +466,9 @@ public class AnimationChainListSave
         if (frame.OffsetEasing != null) obj["offsetEasing"] = frame.OffsetEasing;
         if (frame.ColorInterpolation != null) obj["colorInterpolation"] = frame.ColorInterpolation;
         if (frame.ColorEasing != null) obj["colorEasing"] = frame.ColorEasing;
+        if (frame.SkipScaleKeyframe) obj["skipScaleKeyframe"] = true;
+        if (frame.ScaleInterpolation != null) obj["scaleInterpolation"] = frame.ScaleInterpolation;
+        if (frame.ScaleEasing != null) obj["scaleEasing"] = frame.ScaleEasing;
         if (frame.ShapesSave is { } shapes) obj["shapes"] = WriteShapesJson(shapes);
         if (frame.Events.Count > 0)
         {
@@ -606,6 +611,9 @@ public class AnimationChainListSave
         el.Add(new XElement("BottomCoordinate", FloatStr(frame.BottomCoordinate)));
         if (frame.RelativeX != 0f) el.Add(new XElement("RelativeX", FloatStr(frame.RelativeX)));
         if (frame.RelativeY != 0f) el.Add(new XElement("RelativeY", FloatStr(frame.RelativeY)));
+        // Frame scale (#2314), an FRB2 extension: written only when not 1, so existing files stay byte-identical.
+        if (frame.ScaleX != 1f) el.Add(new XElement("ScaleX", FloatStr(frame.ScaleX)));
+        if (frame.ScaleY != 1f) el.Add(new XElement("ScaleY", FloatStr(frame.ScaleY)));
 
         // Trimmed-atlas data (#2266), an FRB2 extension: written only when set, so existing files stay byte-identical.
         if (frame.OriginalWidth.HasValue) el.Add(new XElement("OriginalWidth", frame.OriginalWidth.Value));
@@ -630,6 +638,9 @@ public class AnimationChainListSave
         el.Add(frame.EmptyText.Write("OffsetEasing", frame.OffsetEasing));
         el.Add(frame.EmptyText.Write("ColorInterpolation", frame.ColorInterpolation));
         el.Add(frame.EmptyText.Write("ColorEasing", frame.ColorEasing));
+        if (frame.SkipScaleKeyframe) el.Add(new XElement("SkipScaleKeyframe", "true"));
+        el.Add(frame.EmptyText.Write("ScaleInterpolation", frame.ScaleInterpolation));
+        el.Add(frame.EmptyText.Write("ScaleEasing", frame.ScaleEasing));
 
         // Preserve wrapper presence so every FRB1 file round-trips byte-identical: the loader sets
         // ShapesSave non-null iff the frame had a <ShapeCollectionSave> element. Some FRB1 files
@@ -851,6 +862,8 @@ public class AnimationChainListSave
         frame.FlipDiagonal = BoolEl(el, "FlipDiagonal");
         frame.RelativeX = FloatEl(el, "RelativeX");
         frame.RelativeY = FloatEl(el, "RelativeY");
+        frame.ScaleX = FloatEl(el, "ScaleX", 1f);
+        frame.ScaleY = FloatEl(el, "ScaleY", 1f);
         frame.OriginalWidth = IntElNullable(el, "OriginalWidth");
         frame.OriginalHeight = IntElNullable(el, "OriginalHeight");
         frame.TrimX = IntElNullable(el, "TrimX");
@@ -866,6 +879,9 @@ public class AnimationChainListSave
         frame.OffsetEasing = frame.EmptyText.ReadOptional(el, "OffsetEasing");
         frame.ColorInterpolation = frame.EmptyText.ReadOptional(el, "ColorInterpolation");
         frame.ColorEasing = frame.EmptyText.ReadOptional(el, "ColorEasing");
+        frame.SkipScaleKeyframe = BoolEl(el, "SkipScaleKeyframe");
+        frame.ScaleInterpolation = frame.EmptyText.ReadOptional(el, "ScaleInterpolation");
+        frame.ScaleEasing = frame.EmptyText.ReadOptional(el, "ScaleEasing");
         // Frame <Name>/<HasCustomName> in legacy .achx are intentionally ignored: a frame's
         // identity is its index, so the editor always shows a positional "Frame N" label.
 
@@ -1196,6 +1212,8 @@ public class AnimationChainListSave
             FlipDiagonal = BoolProp(el, "flipDiagonal"),
             RelativeX = FloatProp(el, "relativeX"),
             RelativeY = FloatProp(el, "relativeY"),
+            ScaleX = FloatProp(el, "scaleX", 1f),
+            ScaleY = FloatProp(el, "scaleY", 1f),
             OriginalWidth = IntPropNullable(el, "originalWidth"),
             OriginalHeight = IntPropNullable(el, "originalHeight"),
             TrimX = IntPropNullable(el, "trimX"),
@@ -1211,6 +1229,9 @@ public class AnimationChainListSave
             OffsetEasing = StringProp(el, "offsetEasing"),
             ColorInterpolation = StringProp(el, "colorInterpolation"),
             ColorEasing = StringProp(el, "colorEasing"),
+            SkipScaleKeyframe = BoolProp(el, "skipScaleKeyframe"),
+            ScaleInterpolation = StringProp(el, "scaleInterpolation"),
+            ScaleEasing = StringProp(el, "scaleEasing"),
         };
 
         if (el["shapes"] is { } shapes)

@@ -108,4 +108,37 @@ public class KeyframeSamplerTests
         chain.Frames[0].ColorInterpolation = "Instant";
         Assert.False(KeyframeSampler.IsAnimated(chain));
     }
+
+    [Fact]
+    public void StoredLinearScaleCurve_GlidesTheScale()
+    {
+        var chain = Slide();
+        chain.Frames[1].ScaleX = 3;
+        chain.Frames[1].ScaleY = 0.5f;
+        chain.Frames[0].ScaleInterpolation = "Linear";
+
+        var sample = KeyframeSampler.Sample(chain, AnimationEditor.Core.Utilities.FrameLengthUnit.Seconds, 0, 0.05);
+
+        Assert.Equal(2f, sample.ScaleX, 3);
+        Assert.Equal(0.75f, sample.ScaleY, 3);
+        Assert.Equal(0f, sample.OffsetX);
+    }
+
+    [Fact]
+    public void EmptyChain_SamplesUnscaled()
+    {
+        var sample = KeyframeSampler.Sample(new AnimationChainSave(), AnimationEditor.Core.Utilities.FrameLengthUnit.Seconds, 0, 0);
+
+        Assert.Equal(1f, sample.ScaleX);
+        Assert.Equal(1f, sample.ScaleY);
+    }
+
+    [Fact]
+    public void IsAnimated_WhenOnlyTheScaleGlides()
+    {
+        var chain = Slide();
+        chain.Frames[0].ScaleInterpolation = "Linear";
+
+        Assert.True(KeyframeSampler.IsAnimated(chain));
+    }
 }

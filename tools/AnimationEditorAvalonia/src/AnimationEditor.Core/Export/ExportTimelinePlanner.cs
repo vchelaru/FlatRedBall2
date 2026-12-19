@@ -11,10 +11,13 @@ namespace AnimationEditor.Core.Export;
 /// <summary>An animation to export. Its offset and color glide by the curves stored on its frames, as in the preview.</summary>
 public sealed record ExportSourceChain(AnimationChainSave Chain, FrameLengthUnit Unit);
 
-/// <summary>One animation's contribution to a composed frame: its current frame at its (possibly glided) offset and color.</summary>
+/// <summary>
+/// One animation's contribution to a composed frame: its current frame at its (possibly glided) offset, color and
+/// scale. The scale is around the frame's center and does not apply to <paramref name="Shapes"/>.
+/// </summary>
 public sealed record ExportLayer(
     AnimationChainSave Chain, AnimationFrameSave Frame, float OffsetX, float OffsetY, ResolvedFrameColor Color,
-    IReadOnlyList<ExportShape>? Shapes = null);
+    IReadOnlyList<ExportShape>? Shapes = null, float ScaleX = 1f, float ScaleY = 1f);
 
 /// <summary>A composed frame: the layers to draw back to front, shown for <see cref="DelayTicks"/> (the format's delay unit).</summary>
 public sealed record ExportTimelineFrame(IReadOnlyList<ExportLayer> Layers, int DelayTicks);
@@ -39,7 +42,8 @@ public static class ExportTimelinePlanner
             var chain = source.Chain;
             var (index, elapsed) = ChainClock.Locate(chain, time, source.Unit);
             var sample = KeyframeSampler.Sample(chain, source.Unit, index, elapsed);
-            return new ExportLayer(chain, chain.Frames[index], sample.OffsetX, sample.OffsetY, sample.Color);
+            return new ExportLayer(chain, chain.Frames[index], sample.OffsetX, sample.OffsetY, sample.Color,
+                ScaleX: sample.ScaleX, ScaleY: sample.ScaleY);
         }).ToList(), frameRate, ticksPerSecond, minTicks);
     }
 
@@ -77,7 +81,7 @@ public static class ExportTimelinePlanner
         for (int i = 0; i < a.Count; i++)
         {
             if (!ReferenceEquals(a[i].Frame, b[i].Frame) || a[i].OffsetX != b[i].OffsetX || a[i].OffsetY != b[i].OffsetY
-                || a[i].Color != b[i].Color)
+                || a[i].Color != b[i].Color || a[i].ScaleX != b[i].ScaleX || a[i].ScaleY != b[i].ScaleY)
                 return false;
         }
         return true;

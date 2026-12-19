@@ -1162,6 +1162,30 @@
                                                                        Increment="1" FormatString="0.###" />
                                                     </Grid>
                                                 </WrapPanel>
+                                                <!-- Scale group (#2314): same layout as Offset. Scales the sprite around the frame
+                                                     center; shapes are not scaled. Read-only while the scale keyframe is off. -->
+                                                <TextBlock Text="Scale"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource InkMid}"
+                                                           ToolTip.Tip="Scales the sprite around the frame center. Shapes are not scaled." />
+                                                <viewsControls:KeyframeControl x:Name="PropFrameScaleKeyframe" />
+                                                <WrapPanel>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="X" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropFrameScaleX" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="0.1" FormatString="0.###" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="14,*" MinWidth="86" Margin="0,0,8,4">
+                                                        <TextBlock Text="Y" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource InkMid}" FontSize="11" FontWeight="SemiBold" />
+                                                        <NumericUpDown x:Name="PropFrameScaleY" Grid.Column="1" MinWidth="66"
+                                                                       Minimum="-10000" Maximum="10000"
+                                                                       Increment="0.1" FormatString="0.###" />
+                                                    </Grid>
+                                                </WrapPanel>
                                                 <TextBlock Text="Flip"
                                                            FontSize="11"
                                                            FontWeight="SemiBold"
@@ -2002,20 +2026,8 @@
                                                                     ToolTip.Tip="Playback speed (1.0 = runtime speed)"
                                                                     Minimum="0.1" Maximum="10" Increment="0.1" FormatString="0.##" />
                             </StackPanel>
-                            <StackPanel Grid.Row="1">
-                                <!-- MaxWidth is the transport row's width: this column is Auto-sized, so a long
-                                     shape name (#1489) must trim rather than push the strip right. -->
-                                <TextBlock x:Name="FirstLaneLabel" Text="Offset" Height="16" MaxWidth="168"
-                                           FontSize="9" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource InkDim}"
-                                           TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Center" IsVisible="False" />
-                                <TextBlock x:Name="SecondLaneLabel" Text="Color" Height="16" MaxWidth="168"
-                                           FontSize="9" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource InkDim}"
-                                           TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Center" IsVisible="False" />
-                            </StackPanel>
+                            <!-- One label per keyframe group, built by MainWindow.SetKeyframeLanes ("<Key>LaneLabel"). -->
+                            <StackPanel x:Name="KeyframeLaneLabels" Grid.Row="1" />
                             </Grid>
                         </Border>
 
@@ -2101,10 +2113,8 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
-                            <StackPanel Grid.Row="1">
-                                <viewsControls:KeyframeLaneControl x:Name="FirstLane" IsVisible="False" />
-                                <viewsControls:KeyframeLaneControl x:Name="SecondLane" IsVisible="False" />
-                            </StackPanel>
+                            <!-- One lane per keyframe group, built by MainWindow.SetKeyframeLanes ("<Key>Lane"). -->
+                            <StackPanel x:Name="KeyframeLanes" Grid.Row="1" />
                             </Grid>
                             </Border>
 

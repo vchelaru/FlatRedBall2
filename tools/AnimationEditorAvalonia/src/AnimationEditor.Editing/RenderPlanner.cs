@@ -169,7 +169,7 @@ public static class RenderPlanner
             textureOf[sprite.Frame] = sprite.TexturePath;
             var sample = sprite.Sample();
             return new ExportLayer(sprite.Chain, sprite.Frame, sample.OffsetX, sample.OffsetY, sample.Color,
-                ExportShapes.Sample(sprite.Chain, sprite.Unit, sprite.FrameIndex, sprite.ElapsedInFrame));
+                ExportShapes.Sample(sprite.Chain, sprite.Unit, sprite.FrameIndex, sprite.ElapsedInFrame), sample.ScaleX, sample.ScaleY);
         }).ToList();
 
     private static RenderPlan? PlanChain(RenderRequest request, out string? error, out bool usage)
@@ -198,7 +198,7 @@ public static class RenderPlanner
         {
             var sample = KeyframeSampler.Sample(chain, unit, spot.Frame, spot.Elapsed);
             var layer = new ExportLayer(chain, chain.Frames[spot.Frame], sample.OffsetX, sample.OffsetY, sample.Color,
-                ExportShapes.Sample(chain, unit, spot.Frame, spot.Elapsed));
+                ExportShapes.Sample(chain, unit, spot.Frame, spot.Elapsed), sample.ScaleX, sample.ScaleY);
             return new ExportTimelineFrame([layer], 0);
         }).ToList();
         string folder = Path.GetDirectoryName(Path.GetFullPath(request.File)) ?? "";

@@ -128,7 +128,8 @@ internal static class ExportFrameRenderer
                     PreviewControl.DrawFrameCore(
                         canvas, p.Layer.Frame, p.Color, p.Image,
                         cx: p.Left - minLeft + p.Width / 2f, cy: p.Top - minTop + p.Height / 2f,
-                        zoom: options.Scale, alpha: 1f, showOutline: false);
+                        zoom: options.Scale, alpha: 1f, showOutline: false,
+                        scaleX: p.Layer.ScaleX, scaleY: p.Layer.ScaleY);
                 }
                 overlay?.Invoke(canvas, i, -minLeft, -minTop);
                 if (!surface.ReadPixels(readback, pixels.GetPixels(), pixels.RowBytes, 0, 0))
@@ -146,15 +147,16 @@ internal static class ExportFrameRenderer
     }
 
     // Snaps the sprite's footprint to whole output pixels so a pixel-art sprite is resampled evenly
-    // (a half-pixel offset would double some source pixels and not others).
+    // (a half-pixel offset would double some source pixels and not others). A scaled frame (#2314)
+    // keeps its center: its footprint is the scaled size rounded to whole pixels.
     private static Placement? Place(ExportLayer layer, SKImage? image, float offsetMultiplier, int scale)
     {
         if (image is null) return null;
 
         var frame = layer.Frame;
         var (displayedWidth, displayedHeight) = PreviewControl.ComputeDisplayedSize(frame);
-        int width = displayedWidth * scale;
-        int height = displayedHeight * scale;
+        int width = (int)Math.Round(displayedWidth * scale * Math.Abs(layer.ScaleX));
+        int height = (int)Math.Round(displayedHeight * scale * Math.Abs(layer.ScaleY));
         float centerX = layer.OffsetX * offsetMultiplier * scale;
         float centerY = -layer.OffsetY * offsetMultiplier * scale;
         int left = (int)Math.Floor(centerX - width / 2f + 0.5f);

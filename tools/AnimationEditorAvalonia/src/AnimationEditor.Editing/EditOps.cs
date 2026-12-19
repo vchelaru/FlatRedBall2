@@ -43,7 +43,7 @@ public static class EditOps
     private static readonly IReadOnlyList<string> UnitValues = ["second", "millisecond"];
     private static readonly IReadOnlyList<string> ShapeTypeValues = ["rect", "circle", "polygon"];
     private static readonly IReadOnlyList<string> ChainLengthModeValues = ["proportional", "even"];
-    private static readonly IReadOnlyList<string> FrameGroupValues = ["offset", "color"];
+    private static readonly IReadOnlyList<string> FrameGroupValues = ["offset", "scale", "color"];
     private static readonly IReadOnlyList<string> ShapeGroupValues = ["offset", "size", "points"];
     private static readonly IReadOnlyList<string> CurveValues =
         ["snap", "linear", "ease-in", "ease-out", "ease-in-out", "anticipate", "overshoot", "bounce"];
@@ -206,6 +206,12 @@ public static class EditOps
             new("x", "number", false, "X offset.", Relative: true),
             new("y", "number", false, "Y offset.", Relative: true),
         ]),
+        new("set-frame-scale", "Sets a frame's sprite scale, around the frame's center (1 is unscaled; negative mirrors). Shapes are not scaled. Give x, y or both; an omitted axis is left as it is.",
+        [
+            new("frame", "string", true, "Frame address: Chain/frameIndex."),
+            new("x", "number", false, "Horizontal scale.", Relative: true),
+            new("y", "number", false, "Vertical scale.", Relative: true),
+        ]),
         new("set-frame-color", "Sets a frame's color channels and operation. Give at least one; omitted ones are left as they are. A channel cannot be cleared back to inherited. A relative value on an unset channel starts from the value it inherits (255 when no earlier frame sets it, or 0 for red, green and blue in add).",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
@@ -290,13 +296,13 @@ public static class EditOps
         [
             new("event", "string", true, EventSelectorDescription),
         ]),
-        new("set-frame-keyframe", "Turns a frame's offset or color keyframe on or off. A chain's first frame is always a keyframe. Frames that are not keyframes glide between their neighbours.",
+        new("set-frame-keyframe", "Turns a frame's offset, scale or color keyframe on or off. A chain's first frame is always a keyframe. Frames that are not keyframes glide between their neighbours.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("group", "string", true, "Which values glide.", FrameGroupValues),
             new("value", "boolean", true, "true for a keyframe."),
         ]),
-        new("set-frame-keyframe-curve", "Sets the curve from a frame's offset or color keyframe to the next one. The frame must be a keyframe of that group.",
+        new("set-frame-keyframe-curve", "Sets the curve from a frame's offset, scale or color keyframe to the next one. The frame must be a keyframe of that group.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("group", "string", true, "Which values glide.", FrameGroupValues),
@@ -619,6 +625,7 @@ public static class EditOps
             "set-chain-length" => WithChain(doc, op, chain => Take(chain.Frames.Sum(f => f.FrameLength))),
             "set-frame-length" => WithFrame(doc, op, (_, frame) => Take(frame.FrameLength)),
             "set-frame-offset" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.RelativeX : frame.RelativeY)),
+            "set-frame-scale" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.ScaleX : frame.ScaleY)),
             "set-frame-color" => WithFrame(doc, op, Color),
             _ => field.Name switch
             {
@@ -705,6 +712,9 @@ public static class EditOps
             case "set-frame-offset":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) =>
                     PropertyEdit.SetFrameOffset(session.Commands, chain, frame, Number(op, "x"), Number(op, "y"))));
+            case "set-frame-scale":
+                return Task.FromResult(WithFrame(doc, op, (chain, frame) =>
+                    PropertyEdit.SetFrameScale(session.Commands, chain, frame, Number(op, "x"), Number(op, "y"))));
             case "set-frame-color":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) => PropertyEdit.SetFrameColor(session.Commands, chain, frame,
                     new FrameColorEdit(Integer(op, "red"), Integer(op, "green"), Integer(op, "blue"), Integer(op, "alpha"),
@@ -750,10 +760,10 @@ public static class EditOps
                 return Task.FromResult(WithEvent(doc, op, e => FrameDetailEdit.DeleteFrameEvent(session.Commands, e.Chain, e.Frame, e.Index)));
             case "set-frame-keyframe":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) => FrameDetailEdit.SetFrameKeyframe(
-                    session.Commands, chain, frame, op.Values["group"] == "offset" ? KeyframeGroup.Offset : KeyframeGroup.Color, Flag(op, "value"))));
+                    session.Commands, chain, frame, FrameGroup(op), Flag(op, "value"))));
             case "set-frame-keyframe-curve":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) => FrameDetailEdit.SetFrameKeyframeCurve(
-                    session.Commands, chain, frame, op.Values["group"] == "offset" ? KeyframeGroup.Offset : KeyframeGroup.Color, Curve(op))));
+                    session.Commands, chain, frame, FrameGroup(op), Curve(op))));
             case "set-shape-keyframe":
                 return Task.FromResult(WithShape<ShapeSave>(doc, op, "shape", shape => FrameDetailEdit.SetShapeKeyframe(
                     session.Commands, session.ObjectFinder, shape, ShapeGroup(op), Flag(op, "value"))));
@@ -950,6 +960,13 @@ public static class EditOps
         "anticipate" => KeyframeCurveChoice.Anticipate,
         "overshoot" => KeyframeCurveChoice.Overshoot,
         _ => KeyframeCurveChoice.Bounce,
+    };
+
+    private static KeyframeGroup FrameGroup(EditOp op) => op.Values["group"] switch
+    {
+        "offset" => KeyframeGroup.Offset,
+        "scale" => KeyframeGroup.Scale,
+        _ => KeyframeGroup.Color,
     };
 
     private static ShapeKeyframeGroup ShapeGroup(EditOp op) => op.Values["group"] switch

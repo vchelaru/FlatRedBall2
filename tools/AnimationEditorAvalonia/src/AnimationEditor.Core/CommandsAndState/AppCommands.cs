@@ -2325,6 +2325,24 @@ namespace AnimationEditor.Core.CommandsAndState
                 this, _events, true, "Set Offset", coalesceKind: "Relative"));
         }
 
+        public void SetFrameScale(IReadOnlyList<AnimationFrameSave> frames, NumericEdit? newScaleX, NumericEdit? newScaleY)
+        {
+            if (IsAchxOnlyEditBlocked()) return;
+            var unlockedFrames = frames.Where(f => !IsFrameLocked(f)).ToList();
+            if (unlockedFrames.Count == 0) return;
+            // Scale changes only how the sprite draws (preview and thumbnails), never the wireframe.
+            _undoManager.Execute(new BulkFrameEditCommand(
+                unlockedFrames, () =>
+                {
+                    foreach (var f in unlockedFrames)
+                    {
+                        if (newScaleX.HasValue) f.ScaleX = newScaleX.Value.Apply(f.ScaleX);
+                        if (newScaleY.HasValue) f.ScaleY = newScaleY.Value.Apply(f.ScaleY);
+                    }
+                },
+                this, _events, false, "Set Scale", coalesceKind: "Scale"));
+        }
+
         public void SetFrameColor(IReadOnlyList<AnimationFrameSave> frames, ChannelEdit red, ChannelEdit green, ChannelEdit blue)
         {
             if (IsAchxOnlyEditBlocked()) return;
@@ -2436,7 +2454,7 @@ namespace AnimationEditor.Core.CommandsAndState
                 .Where(f => !IsFrameLocked(f) && !KeyframeInspectorState.IsFirstFrame(f, _objectFinder.GetAnimationChainContaining(f)))
                 .ToList();
             if (targets.Count == 0) return;
-            string name = group == KeyframeGroup.Offset ? "Offset" : "Color";
+            string name = group.ToString();
             _undoManager.Execute(new BulkFrameEditCommand(
                 targets, () => { foreach (var f in targets) KeyframeInspectorState.SetSkip(group, f, !isKeyframe); },
                 this, _events, false, $"{(isKeyframe ? "Enable" : "Disable")} {name} Keyframe"));
@@ -2451,7 +2469,7 @@ namespace AnimationEditor.Core.CommandsAndState
                 .ToList();
             if (targets.Count == 0) return;
             var (type, easing) = KeyframeCurvePicker.ToStored(curve);
-            string name = group == KeyframeGroup.Offset ? "Offset" : "Color";
+            string name = group.ToString();
             _undoManager.Execute(new BulkFrameEditCommand(
                 targets, () => { foreach (var f in targets) KeyframeInspectorState.SetCurve(group, f, type, easing); },
                 this, _events, false, $"Set {name} Curve: {KeyframeCurvePicker.DisplayName(curve)}"));
