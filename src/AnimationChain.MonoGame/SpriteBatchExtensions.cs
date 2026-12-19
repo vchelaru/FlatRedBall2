@@ -12,8 +12,12 @@ public static class SpriteBatchExtensions
 {
     /// <summary>
     /// Draws the current frame of <paramref name="player"/> at <paramref name="position"/>.
-    /// <paramref name="position"/> is the <b>top-left</b> of the frame's source rectangle
-    /// in screen pixels (Y down), before per-frame offset.
+    /// <paramref name="position"/> is where <paramref name="origin"/> lands in screen pixels (Y down),
+    /// before per-frame offset; with the default origin that is the frame center.
+    /// Frame <see cref="AnimationFrameBase.ScaleX"/>/<see cref="AnimationFrameBase.ScaleY"/> multiply
+    /// <paramref name="scale"/> around the frame center, read through
+    /// <see cref="AnimationPlayer{TFrame}.CurrentScale"/> so a <see cref="AnimationFrameBase.ScaleCurve"/> glides.
+    /// Offset and color snap per frame: their curves are not applied.
     /// Per-frame <see cref="AnimationFrameBase.RelativeX"/> and <see cref="AnimationFrameBase.RelativeY"/>
     /// are unscaled source pixels from the .achx; they are added as <c>offset * scale</c>
     /// (e.g. a kick frame that shifts the character forward).
@@ -33,7 +37,7 @@ public static class SpriteBatchExtensions
     /// </summary>
     /// <param name="spriteBatch">Must be between <see cref="SpriteBatch.Begin"/> and <see cref="SpriteBatch.End"/>.</param>
     /// <param name="player">The player whose <see cref="AnimationPlayer{TFrame}.CurrentFrame"/> will be drawn.</param>
-    /// <param name="position">Top-left draw position in screen pixels (before per-frame offset).</param>
+    /// <param name="position">Screen position of <paramref name="origin"/> (before per-frame offset).</param>
     /// <param name="color">
     /// Base tint color. Defaults to <see cref="Color.White"/> (no tint) when omitted. The frame's authored
     /// <see cref="AnimationFrameBase.Red"/>/<see cref="AnimationFrameBase.Green"/>/<see cref="AnimationFrameBase.Blue"/>
@@ -48,7 +52,7 @@ public static class SpriteBatchExtensions
     /// FlatRedBall's centered <c>Sprite</c>). Pass <see cref="Vector2.Zero"/> explicitly for
     /// top-left-origin drawing.
     /// </param>
-    /// <param name="scale">Uniform scale factor. 1.0 = original size.</param>
+    /// <param name="scale">Uniform scale factor, multiplied by the frame's scale. 1.0 = original size.</param>
     /// <param name="layerDepth">Depth value for layered sprites (0 = front, 1 = back).</param>
     /// <remarks>
     /// <b>Add frames break the batch.</b> <see cref="ColorOperation.Add"/> needs a custom
@@ -72,18 +76,9 @@ public static class SpriteBatchExtensions
         var frame = player.CurrentFrame;
         if (frame?.Texture == null) return;
 
-        var (rotation, effects) = ResolveFlipTransform(frame);
-
-        var drawPos = new Vector2(
-            position.X + frame.RelativeX * scale,
-            position.Y + frame.RelativeY * scale);
-
+        var geometry = ResolveGeometry(player, frame, position, origin, scale);
         var drawColor = AnimationFrameColor.Apply(frame, ResolveBaseColor(color));
         Rectangle? sourceRectangle = frame.SourceRectangle?.ToXnaRectangle();
-        var resolvedOrigin = ResolveOrigin(
-            origin,
-            width: frame.SourceRectangle?.Width ?? frame.Texture.Width,
-            height: frame.SourceRectangle?.Height ?? frame.Texture.Height);
 
         if (frame.ColorOperation == ColorOperation.Add)
         {
@@ -92,7 +87,7 @@ public static class SpriteBatchExtensions
 
             spriteBatch.End();
             spriteBatch.Begin(effect: effect);
-            spriteBatch.Draw(frame.Texture, drawPos, sourceRectangle, drawColor, rotation, resolvedOrigin, scale, effects, layerDepth);
+            spriteBatch.Draw(frame.Texture, geometry.Position, sourceRectangle, drawColor, geometry.Rotation, geometry.Origin, geometry.Scale, geometry.Effects, layerDepth);
             spriteBatch.End();
             spriteBatch.Begin();
             return;
@@ -100,15 +95,44 @@ public static class SpriteBatchExtensions
 
         spriteBatch.Draw(
             frame.Texture,
-            drawPos,
+            geometry.Position,
             sourceRectangle,
             drawColor,
-            rotation,
-            resolvedOrigin,
-            scale,
-            effects,
+            geometry.Rotation,
+            geometry.Origin,
+            geometry.Scale,
+            geometry.Effects,
             layerDepth);
     }
+
+    /// <summary>The position, origin, scale, rotation and flip effects <see cref="DrawAnimation"/> draws <paramref name="frame"/> with.</summary>
+    internal static DrawGeometry ResolveGeometry(
+        AnimationPlayer<AnimationFrame> player,
+        AnimationFrame frame,
+        Vector2 position,
+        Vector2? origin,
+        float scale)
+    {
+        var (rotation, effects) = ResolveFlipTransform(frame);
+        int width = frame.SourceRectangle?.Width ?? frame.Texture!.Width;
+        int height = frame.SourceRectangle?.Height ?? frame.Texture!.Height;
+        var resolvedOrigin = ResolveOrigin(origin, width, height);
+        var drawPos = new Vector2(
+            position.X + frame.RelativeX * scale,
+            position.Y + frame.RelativeY * scale);
+
+        // Frame scale is around the frame center, but SpriteBatch scales around the origin. Shift the draw
+        // position so the center lands where it would unscaled: center sits at pos + R((c - o) * s) on screen.
+        var (frameScaleX, frameScaleY) = player.CurrentScale;
+        var centerFromOrigin = new Vector2(width / 2f, height / 2f) - resolvedOrigin;
+        var shift = centerFromOrigin * scale * new Vector2(1 - frameScaleX, 1 - frameScaleY);
+        drawPos += Vector2.Transform(shift, Matrix.CreateRotationZ(rotation));
+
+        return new DrawGeometry(drawPos, resolvedOrigin, new Vector2(scale * frameScaleX, scale * frameScaleY), rotation, effects);
+    }
+
+    /// <summary>Arguments for one <see cref="SpriteBatch"/> <c>Draw</c> call.</summary>
+    internal readonly record struct DrawGeometry(Vector2 Position, Vector2 Origin, Vector2 Scale, float Rotation, SpriteEffects Effects);
 
     /// <summary>
     /// The rotation and <see cref="SpriteEffects"/> <see cref="DrawAnimation"/> hands to
