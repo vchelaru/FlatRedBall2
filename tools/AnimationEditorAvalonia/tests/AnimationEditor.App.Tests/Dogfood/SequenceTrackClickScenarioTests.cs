@@ -118,6 +118,40 @@ public class SequenceTrackClickScenarioTests
     private static void FlippedTall(AnimationFrameSave frame) =>
         (frame.RightCoordinate, frame.BottomCoordinate, frame.FlipDiagonal) = (64f, 16f, true);
 
+    // #2314: frame scale is around the center, so a 1.5 x 0.6 squash is clicked where it is drawn, not at its unscaled region.
+    [AvaloniaFact]
+    public async Task ASquashedSprite_IsClickedWhereItIsDrawn()
+    {
+        using AnimationEditorHarness editor = new AnimationEditorHarness();
+        var (_, preview) = await OpenAsync(editor, rightFrame: Squashed);
+        editor.ClickAt(OnHeader(editor, 0));
+
+        // 200%: unscaled 32 x 32 on screen, scaled 48 x 19.2. Inside the unscaled box but above the squash: no hit.
+        editor.ClickAt(Sprite(editor, preview, 1) + new Point(0, 13));
+        Timeline(editor).SelectedTrack.ShouldBe(0);
+
+        // Outside the unscaled box but inside the stretch: a hit.
+        editor.ClickAt(Sprite(editor, preview, 1) + new Point(20, 0));
+        Timeline(editor).SelectedTrack.ShouldBe(1);
+    }
+
+    [AvaloniaFact]
+    public async Task AScaledSprite_ScrollsLikeTheSizeItIsDrawn()
+    {
+        static async Task<object> RangesZoomedIn(Action<AnimationFrameSave> rightFrame)
+        {
+            using AnimationEditorHarness editor = new AnimationEditorHarness();
+            var (_, preview) = await OpenAsync(editor, rightFrame: rightFrame);
+            preview.SetZoomPercent(3200);
+            return preview.GetScrollBarRanges();
+        }
+        var wide = await RangesZoomedIn(frame => (frame.RightCoordinate, frame.BottomCoordinate) = (64f, 8f));
+
+        (await RangesZoomedIn(frame => (frame.ScaleX, frame.ScaleY) = (4f, 0.5f))).ShouldBe(wide);
+    }
+
+    private static void Squashed(AnimationFrameSave frame) => (frame.ScaleX, frame.ScaleY) = (1.5f, 0.6f);
+
     [AvaloniaFact]
     public async Task APressOnEmptySpace_LeavesTheSelectionAlone()
     {

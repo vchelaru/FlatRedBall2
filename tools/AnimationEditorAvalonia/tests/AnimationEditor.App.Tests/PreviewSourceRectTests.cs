@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Rendering;
 using AnimationEditor.App.Controls;
 using FlatRedBall2.AnimationEditorCommon;
 using SkiaSharp;
@@ -107,25 +108,37 @@ public class PreviewSourceRectTests
         Assert.Equal(32, sh);
     }
 
-    // ── ComputeOutlineDst — diagonal flip swaps the on-screen footprint ──────
+    // ── ComputeSpriteRect — the on-screen footprint the outline and hit tests share ──────
 
     [Fact]
-    public void ComputeOutlineDst_NoDiagonalFlip_ReturnsDstUnchanged()
+    public void ComputeSpriteRect_NoFlipNoScale_IsTheZoomedRegionAroundTheCenter()
     {
-        var dst = SKRect.Create(10, 20, 40, 60);
-        var outline = PreviewControl.ComputeOutlineDst(dst, flipDiagonal: false, cx: 30, cy: 50);
-        Assert.Equal(dst, outline);
+        var frame = Frame(0f, 20f, 0f, 30f); // 20 x 30
+        var rect = PreviewControl.ComputeSpriteRect(frame, cx: 30, cy: 50, zoom: 2, FrameScale.One);
+        Assert.Equal(SKRect.Create(10, 20, 40, 60), rect);
     }
 
     [Fact]
-    public void ComputeOutlineDst_DiagonalFlip_SwapsWidthAndHeightAboutPivot()
+    public void ComputeSpriteRect_DiagonalFlip_SwapsWidthAndHeightAboutTheCenter()
     {
-        var dst = SKRect.Create(10, 20, 40, 60); // cx=30, cy=50, width=40, height=60
-        var outline = PreviewControl.ComputeOutlineDst(dst, flipDiagonal: true, cx: 30, cy: 50);
-        Assert.Equal(60, outline.Width);
-        Assert.Equal(40, outline.Height);
-        Assert.Equal(30, outline.MidX);
-        Assert.Equal(50, outline.MidY);
+        var frame = Frame(0f, 20f, 0f, 30f);
+        frame.FlipDiagonal = true;
+        var rect = PreviewControl.ComputeSpriteRect(frame, cx: 30, cy: 50, zoom: 2, FrameScale.One);
+        Assert.Equal(60, rect.Width);
+        Assert.Equal(40, rect.Height);
+        Assert.Equal(30, rect.MidX);
+        Assert.Equal(50, rect.MidY);
+    }
+
+    [Fact]
+    public void ComputeSpriteRect_FrameScale_ScalesTheFootprintAboutTheCenter_NegativeMirrorsWithoutShrinking()
+    {
+        var frame = Frame(0f, 20f, 0f, 30f);
+        var rect = PreviewControl.ComputeSpriteRect(frame, cx: 30, cy: 50, zoom: 2, new FrameScale(-1.5f, 0.5f));
+        Assert.Equal(60, rect.Width, 3);
+        Assert.Equal(30, rect.Height, 3);
+        Assert.Equal(30, rect.MidX, 3);
+        Assert.Equal(50, rect.MidY, 3);
     }
 
     // ── ComputeFlipMatrix — diagonal-only must reflect about the top-left/bottom-right

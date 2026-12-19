@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Rendering;
 using System.Collections.Generic;
 
 namespace AnimationEditor.Core.Sequences;
@@ -12,17 +13,19 @@ public readonly record struct SpriteBox(int Sequence, int Track, double CenterX,
         x >= CenterX - HalfWidth && x <= CenterX + HalfWidth && y >= CenterY - HalfHeight && y <= CenterY + HalfHeight;
 
     /// <summary>
-    /// The box of <paramref name="sprite"/> for a <paramref name="displayedWidth"/> by <paramref name="displayedHeight"/> frame, with the
+    /// The box of <paramref name="sprite"/> for a <paramref name="regionWidth"/> by <paramref name="regionHeight"/> frame region, with the
     /// entity origin at (<paramref name="originX"/>, <paramref name="originY"/>) on screen. Offsets draw scaled by
-    /// <paramref name="offsetMultiplier"/> and <paramref name="zoom"/>, the frame's pixels by <paramref name="zoom"/> alone; world Y is up, screen Y down.
+    /// <paramref name="offsetMultiplier"/> and <paramref name="zoom"/>; the frame's footprint (<see cref="FrameScale.Footprint"/>: flip and
+    /// sampled scale) by <paramref name="zoom"/> alone. World Y is up, screen Y down.
     /// </summary>
-    public static SpriteBox Of(SequenceSprite sprite, int displayedWidth, int displayedHeight, double zoom, double offsetMultiplier,
+    public static SpriteBox Of(SequenceSprite sprite, int regionWidth, int regionHeight, double zoom, double offsetMultiplier,
         double originX, double originY)
     {
         var sample = sprite.Sample();
         double scale = offsetMultiplier * zoom;
+        var (width, height) = sample.Scale.Footprint(sprite.Frame, regionWidth, regionHeight);
         return new SpriteBox(sprite.Sequence, sprite.Track, originX + sample.OffsetX * scale, originY - sample.OffsetY * scale,
-            displayedWidth * zoom / 2, displayedHeight * zoom / 2);
+            width * zoom / 2, height * zoom / 2);
     }
 }
 

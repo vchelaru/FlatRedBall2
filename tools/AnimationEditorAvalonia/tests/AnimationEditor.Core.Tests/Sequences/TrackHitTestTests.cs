@@ -33,13 +33,13 @@ public class TrackHitTestTests
 
     // ── Where the preview draws a sprite ─────────────────────────────────────
 
-    private static SequenceDocument Load(TestHelpers.TempDir dir, int tracks = 1)
+    private static SequenceDocument Load(TestHelpers.TempDir dir, int tracks = 1, float scaleX = 1f, float scaleY = 1f)
     {
         string source = Path.Combine(dir.Path, "body.achj");
         var list = new AnimationChainListSave();
         var chain = new AnimationChainSave { Name = "Walk" };
         // Only the offset matters here: 8 right, 3 up.
-        chain.Frames.Add(new AnimationFrameSave { TextureName = "body.png", FrameLength = 0.25f, RightCoordinate = 1, BottomCoordinate = 1, RelativeX = 8, RelativeY = 3 });
+        chain.Frames.Add(new AnimationFrameSave { TextureName = "body.png", FrameLength = 0.25f, RightCoordinate = 1, BottomCoordinate = 1, RelativeX = 8, RelativeY = 3, ScaleX = scaleX, ScaleY = scaleY });
         list.AnimationChains.Add(chain);
         list.SaveJson(source);
         var save = new SequenceListSave { Sources = { "body.achj" } };
@@ -67,6 +67,20 @@ public class TrackHitTestTests
         box.CenterX.ShouldBe(100 + 8 * 2);
         box.CenterY.ShouldBe(200 - 3 * 2);
         (box.HalfWidth, box.HalfHeight).ShouldBe((16.0, 16.0));
+    }
+
+    [Fact]
+    public void SpriteBox_OfAScaledFrame_IsItsScaledFootprint_AroundItsCenter()
+    {
+        using var dir = new TestHelpers.TempDir();
+        var sprite = SequenceScene.At(Load(dir, scaleX: 1.5f, scaleY: 0.6f), 0, 0.1).Single();
+
+        var box = SpriteBox.Of(sprite, 16, 16, zoom: 2, offsetMultiplier: 1, originX: 100, originY: 200);
+
+        box.CenterX.ShouldBe(100 + 8 * 2);
+        box.CenterY.ShouldBe(200 - 3 * 2);
+        box.HalfWidth.ShouldBe(24, 0.001);
+        box.HalfHeight.ShouldBe(9.6, 0.001);
     }
 
     [Fact]
