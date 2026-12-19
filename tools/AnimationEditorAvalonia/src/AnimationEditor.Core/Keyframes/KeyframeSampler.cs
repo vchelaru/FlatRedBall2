@@ -43,19 +43,8 @@ public static class KeyframeSampler
     /// The scale each frame of <paramref name="chain"/> shows at the moment playback reaches it (elapsed 0), in one pass:
     /// what a per-frame thumbnail draws. A frame that is not a scale keyframe gets the value glided to there.
     /// </summary>
-    public static FrameScale[] FrameStartScales(AnimationChainSave chain, FrameLengthUnit unit)
-    {
-        var scales = new FrameScale[chain.Frames.Count];
-        if (scales.Length == 0) return scales;
-        var frames = SaveKeyframeFrame.Create(chain, unit.Unit);
-        bool wraps = PlaybackTimeline.GlidesAcrossLoop(chain.Loop, chain.PingPong);
-        for (int i = 0; i < scales.Length; i++)
-        {
-            var (x, y) = KeyframeEvaluator.EvaluateScale(frames, wraps, i, 0);
-            scales[i] = new FrameScale(x, y);
-        }
-        return scales;
-    }
+    public static FrameScale[] FrameStartScales(AnimationChainSave chain, FrameLengthUnit unit) =>
+        Array.ConvertAll(FrameStartSamples(chain, unit), s => new FrameScale(s.ScaleX, s.ScaleY));
 
     /// <summary>
     /// Every frame of <paramref name="chain"/> as <see cref="Sample"/> gives it at elapsed 0, in one pass: offset, color
