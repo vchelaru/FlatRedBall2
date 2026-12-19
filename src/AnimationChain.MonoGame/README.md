@@ -79,8 +79,8 @@ Use `SamplerState.PointClamp` for pixel art.
 - `DrawAnimation` applies authored multiply color, alpha, and `ColorOperation.Add`
   (Add ends and restarts the `SpriteBatch` — see the method remarks).
   Per-frame **shapes** are data only. `FlipDiagonal` is drawn as a quarter-turn
-  plus a mirror. Offset and color snap per frame: `OffsetCurve`/`ColorCurve`
-  glides are not applied (frame scale glides are).
+  plus a mirror. Offset, scale and color are read through the player's
+  `CurrentOffset`/`CurrentScale`/`CurrentColor`, so their curves glide.
 - This package is not the FlatRedBall2 engine player. `Sprite.PlayAnimation`
   uses a different origin and Y axis — do not mix the two type systems.
 
