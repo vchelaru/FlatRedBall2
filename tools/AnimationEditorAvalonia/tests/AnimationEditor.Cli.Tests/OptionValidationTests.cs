@@ -17,14 +17,14 @@ public class OptionValidationTests : IDisposable
         ["new"] = ["--json"],
         ["convert"] = ["--to", "--json"],
         ["edit"] = ["--ops", "--op", "--json"],
-        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--json"],
+        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--json"],
         ["at"] = ["--time", "--sequence", "--track", "--chain", "--pass", "--shapes-only", "--json"],
         ["--schema"] = ["--json"],
         ["--version"] = [],
         ["help"] = [],
     };
 
-    private static readonly string[] Flags = ["--json", "--summary", "--grid", "--shapes", "--sheet", "--shapes-only", "--schema", "--version", "--bogus"];
+    private static readonly string[] Flags = ["--json", "--summary", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--shapes-only", "--schema", "--version", "--bogus"];
 
     private readonly CliWorkspace _w = new("hero.achx", "hero.achj", "sheet.png");
 

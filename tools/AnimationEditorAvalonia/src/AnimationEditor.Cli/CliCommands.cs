@@ -34,6 +34,8 @@ internal static class CliCommands
     private const string ChainIsNotForSequences = "--chain applies to .achx/.achj files; a .seqj takes --sequence and --track.";
     private const string SequenceAndTrackAreNotForChains = "--sequence and --track apply to .seqj files; an .achx/.achj takes --chain.";
 
+    private const string AnimatedIsForChains = "--gif and --webp are for .achx/.achj chains.";
+
     private static CliOption Flag(string name) => new(name);
 
     private static CliOption Value(string name, bool? forSequence = null, string? wrongKind = null) => new(name, $"{name} needs a value.", forSequence, wrongKind);
@@ -56,7 +58,8 @@ internal static class CliCommands
             Value("--sequence", true, "--sequence is for .seqj; use --chain with an .achx/.achj."),
             Value("--chain", false, "--chain is for .achx/.achj; use --sequence with a .seqj."),
             Value("--at"), Value("--frame", false, RenderPlanner.FrameIsForChains), Pass, Value("--scale"), Value("--background"), Value("--bounds"),
-            Flag("--grid"), Flag("--shapes"), Flag("--sheet"), Json),
+            Flag("--grid"), Flag("--shapes"), Flag("--sheet"),
+            new CliOption("--gif", null, false, AnimatedIsForChains), new CliOption("--webp", null, false, AnimatedIsForChains), Json),
         new("at", true, Value("--time"), Sequence, Track, Chain, Pass, Flag("--shapes-only"), Json),
         new("--schema", false, Json),
         new("--version", false),

@@ -39,6 +39,19 @@ public static class RenderPlanner
         return error is null ? PlanChain(request, out error, out usage) : null;
     }
 
+    /// <summary>
+    /// The chain to export as an animated image (the named one, or the file's only one), with a plan showing each of its frames
+    /// once so every texture it plays can be checked; null with <paramref name="error"/> otherwise.
+    /// </summary>
+    public static (ExportSourceChain Source, RenderPlan Plan)? PlanAnimation(string file, string? name, out string? error, out bool usage)
+    {
+        usage = false;
+        if ((error = CheckChainFile(file, "render")) is not null) return null;
+        if (OpenChain(file, name, out error, out usage) is not var (chain, unit)) return null;
+        var plan = PlanChain(new RenderRequest(file, chain.Name, null, Enumerable.Range(0, chain.Frames.Count).ToList()), out error, out usage);
+        return plan is null ? null : (new ExportSourceChain(chain, unit), plan);
+    }
+
     /// <summary>Why <paramref name="file"/> cannot be read as an .achx/.achj, or null when it can.</summary>
     internal static string? CheckChainFile(string file, string command)
     {
