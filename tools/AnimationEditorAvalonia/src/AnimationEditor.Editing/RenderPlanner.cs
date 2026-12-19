@@ -52,6 +52,24 @@ public static class RenderPlanner
         return plan is null ? null : (new ExportSourceChain(chain, unit), plan);
     }
 
+    /// <summary>
+    /// One pass of the sequence (the named one, or the file's only one) from time 0 as an animated image's frames, each the
+    /// composition <c>render --at</c> draws at its start time, sampled at <paramref name="frameRate"/> with
+    /// <paramref name="format"/>'s delays; null with <paramref name="error"/> otherwise. <see cref="RenderPlan.Stems"/> has one entry, for the file.
+    /// </summary>
+    public static RenderPlan? PlanSequenceAnimation(string file, string? name, AnimatedImageFormat format, int frameRate, out string? error, out bool usage)
+    {
+        if (OpenSequence(file, name, out error, out usage) is not var (document, index)) return null;
+        string sequenceName = document.Save.Sequences[index].Name;
+        double length = document.SequenceLength(index);
+        if (length <= 0) { error = $"{sequenceName} has nothing to play."; return null; }
+
+        var textureOf = new Dictionary<AnimationFrameSave, string?>(ReferenceEqualityComparer.Instance);
+        var frames = format.Plan(length, time => SequenceLayers(document, index, time, 0, textureOf), frameRate);
+        if (frames.All(f => f.Layers.Count == 0)) { error = $"{sequenceName}: nothing visible at any time."; return null; }
+        return new RenderPlan(sequenceName, [FileName(sequenceName)], [], frames, frame => textureOf.GetValueOrDefault(frame), []);
+    }
+
     /// <summary>Why <paramref name="file"/> cannot be read as an .achx/.achj, or null when it can.</summary>
     internal static string? CheckChainFile(string file, string command)
     {
@@ -83,17 +101,8 @@ public static class RenderPlanner
         if (OpenSequence(request.File, request.Name, out error, out usage) is not var (document, index)) return null;
 
         var times = request.Times ?? [0d];
-        var frames = new List<ExportTimelineFrame>();
-        foreach (double time in times)
-        {
-            var layers = SequenceScene.At(document, index, time, request.Pass).Select(sprite =>
-            {
-                var sample = sprite.Sample();
-                return new ExportLayer(sprite.Chain, sprite.Frame, sample.OffsetX, sample.OffsetY, sample.Color,
-                    ExportShapes.Sample(sprite.Chain, sprite.Unit, sprite.FrameIndex, sprite.ElapsedInFrame), sample.ScaleX, sample.ScaleY);
-            }).ToList();
-            frames.Add(new ExportTimelineFrame(layers, 0));
-        }
+        var textureOf = new Dictionary<AnimationFrameSave, string?>(ReferenceEqualityComparer.Instance);
+        var frames = times.Select(time => new ExportTimelineFrame(SequenceLayers(document, index, time, request.Pass, textureOf), 0)).ToList();
         string name = document.Save.Sequences[index].Name;
         var labels = times.Select(t => Time(t) + "s" + (request.Pass > 0 ? $" pass {request.Pass}" : "")).ToList();
         var pastEnd = times.Select((t, i) => frames[i].Layers.Count == 0 ? PastEnd(document, index, t) : null).ToList();
@@ -102,7 +111,6 @@ public static class RenderPlanner
             error = string.Join(". ", pastEnd.Select((message, i) => message ?? $"{name} at {labels[i]}: nothing visible"));
             return null;
         }
-        var textureOf = SpriteTextures(document, index, times, request.Pass);
         return new RenderPlan(name, times.Select(t => Stem(name, Time(t) + PassSuffix(request.Pass))).ToList(), labels, frames, frame => textureOf.GetValueOrDefault(frame), pastEnd.OfType<string>().ToList());
     }
 
@@ -154,15 +162,15 @@ public static class RenderPlanner
         : error.Contains("out of range") ? EditErrorCode.IndexOutOfRange
         : EditErrorCode.Unspecified;
 
-    // The texture of every frame the requested times can show, resolved through the sprite's own source.
-    private static Dictionary<AnimationFrameSave, string?> SpriteTextures(SequenceDocument document, int index, IReadOnlyList<double> times, int pass)
-    {
-        var map = new Dictionary<AnimationFrameSave, string?>(ReferenceEqualityComparer.Instance);
-        foreach (double time in times)
-            foreach (var sprite in SequenceScene.At(document, index, time, pass))
-                map[sprite.Frame] = sprite.TexturePath;
-        return map;
-    }
+    // What the sequence preview draws at time, back to front, as layers; records each shown frame's texture (resolved through the sprite's own source) in textureOf.
+    private static List<ExportLayer> SequenceLayers(SequenceDocument document, int index, double time, int pass, Dictionary<AnimationFrameSave, string?> textureOf) =>
+        SequenceScene.At(document, index, time, pass).Select(sprite =>
+        {
+            textureOf[sprite.Frame] = sprite.TexturePath;
+            var sample = sprite.Sample();
+            return new ExportLayer(sprite.Chain, sprite.Frame, sample.OffsetX, sample.OffsetY, sample.Color,
+                ExportShapes.Sample(sprite.Chain, sprite.Unit, sprite.FrameIndex, sprite.ElapsedInFrame), sample.ScaleX, sample.ScaleY);
+        }).ToList();
 
     private static RenderPlan? PlanChain(RenderRequest request, out string? error, out bool usage)
     {
@@ -227,9 +235,11 @@ public static class RenderPlanner
 
     private static string Time(double seconds) => seconds.ToString("0.######", CultureInfo.InvariantCulture);
 
-    private static string Stem(string name, string suffix)
+    private static string Stem(string name, string suffix) => FileName($"{name}_{suffix}");
+
+    private static string FileName(string text)
     {
         var bad = Path.GetInvalidFileNameChars();
-        return new string($"{name}_{suffix}".Select(c => Array.IndexOf(bad, c) >= 0 ? '_' : c).ToArray());
+        return new string(text.Select(c => Array.IndexOf(bad, c) >= 0 ? '_' : c).ToArray());
     }
 }

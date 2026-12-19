@@ -18,9 +18,16 @@ public static class GifRenderer
         Func<AnimationFrameSave, string?> resolveTexturePath,
         float offsetMultiplier,
         AnimationExportOptions options)
+        => Render(AnimatedImageFormat.Gif.Plan(sources, options.FrameRate), resolveTexturePath, offsetMultiplier, options);
+
+    /// <summary>Encodes an already planned timeline, whose delays are in centiseconds (<see cref="AnimatedImageFormat.Plan(double, Func{double, IReadOnlyList{ExportLayer}}, int)"/>).</summary>
+    /// <exception cref="InvalidOperationException">Nothing drawable, or the GIF would be too large.</exception>
+    public static byte[] Render(
+        IReadOnlyList<ExportTimelineFrame> timeline,
+        Func<AnimationFrameSave, string?> resolveTexturePath,
+        float offsetMultiplier,
+        AnimationExportOptions options)
     {
-        var timeline = ExportTimelinePlanner.Plan(
-            sources, options.FrameRate, GifTiming.TicksPerSecond, GifTiming.MinDelayCentiseconds);
         var rendered = ExportFrameRenderer.Render(timeline, resolveTexturePath, offsetMultiplier, options, GifEncoder.MaxDimension);
 
         return GifEncoder.Encode(

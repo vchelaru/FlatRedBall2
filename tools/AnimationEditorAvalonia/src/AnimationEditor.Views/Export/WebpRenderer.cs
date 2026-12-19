@@ -25,9 +25,17 @@ public static class WebpRenderer
     {
         if (options.FrameRate < 1 || options.FrameRate > WebpTiming.MaxFrameRate)
             throw new ArgumentOutOfRangeException(nameof(options), $"WebP export supports 1 to {WebpTiming.MaxFrameRate} fps.");
+        return Render(AnimatedImageFormat.Webp.Plan(sources, options.FrameRate), resolveTexturePath, offsetMultiplier, options);
+    }
 
-        var timeline = ExportTimelinePlanner.Plan(
-            sources, options.FrameRate, WebpTiming.TicksPerSecond, WebpTiming.MinDelayMilliseconds);
+    /// <summary>Encodes an already planned timeline, whose delays are in milliseconds (<see cref="AnimatedImageFormat.Plan(double, Func{double, IReadOnlyList{ExportLayer}}, int)"/>).</summary>
+    /// <exception cref="InvalidOperationException">Nothing drawable, the image would be too large, or encoding failed.</exception>
+    public static byte[] Render(
+        IReadOnlyList<ExportTimelineFrame> timeline,
+        Func<AnimationFrameSave, string?> resolveTexturePath,
+        float offsetMultiplier,
+        AnimationExportOptions options)
+    {
         var rendered = ExportFrameRenderer.Render(timeline, resolveTexturePath, offsetMultiplier, options, WebpTiming.MaxDimension);
 
         var info = new SKImageInfo(rendered.Width, rendered.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);

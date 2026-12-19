@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AnimationEditor.Core.Export.Gif;
 using AnimationEditor.Core.Export.Webp;
@@ -9,8 +10,10 @@ public sealed class AnimatedImageFormat
 {
     private AnimatedImageFormat(
         string name, string extension, string fileTypeDescription, IReadOnlyList<int> frameRates,
-        string? frameRateHint, string transparentHint, bool offersQuality)
+        string? frameRateHint, string transparentHint, bool offersQuality, int ticksPerSecond, int minDelayTicks)
     {
+        TicksPerSecond = ticksPerSecond;
+        MinDelayTicks = minDelayTicks;
         Name = name;
         Extension = extension;
         FileTypeDescription = fileTypeDescription;
@@ -38,15 +41,29 @@ public sealed class AnimatedImageFormat
     /// <summary>Whether the dialog shows the lossless and quality choices.</summary>
     public bool OffersQuality { get; }
 
+    /// <summary>The unit frame delays are stored in (GIF: centiseconds, WebP: milliseconds).</summary>
+    public int TicksPerSecond { get; }
+
+    /// <summary>The shortest delay, in <see cref="TicksPerSecond"/> ticks, that players honor.</summary>
+    public int MinDelayTicks { get; }
+
+    /// <summary>The composed frames of the selected animations at <paramref name="frameRate"/>, with this format's delays.</summary>
+    public IReadOnlyList<ExportTimelineFrame> Plan(IReadOnlyList<ExportSourceChain> sources, int frameRate) =>
+        ExportTimelinePlanner.Plan(sources, frameRate, TicksPerSecond, MinDelayTicks);
+
+    /// <summary>The composed frames of <paramref name="layersAt"/> over <paramref name="duration"/> seconds, with this format's delays.</summary>
+    public IReadOnlyList<ExportTimelineFrame> Plan(double duration, Func<double, IReadOnlyList<ExportLayer>> layersAt, int frameRate) =>
+        ExportTimelinePlanner.Plan(duration, layersAt, frameRate, TicksPerSecond, MinDelayTicks);
+
     public static AnimatedImageFormat Gif { get; } = new(
         "GIF", "gif", "GIF image (*.gif)", GifTiming.SupportedFrameRates,
         frameRateHint: "GIF can't play faster than 50 fps, so 60 isn't offered.",
         transparentHint: "Each pixel is fully on or off. Soft edges get a jagged fringe; fine for pixel art.",
-        offersQuality: false);
+        offersQuality: false, GifTiming.TicksPerSecond, GifTiming.MinDelayCentiseconds);
 
     public static AnimatedImageFormat Webp { get; } = new(
         "WebP", "webp", "WebP image (*.webp)", WebpTiming.SupportedFrameRates,
         frameRateHint: null,
         transparentHint: "Keeps soft edges, with full alpha.",
-        offersQuality: true);
+        offersQuality: true, WebpTiming.TicksPerSecond, WebpTiming.MinDelayMilliseconds);
 }

@@ -148,4 +148,18 @@ public class ExportTimelinePlannerTests
         timeline.Take(5).Select(f => MathF.Round(f.Layers[0].ScaleX, 3)).ShouldBe(new[] { 1f, 1.2f, 1.4f, 1.6f, 1.8f });
         timeline[5].Layers[0].ScaleY.ShouldBe(2f, tolerance: 1e-3f);
     }
+
+    [Fact]
+    public void Plan_FromLayersAt_ALayerJoiningIsANewFrame_EvenWhenTheOthersAreUnchanged()
+    {
+        var walk = Chain("Walk", loop: true, (1f, 0f));
+        var big = Chain("Big", loop: true, (1f, 0f));
+        var walkLayer = new ExportLayer(walk, walk.Frames[0], 0, 0, default);
+        var bigLayer = new ExportLayer(big, big.Frames[0], 0, 0, default);
+
+        var timeline = ExportTimelinePlanner.Plan(0.2, t => t < 0.1 ? [walkLayer] : [walkLayer, bigLayer], 50, 100, 2);
+
+        timeline.Select(f => f.Layers.Count).ShouldBe(new[] { 1, 2 });
+        timeline.Select(f => f.DelayTicks).ShouldBe(new[] { 10, 10 });
+    }
 }
