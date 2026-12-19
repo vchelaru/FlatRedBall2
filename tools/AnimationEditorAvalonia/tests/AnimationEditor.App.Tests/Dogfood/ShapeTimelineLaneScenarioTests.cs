@@ -42,13 +42,13 @@ public class ShapeTimelineLaneScenarioTests
         return (editor, swing, loaded);
     }
 
-    private static KeyframeLaneControl First(AnimationEditorHarness editor) => editor.Control<KeyframeLaneControl>("FirstLane");
+    private static KeyframeLaneControl First(AnimationEditorHarness editor) => (KeyframeLaneControl)editor.Control<StackPanel>("KeyframeLanes").Children[0];
 
-    private static KeyframeLaneControl Second(AnimationEditorHarness editor) => editor.Control<KeyframeLaneControl>("SecondLane");
+    private static KeyframeLaneControl Second(AnimationEditorHarness editor) => (KeyframeLaneControl)editor.Control<StackPanel>("KeyframeLanes").Children[1];
 
-    private static string FirstLabel(AnimationEditorHarness editor) => editor.Control<TextBlock>("FirstLaneLabel").Text ?? "";
+    private static string FirstLabel(AnimationEditorHarness editor) => ((TextBlock)editor.Control<StackPanel>("KeyframeLaneLabels").Children[0]).Text ?? "";
 
-    private static string SecondLabel(AnimationEditorHarness editor) => editor.Control<TextBlock>("SecondLaneLabel").Text ?? "";
+    private static string SecondLabel(AnimationEditorHarness editor) => ((TextBlock)editor.Control<StackPanel>("KeyframeLaneLabels").Children[1]).Text ?? "";
 
     private static double Dock(AnimationEditorHarness editor) => editor.Control<Grid>("TimelineDockGrid").Height;
 
@@ -129,7 +129,7 @@ public class ShapeTimelineLaneScenarioTests
 
             First(editor).IsVisible.ShouldBeFalse();
             Second(editor).IsVisible.ShouldBeFalse();
-            editor.Control<TextBlock>("FirstLaneLabel").IsVisible.ShouldBeFalse();
+            editor.Control<StackPanel>("KeyframeLaneLabels").Children[0].IsVisible.ShouldBeFalse();
             Dock(editor).ShouldBe(SpriteDock);
         }
     }

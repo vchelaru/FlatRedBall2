@@ -136,6 +136,7 @@ public class UndoCoverageRosterTests
         [nameof(IAppCommands.SetFrameLength)]               = Category.MutatingUndoable,
         [nameof(IAppCommands.SetFrameRelative)]             = Category.MutatingUndoable,
         [nameof(IAppCommands.SetFrameAlpha)]                = Category.MutatingUndoable,
+        [nameof(IAppCommands.SetFrameScale)]                = Category.MutatingUndoable,
         [nameof(IAppCommands.SetFrameColor)]                = Category.MutatingUndoable,
         [nameof(IAppCommands.SetFrameColorOperation)]       = Category.MutatingUndoable,
         [nameof(IAppCommands.SetFrameColorValues)]          = Category.MutatingUndoable,
@@ -469,6 +470,8 @@ public class UndoCoverageRosterTests
             ctx => Sync(() => ctx.AppCommands.SetFrameLength(new[] { Zebra(ctx).Frames[0] }, 0.99f)));
         yield return Row(nameof(IAppCommands.SetFrameRelative),
             ctx => Sync(() => ctx.AppCommands.SetFrameRelative(new[] { Zebra(ctx).Frames[0] }, 99f, 88f)));
+        yield return Row(nameof(IAppCommands.SetFrameScale),
+            ctx => Sync(() => ctx.AppCommands.SetFrameScale(new[] { Zebra(ctx).Frames[0] }, 2m, 3m)));
         yield return Row(nameof(IAppCommands.SetFrameAlpha),
             ctx => Sync(() => ctx.AppCommands.SetFrameAlpha(new[] { Zebra(ctx).Frames[0] }, 128)));
         yield return Row(nameof(IAppCommands.SetFrameColor),

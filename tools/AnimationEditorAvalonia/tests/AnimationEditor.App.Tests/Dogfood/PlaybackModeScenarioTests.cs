@@ -122,7 +122,7 @@ public class PlaybackModeScenarioTests
         a.PingPong = true;
         editor.ClickRow(a);
 
-        var lane = editor.Control<AnimationEditor.Views.Controls.KeyframeLaneControl>("FirstLane").Lane!;
+        var lane = editor.Control<AnimationEditor.Views.Controls.KeyframeLaneControl>("OffsetLane").Lane!;
 
         lane.Spans.Count.ShouldBe(2);
         lane.Holds.Count.ShouldBe(1);

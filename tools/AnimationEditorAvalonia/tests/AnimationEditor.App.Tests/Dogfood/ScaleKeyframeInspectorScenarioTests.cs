@@ -78,6 +78,27 @@ public class ScaleKeyframeInspectorScenarioTests
     }
 
     [AvaloniaFact]
+    public async Task ScaleKeyframes_GetTheirOwnTimelineLane_AndTogglingOneOffDropsItsDiamond()
+    {
+        var (editor, _, pulse) = await OpenPulseAsync();
+        using (editor)
+        {
+            editor.ClickRow(pulse.Frames[1]);
+            KeyframeLaneControl lane = editor.Control<KeyframeLaneControl>("ScaleLane");
+            lane.IsVisible.ShouldBeTrue();
+            lane.Lane!.KeyframeXs.Count.ShouldBe(3);
+            editor.Control<TextBlock>("ScaleLaneLabel").Text.ShouldBe("Scale");
+            editor.Control<KeyframeLaneControl>("OffsetLane").IsVisible.ShouldBeFalse("the offsets never differ");
+
+            KeyframeControl row = ScaleRow(editor);
+            editor.ScrollIntoView(row);
+            editor.Click(row.DiamondButton);
+
+            editor.Control<KeyframeLaneControl>("ScaleLane").Lane!.KeyframeXs.Count.ShouldBe(2);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task ClickingAScaleCurve_WritesTheScalePair()
     {
         var (editor, _, pulse) = await OpenPulseAsync();

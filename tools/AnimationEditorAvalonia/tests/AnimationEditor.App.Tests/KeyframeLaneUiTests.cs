@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using AnimationEditor.App.Controls;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.ViewModels;
@@ -46,7 +47,9 @@ public class KeyframeLaneUiTests
     }
 
     private static T Find<T>(MainWindow w, string name) where T : Control =>
-        w.FindControl<T>(name) ?? throw new InvalidOperationException($"{name} not found");
+        w.FindControl<T>(name)
+        ?? w.GetVisualDescendants().OfType<T>().FirstOrDefault(c => c.Name == name)
+        ?? throw new InvalidOperationException($"{name} not found");
 
     // Offset keyed on frames 1 and 3 (2 and 4 opt out) with different values; the Color lane stays at its default.
     private static AnimationChainSave OffsetKeyedChain()
@@ -67,9 +70,9 @@ public class KeyframeLaneUiTests
         var window = ShowWindow(ctx, MakeChain("Run", 4));
         try
         {
-            Assert.False(Find<KeyframeLaneControl>(window, "FirstLane").IsVisible);
-            Assert.False(Find<KeyframeLaneControl>(window, "SecondLane").IsVisible);
-            Assert.False(Find<TextBlock>(window, "FirstLaneLabel").IsVisible);
+            Assert.False(Find<KeyframeLaneControl>(window, "OffsetLane").IsVisible);
+            Assert.False(Find<KeyframeLaneControl>(window, "ColorLane").IsVisible);
+            Assert.False(Find<TextBlock>(window, "OffsetLaneLabel").IsVisible);
             Assert.Equal(52, Find<Grid>(window, "TimelineDockGrid").Height);
         }
         finally { window.Close(); }
@@ -82,12 +85,12 @@ public class KeyframeLaneUiTests
         var window = ShowWindow(ctx, OffsetKeyedChain());
         try
         {
-            var offset = Find<KeyframeLaneControl>(window, "FirstLane");
+            var offset = Find<KeyframeLaneControl>(window, "OffsetLane");
             Assert.True(offset.IsVisible);
             Assert.NotNull(offset.Lane);
-            Assert.True(Find<TextBlock>(window, "FirstLaneLabel").IsVisible);
-            Assert.False(Find<KeyframeLaneControl>(window, "SecondLane").IsVisible);
-            Assert.False(Find<TextBlock>(window, "SecondLaneLabel").IsVisible);
+            Assert.True(Find<TextBlock>(window, "OffsetLaneLabel").IsVisible);
+            Assert.False(Find<KeyframeLaneControl>(window, "ColorLane").IsVisible);
+            Assert.False(Find<TextBlock>(window, "ColorLaneLabel").IsVisible);
 
             double expected = 52 + KeyframeLaneBuilder.LaneHeight;
             Assert.Equal(expected, Find<Grid>(window, "TimelineDockGrid").Height);
@@ -121,7 +124,7 @@ public class KeyframeLaneUiTests
         try
         {
             var dock = Find<Grid>(window, "TimelineDockGrid");
-            var color = Find<KeyframeLaneControl>(window, "SecondLane");
+            var color = Find<KeyframeLaneControl>(window, "ColorLane");
             Assert.False(color.IsVisible);
             Assert.Equal(52, dock.Height);
 
@@ -129,7 +132,7 @@ public class KeyframeLaneUiTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(color.IsVisible);
             Assert.Equal(4, color.Lane!.KeyframeXs.Count);
-            Assert.False(Find<KeyframeLaneControl>(window, "FirstLane").IsVisible);
+            Assert.False(Find<KeyframeLaneControl>(window, "OffsetLane").IsVisible);
             Assert.Equal(52 + KeyframeLaneBuilder.LaneHeight, dock.Height);
 
             ctx.UndoManager.Undo();
@@ -149,14 +152,14 @@ public class KeyframeLaneUiTests
         var window = ShowWindow(ctx, a, b);
         try
         {
-            Assert.True(Find<KeyframeLaneControl>(window, "FirstLane").IsVisible);
+            Assert.True(Find<KeyframeLaneControl>(window, "OffsetLane").IsVisible);
 
             ctx.SelectedState.SelectedNodes = new List<object> { a, b };
             Dispatcher.UIThread.RunJobs();
 
-            Assert.False(Find<KeyframeLaneControl>(window, "FirstLane").IsVisible);
-            Assert.False(Find<KeyframeLaneControl>(window, "SecondLane").IsVisible);
-            Assert.False(Find<TextBlock>(window, "FirstLaneLabel").IsVisible);
+            Assert.False(Find<KeyframeLaneControl>(window, "OffsetLane").IsVisible);
+            Assert.False(Find<KeyframeLaneControl>(window, "ColorLane").IsVisible);
+            Assert.False(Find<TextBlock>(window, "OffsetLaneLabel").IsVisible);
             Assert.Equal(14 + 2.25 * 40, Find<Grid>(window, "TimelineDockGrid").Height);
         }
         finally { window.Close(); }
@@ -170,8 +173,8 @@ public class KeyframeLaneUiTests
         try
         {
             var strip = Find<ItemsControl>(window, "TimelineStrip");
-            var lane = Find<KeyframeLaneControl>(window, "FirstLane");
-            var label = Find<TextBlock>(window, "FirstLaneLabel");
+            var lane = Find<KeyframeLaneControl>(window, "OffsetLane");
+            var label = Find<TextBlock>(window, "OffsetLaneLabel");
 
             var stripOrigin = Origin(strip, window);
             var laneOrigin = Origin(lane, window);
@@ -203,7 +206,7 @@ public class KeyframeLaneUiTests
         try
         {
             var strip = Find<ItemsControl>(window, "TimelineStrip");
-            var lane = Find<KeyframeLaneControl>(window, "FirstLane");
+            var lane = Find<KeyframeLaneControl>(window, "OffsetLane");
             Assert.NotNull(lane.Lane);
             Assert.Equal(8, lane.Lane!.KeyframeXs.Count);
             var stripOrigin = Origin(strip, window);
@@ -228,7 +231,7 @@ public class KeyframeLaneUiTests
         var window = ShowWindow(ctx, chain);
         try
         {
-            foreach (var (laneName, labelName) in new[] { ("FirstLane", "FirstLaneLabel"), ("SecondLane", "SecondLaneLabel") })
+            foreach (var (laneName, labelName) in new[] { ("OffsetLane", "OffsetLaneLabel"), ("ColorLane", "ColorLaneLabel") })
             {
                 var lane = Find<KeyframeLaneControl>(window, laneName);
                 var label = Find<TextBlock>(window, labelName);
@@ -256,8 +259,8 @@ public class KeyframeLaneUiTests
             scroll.Offset = new Vector(150, 0);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal(150, Find<KeyframeLaneControl>(window, "FirstLane").ScrollOffset);
-            Assert.Equal(150, Find<KeyframeLaneControl>(window, "SecondLane").ScrollOffset);
+            Assert.Equal(150, Find<KeyframeLaneControl>(window, "OffsetLane").ScrollOffset);
+            Assert.Equal(150, Find<KeyframeLaneControl>(window, "ColorLane").ScrollOffset);
         }
         finally { window.Close(); }
     }
@@ -271,7 +274,7 @@ public class KeyframeLaneUiTests
         {
             var preview = Find<PreviewControl>(window, "PreviewCtrl");
             var strip = Find<ItemsControl>(window, "TimelineStrip");
-            var lane = Find<KeyframeLaneControl>(window, "FirstLane");
+            var lane = Find<KeyframeLaneControl>(window, "OffsetLane");
 
             // The middle of frame 3's cell, pressed on the lane below it.
             var cell = strip.ContainerFromIndex(2)!;
@@ -297,7 +300,7 @@ public class KeyframeLaneUiTests
         {
             var preview = Find<PreviewControl>(window, "PreviewCtrl");
             var strip = Find<ItemsControl>(window, "TimelineStrip");
-            var lane = Find<KeyframeLaneControl>(window, "FirstLane");
+            var lane = Find<KeyframeLaneControl>(window, "OffsetLane");
 
             var firstCell = strip.ContainerFromIndex(0)!;
             var start = firstCell.TranslatePoint(new Point(firstCell.Bounds.Width / 2, 10), window)!.Value;

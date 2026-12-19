@@ -156,10 +156,10 @@ public class PolygonPointsInspectorScenarioTests
         {
             editor.ClickRow(polys[1]);
 
-            editor.Control<TextBlock>("FirstLaneLabel").Text.ShouldBe("Blade Offset");
-            editor.Control<TextBlock>("SecondLaneLabel").Text.ShouldBe("Blade Points");
-            editor.Control<KeyframeLaneControl>("SecondLane").Lane!.KeyframeXs.Count.ShouldBe(3);
-            editor.Control<KeyframeLaneControl>("FirstLane").Lane.ShouldBeNull("the offsets never differ, so the Offset lane has nothing to show");
+            editor.Control<TextBlock>("OffsetLaneLabel").Text.ShouldBe("Blade Offset");
+            editor.Control<TextBlock>("PointsLaneLabel").Text.ShouldBe("Blade Points");
+            editor.Control<KeyframeLaneControl>("PointsLane").Lane!.KeyframeXs.Count.ShouldBe(3);
+            editor.Control<KeyframeLaneControl>("OffsetLane").Lane.ShouldBeNull("the offsets never differ, so the Offset lane has nothing to show");
         }
     }
 
@@ -175,7 +175,7 @@ public class PolygonPointsInspectorScenarioTests
 
             editor.Click(row.DiamondButton);
 
-            editor.Control<KeyframeLaneControl>("SecondLane").Lane!.KeyframeXs.Count.ShouldBe(2);
+            editor.Control<KeyframeLaneControl>("PointsLane").Lane!.KeyframeXs.Count.ShouldBe(2);
         }
     }
 }
