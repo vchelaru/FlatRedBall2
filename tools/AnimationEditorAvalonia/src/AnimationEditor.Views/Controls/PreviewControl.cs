@@ -967,7 +967,7 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
                                   _hGuides.ToArray(), _vGuides.ToArray(),
                                   _draggedGuideIdx, _draggingHGuide,
                                   BuildShapeInfos(), frameSample.OffsetX + flipDx, frameSample.OffsetY + flipDy,
-                                  frameSample.Color, ResolveColor(chain, onionFrame),
+                                  frameSample.Color, OnionSample(chain, onionFrame),
                                   Array.Empty<PreviewLayer>(), renderScaling, flipMatrix,
                                   frameSample.ScaleX, frameSample.ScaleY);
     }
@@ -1281,6 +1281,15 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             return new KeyframeSample(displayFrame.RelativeX, displayFrame.RelativeY, ResolveColor(chain, displayFrame), displayFrame.ScaleX, displayFrame.ScaleY);
         return KeyframeSampler.Sample(chain, DocumentUnit, displayIndex, pinned && !playheadOnFrame ? 0 : _playback.FrameElapsed);
     }
+
+    /// <summary>
+    /// The onion frame as the preview shows it when playback reaches it (elapsed 0): a frame whose keyframe is off
+    /// gets the offset, scale and color glided from its neighbours, not its stored values.
+    /// </summary>
+    private KeyframeSample OnionSample(AnimationChainSave? chain, AnimationFrameSave? onionFrame) =>
+        chain is not null && onionFrame is not null
+            ? KeyframeSampler.Sample(chain, DocumentUnit, chain.Frames.IndexOf(onionFrame), 0)
+            : default;
 
     // -- Public API ------------------------------------------------------------
 
@@ -3490,9 +3499,11 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         PreviewShapeInfo[] Shapes,
         // Display-frame offset, already glided by the stored curves (see ResolveFrameSample).
         float  FrameOffsetX, float FrameOffsetY,
-        // Sticky per-channel color for the live frame and onion frame — an omitted channel holds
-        // whatever an earlier frame last set, matching runtime, rather than resetting each frame.
-        ResolvedFrameColor FrameColor, ResolvedFrameColor OnionColor,
+        // Sticky per-channel color for the live frame: an omitted channel holds whatever an earlier
+        // frame last set, matching runtime, rather than resetting each frame.
+        ResolvedFrameColor FrameColor,
+        // Offset, scale and color the onion frame shows at its start, glided by the stored curves (see OnionSample).
+        KeyframeSample Onion,
         // Multi-select group preview (#576): when non-empty, RenderSkCore draws these back-to-front
         // INSTEAD of Frame/OnionFrame. Empty for the ordinary single-selection render path.
         PreviewLayer[] GroupLayers,
@@ -3710,10 +3721,10 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
                 s.OnionTexturePath is not null &&
                 cache.TryGetValue(s.OnionTexturePath, out var onionImg) && onionImg is not null)
             {
-                float ocx = cx + s.OnionFrame.RelativeX * s.OffsetMultiplier * s.Zoom;
-                float ocy = cy - s.OnionFrame.RelativeY * s.OffsetMultiplier * s.Zoom;
-                DrawFrameCore(canvas, s.OnionFrame, s.OnionColor, onionImg, ocx, ocy, s.Zoom, alpha: 0.4f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu,
-                    scaleX: s.OnionFrame.ScaleX, scaleY: s.OnionFrame.ScaleY);
+                float ocx = cx + s.Onion.OffsetX * s.OffsetMultiplier * s.Zoom;
+                float ocy = cy - s.Onion.OffsetY * s.OffsetMultiplier * s.Zoom;
+                DrawFrameCore(canvas, s.OnionFrame, s.Onion.Color, onionImg, ocx, ocy, s.Zoom, alpha: 0.4f, showOutline: s.ShowBoundingBox, s.RenderScaling, gpu,
+                    scaleX: s.Onion.ScaleX, scaleY: s.Onion.ScaleY);
             }
 
             if (s.Frame is not null &&
