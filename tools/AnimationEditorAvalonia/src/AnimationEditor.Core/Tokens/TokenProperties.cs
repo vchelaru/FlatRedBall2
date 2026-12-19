@@ -7,7 +7,7 @@ namespace AnimationEditor.Core.Tokens;
 
 /// <summary>
 /// The number fields a token can bind, by the stored field name a reference uses: a frame's <c>FrameLength</c>, region
-/// (<c>LeftCoordinate</c>…), <c>RelativeX</c>/<c>RelativeY</c> and <c>Red</c>/<c>Green</c>/<c>Blue</c>/<c>Alpha</c>; a
+/// (<c>LeftCoordinate</c>…), <c>RelativeX</c>/<c>RelativeY</c>, <c>ScaleX</c>/<c>ScaleY</c> and <c>Red</c>/<c>Green</c>/<c>Blue</c>/<c>Alpha</c>; a
 /// shape's <c>X</c>/<c>Y</c>, a rectangle's <c>ScaleX</c>/<c>ScaleY</c> (half sizes, as stored), a circle's
 /// <c>Radius</c>, and a polygon's <c>Points[i].X</c>/<c>Points[i].Y</c>. Whole-number fields round the token.
 /// </summary>
@@ -16,7 +16,7 @@ public static class TokenProperties
     private static readonly string[] FrameFields =
     [
         "FrameLength", "LeftCoordinate", "RightCoordinate", "TopCoordinate", "BottomCoordinate",
-        "RelativeX", "RelativeY", "Red", "Green", "Blue", "Alpha",
+        "RelativeX", "RelativeY", "ScaleX", "ScaleY", "Red", "Green", "Blue", "Alpha",
     ];
 
     /// <summary>The bindable properties of <paramref name="owner"/> (an <see cref="AnimationFrameSave"/> or <see cref="ShapeSave"/>).</summary>
@@ -76,6 +76,8 @@ public static class TokenProperties
                     "BottomCoordinate" => F(() => f.BottomCoordinate, v => f.BottomCoordinate = v),
                     "RelativeX" => F(() => f.RelativeX, v => f.RelativeX = v),
                     "RelativeY" => F(() => f.RelativeY, v => f.RelativeY = v),
+                    "ScaleX" => F(() => f.ScaleX, v => f.ScaleX = v),
+                    "ScaleY" => F(() => f.ScaleY, v => f.ScaleY = v),
                     "Red" => I(() => f.Red, v => f.Red = v),
                     "Green" => I(() => f.Green, v => f.Green = v),
                     "Blue" => I(() => f.Blue, v => f.Blue = v),

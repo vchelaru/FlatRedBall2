@@ -44,6 +44,8 @@ public partial class MainWindow
         AddTokenField(PropFrameLen, "Length", "FrameLength", Frames, hasKeyframeLook: false);
         AddTokenField(PropFrameOffsetX, "X", "RelativeX", Frames);
         AddTokenField(PropFrameOffsetY, "Y", "RelativeY", Frames);
+        AddTokenField(PropFrameScaleX, "X", "ScaleX", Frames);
+        AddTokenField(PropFrameScaleY, "Y", "ScaleY", Frames);
         AddTokenField(PropFrameColorR, "R", "Red", Frames);
         AddTokenField(PropFrameColorG, "G", "Green", Frames);
         AddTokenField(PropFrameColorB, "B", "Blue", Frames);
