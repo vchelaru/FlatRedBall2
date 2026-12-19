@@ -1739,18 +1739,21 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             minY = Math.Min(minY, cy - halfH); maxY = Math.Max(maxY, cy + halfH);
         }
 
-        void IncludeFrame(AnimationFrameSave frame)
+        void IncludeSprite(AnimationFrameSave frame, float offsetX, float offsetY, FrameScale scale)
         {
-            // Sprite footprint at the frame's resting offset. Pixel size scales by zoom only
-            // (not OffsetMultiplier). Skip it when the texture isn't cached yet — the offset
+            var rect = ComputeSpriteRect(frame, offsetX * om, -offsetY * om, _zoom, scale);
+            Include(rect.MidX, rect.MidY, rect.Width / 2f, rect.Height / 2f);
+        }
+
+        void IncludeFrame(AnimationFrameSave frame, FrameScale scale)
+        {
+            // Sprite footprint at the frame's resting offset and its scale at the frame's start. Pixel size scales by
+            // zoom only (not OffsetMultiplier). Skip it when the texture isn't cached yet — the offset
             // center alone still keeps the frame reachable.
             string? texPath = _thumbnailService!.ResolveTexturePath(frame);
             if (texPath is not null &&
                 _thumbnailService.BitmapCache.TryGetValue(texPath, out var bm) && bm is not null)
-            {
-                var (sw, sh) = ComputeDisplayedSize(frame);
-                Include(frame.RelativeX * om, -frame.RelativeY * om, sw * _zoom / 2f, sh * _zoom / 2f);
-            }
+                IncludeSprite(frame, frame.RelativeX, frame.RelativeY, scale);
 
             if (frame.ShapesSave is null) return;
             foreach (var r in frame.ShapesSave.AARectSaves)
@@ -1770,19 +1773,19 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
                 var sample = sprite.Sample();
                 if (CacheKey(sprite.TexturePath) is { } key &&
                     _thumbnailService!.BitmapCache.TryGetValue(key, out var bitmap) && bitmap is not null)
-                {
-                    var (sw, sh) = ComputeDisplayedSize(sprite.Frame);
-                    Include(sample.OffsetX * om, -sample.OffsetY * om, sw * _zoom / 2f, sh * _zoom / 2f);
-                }
+                    IncludeSprite(sprite.Frame, sample.OffsetX, sample.OffsetY, sample.Scale);
             }
             return (minX, maxX, minY, maxY);
         }
 
         var chain = _selectedState!.SelectedChain;
         if (chain is not null)
-            foreach (var frame in chain.Frames) IncludeFrame(frame);
-        else if (_selectedState!.SelectedFrame is not null)
-            IncludeFrame(_selectedState!.SelectedFrame);
+        {
+            var scales = KeyframeSampler.FrameStartScales(chain, DocumentUnit);
+            for (int i = 0; i < chain.Frames.Count; i++) IncludeFrame(chain.Frames[i], scales[i]);
+        }
+        else if (_selectedState!.SelectedFrame is { } frame)
+            IncludeFrame(frame, FindOwningChain(frame) is { } owner ? DrawnSample(owner, frame).Scale : new FrameScale(frame.ScaleX, frame.ScaleY));
 
         return (minX, maxX, minY, maxY);
     }
@@ -2904,16 +2907,12 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             !_thumbnailService.BitmapCache.TryGetValue(texPath, out var bm) || bm is null)
             return false;
 
-        var (sw, sh) = ComputeDisplayedSize(frame);
         float om = _appState!.OffsetMultiplier * _zoom;
-        var (offsetX, offsetY) = FindOwningChain(frame) is { } chain && DrawnSample(chain, frame) is var drawn
-            ? (drawn.OffsetX, drawn.OffsetY) : (frame.RelativeX, frame.RelativeY);
-        float sx = GetCenterX() + offsetX * om;
-        float sy = GetCenterY() - offsetY * om;
-        float halfW = sw * _zoom / 2f;
-        float halfH = sh * _zoom / 2f;
+        var (offsetX, offsetY, scale) = FindOwningChain(frame) is { } chain && DrawnSample(chain, frame) is var drawn
+            ? (drawn.OffsetX, drawn.OffsetY, drawn.Scale) : (frame.RelativeX, frame.RelativeY, new FrameScale(frame.ScaleX, frame.ScaleY));
+        var rect = ComputeSpriteRect(frame, GetCenterX() + offsetX * om, GetCenterY() - offsetY * om, _zoom, scale);
 
-        return px >= sx - halfW && px <= sx + halfW && py >= sy - halfH && py <= sy + halfH;
+        return px >= rect.Left && px <= rect.Right && py >= rect.Top && py <= rect.Bottom;
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
@@ -3931,6 +3930,19 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
         return FrameDisplayValues.DisplayedSize(frame, sw, sh);
     }
 
+    /// <summary>
+    /// The screen rect <paramref name="frame"/>'s sprite covers when centred on (<paramref name="cx"/>, <paramref name="cy"/>): its
+    /// <see cref="FrameScale.Footprint"/> (flip and frame scale) times <paramref name="zoom"/>. <see cref="DrawFrameCore"/> outlines this
+    /// rect and every preview sprite hit test uses it, so what is drawn and what is clicked cannot drift apart.
+    /// </summary>
+    internal static SKRect ComputeSpriteRect(AnimationFrameSave frame, float cx, float cy, float zoom, FrameScale scale)
+    {
+        var (_, _, sw, sh) = ComputeSourceRect(frame);
+        var (width, height) = scale.Footprint(frame, sw, sh);
+        float dw = width * zoom, dh = height * zoom;
+        return SKRect.Create(cx - dw / 2, cy - dh / 2, dw, dh);
+    }
+
     /// <param name="scaleX">The frame's (glided) horizontal scale (#2314), applied around (<paramref name="cx"/>, <paramref name="cy"/>) on top of <paramref name="zoom"/>.</param>
     /// <param name="scaleY">The frame's (glided) vertical scale, see <paramref name="scaleX"/>.</param>
     internal static void DrawFrameCore(
@@ -4042,9 +4054,8 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
             return;
         }
 
-        // The outline is mapped by hand rather than drawn under the scale, so its 1 px stroke keeps its width.
-        var outline = frameScale.MapRect(ComputeOutlineDst(dst, frame.FlipDiagonal, cx, cy));
-        canvas.DrawRect(outline, op);
+        // Drawn unscaled at the scaled footprint, so its 1 px stroke keeps its width; the hit tests use the same rect.
+        canvas.DrawRect(ComputeSpriteRect(frame, cx, cy, zoom, new FrameScale(scaleX, scaleY)), op);
     }
 
     /// <summary>
@@ -4060,21 +4071,6 @@ public partial class PreviewControl : Control, IZoomTarget, IPanScrollTarget, IW
     /// <summary>The pivoted transform for a 2x2 matrix that is already resolved (a mid-flip blend).</summary>
     internal static SKMatrix ComputeFlipMatrix((float a, float b, float c, float d) m, float cx, float cy) =>
         new SKMatrix(m.a, m.b, cx - m.a * cx - m.b * cy, m.c, m.d, cy - m.c * cx - m.d * cy, 0, 0, 1);
-
-    /// <summary>
-    /// Returns the outline rect to draw (in untransformed canvas space, after the flip
-    /// transform's Save/Restore) around a frame previously drawn into <paramref name="dst"/>.
-    /// Diagonal flip transposes the axes at draw time, so the transformed image's on-screen
-    /// footprint has its width/height swapped relative to <paramref name="dst"/> (which was
-    /// computed pre-transform) — this mirrors that swap around the same pivot so the outline
-    /// still traces the actual rendered bounds. Exposed (internal) for unit testing.
-    /// </summary>
-    internal static SKRect ComputeOutlineDst(SKRect dst, bool flipDiagonal, float cx, float cy)
-    {
-        if (!flipDiagonal) return dst;
-        float dw = dst.Width, dh = dst.Height;
-        return SKRect.Create(cx - dh / 2, cy - dw / 2, dh, dw);
-    }
 
     /// <summary>
     /// Draws the 8 resize handles (white fill + DodgerBlue stroke) outside the bounding box

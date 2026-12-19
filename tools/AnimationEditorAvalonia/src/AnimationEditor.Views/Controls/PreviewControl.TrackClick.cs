@@ -34,8 +34,8 @@ public partial class PreviewControl
         {
             if (sprite.Sequence != EditableSequence) continue;
             if (CacheKey(sprite.TexturePath) is not { } key || !_thumbnailService.BitmapCache.TryGetValue(key, out var bitmap) || bitmap is null) continue;
-            var (width, height) = ComputeDisplayedSize(sprite.Frame);
-            boxes.Add(SpriteBox.Of(sprite, width, height, _zoom, _appState.OffsetMultiplier, centerX, centerY));
+            var (_, _, regionWidth, regionHeight) = ComputeSourceRect(sprite.Frame);
+            boxes.Add(SpriteBox.Of(sprite, regionWidth, regionHeight, _zoom, _appState.OffsetMultiplier, centerX, centerY));
         }
         return boxes;
     }
