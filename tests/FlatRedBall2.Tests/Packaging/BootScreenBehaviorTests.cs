@@ -172,6 +172,20 @@ public class BootScreenBehaviorTests
         result.ShouldBe("{\"outcome\":\"rejected Failed to fetch\",\"calls\":2,\"failures\":1,\"bytes\":0}");
     }
 
+    // A body that fails its integrity check is still stored in the HTTP cache. The .NET loader asks
+    // with cache: 'no-cache', so a plain retry revalidates, gets a 304 and fails on the same bytes.
+    [Fact]
+    public void InstallFetchCounter_Retry_BypassesTheHttpCacheAndKeepsTheOtherOptions()
+    {
+        var result = RunNode(RetryHarness + @"
+            let retryInit;
+            run((n, url, init) => { if (n === 1) return Promise.reject(new TypeError('Failed to fetch')); retryInit = init; return Promise.resolve(new Response(new Uint8Array(10))); },
+                (win) => win.fetch('https://game.test/_framework/System.Xml.wasm', { cache: 'no-cache', integrity: 'sha256-abc' }))
+                .then(() => out(retryInit));");
+
+        result.ShouldBe("{\"cache\":\"reload\",\"integrity\":\"sha256-abc\"}");
+    }
+
     [Fact]
     public void InstallFetchCounter_RequestsThatMustNotBeRetried_AreSentOnce()
     {
