@@ -33,7 +33,8 @@
   <!--
     Raw runtime-loaded assets (TMX, JSON, PNG) must live in the project's PHYSICAL wwwroot/Content/
     so they are static web assets, which MonoGame's web host copies into the browser file system
-    before Main runs. The copied tree is gitignored via wwwroot/Content/.gitignore.
+    before Main runs. The copied tree is gitignored by the solution root .gitignore; never put a
+    .gitignore inside wwwroot/Content, or it lands in the content manifest and 404s at boot.
   -->
   <ItemGroup>
     <_CommonRawAssets Include="..\MyGame.Common\Content\**\*.*"
