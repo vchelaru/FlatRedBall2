@@ -245,7 +245,7 @@ When the Gum screen XML is loaded with `ToGraphicalUiElement()`, any Forms contr
 ```csharp
 // using Gum.Forms;            // GetFrameworkElementByName extension method
 // using Gum.Forms.Controls;   // Button, Label, etc.
-// using MonoGameGum;          // ToGraphicalUiElement
+// using Gum;                  // ToGraphicalUiElement
 
 var root = gumScreenSave!.ToGraphicalUiElement();
 Add(root);
@@ -318,7 +318,6 @@ The API differs by type:
 - **Keep gradient shapes from piling up.** Where three or more translucent gradient shapes overlap, the shape renderer's per-layer noise shows as faint streaks, so cover each pixel with one or two. Place world-space pieces inside one `ContainerRuntime` added to an entity; child `X`/`Y` are in Gum units (Y down from the container, so use `-worldY`).
 - **`using RenderingLibrary.Graphics;` makes `Layer` ambiguous.** `HorizontalAlignment`/`VerticalAlignment` live there, and so does a `Layer` that collides with `FlatRedBall2.Rendering.Layer`. Alias the one you use, e.g. `using Layer = FlatRedBall2.Rendering.Layer;`.
 - **Gum runtime types need `SystemManagers.Default`, which only a real `Game` creates.** `new FlatRedBallService().Start<Screen>()` with no `Game` throws `InvalidOperationException` as soon as a screen constructs a `CircleRuntime` or `TextRuntime`, so a headless boot check works only for screens without Gum visuals.
-- **Containers take clicks, plain visuals don't.** Any Container takes cursor events by default, and every Forms control (`Label` included) is a container, so it does too. `Text`, `Sprite`, `Svg` and shapes don't. Inside a Button component, a child container used only for layout steals hover and click from the Button: give that container `HasEvents = false`, and use `Text`, not `Label`, for captions. Leave the root's `ExposeChildrenEvents` alone, since buttons may have children that should take clicks.
 - **Characters outside the project's `FontRanges` draw blank, with no error.** Gum bakes only the ranges listed in the `.gumx` (ASCII and Latin-1 by default), even when the `.ttf` has the glyphs. Add the code points for CJK or other non-Latin text with `gumcli edit`.
 - **Gum checks text against the font on every `Text` or `Font` assignment and logs missing glyphs.** With a subset font, setting `Font` first checks the default "Hello World", and setting `Text` first checks the real text against the default font. Initialize with `Text = ""`, set `Font`, then set the real text.
 - **`SvgRuntime` draws `.svg` files (desktop and web) through `Gum.Shapes.MonoGame`.** Its `HeightUnits` defaults to `MaintainFileAspectRatio`, which treats `Height` as a percentage, so set `HeightUnits = Absolute` for a fixed size.

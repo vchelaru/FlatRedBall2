@@ -121,6 +121,8 @@ The engine handles rendering, physics, and collision automatically. Override `Cu
 
 Browse the [`samples/`](../samples/) directory for complete games. See [`frb-skills/`](../frb-skills/) for task-specific guides (entities, collision, animation, physics, and more).
 
+To build UI in the Gum editor and generate code for it, see Gum's [FlatRedBall 2 setup page](https://docs.flatredball.com/gum/code/getting-started/setup/adding-initializing-gum/flatredball2).
+
 ### Multi-platform (Desktop + Web)
 
 ```

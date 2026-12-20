@@ -38,16 +38,7 @@ Run from the game/sample project directory:
 gumcli new Content/GumProject/GumProject.gumj
 ```
 
-This creates:
-```
-Content/GumProject/
-  GumProject.gumj
-  Screens/
-  Components/
-  Standards/
-  Behaviors/
-  ExampleSpriteFrame.png
-```
+This creates `GumProject.gumj` with `Screens/`, `Components/`, `Standards/`, `Behaviors/`, `Fonts/` and `UISpriteSheet.png`. Add `--demo` for a sample screen, `DemoScreenGum`.
 
 Use `GumProject.gumj` as the default name unless the user requests otherwise.
 
@@ -61,7 +52,7 @@ Use `GumProject.gumj` as the default name unless the user requests otherwise.
 
 ## Step 3 — Add Content Includes to .csproj
 
-Add a wildcard include so all Gum project files are copied to output:
+Skip this in a game made from the `frb2-desktop`/`frb2-multiplatform` templates with the Gum project under `<Game>.Common/Content/`: every head already copies that folder to its output. Otherwise add a wildcard include so all Gum project files are copied to output:
 
 ```xml
 <ItemGroup>
