@@ -33,7 +33,8 @@
     // reported as failed. Chromium fails a request bound to an HTTP/2 session that is going away
     // (a certificate-verifier rebuild, common in a freshly launched browser) with ERR_FAILED and
     // never retries it itself, and the .NET loader does not either (#1467). Only pages that load
-    // this file get the retry; without boot-screen.js the loader sees the first failure.
+    // this file get the retry; without boot-screen.js the loader sees the first failure. A body that
+    // fails its integrity check (corrupted in transit) rejects the same way and is retried too.
     var FRAMEWORK_FETCH_RETRIES = 1;
 
     function formatBytes(n) {
@@ -171,7 +172,10 @@
             // The retried promise is the one returned to the caller and the one reported on, so a
             // recovered first failure never reaches onFail and bytes are counted once.
             if (isGetRequest(input, init)) {
-                promise = retryOnNetworkError(promise, function () { return original.apply(self, args); }, FRAMEWORK_FETCH_RETRIES);
+                // The retry bypasses the HTTP cache: a body that failed its integrity check is cached,
+                // and the loader's cache: 'no-cache' would revalidate to a 304 and reuse it.
+                var retryInit = Object.assign({}, init, { cache: 'reload' });
+                promise = retryOnNetworkError(promise, function () { return original.call(self, input, retryInit); }, FRAMEWORK_FETCH_RETRIES);
             }
 
             var kind = classifyFrameworkUrl(url, base);
