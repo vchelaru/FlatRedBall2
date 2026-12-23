@@ -4,6 +4,8 @@
 
 The AnimationEditor is a cross-platform app for creating and managing animation files for your game project. Animations are a list of **frames**, where each frame references a source image and indicates which portion of the image to display. Frames can reference an entire image or a portion of an image, as is common when working with sprite sheets and tile maps.
 
+Scripts and AI agents can create and edit the same files with the `aecli` command-line tool. See [Command Line and AI Agents (aecli)](command-line-and-ai-agents.md).
+
 <figure><img src="../.gitbook/assets/animationeditor-walkleft-animation.png" alt="AnimationEditor displaying a WalkLeft animation"><figcaption><p>AnimationEditor displaying a WalkLeft animation</p></figcaption></figure>
 
 ## Supported Files

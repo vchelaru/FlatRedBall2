@@ -5,9 +5,11 @@ description: "aecli, the command-line tool for reading and editing .achx/.achj a
 
 # aecli
 
-Headless front end to the AnimationEditor's editing code (`tools/AnimationEditorAvalonia/src/AnimationEditor.Cli`, logic in `AnimationEditor.Editing`). Build once with `dotnet build tools/AnimationEditorAvalonia/src/AnimationEditor.Cli`, then call the exe directly: `tools/AnimationEditorAvalonia/src/AnimationEditor.Cli/bin/Debug/net10.0/aecli.exe <args>` (~0.3 s per call; `dotnet run` costs 5-9 s and `dotnet run --no-build` 2-3 s on every call). Skip the build when that exe exists and the CLI sources are unchanged; rebuild only after a `git pull` of that folder. Never use `dotnet run`, and never rebuild between calls. Every command below is the exe's arguments.
+Headless front end to the AnimationEditor's editing code. Every command below is the arguments to `aecli` (`aecli.exe` on Windows). For the animation format itself see the `animation` skill.
 
-A game project that copied this skill has no FRB2 checkout beside it: download `aecli-<rid>.zip` (`aecli-linux-x64.tar.gz` on Linux) from the latest AnimationEditor release (https://github.com/vchelaru/FlatRedBall2/releases/latest), then set the full path of `aecli.exe` here, or in the environment variable `AECLI_EXE`, and use it for every call: `<not set>`. For the animation format itself see the `animation` skill.
+**In a game project:** download `aecli-<rid>.zip` (`aecli-linux-x64.tar.gz` on Linux) from the latest AnimationEditor release (https://github.com/vchelaru/FlatRedBall2/releases/latest). Set the executable's full path here, or in the environment variable `AECLI_EXE`, and use it for every call: `<not set>`.
+
+**In the FlatRedBall2 repo:** build once with `dotnet build tools/AnimationEditorAvalonia/src/AnimationEditor.Cli`, then call `tools/AnimationEditorAvalonia/src/AnimationEditor.Cli/bin/Debug/net10.0/aecli` directly. Rebuild only when the CLI sources (there or in `AnimationEditor.Editing`) change. Never use `dotnet run`, which adds seconds to every call.
 
 | Command | Does |
 |---|---|
@@ -20,7 +22,7 @@ A game project that copied this skill has no FRB2 checkout beside it: download `
 | `edit <file> --ops ops.json [--json]` | Applies the ops in order, then saves once. |
 | `edit <file> --op "<op> <address> key=value ..." [--op ...]` | Same, with no JSON file: `--op "set-frame-offset Walk/0 x=4 y=-3"`, repeat for more (one batch, in order). The address is the op's first required field (its first field when none is required: `add-sequence Run`), unkeyed; quote values with spaces (`to="Walk Cycle"`); `points=[[0,0],[6,0],[6,6]]` is JSON. `--schema` shows each op's form as `inline:`. `--ops -` reads the ops file JSON from stdin. `--op` and `--ops` do not mix. |
 | `--schema [--json]` | Lists every op (animation ops, then `sequenceOps` in JSON) with its fields, types and allowed values. Starts with a one-line example ops file (a `{"ops":[...]}` object, never a bare array). Run it before writing an ops file; it is the source of truth for ops. |
-| `--version` | One line: `aecli <version>+<commit> built <UTC time>`. Compare the commit to `git rev-parse --short=8 HEAD` to tell if the built exe is behind the source (rebuild if so). |
+| `--version` | One line: `aecli <version>+<commit> built <UTC time>`. In the FlatRedBall2 repo only, a commit that differs from `git rev-parse --short=8 HEAD` means the build may be behind the source. |
 
 Exit codes: 0 ok, 1 the command ran and found a problem or failed, 2 bad command line or ops file (with `--json` also `{success:false, errors:[{code:"UsageError", message}]}` on stdout; text mode prints the message and one hint line). An option the command does not take is exit 2 and the message lists the ones it does, as is an option given twice (only `--op` repeats) or one standing where another's value should be (`--chain --json`); `--schema`, `--version` and `help` stand alone (`--schema` takes `--json`). Not-found names carry "Did you mean ..." or the list of valid names in the message. `--json` output on `edit` and `new` is `{success, changed, errors:[{op, code, message}], warnings}`. Branch on `code` (full list in `--schema`): `NotFound` (unknown chain, shape or file), `IndexOutOfRange`, `InvalidValue` (out of range), `InvalidAddress` (malformed address or selector), `NoMatch` (selector matched nothing), `WrongShapeType`, `Ambiguous`, `Refused`; `Unspecified` is only a fallback.
 

@@ -18,6 +18,7 @@
   * [Add Shapes to Frames](animationeditor/how-to/add-shapes-to-frames.md)
   * [Use Lock and Multi-Select](animationeditor/how-to/use-lock-and-multi-select.md)
   * [Work with Project Folders](animationeditor/how-to/work-with-project-folders.md)
+* [Command Line and AI Agents (aecli)](animationeditor/command-line-and-ai-agents.md)
 * [Build from Source](animationeditor/build-from-source.md)
 * [Code](animationeditor/api/README.md)
   * [Animations in MonoGame](animationeditor/api/loading-and-drawing-achx-animations.md)

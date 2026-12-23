@@ -53,6 +53,8 @@ tar -xzf AnimationEditor-linux-x64.tar.gz -C AnimationEditor
 
 On macOS, a zip downloaded with a browser marks the binary as quarantined, so the first run is blocked. Run `xattr -d com.apple.quarantine aecli` once after extracting.
 
+For an example that creates an animation from a sprite sheet, see [Command Line and AI Agents (aecli)](command-line-and-ai-agents.md).
+
 ## Updating
 
 The **About** dialog has a **Check for Updates** button. You can also download the latest release and replace the old files.

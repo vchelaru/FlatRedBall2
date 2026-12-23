@@ -12,14 +12,22 @@ dotnet add package FlatRedBall.AnimationChain.Common
 
 ## Load the Data
 
-The following minimal code shows how to load the data from disk:
+The following code loads a file from disk and prints each animation's frames:
 
 ```csharp
-using var stream = TitleContainer.OpenStream("Content/MyFile.achj");
-var animations = AnimationChainListSave.FromStream(stream);
+using FlatRedBall2.AnimationEditorCommon;
 
-foreach (var chain in _save.AnimationChains)
-    if (chain.Name == name)
-        // you can store this or do whatever
+var animations = AnimationChainListSave.FromFile("Content/MyFile.achj");
 
+foreach (var chain in animations.AnimationChains)
+{
+    Console.WriteLine($"{chain.Name}: {chain.Frames.Count} frames");
+
+    foreach (var frame in chain.Frames)
+    {
+        Console.WriteLine($"  {frame.TextureName}, {frame.FrameLength}");
+    }
+}
 ```
+
+`FromFile` reads both .achj and .achx files. To load from a stream instead, call `AnimationChainListSave.FromStream`.
