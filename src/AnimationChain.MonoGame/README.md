@@ -1,13 +1,16 @@
 # FlatRedBall.AnimationChain
 
 A standalone library for loading and playing `.achx` (XML) or `.achj` (JSON) sprite animation
-files created by the [FlatRedBall AnimationEditor](https://github.com/vchelaru/FlatRedBall2) —
+files created by the [FlatRedBall AnimationEditor](https://docs.flatredball.com/flatredball2/animationeditor/animationeditor) —
 `AchxLoader` picks the dialect from the file extension automatically.
 No FlatRedBall2 engine dependency required — drop it into any MonoGame project (desktop or web).
 
 ```sh
 dotnet add package FlatRedBall.AnimationChain.MonoGame
 ```
+
+To create animation files from a script or an AI agent, use the AnimationEditor's command-line tool,
+[aecli](https://docs.flatredball.com/flatredball2/animationeditor/command-line-and-ai-agents).
 
 ## Quick start
 

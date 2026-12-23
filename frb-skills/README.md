@@ -6,6 +6,10 @@ Drop the subfolders you want into your project's `.claude/skills/` (or your
 user-global `~/.claude/skills/`) to give Claude Code in-context guidance on the
 engine — entities, collision, physics, screens, animation, tweening, etc.
 
+The `aecli` skill also works without the engine. It covers the AnimationEditor's
+command-line tool, which lets an agent create, check, edit and render sprite
+animation files.
+
 These are **3rd-party skills**: they describe how to *use* FlatRedBall2 from a
 game project. Skills for working *on* the engine itself (TDD discipline, skill
 authoring, sample-project bootstrap, content-boundary philosophy, etc.) live in

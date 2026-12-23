@@ -1,0 +1,66 @@
+# Command Line and AI Agents (aecli)
+
+## Introduction
+
+`aecli` is the AnimationEditor's command-line tool. It creates, reads, checks, edits, and renders animation files without opening the editor. Scripts and AI agents such as Claude Code can use it to build animations, and you can open the resulting files in the AnimationEditor to adjust them by eye.
+
+`aecli` works with .achj, .achx, and Tiled .tsx files. It is a separate download, described in [Install](install.md#command-line-tool-aecli).
+
+## Create an Animation from a Sprite Sheet
+
+This example turns a sprite sheet into a walk animation. It assumes a file named `hero.png` which is 128 pixels wide and 32 pixels tall, holding four 32x32 frames in one row.
+
+Run the commands from the folder that contains `hero.png`, with `aecli` on your PATH.
+
+1.  Create an empty animation file:
+
+    ```bash
+    aecli new hero.achj
+    ```
+2.  Add an animation named Walk, then add one frame for each cell in the sheet:
+
+    ```bash
+    aecli edit hero.achj --op "add-chain Walk" --op "add-frames-grid Walk texture=hero.png cellWidth=32 cellHeight=32 columns=4 rows=1 frameLength=0.1"
+    ```
+3.  Check the file for problems such as missing textures:
+
+    ```bash
+    aecli check hero.achj
+    ```
+4.  List the animation's frames:
+
+    ```bash
+    aecli describe hero.achj
+    ```
+
+    ```
+    hero.achj  coordinates=Pixel  unit=Second  chains=1
+    Walk  (4 frames, length 0.4s, loop)
+      0  hero.png  length 0.1  region 0,0,32,32
+      1  hero.png  length 0.1  region 32,0,32,32
+      2  hero.png  length 0.1  region 64,0,32,32
+      3  hero.png  length 0.1  region 96,0,32,32
+    ```
+5.  Draw all four frames to a single image, `preview/Walk_sheet.png`:
+
+    ```bash
+    aecli render hero.achj --chain Walk --frame 0,1,2,3 --sheet --out preview
+    ```
+
+If the animation uses only part of a sheet, add `start` and `count` to `add-frames-grid`. Cells are numbered from 0, left to right and then top to bottom. For example, `start=4 count=4` adds the second row of a sheet with four columns.
+
+To play the animation in a game, see [Animations in MonoGame](api/loading-and-drawing-achx-animations.md).
+
+## Find Other Operations
+
+`aecli --schema` lists every edit operation with its fields and allowed values. `aecli help` lists the commands.
+
+## Use aecli with an AI Agent
+
+The [aecli skill](https://github.com/vchelaru/FlatRedBall2/tree/main/frb-skills/aecli) teaches an agent how to use the tool. To add it to your project:
+
+1. Install `aecli`.
+2. Copy the `frb-skills/aecli` folder into your project's `.claude/skills/` folder. For agents that don't load skills, point the agent at the folder's `SKILL.md`.
+3. Tell the agent where the `aecli` executable is.
+
+The AnimationEditor has no MCP server. Agents use `aecli` to work with animation files. The MCP server on this documentation site only searches the documentation.
