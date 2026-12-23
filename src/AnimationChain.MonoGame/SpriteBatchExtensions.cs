@@ -18,17 +18,15 @@ public static class SpriteBatchExtensions
     /// <paramref name="scale"/> around the frame center, read through
     /// <see cref="AnimationPlayer{TFrame}.CurrentScale"/> so a <see cref="AnimationFrameBase.ScaleCurve"/> glides.
     /// Per-frame <see cref="AnimationFrameBase.RelativeX"/> and <see cref="AnimationFrameBase.RelativeY"/>
-    /// are unscaled source pixels from the .achx; they are added as <c>offset * scale</c>
+    /// are unscaled source pixels from the .achx, multiplied by <paramref name="scale"/>
     /// (e.g. a kick frame that shifts the character forward). Offset and color are read through
     /// <see cref="AnimationPlayer{TFrame}.CurrentOffset"/> and <see cref="AnimationPlayer{TFrame}.CurrentColor"/>,
     /// so their curves glide too.
     /// <para>
-    /// <b>Coordinate convention:</b> positive <c>RelativeY</c> moves the sprite down,
-    /// matching standard MonoGame <see cref="SpriteBatch"/> coordinates. If your .achx was
-    /// authored in a Y-up world, negate <c>RelativeY</c> manually or flip the Y axis in your
-    /// camera transform. Empty pixels inside <see cref="AnimationFrameBase.SourceRectangle"/> still
-    /// count toward height — offset those frames in the editor if shoes do not sit on the
-    /// last row of the cell.
+    /// <b>Coordinate convention:</b> positive <c>RelativeY</c> moves the sprite up, as in the
+    /// AnimationEditor, even though <paramref name="position"/> is Y down.
+    /// Empty pixels inside <see cref="AnimationFrameBase.SourceRectangle"/> still count toward height —
+    /// offset those frames in the editor if shoes do not sit on the last row of the cell.
     /// </para>
     /// <para>
     /// <b>Diagonal flip:</b> <see cref="AnimationFrameBase.FlipDiagonal"/> is drawn as a quarter-turn
@@ -119,7 +117,7 @@ public static class SpriteBatchExtensions
         int height = frame.SourceRectangle?.Height ?? frame.Texture!.Height;
         var resolvedOrigin = ResolveOrigin(origin, width, height);
         var (offsetX, offsetY) = player.CurrentOffset;
-        var drawPos = new Vector2(position.X + offsetX * scale, position.Y + offsetY * scale);
+        var drawPos = new Vector2(position.X + offsetX * scale, position.Y - offsetY * scale); // offsets are Y up, the screen is Y down
 
         // Frame scale is around the frame center, but SpriteBatch scales around the origin. Shift the draw
         // position so the center lands where it would unscaled: center sits at pos + R((c - o) * s) on screen.

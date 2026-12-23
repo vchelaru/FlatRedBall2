@@ -87,6 +87,7 @@ protected override void Draw(GameTime gameTime)
 {
     GraphicsDevice.Clear(Color.CornflowerBlue);
 
+    const float scale = 4f;
     var frame = _player.CurrentFrame;
     if (frame?.Texture != null)
     {
@@ -97,12 +98,12 @@ protected override void Draw(GameTime gameTime)
         _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
         _spriteBatch.Draw(
             frame.Texture,
-            position: new Vector2(400, 300) + new Vector2(frame.RelativeX, frame.RelativeY),
+            position: new Vector2(400, 300) + new Vector2(frame.RelativeX, -frame.RelativeY) * scale,
             sourceRectangle: frame.SourceRectangle?.ToXnaRectangle(),
             color: Color.White,
             rotation: 0f,
             origin: Vector2.Zero,
-            scale: 4f,
+            scale: scale,
             effects: effects,
             layerDepth: 0f);
         _spriteBatch.End();
@@ -111,6 +112,8 @@ protected override void Draw(GameTime gameTime)
     base.Draw(gameTime);
 }
 ```
+
+Positive `RelativeY` means up, as in the AnimationEditor, so the code negates it for MonoGame's Y-down screen. Shape Y values are also up.
 
 `SourceRectangle` is a renderer-agnostic `PixelRectangle` — `ToXnaRectangle()` converts it to a MonoGame `Rectangle`. This path skips `DrawAnimation`'s extras: you apply flip flags yourself (shown above), and authored per-frame color/alpha and `ColorOperation.Add` aren't applied unless you read those fields (`frame.Red`/`Green`/`Blue`/`Alpha`/`ColorOperation`) and handle them yourself.
 {% endtab %}
