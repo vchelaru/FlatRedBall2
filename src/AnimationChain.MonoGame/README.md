@@ -46,10 +46,8 @@ Copy the `.achx` and its PNGs next to each other (`CopyToOutputDirectory`).
 - Frame `ScaleX` / `ScaleY` multiply `scale` around the frame center,
   gliding by `ScaleCurve` (read from `player.CurrentScale`).
 - `AnimationFrame.RelativeX` / `RelativeY` are **unscaled source pixels**
-  from the `.achx`. `DrawAnimation` applies them as `offset * scale`.
-  Positive `RelativeY` moves the sprite down.
-- If the `.achx` was authored in a Y-up world, negate `RelativeY` or flip Y
-  in your camera transform.
+  from the `.achx`, multiplied by `scale`. Positive `RelativeY` moves the
+  sprite up, as in the AnimationEditor. Shape Y values are also up.
 
 To stand a character on a ground point `(x, y)` (feet on `y`):
 
@@ -67,7 +65,7 @@ spriteBatch.DrawAnimation(
 ```
 
 Empty pixels at the bottom of a cell still count in `SourceRectangle.Height`.
-If idle-up/down hover while left/right look planted, set `RelativeY` on those
+If idle-up/down hover while left/right look planted, set a negative `RelativeY` on those
 frames in the AnimationEditor (or crop the source rect) so the shoes sit on
 the last row of the cell.
 

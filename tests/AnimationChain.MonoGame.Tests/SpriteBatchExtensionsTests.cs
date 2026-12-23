@@ -162,6 +162,35 @@ public class SpriteBatchExtensionsFrameScaleTests
     }
 }
 
+public class SpriteBatchExtensionsOffsetTests
+{
+    // The AnimationEditor bakes flips into the stored offset, so flip flags must not change its direction.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ResolveGeometry_PositiveRelativeY_MovesUpRegardlessOfFlips(bool flipVertical, bool flipDiagonal)
+    {
+        var frame = new AnimationFrame
+        {
+            RelativeX = 3f,
+            RelativeY = 5f,
+            FlipVertical = flipVertical,
+            FlipDiagonal = flipDiagonal,
+            SourceRectangle = new PixelRectangle(0, 0, 32, 16),
+            FrameLength = TimeSpan.FromSeconds(1),
+        };
+        var chain = new AnimationChain<AnimationFrame> { Name = "A" };
+        chain.Add(frame);
+        var player = new AnimationPlayer<AnimationFrame>(new AnimationChainList<AnimationFrame> { chain });
+        player.Play("A");
+
+        var geometry = SpriteBatchExtensions.ResolveGeometry(player, frame, new Vector2(100, 50), origin: null, scale: 2f);
+
+        Assert.Equal(new Vector2(106f, 40f), geometry.Position);
+    }
+}
+
 public class SpriteBatchExtensionsGlideTests
 {
     static AnimationPlayer<AnimationFrame> PlayerWith(params AnimationFrame[] frames)
@@ -190,8 +219,9 @@ public class SpriteBatchExtensionsGlideTests
 
         var geometry = SpriteBatchExtensions.ResolveGeometry(player, player.CurrentFrame!, new Vector2(100, 50), origin: null, scale: 2f);
 
+        // Halfway to (10, -20) is (5, -10); at scale 2 that is 10 right and, since offsets are Y up, 20 down.
         Assert.Equal(110f, geometry.Position.X, 3);
-        Assert.Equal(30f, geometry.Position.Y, 3);
+        Assert.Equal(70f, geometry.Position.Y, 3);
     }
 
     [Fact]
