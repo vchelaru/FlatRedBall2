@@ -225,9 +225,9 @@ public class Polygon : IAttachable, IRenderable, ICollidable
         return result;
     }
 
-    private static XnaVec2 WorldToXna(Vec2 worldPt, Camera camera)
+    private XnaVec2 WorldToXna(Vec2 worldPt, Camera camera)
     {
-        var s = camera.WorldToScreen(worldPt);
+        var s = camera.WorldToScreen(worldPt, AbsoluteZ);
         return new XnaVec2(s.X, s.Y);
     }
 
@@ -236,7 +236,7 @@ public class Polygon : IAttachable, IRenderable, ICollidable
         // Rotate in Y-up world space, translate to world position, then convert to screen pixels.
         float rx = local.X * cos - local.Y * sin;
         float ry = local.X * sin + local.Y * cos;
-        var screen = camera.WorldToScreen(new Vec2(AbsoluteX + rx, AbsoluteY + ry));
+        var screen = camera.WorldToScreen(new Vec2(AbsoluteX + rx, AbsoluteY + ry), AbsoluteZ);
         return new XnaVec2(screen.X, screen.Y);
     }
 

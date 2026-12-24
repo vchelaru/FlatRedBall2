@@ -90,8 +90,8 @@ public class Line : IAttachable, IRenderable, ICollidable
     {
         if (!IsVisible || Batch is not ShapesBatch sb) return;
 
-        var screen1 = camera.WorldToScreen(AbsolutePoint1);
-        var screen2 = camera.WorldToScreen(AbsolutePoint2);
+        var screen1 = camera.WorldToScreen(AbsolutePoint1, AbsoluteZ);
+        var screen2 = camera.WorldToScreen(AbsolutePoint2, AbsoluteZ);
 
         var radius = LineThickness / 2f;
 

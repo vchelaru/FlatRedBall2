@@ -95,6 +95,29 @@ public class Camera
     public float Zoom { get; set; } = 1f;
 
     /// <summary>
+    /// Turns on perspective: the distance from the camera to the <c>Z = 0</c> plane, in world units.
+    /// <c>null</c> (the default) draws every object at the same scale whatever its Z.
+    /// <para>
+    /// While set, sprites, shapes, paths and tile layers are scaled by
+    /// <c>PerspectiveDistance / (PerspectiveDistance - AbsoluteZ)</c>, and their offset from the camera
+    /// center is scaled by the same amount. Higher Z is closer, matching draw order. <c>Z = 0</c> looks
+    /// the same as with this off, and objects at or beyond this distance are behind the camera and are
+    /// not drawn. A smaller distance exaggerates the depth effect.
+    /// </para>
+    /// <para>
+    /// Z values picked only for draw order also change size and position while this is set. Keep them
+    /// small relative to this distance, or order with <see cref="Layer"/> instead. <c>TileMap</c> spaces
+    /// its layers 1 apart, so they get a slight parallax unless their Z is reassigned.
+    /// </para>
+    /// <para>
+    /// Physics, collision, <see cref="Left"/>/<see cref="Right"/>/<see cref="Top"/>/<see cref="Bottom"/>
+    /// and Gum ignore this. Gum added to an entity draws as if at <c>Z = 0</c>, so it does not line up
+    /// with the sprites of an entity at another Z.
+    /// </para>
+    /// </summary>
+    public float? PerspectiveDistance { get; set; }
+
+    /// <summary>
     /// Screen pixels per world unit, accounting for both the viewport size and <see cref="Zoom"/>.
     /// Use this for pixel-perfect calculations such as snapping camera position to the nearest pixel
     /// (<c>snapInterval = 1f / PixelsPerUnit</c>).
@@ -287,12 +310,18 @@ public class Camera
     /// Accounts for camera position, viewport size, and <see cref="Zoom"/>. Inverse of
     /// <see cref="ScreenToWorld"/>.
     /// </summary>
-    public NumericsVector2 WorldToScreen(NumericsVector2 worldPosition)
+    /// <param name="worldPosition">The world-space X and Y.</param>
+    /// <param name="z">
+    /// The absolute Z of the point. Only matters while <see cref="PerspectiveDistance"/> is set, and must
+    /// then be less than it: a point at or behind the camera has no screen position.
+    /// </param>
+    public NumericsVector2 WorldToScreen(NumericsVector2 worldPosition, float z = 0f)
     {
         var vpW = (float)_viewport.Width;
         var vpH = (float)_viewport.Height;
-        var scaleX = vpW / OrthogonalWidth * Zoom;
-        var scaleY = vpH / OrthogonalHeight * Zoom;
+        var perspective = GetPerspectiveScale(z);
+        var scaleX = vpW / OrthogonalWidth * Zoom * perspective;
+        var scaleY = vpH / OrthogonalHeight * Zoom * perspective;
         return new NumericsVector2(
             (worldPosition.X - X) * scaleX + vpW / 2f,
             -(worldPosition.Y - Y) * scaleY + vpH / 2f);
@@ -321,16 +350,38 @@ public class Camera
     /// Unprojects a screen-space pixel position (origin top-left, Y+ down) to a world-space
     /// position (Y+ up). Useful for picking, mouse-to-world, etc. Inverse of <see cref="WorldToScreen"/>.
     /// </summary>
-    public NumericsVector2 ScreenToWorld(NumericsVector2 screenPosition)
+    /// <param name="screenPosition">The screen-space pixel position.</param>
+    /// <param name="z">
+    /// The Z plane to find the world position on. While <see cref="PerspectiveDistance"/> is set, the same
+    /// pixel covers a different world position on each plane, so pass the picked object's absolute Z. Must
+    /// then be less than <see cref="PerspectiveDistance"/>.
+    /// </param>
+    public NumericsVector2 ScreenToWorld(NumericsVector2 screenPosition, float z = 0f)
     {
         var vpW = (float)_viewport.Width;
         var vpH = (float)_viewport.Height;
-        var scaleX = vpW / OrthogonalWidth * Zoom;
-        var scaleY = vpH / OrthogonalHeight * Zoom;
+        var perspective = GetPerspectiveScale(z);
+        var scaleX = vpW / OrthogonalWidth * Zoom * perspective;
+        var scaleY = vpH / OrthogonalHeight * Zoom * perspective;
         return new NumericsVector2(
             (screenPosition.X - vpW / 2f) / scaleX + X,
             -(screenPosition.Y - vpH / 2f) / scaleY + Y);
     }
+
+    // Size and offset multiplier for an object at absolute Z. Only meaningful in front of the camera.
+    internal float GetPerspectiveScale(float z) =>
+        PerspectiveDistance is { } distance ? distance / (distance - z) : 1f;
+
+    // Whether an object at absolute Z is at or behind the camera, and so has no perspective projection.
+    internal bool IsBehindCamera(float z) => z >= PerspectiveDistance;
+
+    // The Z = 0 position that GetTransformMatrix puts where a point at absolute Z belongs. World-space
+    // batches share one matrix, so perspective is applied to each sprite's position instead.
+    internal Vector2 ProjectToZeroPlane(Vector2 worldPosition, float perspectiveScale) =>
+        // Skipping scale 1 keeps the position bit-identical to the input.
+        perspectiveScale == 1f
+            ? worldPosition
+            : new Vector2(X + (worldPosition.X - X) * perspectiveScale, Y + (worldPosition.Y - Y) * perspectiveScale);
 
     /// <summary>
     /// Rounds the center of a <paramref name="width"/> x <paramref name="height"/> world-unit rectangle
@@ -374,6 +425,8 @@ public class Camera
     /// ratio times <see cref="Zoom"/>, flips Y (world Y+ up → screen Y+ down), and recenters
     /// in the viewport. <see cref="Sprite.Draw"/> compensates for the Y-flip via
     /// <see cref="IRenderBatch.FlipsY"/> so texture pixels remain upright.
+    /// Does not include <see cref="PerspectiveDistance"/>, which differs per object: a custom
+    /// <see cref="IRenderable"/> gets it by drawing through <see cref="WorldToScreen"/> with its Z.
     /// </summary>
     public Matrix GetTransformMatrix()
     {
