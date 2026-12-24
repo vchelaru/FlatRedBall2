@@ -241,6 +241,22 @@ public class GumInputRoutingTests
     }
 
     [Fact]
+    public void EntityVisual_VanishingPointAboveCenter_IsOverWherePerspectiveDrawsIt()
+    {
+        var (screen, managers) = NewScreen((0, 0, 1, 1, 1f));
+        var camera = screen.Cameras[0];
+        camera.PerspectiveDistance = 100f;
+        camera.VanishingPoint = new Vector2(0.5f, 0.25f); // pixel (640, 180)
+        var visual = Box(0, 0);
+        screen.AddGumForEntity(visual, new Entity { X = 150f, Y = 100f, Z = 50f }, null);
+
+        // Its corner is at (790, 260) at Z = 0, so (940, 340) at twice the offset, covering 200x80.
+        IsOver(screen, managers, new Vector2(945, 345), visual).ShouldBeTrue();
+        IsOver(screen, managers, new Vector2(1135, 415), visual).ShouldBeTrue();
+        IsOver(screen, managers, new Vector2(945, 335), visual).ShouldBeFalse();
+    }
+
+    [Fact]
     public void EntityVisual_EntityMovedBehindCamera_IsNotOver()
     {
         var (screen, managers) = NewScreen((0, 0, 1, 1, 1f));
