@@ -60,6 +60,47 @@ public class CameraPerspectiveTests
     }
 
     [Fact]
+    public void VanishingPoint_OffCenter_ScalesAboutThatPointInEveryConversion()
+    {
+        var camera = MakeCamera(distance: 100f, x: 10f, y: 5f, zoom: 2f);
+        camera.VanishingPoint = new NumericsVector2(0.25f, 0.2f); // pixel (50, 20) of the 200x100 viewport
+        var world = new NumericsVector2(20f, 10f);                // pixel (120, 40) at Z = 0
+
+        // At scale 2, twice as far from (50, 20).
+        var pixel = camera.WorldToScreen(world, 50f);
+        pixel.X.ShouldBe(190f, tolerance: 1e-3f);
+        pixel.Y.ShouldBe(60f, tolerance: 1e-3f);
+
+        var back = camera.ScreenToWorld(new NumericsVector2(190f, 60f), 50f);
+        back.X.ShouldBe(20f, tolerance: 1e-3f);
+        back.Y.ShouldBe(10f, tolerance: 1e-3f);
+
+        // Sprites and Gum draw through the Z = 0 matrix at a projected position.
+        var projected = camera.ProjectToZeroPlane(new XnaVector2(20f, 10f), 2f);
+        var drawn = camera.WorldToScreen(new NumericsVector2(projected.X, projected.Y));
+        drawn.X.ShouldBe(190f, tolerance: 1e-3f);
+        drawn.Y.ShouldBe(60f, tolerance: 1e-3f);
+
+        // Very far away, everything lands on the vanishing point.
+        var far = camera.WorldToScreen(world, -1e7f);
+        far.X.ShouldBe(50f, tolerance: 0.01f);
+        far.Y.ShouldBe(20f, tolerance: 0.01f);
+    }
+
+    [Fact]
+    public void VanishingPoint_OffCenter_LeavesZeroPlaneAndPerspectiveOffAlone()
+    {
+        var world = new NumericsVector2(23f, 12f);
+        var centered = MakeCamera(distance: 100f, x: 10f, y: 5f, zoom: 2f);
+        var moved = MakeCamera(distance: 100f, x: 10f, y: 5f, zoom: 2f);
+        moved.VanishingPoint = new NumericsVector2(0.25f, 0.2f);
+
+        moved.WorldToScreen(world).ShouldBe(centered.WorldToScreen(world));
+        moved.PerspectiveDistance = null;
+        moved.WorldToScreen(world, 50f).ShouldBe(centered.WorldToScreen(world));
+    }
+
+    [Fact]
     public void WorldToScreen_PerspectiveOff_IgnoresZ()
     {
         var camera = MakeCamera(distance: null, x: 10f);

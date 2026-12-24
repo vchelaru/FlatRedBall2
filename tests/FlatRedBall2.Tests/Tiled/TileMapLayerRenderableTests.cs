@@ -65,7 +65,7 @@ public class TileMapLayerRenderableCameraTests
     [Theory]
     [InlineData(100f, 2f)]
     [InlineData(null, 1f)]
-    public void SyncOrthoCamera_RaisedLayer_ScalesAboutCameraCenterOnlyWithPerspective(float? perspectiveDistance, float scale)
+    public void SyncOrthoCamera_RaisedLayer_ScalesAboutVanishingPointOnlyWithPerspective(float? perspectiveDistance, float scale)
     {
         if (!_fixture.IsAvailable)
             return;
@@ -79,5 +79,12 @@ public class TileMapLayerRenderableCameraTests
         var screen = orthoCam.WorldToScreen(new Vector2(30f, 20f));
         screen.X.ShouldBe(100f + 20f * scale, 0.01f);
         screen.Y.ShouldBe(50f + 15f * scale, 0.01f);
+
+        // Now scaled about pixel (50, 20) instead of the center; at Z = 0 the point is at (120, 65).
+        camera.VanishingPoint = new System.Numerics.Vector2(0.25f, 0.2f);
+        TileMapLayerRenderable.SyncOrthoCamera(orthoCam, camera, mapX: 0f, mapY: 0f, mapZ: 50f, viewportWidth: 200f, viewportHeight: 100f);
+        screen = orthoCam.WorldToScreen(new Vector2(30f, 20f));
+        screen.X.ShouldBe(50f + 70f * scale, 0.01f);
+        screen.Y.ShouldBe(20f + 45f * scale, 0.01f);
     }
 }

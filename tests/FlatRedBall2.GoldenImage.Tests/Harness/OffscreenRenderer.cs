@@ -24,15 +24,19 @@ public static class OffscreenRenderer
     /// semi-transparent output is hard to judge by eye.
     /// </param>
     /// <param name="perspectiveDistance">The camera's <see cref="Camera.PerspectiveDistance"/>.</param>
+    /// <param name="vanishingPoint">The camera's <see cref="Camera.VanishingPoint"/>; null keeps its default.</param>
     /// <remarks>One world unit is one pixel (the camera's orthogonal height equals the image height).</remarks>
     public static PixelImage Render(
         GraphicsDevice device, Screen screen, int width, int height,
-        float cameraX = 0f, float cameraY = 0f, Color? background = null, float? perspectiveDistance = null)
+        float cameraX = 0f, float cameraY = 0f, Color? background = null, float? perspectiveDistance = null,
+        System.Numerics.Vector2? vanishingPoint = null)
     {
         using var target = NewTarget(device, width, height);
         using var spriteBatch = new SpriteBatch(device);
 
         var camera = new Camera { X = cameraX, Y = cameraY, PerspectiveDistance = perspectiveDistance };
+        if (vanishingPoint is { } point)
+            camera.VanishingPoint = point;
         camera.ApplyToHostRect(new Viewport(0, 0, width, height), orthogonalHeight: height);
 
         device.SetRenderTarget(target);

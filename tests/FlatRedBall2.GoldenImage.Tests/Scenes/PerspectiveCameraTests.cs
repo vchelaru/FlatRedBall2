@@ -108,14 +108,25 @@ public class PerspectiveCameraTests
         // Camera at (10, 0): the object's offset of (20, 10) doubles to (40, 20) and its size to 32.
         var image = OffscreenRenderer.Render(device, screen, Width, Height, cameraX: 10f, background: background,
             perspectiveDistance: 100f);
+        var moved = OffscreenRenderer.Render(device, screen, Width, Height, cameraX: 10f, background: background,
+            perspectiveDistance: 100f, vanishingPoint: MovedVanishingPoint);
 
-        var (left, top, right, bottom) = Bounds(image, background);
         // Outlines are a fixed pixel thickness and anti-aliased, so edges can spill a little.
-        const int tolerance = 2;
-        left.ShouldBeInRange(124 - tolerance, 124 + tolerance);
-        right.ShouldBeInRange(156 - tolerance, 156 + tolerance);
-        top.ShouldBeInRange(24 - tolerance, 24 + tolerance);
-        bottom.ShouldBeInRange(56 - tolerance, 56 + tolerance);
+        ShouldCover32PixelsFrom(124, 24, image, background, tolerance: 2);
+        ShouldCover32PixelsFrom(144, 44, moved, background, tolerance: 2);
+    }
+
+    // Pixel (80, 40). At Z = 0 the object is centered at pixel (120, 50), so doubling its offset from here
+    // centers it at (160, 60).
+    private static readonly NumericsVector2 MovedVanishingPoint = new(0.4f, 1f / 3f);
+
+    private static void ShouldCover32PixelsFrom(int expectedLeft, int expectedTop, PixelImage image, Color background, int tolerance)
+    {
+        var (left, top, right, bottom) = Bounds(image, background);
+        left.ShouldBeInRange(expectedLeft - tolerance, expectedLeft + tolerance);
+        right.ShouldBeInRange(expectedLeft + 32 - tolerance, expectedLeft + 32 + tolerance);
+        top.ShouldBeInRange(expectedTop - tolerance, expectedTop + tolerance);
+        bottom.ShouldBeInRange(expectedTop + 32 - tolerance, expectedTop + 32 + tolerance);
     }
 
     [GoldenFact]
@@ -152,13 +163,12 @@ public class PerspectiveCameraTests
 
         var image = OffscreenRenderer.RenderCameras(device, gum.Engine.CurrentScreen, Width, Height, background);
 
+        gum.Engine.CurrentScreen.Camera.VanishingPoint = MovedVanishingPoint;
+        var moved = OffscreenRenderer.RenderCameras(device, gum.Engine.CurrentScreen, Width, Height, background);
+
         // Same object and camera as Draw_ObjectHalfwayToCamera_CoversTwiceTheSizeAtTwiceTheOffset.
-        var (left, top, right, bottom) = Bounds(image, background);
-        const int tolerance = 1; // anti-aliased SVG edges
-        left.ShouldBeInRange(124 - tolerance, 124 + tolerance);
-        right.ShouldBeInRange(156 - tolerance, 156 + tolerance);
-        top.ShouldBeInRange(24 - tolerance, 24 + tolerance);
-        bottom.ShouldBeInRange(56 - tolerance, 56 + tolerance);
+        ShouldCover32PixelsFrom(124, 24, image, background, tolerance: 1);
+        ShouldCover32PixelsFrom(144, 44, moved, background, tolerance: 1);
     }
 
     [GoldenFact]

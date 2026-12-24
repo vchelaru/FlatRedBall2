@@ -89,13 +89,15 @@ public class TileMapLayerRenderable : IRenderable, IAttachable
     {
         // Matching FRB's screen transform (Translate → Scale with Y-flip → Translate) to
         // OrthographicCamera's view matrix (Translate → Scale → Translate) yields:
-        //   mgexPosition.X = camX - mapX - vpW/2
+        //   mgexPosition.X = camX - mapX - vpW/2   (cam = the world point mid-viewport at this layer's Z)
         //   mgexPosition.Y = mapY - camY - vpH/2
         //   mgexZoom       = (vpW / targetW) * frbZoom * perspective scale
+        float perspective = camera.GetPerspectiveScale(mapZ);
+        var center = camera.GetPerspectiveCenter(perspective);
         orthoCam.Origin = new Vector2(viewportWidth / 2f, viewportHeight / 2f);
         orthoCam.Position = new Vector2(
-            camera.X - mapX - viewportWidth / 2f,
-            mapY - camera.Y - viewportHeight / 2f);
-        orthoCam.Zoom = viewportWidth / camera.OrthogonalWidth * camera.Zoom * camera.GetPerspectiveScale(mapZ);
+            center.X - mapX - viewportWidth / 2f,
+            mapY - center.Y - viewportHeight / 2f);
+        orthoCam.Zoom = viewportWidth / camera.OrthogonalWidth * camera.Zoom * perspective;
     }
 }

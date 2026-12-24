@@ -99,8 +99,8 @@ public class Camera
     /// <c>null</c> (the default) draws every object at the same scale whatever its Z.
     /// <para>
     /// While set, sprites, shapes, paths, tile layers and Gum added to an entity are scaled by
-    /// <c>PerspectiveDistance / (PerspectiveDistance - AbsoluteZ)</c>, and their offset from the camera
-    /// center is scaled by the same amount. Higher Z is closer, matching draw order. <c>Z = 0</c> looks
+    /// <c>PerspectiveDistance / (PerspectiveDistance - AbsoluteZ)</c>, and their offset from
+    /// <see cref="VanishingPoint"/> is scaled by the same amount. Higher Z is closer, matching draw order. <c>Z = 0</c> looks
     /// the same as with this off, and objects at or beyond this distance are behind the camera and are
     /// not drawn. A smaller distance exaggerates the depth effect.
     /// </para>
@@ -115,6 +115,17 @@ public class Camera
     /// </para>
     /// </summary>
     public float? PerspectiveDistance { get; set; }
+
+    /// <summary>
+    /// The point far objects converge on while <see cref="PerspectiveDistance"/> is set, as fractions of
+    /// this camera's viewport from its top-left corner (Y down, like <see cref="NormalizedViewport"/>).
+    /// Default <c>(0.5, 0.5)</c>, the center.
+    /// <para>
+    /// Its Y is where the horizon of flat ground appears: <c>(0.5, 0.33)</c> puts it a third of the way
+    /// down. Objects at <c>Z = 0</c> don't move when this changes. Values outside 0..1 are allowed.
+    /// </para>
+    /// </summary>
+    public NumericsVector2 VanishingPoint { get; set; } = new(0.5f, 0.5f);
 
     /// <summary>
     /// Screen pixels per world unit, accounting for both the viewport size and <see cref="Zoom"/>.
@@ -319,11 +330,12 @@ public class Camera
         var vpW = (float)_viewport.Width;
         var vpH = (float)_viewport.Height;
         var perspective = GetPerspectiveScale(z);
+        var center = GetPerspectiveCenter(perspective);
         var scaleX = vpW / OrthogonalWidth * Zoom * perspective;
         var scaleY = vpH / OrthogonalHeight * Zoom * perspective;
         return new NumericsVector2(
-            (worldPosition.X - X) * scaleX + vpW / 2f,
-            -(worldPosition.Y - Y) * scaleY + vpH / 2f);
+            (worldPosition.X - center.X) * scaleX + vpW / 2f,
+            -(worldPosition.Y - center.Y) * scaleY + vpH / 2f);
     }
 
     /// <summary>
@@ -360,11 +372,12 @@ public class Camera
         var vpW = (float)_viewport.Width;
         var vpH = (float)_viewport.Height;
         var perspective = GetPerspectiveScale(z);
+        var center = GetPerspectiveCenter(perspective);
         var scaleX = vpW / OrthogonalWidth * Zoom * perspective;
         var scaleY = vpH / OrthogonalHeight * Zoom * perspective;
         return new NumericsVector2(
-            (screenPosition.X - vpW / 2f) / scaleX + X,
-            -(screenPosition.Y - vpH / 2f) / scaleY + Y);
+            (screenPosition.X - vpW / 2f) / scaleX + center.X,
+            -(screenPosition.Y - vpH / 2f) / scaleY + center.Y);
     }
 
     // Size and offset multiplier for an object at absolute Z. Only meaningful in front of the camera.
@@ -374,13 +387,26 @@ public class Camera
     // Whether an object at absolute Z is at or behind the camera, and so has no perspective projection.
     internal bool IsBehindCamera(float z) => z >= PerspectiveDistance;
 
+    // The world position that appears at the middle of the viewport on the plane with this perspective
+    // scale. It is the camera's own position unless VanishingPoint is off-center, which shifts each plane
+    // so that the vanishing point stays put while the plane scales.
+    internal Vector2 GetPerspectiveCenter(float perspectiveScale)
+    {
+        float shift = 1f - 1f / perspectiveScale;
+        return new Vector2(
+            X + (VanishingPoint.X - 0.5f) * OrthogonalWidth / Zoom * shift,
+            Y + (0.5f - VanishingPoint.Y) * OrthogonalHeight / Zoom * shift);
+    }
+
     // The Z = 0 position that GetTransformMatrix puts where a point at absolute Z belongs. World-space
     // batches share one matrix, so perspective is applied to each sprite's position instead.
-    internal Vector2 ProjectToZeroPlane(Vector2 worldPosition, float perspectiveScale) =>
+    internal Vector2 ProjectToZeroPlane(Vector2 worldPosition, float perspectiveScale)
+    {
         // Skipping scale 1 keeps the position bit-identical to the input.
-        perspectiveScale == 1f
-            ? worldPosition
-            : new Vector2(X + (worldPosition.X - X) * perspectiveScale, Y + (worldPosition.Y - Y) * perspectiveScale);
+        if (perspectiveScale == 1f) return worldPosition;
+        var center = GetPerspectiveCenter(perspectiveScale);
+        return new Vector2(X + (worldPosition.X - center.X) * perspectiveScale, Y + (worldPosition.Y - center.Y) * perspectiveScale);
+    }
 
     /// <summary>
     /// Rounds the center of a <paramref name="width"/> x <paramref name="height"/> world-unit rectangle
