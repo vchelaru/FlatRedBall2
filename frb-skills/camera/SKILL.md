@@ -131,10 +131,11 @@ Camera.Zoom = 0.5f; // zoom out: shows double the world area
 Camera.PerspectiveDistance = 500f;  // null (default) = off
 ```
 
-While this is set, `Z` also changes size and position on screen: sprites, shapes, paths and tile layers are scaled by `PerspectiveDistance / (PerspectiveDistance - AbsoluteZ)` about the camera center. Higher Z is closer and scrolls faster. `Z = 0` looks the same as with it off. Physics and collision ignore Z.
+While this is set, `Z` also changes size and position on screen: sprites, shapes, paths, tile layers and Gum added to an entity are scaled by `PerspectiveDistance / (PerspectiveDistance - AbsoluteZ)` about the camera center. Higher Z is closer and scrolls faster. `Z = 0` looks the same as with it off. Physics and collision ignore Z.
 
 - **`Z` values picked only for sorting (like 100) now change size, and anything at `Z >= PerspectiveDistance` is not drawn.** Rescale them, or order with `Layer`. `TileMap` spaces its layers 1 apart, so they get a slight parallax; set `map.Layers[i].Z` to control it.
-- **All Gum draws as if at `Z = 0`.** Gum on an entity away from `Z = 0` won't line up with that entity's sprites.
+- **Negative-Z scenery sorts behind a `Z = 0` backdrop.** Put the scenery on its own `Layer`, which draws over anything with no layer.
+- HUD and overlay Gum ignore perspective. Each different Z among Gum entities is a separate Gum batch.
 - **`Cursor.WorldPosition` and `Cursor.IsOver` use the `Z = 0` plane.** To pick an object at another depth, pass its Z: `Camera.ScreenToWorld(pixel, z)`, where `pixel` is relative to the camera's viewport.
 - `OutlineThickness` and `LineThickness` stay in screen pixels, as they do with `Zoom`.
 

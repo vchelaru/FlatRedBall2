@@ -87,7 +87,33 @@ public class GumRenderable : IRenderable, IAttachable
     {
         if (!Visual.Visible) return;
         PositionForCamera(camera);
-        ((GumRenderBatch)Batch).DrawElement(Visual);
+        float perspective = GetPerspectiveScale(camera);
+        ((GumRenderBatch)Batch).DrawElement(Visual, perspective, allowFontRebuild: UpdateFontSettled(perspective));
+    }
+
+    /// <summary>
+    /// The camera's perspective scale at this visual's depth. Only entity-attached visuals have a depth;
+    /// camera HUD and overlay visuals are always 1.
+    /// </summary>
+    internal float GetPerspectiveScale(Camera camera) =>
+        Parent == null ? 1f : camera.GetPerspectiveScale(AbsoluteZ);
+
+    private float _lastPerspectiveScale = 1f;
+    private int _unchangedScaleDraws = FontOversamplingZoomFreeze.SettleFrames;
+
+    /// <summary>
+    /// Records the scale this draw uses and returns whether oversampled text may rebuild its font for it.
+    /// A rebuild stalls the frame, so an entity moving in Z keeps its current font until its scale has held
+    /// for <see cref="FontOversamplingZoomFreeze.SettleFrames"/> draws.
+    /// </summary>
+    internal bool UpdateFontSettled(float perspectiveScale)
+    {
+        if (perspectiveScale != _lastPerspectiveScale)
+            _unchangedScaleDraws = 0;
+        else if (_unchangedScaleDraws < FontOversamplingZoomFreeze.SettleFrames)
+            _unchangedScaleDraws++;
+        _lastPerspectiveScale = perspectiveScale;
+        return _unchangedScaleDraws >= FontOversamplingZoomFreeze.SettleFrames;
     }
 
     /// <summary>
@@ -102,10 +128,13 @@ public class GumRenderable : IRenderable, IAttachable
         // Canvas-space, not viewport pixels: GumRenderBatch's Begin matrix already scales
         // canvas units to viewport pixels via Camera.PixelsPerUnit. Setting Visual.X/Y in
         // pixels would double-scale and drift on horizontal resize.
-        var canvasPos = camera.WorldToCanvas(
-            new System.Numerics.Vector2(AbsoluteX, AbsoluteY));
-        Visual.X = canvasPos.X;
-        Visual.Y = canvasPos.Y;
+        float perspective = GetPerspectiveScale(camera);
+        var projected = camera.ProjectToZeroPlane(new Microsoft.Xna.Framework.Vector2(AbsoluteX, AbsoluteY), perspective);
+        var canvasPos = camera.WorldToCanvas(new System.Numerics.Vector2(projected.X, projected.Y));
+        // The batch draws this visual with its zoom multiplied by the perspective scale, which also
+        // multiplies the position.
+        Visual.X = canvasPos.X / perspective;
+        Visual.Y = canvasPos.Y / perspective;
         ApplyParentRotation();
     }
 

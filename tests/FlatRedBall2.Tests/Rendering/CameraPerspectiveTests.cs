@@ -128,7 +128,10 @@ public class CameraPerspectiveTests
         var rectangle = new AARect { IsVisible = true };
         entity.Add(sprite);
         entity.Add(rectangle);
+        var gum = new GumRenderable(new ContainerRuntime()) { Parent = entity };
 
+        Screen.IsDrawnForCamera(gum, perspective).ShouldBe(expected);
+        Screen.IsDrawnForCamera(gum, flat).ShouldBeTrue();
         Screen.IsDrawnForCamera(sprite, perspective).ShouldBe(expected);
         Screen.IsDrawnForCamera(rectangle, perspective).ShouldBe(expected);
         Screen.IsDrawnForCamera(sprite, flat).ShouldBeTrue();
@@ -136,10 +139,10 @@ public class CameraPerspectiveTests
     }
 
     [Fact]
-    public void IsDrawnForCamera_GumAndScreenSpaceSprites_DrawAtAnyZ()
+    public void IsDrawnForCamera_GumHudAndScreenSpaceSprites_DrawAtAnyZ()
     {
         var camera = MakeCamera(distance: 100f);
-        var gum = new GumRenderable(new ContainerRuntime()) { Z = 150f };
+        var gum = new GumRenderable(new ContainerRuntime()) { Z = 150f, OwningCamera = camera };
         var sprite = new Sprite { Z = 150f, Batch = ScreenSpaceBatch.Instance };
 
         Screen.IsDrawnForCamera(gum, camera).ShouldBeTrue();
