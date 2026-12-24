@@ -52,7 +52,7 @@ internal static class GumInputRouting
                 cursorCamera = screen.Cameras[i];
         }
 
-        var (gestureCamera, gestureScreenSpace) = FindGesture(screen, pushed, cursorCamera);
+        var (gestureCamera, gestureScreenSpace, gesturePerspective) = FindGesture(screen, pushed, cursorCamera);
 
         // The shared camera and device viewport take the gesture camera's mapping; with no camera
         // involved (overlay, or a cursor outside every viewport) they are the identity the overlay uses.
@@ -60,7 +60,7 @@ internal static class GumInputRouting
         float zoom = 1f;
         if (gestureCamera != null)
         {
-            float scale = (gestureScreenSpace ? GumRenderBatch.ScreenSpaceInstance : GumRenderBatch.Instance).ResolveZoom(gestureCamera);
+            float scale = (gestureScreenSpace ? GumRenderBatch.ScreenSpaceInstance : GumRenderBatch.Instance).ResolveZoom(gestureCamera) * gesturePerspective;
             if (scale > 0f)
             {
                 viewport = gestureCamera.Viewport;
@@ -99,6 +99,14 @@ internal static class GumInputRouting
             camera.ScreenSpaceRoot.HitTestTransformMatrix = screenSpace;
         }
 
+        // Drop last frame's per-depth mappings, so entity visuals use their root's unless set again below.
+        var renderables = screen.GumRenderables;
+        for (int i = 0; i < renderables.Count; i++)
+        {
+            if (renderables[i].Parent != null)
+                renderables[i].Visual.HitTestTransformMatrix = null;
+        }
+
         // Entity visuals are drawn under every camera and their canvas position is rewritten on each
         // pass, so it currently belongs to the last camera drawn. Re-project them for the camera
         // under the cursor so the click is resolved against what that camera shows.
@@ -108,11 +116,23 @@ internal static class GumInputRouting
             return viewport;
         }
 
-        var renderables = screen.GumRenderables;
+        float entityZoom = GumRenderBatch.Instance.ResolveZoom(cursorCamera);
         for (int i = 0; i < renderables.Count; i++)
-            renderables[i].PositionForCamera(cursorCamera);
-        screen.EntityVisualsRoot.HitTestTransformMatrix =
-            PixelToCanvas(cursorCamera, GumRenderBatch.Instance.ResolveZoom(cursorCamera)) * cancelShared;
+        {
+            var renderable = renderables[i];
+            if (renderable.Parent == null) continue;
+            if (cursorCamera.IsBehindCamera(renderable.AbsoluteZ))
+            {
+                renderable.Visual.HitTestTransformMatrix = NoHit;
+                continue;
+            }
+            renderable.PositionForCamera(cursorCamera);
+            // A visual away from Z = 0 is drawn at its own zoom, so it needs its own mapping.
+            float perspective = renderable.GetPerspectiveScale(cursorCamera);
+            if (perspective != 1f)
+                renderable.Visual.HitTestTransformMatrix = PixelToCanvas(cursorCamera, entityZoom * perspective) * cancelShared;
+        }
+        screen.EntityVisualsRoot.HitTestTransformMatrix = PixelToCanvas(cursorCamera, entityZoom) * cancelShared;
         return viewport;
     }
 
@@ -141,27 +161,45 @@ internal static class GumInputRouting
     /// <summary>
     /// The camera (and whether its screen-space scale applies) whose canvas Gum's drag math should read:
     /// the one owning the held control, else the camera under the cursor. None for overlay controls.
+    /// <c>Perspective</c> is the extra zoom a held entity visual is drawn with.
     /// </summary>
-    private static (Camera? Camera, bool ScreenSpace) FindGesture(Screen screen, InteractiveGue? pushed, Camera? cursorCamera)
+    private static (Camera? Camera, bool ScreenSpace, float Perspective) FindGesture(Screen screen, InteractiveGue? pushed, Camera? cursorCamera)
     {
         if (pushed == null)
-            return (cursorCamera, false);
+            return (cursorCamera, false, 1f);
 
         GraphicalUiElement top = pushed;
+        GraphicalUiElement belowTop = pushed;
         while (top.Parent is GraphicalUiElement parent)
+        {
+            belowTop = top;
             top = parent;
+        }
 
         if (ReferenceEquals(top, screen.EntityVisualsRoot))
-            return (cursorCamera, false);
+            return (cursorCamera, false, PerspectiveOf(screen, belowTop, cursorCamera));
         for (int i = 0; i < screen.Cameras.Count; i++)
         {
             var camera = screen.Cameras[i];
             if (ReferenceEquals(top, camera.ScreenSpaceRoot))
-                return (camera, true);
+                return (camera, true, 1f);
             if (ReferenceEquals(top, camera.UiRoot) || ReferenceEquals(top, camera.PopupRoot) || ReferenceEquals(top, camera.ModalRoot))
-                return (camera, false);
+                return (camera, false, 1f);
         }
-        return (null, false); // overlay or another unparented root: window pixels
+        return (null, false, 1f); // overlay or another unparented root: window pixels
+    }
+
+    private static float PerspectiveOf(Screen screen, GraphicalUiElement entityVisual, Camera? camera)
+    {
+        if (camera == null)
+            return 1f;
+        var renderables = screen.GumRenderables;
+        for (int i = 0; i < renderables.Count; i++)
+        {
+            if (ReferenceEquals(renderables[i].Visual, entityVisual) && !camera.IsBehindCamera(renderables[i].AbsoluteZ))
+                return renderables[i].GetPerspectiveScale(camera);
+        }
+        return 1f;
     }
 
     private static bool Contains(Camera camera, Vector2 pixel)

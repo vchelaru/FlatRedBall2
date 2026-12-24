@@ -222,21 +222,71 @@ public class GumInputRoutingTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData(100f)]
-    public void EntityVisual_RaisedEntity_IsOverAtTheSamePixelsWithOrWithoutPerspective(float? perspectiveDistance)
+    [InlineData(null, false)]
+    [InlineData(100f, true)]
+    public void EntityVisual_RaisedEntity_IsOverWherePerspectiveDrawsIt(float? perspectiveDistance, bool perspective)
     {
         var (screen, managers) = NewScreen((0, 0, 1, 1, 1f));
-        var camera = screen.Cameras[0];
-        camera.PerspectiveDistance = perspectiveDistance;
+        screen.Cameras[0].PerspectiveDistance = perspectiveDistance;
         var entity = new Entity { X = 150f, Y = -100f, Z = 50f };
         var visual = Box(0, 0);
         screen.AddGumForEntity(visual, entity, null);
 
         // Window center (640, 360) plus the entity offset, then half the 100x40 box.
+        IsOver(screen, managers, new Vector2(840, 480), visual).ShouldBe(!perspective);
+        // Offset and size both doubled: the drawn box covers (940, 560) to (1140, 640).
+        IsOver(screen, managers, new Vector2(945, 565), visual).ShouldBe(perspective);
+        IsOver(screen, managers, new Vector2(1135, 635), visual).ShouldBe(perspective);
+        IsOver(screen, managers, new Vector2(1145, 600), visual).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void EntityVisual_EntityMovedBehindCamera_IsNotOver()
+    {
+        var (screen, managers) = NewScreen((0, 0, 1, 1, 1f));
+        screen.Cameras[0].PerspectiveDistance = 100f;
+        var entity = new Entity { X = 150f, Y = -100f };
+        var visual = Box(0, 0);
+        screen.AddGumForEntity(visual, entity, null);
         IsOver(screen, managers, new Vector2(840, 480), visual).ShouldBeTrue();
-        // Where the box's center would be at the scale perspective gives sprites at this Z.
-        IsOver(screen, managers, new Vector2(1040, 600), visual).ShouldBeFalse();
+
+        entity.Z = 100f;
+
+        IsOver(screen, managers, new Vector2(840, 480), visual).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void EntityVisual_RaisedThenReusedAsHud_IsOverAtItsHudPosition()
+    {
+        var (screen, managers) = NewScreen((0, 0, 1, 1, 1f));
+        var camera = screen.Cameras[0];
+        camera.PerspectiveDistance = 100f;
+        var visual = Box(0, 0);
+        screen.AddGumForEntity(visual, new Entity { Z = 50f }, null);
+        IsOver(screen, managers, new Vector2(645, 365), visual).ShouldBeTrue();
+
+        screen.RemoveGumForEntity(visual);
+        visual.X = 500f;
+        visual.Y = 300f;
+        camera.Add(visual);
+
+        IsOver(screen, managers, new Vector2(550, 320), visual).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Apply_PushedControlOnRaisedEntity_MapsDragsThroughItsDrawnZoom()
+    {
+        var (screen, managers) = NewScreen((0, 0, 1, 1, 1f));
+        screen.Cameras[0].PerspectiveDistance = 100f;
+        var visual = Box(0, 0);
+        var thumb = Box(10, 0);
+        visual.Children.Add(thumb);
+        screen.AddGumForEntity(visual, new Entity { X = 150f, Y = -100f, Z = 50f }, null);
+
+        var viewport = GumInputRouting.Apply(screen, new Vector2(960, 600), managers.GumCamera, WindowW, WindowH, pushed: thumb);
+
+        // The visual's left edge is drawn at pixel 640 + 150 * 2, and the thumb 10 units in at twice the size.
+        GumCanvasX(viewport, managers, 960f).ShouldBe(thumb.AbsoluteLeft, 0.001f);
     }
 
     // Gum's drag/caret math (Slider, ScrollBar, TextBox) is (cursor.X - GraphicsDevice.Viewport.X) /

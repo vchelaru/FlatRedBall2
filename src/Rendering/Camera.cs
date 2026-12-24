@@ -98,7 +98,7 @@ public class Camera
     /// Turns on perspective: the distance from the camera to the <c>Z = 0</c> plane, in world units.
     /// <c>null</c> (the default) draws every object at the same scale whatever its Z.
     /// <para>
-    /// While set, sprites, shapes, paths and tile layers are scaled by
+    /// While set, sprites, shapes, paths, tile layers and Gum added to an entity are scaled by
     /// <c>PerspectiveDistance / (PerspectiveDistance - AbsoluteZ)</c>, and their offset from the camera
     /// center is scaled by the same amount. Higher Z is closer, matching draw order. <c>Z = 0</c> looks
     /// the same as with this off, and objects at or beyond this distance are behind the camera and are
@@ -111,8 +111,7 @@ public class Camera
     /// </para>
     /// <para>
     /// Physics, collision, <see cref="Left"/>/<see cref="Right"/>/<see cref="Top"/>/<see cref="Bottom"/>
-    /// and Gum ignore this. Gum added to an entity draws as if at <c>Z = 0</c>, so it does not line up
-    /// with the sprites of an entity at another Z.
+    /// and Gum added to a camera or screen ignore this.
     /// </para>
     /// </summary>
     public float? PerspectiveDistance { get; set; }

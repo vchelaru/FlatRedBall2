@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using FlatRedBall2.Rendering;
+using Gum.GueDeriving;
 using Gum.Wireframe;
 using NativeGumBatch = RenderingLibrary.Graphics.GumBatch;
 using NativeRenderer = RenderingLibrary.Graphics.Renderer;
@@ -25,6 +26,11 @@ public class GumRenderBatch : IRenderBatch
 
     private readonly bool _usesCameraZoom;
     private NativeGumBatch? _inner;
+
+    // The camera of the open Begin/End pair, and the perspective scale the inner batch is open at (null
+    // while it is closed). Gum has one zoom per inner Begin, so each change of scale restarts it.
+    private Camera? _camera;
+    private float? _openScale;
 
     private GumRenderBatch(bool usesCameraZoom)
     {
@@ -74,6 +80,16 @@ public class GumRenderBatch : IRenderBatch
         // actually uses for FRB2-hosted UI). Pass null to GumBatch.Begin so we don't double-apply
         // the scale on top of what we just set.
         SyncCursorCamera(RenderingLibrary.SystemManagers.Default.Renderer.Camera, camera);
+        // The inner batch opens on the first DrawElement, which knows the scale to open it at.
+        _camera = camera;
+    }
+
+    private void OpenInner(float perspectiveScale)
+    {
+        if (_openScale == perspectiveScale) return;
+        if (_openScale != null)
+            _inner!.End();
+        SyncCursorCamera(RenderingLibrary.SystemManagers.Default.Renderer.Camera, _camera!, perspectiveScale);
 
         // Deferred: Draw(element) calls in this cycle accumulate instead of submitting one at a
         // time, and get Z-sorted + run through SiblingOrdering (set in Initialize above) as one
@@ -84,6 +100,7 @@ public class GumRenderBatch : IRenderBatch
         // resetting on each cycle would wipe out the earlier cycles' counts instead of letting
         // them accumulate across the frame.
         _inner!.Begin(null, mode: NativeRenderer.GumBatchDrawMode.Deferred);
+        _openScale = perspectiveScale;
     }
 
     /// <summary>
@@ -94,9 +111,10 @@ public class GumRenderBatch : IRenderBatch
     /// all four must track the real viewport — not just <c>Zoom</c> — or hit-testing drifts from the
     /// rendered position whenever window size != design resolution (issue #824).
     /// </summary>
-    internal void SyncCursorCamera(RenderingLibrary.Camera gumCamera, Camera camera)
+    /// <param name="perspectiveScale">Extra zoom for an entity visual away from <c>Z = 0</c>; see <see cref="GumRenderable.GetPerspectiveScale"/>.</param>
+    internal void SyncCursorCamera(RenderingLibrary.Camera gumCamera, Camera camera, float perspectiveScale = 1f)
     {
-        gumCamera.Zoom = ResolveZoom(camera);
+        gumCamera.Zoom = ResolveZoom(camera) * perspectiveScale;
         gumCamera.ClientWidth = camera.Viewport.Width;
         gumCamera.ClientHeight = camera.Viewport.Height;
         gumCamera.ClientLeft = camera.Viewport.X;
@@ -106,7 +124,11 @@ public class GumRenderBatch : IRenderBatch
     /// <inheritdoc/>
     public void End(SpriteBatch spriteBatch)
     {
+        if (_openScale == null) return;
+        _openScale = null;
         _inner!.End();
+        // Leave Gum's shared camera at the camera's own zoom, whatever depth was drawn last.
+        SyncCursorCamera(RenderingLibrary.SystemManagers.Default.Renderer.Camera, _camera!);
     }
 
     /// <inheritdoc/>
@@ -118,9 +140,31 @@ public class GumRenderBatch : IRenderBatch
     /// </remarks>
     public int InternalDrawCallCount => NativeRenderer.Self.RenderStateChangeStatistics.DrawCallCount;
 
-    /// <summary>Draws a Gum element within an active Begin/End block.</summary>
-    internal void DrawElement(GraphicalUiElement element)
+    /// <summary>
+    /// Draws a Gum element within an active Begin/End block. Consecutive elements with the same
+    /// <paramref name="perspectiveScale"/> batch together; a different one flushes.
+    /// </summary>
+    /// <param name="perspectiveScale">Extra zoom for this element; see <see cref="GumRenderable.GetPerspectiveScale"/>.</param>
+    /// <param name="allowFontRebuild">False keeps oversampled text on the font it already has.</param>
+    internal void DrawElement(GraphicalUiElement element, float perspectiveScale, bool allowFontRebuild)
     {
-        _inner!.Draw(element);
+        OpenInner(perspectiveScale);
+        if (allowFontRebuild)
+        {
+            _inner!.Draw(element);
+            return;
+        }
+
+        // Gum decides on a rebuild inside Draw.
+        float threshold = TextRuntime.OversamplingRegenerateThresholdPixels;
+        TextRuntime.OversamplingRegenerateThresholdPixels = float.MaxValue;
+        try
+        {
+            _inner!.Draw(element);
+        }
+        finally
+        {
+            TextRuntime.OversamplingRegenerateThresholdPixels = threshold;
+        }
     }
 }

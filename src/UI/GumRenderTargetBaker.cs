@@ -15,10 +15,10 @@ internal sealed class GumRenderTargetBaker
 {
     private readonly List<GraphicalUiElement> _roots = new();
     private readonly List<GumRenderable> _renderables = new();
-    private readonly System.Action<GumRenderBatch, Camera, List<GraphicalUiElement>> _preRender;
+    private readonly System.Action<GumRenderBatch, Camera, float, List<GraphicalUiElement>> _preRender;
 
     /// <param name="preRender">Test seam replacing the Gum <c>PreRenderRoots</c> call; null uses Gum.</param>
-    internal GumRenderTargetBaker(System.Action<GumRenderBatch, Camera, List<GraphicalUiElement>>? preRender = null)
+    internal GumRenderTargetBaker(System.Action<GumRenderBatch, Camera, float, List<GraphicalUiElement>>? preRender = null)
     {
         _preRender = preRender ?? PreRenderWithGum;
     }
@@ -77,9 +77,32 @@ internal sealed class GumRenderTargetBaker
         _roots.Clear();
         foreach (var renderable in _renderables)
         {
-            if (renderable.Batch == batch)
+            if (renderable.Batch == batch && renderable.GetPerspectiveScale(camera) == 1f)
                 _roots.Add(renderable.Visual);
         }
+        BakeRoots(camera, batch, perspectiveScale: 1f);
+
+        // A target must be baked at the zoom it is composited at, so visuals at other depths need a call
+        // per scale. The render list is sorted by Z, which puts equal scales next to each other.
+        float runScale = 1f;
+        foreach (var renderable in _renderables)
+        {
+            if (renderable.Batch != batch)
+                continue;
+            float scale = renderable.GetPerspectiveScale(camera);
+            if (scale == 1f)
+                continue;
+            if (scale != runScale)
+                BakeRoots(camera, batch, runScale);
+            runScale = scale;
+            _roots.Add(renderable.Visual);
+        }
+        BakeRoots(camera, batch, runScale);
+    }
+
+    // Bakes and clears _roots.
+    private void BakeRoots(Camera camera, GumRenderBatch batch, float perspectiveScale)
+    {
         // Gum's Draw already runs the per-node PreRender for everything it draws, so with no render
         // target in the roots the bake has nothing to do. Skipping it avoids walking the whole tree
         // (twice inside PreRenderRoots) on every frame of a scene that never uses render targets.
@@ -96,17 +119,17 @@ internal sealed class GumRenderTargetBaker
                 renderable.PositionForCamera(camera);
         }
 
-        _preRender(batch, camera, _roots);
+        _preRender(batch, camera, perspectiveScale, _roots);
         _roots.Clear();
     }
 
-    private static void PreRenderWithGum(GumRenderBatch batch, Camera camera, List<GraphicalUiElement> roots)
+    private static void PreRenderWithGum(GumRenderBatch batch, Camera camera, float perspectiveScale, List<GraphicalUiElement> roots)
     {
         var renderer = RenderingLibrary.SystemManagers.Default?.Renderer;
         if (renderer == null) return;
 
         // Bake at the zoom and viewport the composite will use.
-        batch.SyncCursorCamera(renderer.Camera, camera);
+        batch.SyncCursorCamera(renderer.Camera, camera, perspectiveScale);
         renderer.PreRenderRoots(roots);
     }
 }

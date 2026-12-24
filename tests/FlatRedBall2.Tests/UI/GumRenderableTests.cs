@@ -1,5 +1,6 @@
 using System.Numerics;
 using FlatRedBall2.Rendering;
+using FlatRedBall2.UI;
 using Gum.GueDeriving;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework.Graphics;
@@ -65,5 +66,20 @@ public class GumRenderableTests
         renderable.PositionForCamera(camera);
 
         (GraphicalUiElement.UpdateLayoutCallCount - layoutsBefore).ShouldBe(0);
+    }
+
+    // An oversampled font rebuild stalls the frame, so text on an entity moving in Z must not ask for
+    // one per frame. At a constant scale (perspective off is always 1) nothing is held back.
+    [Fact]
+    public void UpdateFontSettled_ScaleChanging_IsFalseUntilItHolds()
+    {
+        var renderable = new GumRenderable(new ContainerRuntime());
+
+        renderable.UpdateFontSettled(1f).ShouldBeTrue();
+        renderable.UpdateFontSettled(1.5f).ShouldBeFalse();
+        renderable.UpdateFontSettled(1.6f).ShouldBeFalse();
+        for (int i = 1; i < FontOversamplingZoomFreeze.SettleFrames; i++)
+            renderable.UpdateFontSettled(1.6f).ShouldBeFalse();
+        renderable.UpdateFontSettled(1.6f).ShouldBeTrue();
     }
 }

@@ -132,7 +132,7 @@ public class GumRenderTargetBakeTests
         hud.Children.Add(new ContainerRuntime());
         screen.Add(hud);
         int calls = 0;
-        var baker = new GumRenderTargetBaker((_, _, _) => calls++);
+        var baker = new GumRenderTargetBaker((_, _, _, _) => calls++);
 
         baker.Bake(screen.GumRenderablesToBake(screen.Cameras[0]), screen.Cameras[0]);
 
@@ -147,10 +147,36 @@ public class GumRenderTargetBakeTests
         hud.Children.Add(new ContainerRuntime { IsRenderTarget = true });
         screen.Add(hud);
         var bakedRoots = new System.Collections.Generic.List<Gum.Wireframe.GraphicalUiElement>();
-        var baker = new GumRenderTargetBaker((_, _, roots) => bakedRoots.AddRange(roots));
+        var baker = new GumRenderTargetBaker((_, _, _, roots) => bakedRoots.AddRange(roots));
 
         baker.Bake(screen.GumRenderablesToBake(screen.Cameras[0]), screen.Cameras[0]);
 
         bakedRoots.ShouldContain(hud);
+    }
+
+    // A target composited at a different zoom than it was baked at would come out the wrong size.
+    [Fact]
+    public void Bake_EntityVisualsAtDifferentDepths_BakesEachAtItsOwnScale()
+    {
+        var screen = new TestScreen();
+        var camera = screen.Cameras[0];
+        camera.PerspectiveDistance = 100f;
+        var hud = new ContainerRuntime { IsRenderTarget = true };
+        var raised = new ContainerRuntime { IsRenderTarget = true };
+        var raisedToo = new ContainerRuntime { IsRenderTarget = true };
+        var far = new ContainerRuntime { IsRenderTarget = true };
+        screen.AddGumForEntity(far, new Entity { Z = -100f }, null);
+        screen.Add(hud);
+        screen.AddGumForEntity(raised, new Entity { Z = 50f }, null);
+        screen.AddGumForEntity(raisedToo, new Entity { Z = 50f }, null);
+        var baked = new System.Collections.Generic.List<(float Scale, Gum.Wireframe.GraphicalUiElement[] Roots)>();
+        var baker = new GumRenderTargetBaker((_, _, scale, roots) => baked.Add((scale, roots.ToArray())));
+
+        baker.Bake(screen.GumRenderablesToBake(camera), camera);
+
+        baked.Select(b => b.Scale).ShouldBe(new[] { 1f, 0.5f, 2f });
+        baked[0].Roots.ShouldContain(hud);
+        baked[1].Roots.ShouldBe(new[] { far });
+        baked[2].Roots.ShouldBe(new[] { raised, raisedToo });
     }
 }

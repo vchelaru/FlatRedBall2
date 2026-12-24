@@ -5,6 +5,8 @@ using FlatRedBall2.Rendering;
 using FlatRedBall2.Rendering.Batches;
 using FlatRedBall2.Tests;
 using FlatRedBall2.Tiled;
+using Gum.GueDeriving;
+using Gum.Wireframe;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MonoGame.Extended.Tilemaps;
@@ -133,6 +135,111 @@ public class PerspectiveCameraTests
 
         GoldenImage.Verify("camera-perspective-depths",
             OffscreenRenderer.Render(device, screen, Width, Height, perspectiveDistance: 100f));
+    }
+
+    // Gum has one zoom per batch, so entity visuals take a different path from the kinds above.
+    [GoldenTheory]
+    [InlineData("rectangle")]
+    [InlineData("svg")]
+    [InlineData("clipped")]
+    [InlineData("render-target")]
+    public void Draw_EntityGumHalfwayToCamera_CoversTwiceTheSizeAtTwiceTheOffset(string kind)
+    {
+        var device = GoldenDevice.Require(_fixture);
+        using var gum = GoldenGum.Boot(_fixture);
+        gum.Engine.Start<EntityGumScreen>(s => s.Kind = kind);
+        var background = new Color(24, 32, 64);
+
+        var image = OffscreenRenderer.RenderCameras(device, gum.Engine.CurrentScreen, Width, Height, background);
+
+        // Same object and camera as Draw_ObjectHalfwayToCamera_CoversTwiceTheSizeAtTwiceTheOffset.
+        var (left, top, right, bottom) = Bounds(image, background);
+        const int tolerance = 1; // anti-aliased SVG edges
+        left.ShouldBeInRange(124 - tolerance, 124 + tolerance);
+        right.ShouldBeInRange(156 - tolerance, 156 + tolerance);
+        top.ShouldBeInRange(24 - tolerance, 24 + tolerance);
+        bottom.ShouldBeInRange(56 - tolerance, 56 + tolerance);
+    }
+
+    [GoldenFact]
+    public void Draw_EntityGumAtThreeDepthsWithHud_MatchesGolden()
+    {
+        var device = GoldenDevice.Require(_fixture);
+        using var gum = GoldenGum.Boot(_fixture);
+        gum.Engine.Start<GumDepthsScreen>(s => s.Texture = SceneArt.Quadrants(device));
+
+        GoldenImage.Verify("camera-perspective-gum",
+            OffscreenRenderer.RenderCameras(device, gum.Engine.CurrentScreen, Width, Height));
+    }
+
+    private sealed class EntityGumScreen : Screen
+    {
+        public string Kind { get; set; } = "";
+
+        public override void CustomInitialize()
+        {
+            Camera.X = 10f;
+            Camera.PerspectiveDistance = 100f;
+            var entity = new Factory<PlainEntity>(this).Create();
+            entity.X = 30f;
+            entity.Y = 10f;
+            entity.Z = 50f;
+            entity.Add(Visual());
+        }
+
+        private GraphicalUiElement Visual()
+        {
+            if (Kind == "svg")
+            {
+                string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "frb-perspective-square.svg");
+                System.IO.File.WriteAllText(file,
+                    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='#dc3232'/></svg>");
+                return Centered(new SvgRuntime { SourceFile = file, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute });
+            }
+            var container = (ContainerRuntime)Centered(new ContainerRuntime
+            {
+                ClipsChildren = Kind == "clipped",
+                IsRenderTarget = Kind == "render-target",
+            });
+            float size = Kind == "clipped" ? Size * 2f : Size; // spills out unless the clip follows the scale
+            container.AddChild(new ColoredRectangleRuntime { Width = size, Height = size, Color = Color.Orange });
+            return container;
+        }
+    }
+
+    private sealed class GumDepthsScreen : Screen
+    {
+        public Texture2D? Texture { get; set; }
+
+        public override void CustomInitialize()
+        {
+            Camera.PerspectiveDistance = 100f;
+            var factory = new Factory<PlainEntity>(this);
+            foreach (float z in new[] { -100f, 0f, 40f })
+            {
+                var entity = factory.Create();
+                entity.X = 20f;
+                entity.Y = 14f;
+                entity.Z = z;
+                entity.Add(new Sprite { Texture = Texture });
+                // Centered under the sprite, so the pair only lines up when both follow the depth.
+                var holder = new ContainerRuntime { Width = 0f, Height = 0f };
+                holder.AddChild(new ColoredRectangleRuntime { X = -Size / 2f, Y = Size / 2f + 2f, Width = Size, Height = 4f, Color = Color.Orange });
+                entity.Add(holder);
+            }
+            Add(new ColoredRectangleRuntime { X = 4f, Y = 4f, Width = 30f, Height = 6f, Color = Color.White });
+        }
+    }
+
+    private sealed class PlainEntity : Entity { }
+
+    private static GraphicalUiElement Centered(GraphicalUiElement visual)
+    {
+        visual.Width = Size;
+        visual.Height = Size;
+        visual.XOrigin = RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        visual.YOrigin = RenderingLibrary.Graphics.VerticalAlignment.Center;
+        return visual;
     }
 
     // Exclusive right/bottom.

@@ -461,6 +461,8 @@ public class Screen : ILifecycleEvents
     internal void RemoveGumForEntity(GraphicalUiElement visual)
     {
         EntityVisualsRoot.Children.Remove(visual);
+        // GumInputRouting sets this per depth. Left behind, it would misplace clicks if the visual becomes HUD.
+        visual.HitTestTransformMatrix = null;
         RemoveGumVisualInternal(visual);
     }
 
@@ -1310,10 +1312,11 @@ public class Screen : ILifecycleEvents
         return renderable.IsVisible;
     }
 
-    // World-space drawing only. FlipsY marks the sprite batches with the camera's world transform; shapes and
-    // tile layers apply the camera themselves. Gum always draws at Z = 0 and screen-space sprites have no depth.
+    // World-space drawing only. FlipsY marks the sprite batches with the camera's world transform; shapes, tile
+    // layers and entity-attached Gum apply the camera themselves. HUD, overlays and screen-space sprites have no depth.
     private static bool HasPerspective(IRenderable renderable) =>
-        renderable.Batch.FlipsY || renderable.Batch is Rendering.Batches.ShapesBatch or TiledRenderBatch;
+        renderable.Batch.FlipsY || renderable.Batch is Rendering.Batches.ShapesBatch or TiledRenderBatch
+        || renderable is GumRenderable { Parent: not null };
 
     // Gum's GumBatch path never bakes IsRenderTarget containers (vchelaru/Gum#6134), so the bake runs
     // here, before the pass's first Begin and outside any open SpriteBatch.
