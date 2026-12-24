@@ -313,8 +313,8 @@ public class Path : IRenderable
 
     private void DrawSegmentLine(ShapesBatch sb, Camera camera, Vector2 worldA, Vector2 worldB)
     {
-        var sA = camera.WorldToScreen(worldA);
-        var sB = camera.WorldToScreen(worldB);
+        var sA = camera.WorldToScreen(worldA, Z);
+        var sB = camera.WorldToScreen(worldB, Z);
         float remainderRadius = MathF.Max(0.5f, (LineThickness - 1f) / 2f);
         sb.Shapes.FillLine(
             new XnaVec2(sA.X, sA.Y),

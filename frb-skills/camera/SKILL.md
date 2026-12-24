@@ -1,6 +1,6 @@
 ---
 name: camera
-description: "Camera in FlatRedBall2. Use when working with camera setup, background color, world bounds, window resolution, scrolling, screen shake, coordinate conversion between world and screen space, AspectPolicy / ResizeMode / DominantAxis, or Camera.OrthogonalWidth/OrthogonalHeight. Trigger on any camera-related question including viewport, following a player, letterboxing, or screen boundaries."
+description: "Camera in FlatRedBall2. Use when working with camera setup, background color, world bounds, window resolution, scrolling, screen shake, coordinate conversion between world and screen space, AspectPolicy / ResizeMode / DominantAxis, depth or parallax by Z (PerspectiveDistance), or Camera.OrthogonalWidth/OrthogonalHeight. Trigger on any camera-related question including viewport, following a player, letterboxing, or screen boundaries."
 ---
 
 # Camera in FlatRedBall2
@@ -124,6 +124,19 @@ Camera.Zoom = 0.5f; // zoom out: shows double the world area
 ```
 
 `Camera.Zoom` is reset to `1f` at the start of each new screen. Screens that want a non-default starting zoom assign `Camera.Zoom` in `CustomInitialize`. Most games leave runtime zoom at 1 — the on-screen scale comes from the window-vs-resolution ratio, not from `Zoom`.
+
+## Perspective — Depth and Parallax
+
+```csharp
+Camera.PerspectiveDistance = 500f;  // null (default) = off
+```
+
+While this is set, `Z` also changes size and position on screen: sprites, shapes, paths and tile layers are scaled by `PerspectiveDistance / (PerspectiveDistance - AbsoluteZ)` about the camera center. Higher Z is closer and scrolls faster. `Z = 0` looks the same as with it off. Physics and collision ignore Z.
+
+- **`Z` values picked only for sorting (like 100) now change size, and anything at `Z >= PerspectiveDistance` is not drawn.** Rescale them, or order with `Layer`. `TileMap` spaces its layers 1 apart, so they get a slight parallax; set `map.Layers[i].Z` to control it.
+- **All Gum draws as if at `Z = 0`.** Gum on an entity away from `Z = 0` won't line up with that entity's sprites.
+- **`Cursor.WorldPosition` and `Cursor.IsOver` use the `Z = 0` plane.** To pick an object at another depth, pass its Z: `Camera.ScreenToWorld(pixel, z)`, where `pixel` is relative to the camera's viewport.
+- `OutlineThickness` and `LineThickness` stay in screen pixels, as they do with `Zoom`.
 
 ## Window Resolution and Fullscreen
 
@@ -251,6 +264,8 @@ cam.EnableAutoZooming(defaultZoom: Camera.Zoom, furthestMultiplier: 3f);
 System.Numerics.Vector2 screenPos = Camera.WorldToScreen(worldPos);
 System.Numerics.Vector2 worldPos  = Camera.ScreenToWorld(screenPos);
 ```
+
+Both take an optional `z`, which matters only with `PerspectiveDistance` set.
 
 ## Free-Roaming Camera (No Entity to Follow)
 

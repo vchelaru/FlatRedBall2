@@ -52,13 +52,32 @@ public class TileMapLayerRenderableCameraTests
         camera.OrthogonalWidth = 426;
 
         // First draw at the initial canvas size, then the back buffer grows.
-        TileMapLayerRenderable.SyncOrthoCamera(orthoCam, camera, mapX: 0f, mapY: 0f, viewportWidth: 300f, viewportHeight: 150f);
+        TileMapLayerRenderable.SyncOrthoCamera(orthoCam, camera, mapX: 0f, mapY: 0f, mapZ: 0f, viewportWidth: 300f, viewportHeight: 150f);
 
         // A map at (0, 0): FRB world (500, -200) is Tiled (500, 200), Y-down.
-        TileMapLayerRenderable.SyncOrthoCamera(orthoCam, camera, mapX: 0f, mapY: 0f, viewportWidth: 1280f, viewportHeight: 720f);
+        TileMapLayerRenderable.SyncOrthoCamera(orthoCam, camera, mapX: 0f, mapY: 0f, mapZ: 0f, viewportWidth: 1280f, viewportHeight: 720f);
 
         var screen = orthoCam.WorldToScreen(new Vector2(500f, 200f));
         screen.X.ShouldBe(640f, 0.01f);
         screen.Y.ShouldBe(360f, 0.01f);
+    }
+
+    [Theory]
+    [InlineData(100f, 2f)]
+    [InlineData(null, 1f)]
+    public void SyncOrthoCamera_RaisedLayer_ScalesAboutCameraCenterOnlyWithPerspective(float? perspectiveDistance, float scale)
+    {
+        if (!_fixture.IsAvailable)
+            return;
+        var orthoCam = new OrthographicCamera(new FixedSizeAdapter(_fixture.GraphicsDevice!, 200, 100));
+        var camera = new Camera { X = 10f, Y = -5f, PerspectiveDistance = perspectiveDistance };
+        camera.ApplyToHostRect(new Viewport(0, 0, 200, 100), orthogonalHeight: 100);
+
+        TileMapLayerRenderable.SyncOrthoCamera(orthoCam, camera, mapX: 0f, mapY: 0f, mapZ: 50f, viewportWidth: 200f, viewportHeight: 100f);
+
+        // FRB world (30, -20) is Tiled (30, 20), Y-down: 20 right of and 15 below the camera center.
+        var screen = orthoCam.WorldToScreen(new Vector2(30f, 20f));
+        screen.X.ShouldBe(100f + 20f * scale, 0.01f);
+        screen.Y.ShouldBe(50f + 15f * scale, 0.01f);
     }
 }

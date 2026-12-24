@@ -114,8 +114,8 @@ public class AARect : IAttachable, IRenderable, ICollidable
 
         // Convert world-space corners to screen pixels (Y-flip handled by WorldToScreen).
         // World top-left  = (X - W/2, Y + H/2); world bottom-right = (X + W/2, Y - H/2).
-        var screenTL = camera.WorldToScreen(new Vector2(AbsoluteX - Width / 2f, AbsoluteY + Height / 2f));
-        var screenBR = camera.WorldToScreen(new Vector2(AbsoluteX + Width / 2f, AbsoluteY - Height / 2f));
+        var screenTL = camera.WorldToScreen(new Vector2(AbsoluteX - Width / 2f, AbsoluteY + Height / 2f), AbsoluteZ);
+        var screenBR = camera.WorldToScreen(new Vector2(AbsoluteX + Width / 2f, AbsoluteY - Height / 2f), AbsoluteZ);
         var xy   = new XnaVec2(screenTL.X, screenTL.Y);
         var size = new XnaVec2(screenBR.X - screenTL.X, screenBR.Y - screenTL.Y);
 

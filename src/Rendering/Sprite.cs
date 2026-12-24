@@ -921,18 +921,27 @@ public class Sprite : IRenderable, IAttachable
         return scale;
     }
 
-    // The world position handed to SpriteBatch.Draw: AbsoluteX/Y, rounded to the camera's pixel grid
+    // Perspective applies only through batches with the camera's world transform; FlipsY is what marks them.
+    private float GetPerspectiveScale(Camera camera) =>
+        Batch.FlipsY ? camera.GetPerspectiveScale(AbsoluteZ) : 1f;
+
+    // ComputeDrawScale plus the camera's perspective, which is the value Draw uses.
+    internal Vector2 ComputeDrawScale(float srcW, float srcH, Camera camera) =>
+        ComputeDrawScale(srcW, srcH) * GetPerspectiveScale(camera);
+
+    // The world position handed to SpriteBatch.Draw: AbsoluteX/Y with the camera's perspective, rounded to the camera's pixel grid
     // when this sprite is in camera.SnappedSprites and draws through a world-space batch. Screen-space
     // batches have no camera grid, so they are never snapped. Extracted so it is testable without a
     // GraphicsDevice.
     internal Vector2 ComputeDrawPosition(Camera camera)
     {
-        var position = new Vector2(AbsoluteX, AbsoluteY);
+        var perspective = GetPerspectiveScale(camera);
+        var position = camera.ProjectToZeroPlane(new Vector2(AbsoluteX, AbsoluteY), perspective);
         if (camera.HasSnappedSprites
             && Batch is WorldSpaceBatch or WorldSpaceAddColorBatch
             && camera.SnappedSprites.Contains(this))
         {
-            position = camera.SnapWorldPosition(position, Width, Height, AbsoluteRotation.Radians);
+            position = camera.SnapWorldPosition(position, Width * perspective, Height * perspective, AbsoluteRotation.Radians);
         }
         return position;
     }
@@ -950,7 +959,7 @@ public class Sprite : IRenderable, IAttachable
 
         var color    = ComputeDrawColor();
         var origin   = new Vector2(srcW / 2f, srcH / 2f);
-        var scale    = ComputeDrawScale(srcW, srcH);
+        var scale    = ComputeDrawScale(srcW, srcH, camera);
         var position = ComputeDrawPosition(camera);
 
         // Only the add-color batches run the shader; set the offset for every sprite drawn through

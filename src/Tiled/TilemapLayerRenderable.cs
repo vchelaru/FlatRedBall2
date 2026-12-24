@@ -73,7 +73,7 @@ public class TileMapLayerRenderable : IRenderable, IAttachable
         if (_orthoCam == null)
             _orthoCam = new OrthographicCamera(new DefaultViewportAdapter(gd));
 
-        SyncOrthoCamera(_orthoCam, camera, AbsoluteX, AbsoluteY, gd.Viewport.Width, gd.Viewport.Height);
+        SyncOrthoCamera(_orthoCam, camera, AbsoluteX, AbsoluteY, AbsoluteZ, gd.Viewport.Width, gd.Viewport.Height);
 
         _renderer.DrawLayer(spriteBatch, _orthoCam, _layer.Name);
     }
@@ -84,18 +84,18 @@ public class TileMapLayerRenderable : IRenderable, IAttachable
     /// from the viewport it was created with, and the back buffer can change size after that
     /// (late canvas sizing on the web, window resize, fullscreen).
     /// </summary>
-    internal static void SyncOrthoCamera(OrthographicCamera orthoCam, Camera camera, float mapX, float mapY,
+    internal static void SyncOrthoCamera(OrthographicCamera orthoCam, Camera camera, float mapX, float mapY, float mapZ,
         float viewportWidth, float viewportHeight)
     {
         // Matching FRB's screen transform (Translate → Scale with Y-flip → Translate) to
         // OrthographicCamera's view matrix (Translate → Scale → Translate) yields:
         //   mgexPosition.X = camX - mapX - vpW/2
         //   mgexPosition.Y = mapY - camY - vpH/2
-        //   mgexZoom       = (vpW / targetW) * frbZoom
+        //   mgexZoom       = (vpW / targetW) * frbZoom * perspective scale
         orthoCam.Origin = new Vector2(viewportWidth / 2f, viewportHeight / 2f);
         orthoCam.Position = new Vector2(
             camera.X - mapX - viewportWidth / 2f,
             mapY - camera.Y - viewportHeight / 2f);
-        orthoCam.Zoom = viewportWidth / camera.OrthogonalWidth * camera.Zoom;
+        orthoCam.Zoom = viewportWidth / camera.OrthogonalWidth * camera.Zoom * camera.GetPerspectiveScale(mapZ);
     }
 }

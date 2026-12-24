@@ -77,12 +77,12 @@ public class Circle : IAttachable, IRenderable, ICollidable
         if (!IsVisible || Batch is not ShapesBatch sb) return;
 
         // Convert world-space center to screen pixels (Y-flip handled by WorldToScreen).
-        var screenCenter = camera.WorldToScreen(new Vector2(AbsoluteX, AbsoluteY));
+        var screenCenter = camera.WorldToScreen(new Vector2(AbsoluteX, AbsoluteY), AbsoluteZ);
         var center = new XnaVec2(screenCenter.X, screenCenter.Y);
 
         // Scale radius from world units to screen pixels by converting a point one radius
         // along X and measuring the pixel distance.
-        var screenEdge = camera.WorldToScreen(new Vector2(AbsoluteX + Radius, AbsoluteY));
+        var screenEdge = camera.WorldToScreen(new Vector2(AbsoluteX + Radius, AbsoluteY), AbsoluteZ);
         float screenRadius = screenEdge.X - screenCenter.X;
 
         screenRadius -= 1; // to account for anti-aliasing, so the circle doesn't draw outside its bounds

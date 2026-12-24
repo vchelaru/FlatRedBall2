@@ -1288,7 +1288,7 @@ public class Screen : ILifecycleEvents
 
     // The per-renderable gates for a camera pass, shared by Draw and the render-target bake so the bake
     // covers exactly the Gum roots Draw is about to draw.
-    private static bool IsDrawnForCamera(IRenderable renderable, Camera activeCamera)
+    internal static bool IsDrawnForCamera(IRenderable renderable, Camera activeCamera)
     {
         if (renderable is IAttachable attachable && attachable.Parent != null
             && !attachable.Parent.IsAbsoluteVisible)
@@ -1300,12 +1300,20 @@ public class Screen : ILifecycleEvents
         if (renderable is GumRenderable gum && !gum.ShouldDrawForCamera(activeCamera))
             return false;
 
+        if (HasPerspective(renderable) && activeCamera.IsBehindCamera(GetAbsoluteZ(renderable)))
+            return false;
+
         // Skip entirely — not just the Draw() call — so an invisible renderable (e.g. a
         // collision-only shape with IsVisible=false by default) never forces a batch
         // transition against its visible neighbors. Checking visibility only inside Draw()
         // is too late: the Begin/End decision above already happened by then.
         return renderable.IsVisible;
     }
+
+    // World-space drawing only. FlipsY marks the sprite batches with the camera's world transform; shapes and
+    // tile layers apply the camera themselves. Gum always draws at Z = 0 and screen-space sprites have no depth.
+    private static bool HasPerspective(IRenderable renderable) =>
+        renderable.Batch.FlipsY || renderable.Batch is Rendering.Batches.ShapesBatch or TiledRenderBatch;
 
     // Gum's GumBatch path never bakes IsRenderTarget containers (vchelaru/Gum#6134), so the bake runs
     // here, before the pass's first Begin and outside any open SpriteBatch.
@@ -1446,9 +1454,7 @@ public class Screen : ILifecycleEvents
         // sort. A bare IRenderable's Z is its own; an attached child renders at
         // parent.AbsoluteZ + child.Z, mirroring the AbsoluteY behavior used by
         // ZSecondaryParentY below.
-        float aZ = a is IAttachable ia ? ia.AbsoluteZ : a.Z;
-        float bZ = b is IAttachable ib ? ib.AbsoluteZ : b.Z;
-        int zCmp = aZ.CompareTo(bZ);
+        int zCmp = GetAbsoluteZ(a).CompareTo(GetAbsoluteZ(b));
         if (zCmp != 0) return zCmp;
 
         if (SortMode == Rendering.SortMode.ZSecondaryParentY)
@@ -1462,6 +1468,9 @@ public class Screen : ILifecycleEvents
 
         return 0;
     }
+
+    private static float GetAbsoluteZ(IRenderable renderable) =>
+        renderable is IAttachable attachable ? attachable.AbsoluteZ : renderable.Z;
 
     private static float GetParentY(IRenderable renderable) =>
         renderable is IAttachable a ? (a.Parent?.AbsoluteY ?? a.AbsoluteY) : 0f;

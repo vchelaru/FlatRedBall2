@@ -221,6 +221,24 @@ public class GumInputRoutingTests
         IsOver(screen, managers, click, visual).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(100f)]
+    public void EntityVisual_RaisedEntity_IsOverAtTheSamePixelsWithOrWithoutPerspective(float? perspectiveDistance)
+    {
+        var (screen, managers) = NewScreen((0, 0, 1, 1, 1f));
+        var camera = screen.Cameras[0];
+        camera.PerspectiveDistance = perspectiveDistance;
+        var entity = new Entity { X = 150f, Y = -100f, Z = 50f };
+        var visual = Box(0, 0);
+        screen.AddGumForEntity(visual, entity, null);
+
+        // Window center (640, 360) plus the entity offset, then half the 100x40 box.
+        IsOver(screen, managers, new Vector2(840, 480), visual).ShouldBeTrue();
+        // Where the box's center would be at the scale perspective gives sprites at this Z.
+        IsOver(screen, managers, new Vector2(1040, 600), visual).ShouldBeFalse();
+    }
+
     // Gum's drag/caret math (Slider, ScrollBar, TextBox) is (cursor.X - GraphicsDevice.Viewport.X) /
     // Renderer.Camera.Zoom, read straight off the shared camera and the device viewport. Apply must
     // leave both on the mapping of the camera the gesture belongs to, and return that viewport.
