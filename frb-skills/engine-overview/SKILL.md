@@ -23,7 +23,7 @@ FlatRedBall2 is a 2D game engine built on MonoGame (desktop and the browser). It
 - **Screen subclasses** — override `CustomInitialize` (create factories, entities, collision relationships, UI)
 - **Collision relationships** — call `AddCollisionRelationship` in screen's `CustomInitialize`
 - **Game1.cs** — initialize `FlatRedBallService.Default`, call `Update`/`Draw` each frame
-- **Save/load** — the engine offers nothing here; use standard .NET (`System.IO` + `System.Text.Json`, or your serializer of choice). There is no FRB2 save API to search for.
+- **Save/load**: set `EngineInitSettings.StorageName`, then read and write through `Engine.Storage`. Game code picks the keys and serializes the data. See the `persistence` skill.
 
 ## Frame Loop Order
 
