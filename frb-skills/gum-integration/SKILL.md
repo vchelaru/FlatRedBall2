@@ -321,6 +321,8 @@ The API differs by type:
 - **Characters outside the project's `FontRanges` draw blank, with no error.** Gum bakes only the ranges listed in the `.gumx` (ASCII and Latin-1 by default), even when the `.ttf` has the glyphs. Add the code points for CJK or other non-Latin text with `gumcli edit`.
 - **Gum checks text against the font on every `Text` or `Font` assignment and logs missing glyphs.** With a subset font, setting `Font` first checks the default "Hello World", and setting `Text` first checks the real text against the default font. Initialize with `Text = ""`, set `Font`, then set the real text.
 - **`SvgRuntime` draws `.svg` files (desktop and web) through `Gum.Shapes.MonoGame`.** Its `HeightUnits` defaults to `MaintainFileAspectRatio`, which treats `Height` as a percentage, so set `HeightUnits = Absolute` for a fixed size.
+- **A large SVG redrawn every frame can take most of the GPU time, because the cost grows with the pixels it covers.** Draw big, unchanging SVG art (a full-screen background) once into your own `RenderTarget2D`, show that texture, and redraw it when its on-screen size changes. Small SVG sprites don't need this. Gum's `IsRenderTarget` container is no substitute: by default it redraws its children every frame, and with `RenderTargetRefreshMode.Manual` it draws nothing through the `GumBatch` path FRB2 uses.
+- **The first draw of each distinct SVG can cause a CPU hitch (15-25 ms measured on desktop)** while Apos.Shapes re-uploads its shape atlas. Drawing every SVG once during loading reduces these hitches but may not remove them all.
 
 For headed screenshot diagnostics (zoom sweeps, overlays, full-frame vs smart-crop capture), use the `render-diagnostics` skill.
 

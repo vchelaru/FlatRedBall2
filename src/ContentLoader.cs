@@ -92,8 +92,9 @@ public class ContentLoader
     /// <b>Cannot load JSON or save data.</b> JSON has no XNB representation; attempting
     /// to load a <c>.json</c> file through this method throws
     /// <see cref="Microsoft.Xna.Framework.Content.ContentLoadException"/>. For game data
-    /// files and save data, use <see cref="System.IO.File.ReadAllText(string)"/> +
-    /// <c>System.Text.Json.JsonSerializer.Deserialize</c> directly.
+    /// files shipped with the game, use <see cref="System.IO.File.ReadAllText(string)"/> +
+    /// <c>System.Text.Json.JsonSerializer.Deserialize</c> directly. For save data, use
+    /// <c>Engine.Storage</c> (<see cref="IO.GameStorage"/>).
     /// </para>
     /// </summary>
     public T Load<T>(string path)
