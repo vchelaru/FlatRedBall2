@@ -104,7 +104,7 @@ whether `PlaySong` or `PlayPitchableSong` is active.
 Engine.Audio.SoundVolume = 0.8f;   // [0, 1], default 1
 Engine.Audio.MusicVolume = 0.5f;   // [0, 1], default 1; takes effect immediately
 Engine.Audio.SoundEnabled = false; // silences new Play() calls; active instances finish naturally
-Engine.Audio.MusicEnabled = false; // pauses current song immediately; true resumes it
+Engine.Audio.MusicEnabled = false; // pauses current music and keeps later PlaySong calls silent; true resumes or starts it
 ```
 
 ## Gotchas

@@ -23,6 +23,8 @@ public class AudioManager
     private bool _musicEnabled = true;
 
     private IMusicBackend? _musicBackend;
+    // True when the current music was set while MusicEnabled was false, so it has never been played.
+    private bool _isMusicStartPending;
 
     // ── Sound effects ──────────────────────────────────────────────────────────
 
@@ -135,9 +137,8 @@ public class AudioManager
     /// <summary>
     /// Plays <paramref name="song"/> as the background track.
     /// Replaces any active song, playlist, or <see cref="PlayPitchableSong"/> track.
-    /// Has no effect on volume when <see cref="MusicEnabled"/> is <c>false</c> — the song will
-    /// begin playing but will immediately be paused by the <see cref="MusicEnabled"/> setter logic;
-    /// use <see cref="MusicEnabled"/> to re-enable.
+    /// While <see cref="MusicEnabled"/> is <c>false</c> the song stays silent, and starts from the
+    /// beginning when <see cref="MusicEnabled"/> is set to <c>true</c>.
     /// </summary>
     public void PlaySong(Song song, bool loop = true)
     {
@@ -243,8 +244,9 @@ public class AudioManager
     }
 
     /// <summary>
-    /// When set to <c>false</c>, pauses the current song immediately.
-    /// When set back to <c>true</c>, resumes the current song (if one is loaded).
+    /// When set to <c>false</c>, pauses the current music, and any music started afterwards
+    /// (<see cref="PlaySong"/>, <see cref="PlayPlaylist"/>, <see cref="PlayPitchableSong"/>) stays silent.
+    /// When set back to <c>true</c>, resumes the current music, or starts it if it was set while disabled.
     /// </summary>
     public bool MusicEnabled
     {
@@ -253,9 +255,18 @@ public class AudioManager
         {
             _musicEnabled = value;
             if (!value)
+            {
                 _musicBackend?.Pause();
+            }
+            else if (_isMusicStartPending)
+            {
+                _isMusicStartPending = false;
+                _musicBackend?.Play();
+            }
             else
+            {
                 _musicBackend?.Resume();
+            }
         }
     }
 
@@ -269,18 +280,6 @@ public class AudioManager
 
     /// <summary>Number of currently tracked active sound effect instances.</summary>
     public int ConcurrentSounds => _activeSounds.Count;
-
-    // ── Testing seam ───────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Test-only seam for injecting a fake <see cref="IMusicBackend"/> so routing (volume, pitch,
-    /// pause/resume/stop) can be asserted without a real audio device.
-    /// </summary>
-    internal IMusicBackend? MusicBackendForTesting
-    {
-        get => _musicBackend;
-        set => _musicBackend = value;
-    }
 
     // ── Internal update ────────────────────────────────────────────────────────
 
@@ -306,15 +305,19 @@ public class AudioManager
 
     // ── Private helpers ────────────────────────────────────────────────────────
 
-    private void SetMusicBackend(IMusicBackend backend)
+    // Every method that starts music goes through here. Internal so tests can pass a fake backend
+    // instead of using a real audio device.
+    internal void SetMusicBackend(IMusicBackend backend)
     {
         _musicBackend?.Stop();
         _musicBackend = backend;
         _musicBackend.Volume = _musicVolume;
         _musicBackend.Pitch = _musicPitch;
-        _musicBackend.Play();
 
-        if (!_musicEnabled)
-            _musicBackend.Pause();
+        // Not Play then Pause: the web host loads the song in the background and drops a Pause sent
+        // before loading finishes, so the song would play.
+        _isMusicStartPending = !_musicEnabled;
+        if (_musicEnabled)
+            _musicBackend.Play();
     }
 }
