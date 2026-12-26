@@ -30,7 +30,7 @@ internal static class RenderCommand
     {
         string file = files[0];
         bool columns = files.Count > 1 || values.ContainsKey("--columns");
-        if (!values.TryGetValue("--out", out var outDir)) return Usage("render needs --out <dir>.");
+        if (!values.TryGetValue("--out", out var outDir)) return Usage("render needs --out <dir>, or --out <picture.png> for one picture.");
 
         bool grid = values.ContainsKey("--grid"), shapes = values.ContainsKey("--shapes"), sheet = values.ContainsKey("--sheet");
         int scale = 4;
@@ -146,7 +146,7 @@ internal static class RenderCommand
     {
         if (FileComparison.Load(before, after, chain, "render --before", out var error) is not { } comparison) return Failed(RenderPlanner.CodeOf(error!), error!);
         var pairs = comparison.Frames.Where(f => chain is not null || f.Differs).ToList();
-        if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [.. comparison.Warnings, chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
+        if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [.. comparison.Renames, .. comparison.Warnings, chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
 
         var plan = new RenderPlan(RenderPlanner.FileName(Path.GetFileNameWithoutExtension(after)), [],
             pairs.SelectMany(p => new[] { p.BeforeLabel, p.AfterLabel }).ToList(), pairs.SelectMany(p => new[] { p.Before, p.After }).ToList(), comparison.ResolveTexture, []);
@@ -154,7 +154,7 @@ internal static class RenderCommand
         try
         {
             var sheet = StillImageRenderer.RenderSheet(plan.Frames, plan.Labels, plan.ResolveTexture, options, group: 2);
-            return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], comparison.Warnings);
+            return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], [.. comparison.Renames, .. comparison.Warnings]);
         }
         catch (InvalidOperationException ex)
         {
@@ -196,19 +196,27 @@ internal static class RenderCommand
         return Write(outDir, [(fileName, image)], []);
     }
 
+    private static readonly string[] PictureExtensions = [".png", ".gif", ".webp", ".jpg", ".jpeg", ".bmp"];
+
+    /// <param name="outDir">The folder, or for a single picture its file.</param>
     private static RenderOutcome Write(string outDir, IReadOnlyList<(string Name, byte[] Bytes)> images, IReadOnlyList<string> warnings)
     {
+        var extension = Path.GetExtension(outDir).ToLowerInvariant();
+        if (PictureExtensions.Contains(extension) && !Directory.Exists(outDir))
+        {
+            var drawn = Path.GetExtension(images[0].Name);
+            if (images.Count > 1) return Usage($"--out {outDir} is one picture, and this draws {images.Count}; add --sheet for one picture, or give --out a folder.");
+            if (extension != drawn) return Usage($"--out {outDir} is a {extension}, and this draws a {drawn}; give it that extension, or give --out a folder.");
+            images = [(Path.GetFileName(outDir), images[0].Bytes)];
+            outDir = Path.GetDirectoryName(Path.GetFullPath(outDir))!;
+        }
         try
         {
             Directory.CreateDirectory(outDir);
-            var files = new List<string>();
-            foreach (var (name, bytes) in images)
-            {
-                var path = Path.GetFullPath(Path.Combine(outDir, name));
-                File.WriteAllBytes(path, bytes);
-                files.Add(path);
-            }
-            return new RenderOutcome(files, []) { Warnings = warnings };
+            var files = images.Select(i => Path.GetFullPath(Path.Combine(outDir, i.Name))).ToList();
+            var replaced = files.Where(File.Exists).Select(f => Path.GetFileName(f)).ToList();
+            foreach (var (path, image) in files.Zip(images)) File.WriteAllBytes(path, image.Bytes);
+            return new RenderOutcome(files, []) { Warnings = replaced.Count == 0 ? warnings : [.. warnings, $"replaced {string.Join(", ", replaced)}, which was there already. To keep both, give another --out."] };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

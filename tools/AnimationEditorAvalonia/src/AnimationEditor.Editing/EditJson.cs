@@ -90,18 +90,25 @@ public static class EditJson
 
     public static void WriteSchema(Utf8JsonWriter w) => WriteSchema(w, SchemaTopic.Everything);
 
-    /// <summary>The schema, or only what <paramref name="topic"/> covers: a list of ops holds just those ops and the syntax they use.</summary>
+    /// <summary>The schema, or only what <paramref name="topic"/> covers: a list of ops holds just those ops, and the syntax is a topic of its own.</summary>
     public static void WriteSchema(Utf8JsonWriter w, SchemaTopic topic)
     {
         if (topic.Kind != SchemaKind.Everything)
         {
             w.WriteStartObject();
-            w.WriteString("inline", InlineOps.Syntax);
-            if (topic.HasRelative) w.WriteString("relative", EditOps.RelativeSyntax);
-            if (topic.Ops.Count > 0) w.WriteString("selectors", EditOps.SelectorSyntax);
+            if (topic.Note is not null) w.WriteString("note", topic.Note);
+            if (topic.Kind == SchemaKind.Syntax)
+            {
+                w.WriteString("inline", InlineOps.Syntax);
+                w.WriteString("relative", EditOps.RelativeSyntax);
+                w.WriteString("selectors", EditOps.SelectorSyntax);
+                w.WriteString("sequenceSelectors", SequenceOps.AddressSyntax);
+                w.WriteEndObject();
+                return;
+            }
+            w.WriteString("syntax", SchemaTopic.SyntaxPointer);
             if (topic.Kind == SchemaKind.Tsx) w.WriteString("tsx", EditOps.TsxNote);
             WriteSpecs(w, "ops", topic.Ops);
-            if (topic.SequenceOps.Count > 0) w.WriteString("sequenceSelectors", SequenceOps.AddressSyntax);
             WriteSpecs(w, "sequenceOps", topic.SequenceOps);
             w.WriteEndObject();
             return;
@@ -159,7 +166,7 @@ public static class EditJson
 
     /// <summary>The <c>render</c> command is not an op, so the schema describes it in prose.</summary>
     public const string RenderHelp =
-        "render <file> --out <dir>: writes PNGs, no editor window. .seqj: --sequence <name> --at 0,2.2,4.2 (seconds); one PNG per time, named <sequence>_<time>.png; --pass <n> renders after n loop wraps (continuous tracks carry their phase), named ..._pass<n>.png. " +
+        "render <file> --out <dir>: writes PNGs, no editor window (--out review.png names a single picture; a picture that was there is replaced, with a warning). .seqj: --sequence <name> --at 0,2.2,4.2 (seconds); one PNG per time, named <sequence>_<time>.png; --pass <n> renders after n loop wraps (continuous tracks carry their phase), named ..._pass<n>.png. " +
         ".achx/.achj: --chain <name or glob> (Idle* draws every match on one canvas size) with --frame (named <chain>_frame<N>.png) or --at (named <chain>_<time>.png). " +
         "--frame takes zero-based indexes as a frame address does: a number, a list, a range or all of them (0 | 0,2 | 1-3 | *); default 0, or every frame with --sheet. --sequence/--chain may be left out when the file has only one. " +
         "Options: --scale <1-16> (default 4), --background transparent|black|white|gray|#RRGGBB (default #8094C0, which shows both dark outlines and light art; --gif and --webp default to transparent), " +
@@ -190,14 +197,17 @@ public static class EditJson
         var sb = new System.Text.StringBuilder();
         if (topic.Kind != SchemaKind.Everything)
         {
+            if (topic.Kind == SchemaKind.Syntax)
+            {
+                foreach (var part in new[] { InlineOps.Syntax, EditOps.RelativeSyntax, EditOps.SelectorSyntax, SequenceOps.AddressSyntax }) sb.AppendLine(part);
+                return sb.ToString();
+            }
+            if (topic.Note is not null) sb.AppendLine(topic.Note);
             if (topic.Kind != SchemaKind.Ops) AppendOpNames(sb, "Ops", [.. topic.Ops, .. topic.SequenceOps]);
             AppendSpecs(sb, topic.Ops);
             AppendSpecs(sb, topic.SequenceOps);
             sb.AppendLine();
-            sb.AppendLine(InlineOps.Syntax);
-            if (topic.HasRelative) sb.AppendLine(EditOps.RelativeSyntax);
-            if (topic.Ops.Count > 0) sb.AppendLine(EditOps.SelectorSyntax);
-            if (topic.SequenceOps.Count > 0) sb.AppendLine(SequenceOps.AddressSyntax);
+            sb.AppendLine(SchemaTopic.SyntaxPointer);
             if (topic.Kind == SchemaKind.Tsx) sb.AppendLine(EditOps.TsxNote);
             return sb.ToString();
         }

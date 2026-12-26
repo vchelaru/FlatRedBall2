@@ -17,7 +17,8 @@ public static class CliApp
         usage: aecli <command> [options]
           describe <file> [--chain|--sequence|--track <glob>] [--summary] [--pixels] [--json]  chains, frames and shapes of an .achx/.achj; sequences, tracks and blocks of a .seqj
               --pixels adds where each frame's visible pixels are drawn (offset units, Y up), with offset, scale and flips applied
-          diff <old> <new> [--chain <name|glob>] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files; exit 0 either way
+          diff <old> <new> [--chain <name|glob>] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files, or what differs between two .seqj; exit 0 either way
+              two folders: every animation and sequence file in them, with added and removed ones; exit 1 when one could not be compared
           check <file> [--json]                  validate; exit 1 on errors
           new <file> [--json]                    create an empty .achx/.achj/.seqj
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
@@ -29,7 +30,7 @@ public static class CliApp
           edit <file> --op "<op> <address> key=value ..." [--op ...] [--json]   same, inline (see --schema); --ops - reads the file from stdin
               --out <new file or folder>  write the result there and leave the original as it is; never overwrites, rewrites relative paths for the new folder
               --project <folder>  after a chain is renamed or deleted, look for the sequences it breaks in the whole project, not only beside the file
-          render <file> --out <dir> [options]    write PNGs of a sequence (--sequence <name> --at 0,2.2 [--pass <n>]) or a chain (--chain <name|glob> --frame 0,2-4|* | --at 0.3)
+          render <file> --out <dir|picture.png> [options]    write PNGs of a sequence (--sequence <name> --at 0,2.2 [--pass <n>]) or a chain (--chain <name|glob> --frame 0,2-4|* | --at 0.3)
               --frame is zero-based; default 0, or every frame with --sheet (one image with a tile per frame or time)
               --scale <1-16>  --background transparent|black|white|gray|#RRGGBB  --bounds auto|x,y,w,h  --grid  --shapes  --sheet  [--json]
               --gif | --webp  one animated image of a whole chain, as the editor exports it, or one pass of a sequence; takes --chain or --sequence, --scale, --background
@@ -39,7 +40,7 @@ public static class CliApp
               --frame or --at pick the rows
           at <file.seqj> --time 0,4.2 [--sequence <name>] [--track <glob>] [--pass <n>] [--shapes-only] [--json]  per visible track at each time: active chain, frame, sampled offset and color, flips, the frame's events and its shapes (position, size)
           at <file.achx|.achj> --time 0,0.3 [--chain <name>] [--shapes-only] [--json]  the same for one chain (its loop, ping-pong and reverse apply). An event fires when its frame is entered; a time inside the frame lists it but does not mean it fires then
-          --schema [<op|glob>,...|achj|seqj|tsx] [--json]   the edit operations and their fields: all, some, or those of one file type; also written: aecli schema
+          --schema [<op|glob>,...|achj|seqj|tsx] [--json]   the edit operations and their fields: all, some, or those of one file type; "tokens" finds the ops with token in their name; "syntax" explains selectors and values; also written: aecli schema
           --version                              build version, source commit and build time (UTC)
           help <command|op>                      the same as aecli <command> --help
         exit codes: 0 ok, 1 problems found or edit failed, 2 usage error
@@ -69,7 +70,7 @@ public static class CliApp
         }
 
         if (parsed.File is not { Length: > 0 } file) return cli.Usage($"{command.Name} needs a file.");
-        if (command.Name == "diff" && parsed.Others is not [{ Length: > 0 }]) return cli.Usage($"{command.Name} needs two files: the old one, then the new one.");
+        if (command.Name == "diff" && parsed.Others is not [{ Length: > 0 }]) return cli.Usage($"{command.Name} needs two files or two folders: the old one, then the new one.");
         if (command.WrongKind(file, parsed.Values.Keys) is { } wrongKind) return cli.Usage(wrongKind);
         if (parsed.Value("--project") == "") return cli.Usage(CliCommands.FindOption("--project")!.Needs!);
         if (parsed.Value("--project") is { } project && !Directory.Exists(project))
@@ -210,9 +211,11 @@ public static class CliApp
         public int Schema(string? topicText)
         {
             string? error = null;
+            // Before the ops, since a word can be part of an op's name too (at, copy).
+            if (topicText is not null && CliCommands.Find(topicText) is not null) return Usage($"'{topicText}' is a command, not an op; run 'aecli {topicText} --help'.");
             var topic = topicText is null ? SchemaTopic.Everything : SchemaTopic.TryParse(topicText, out error);
             if (topic is null)
-                return Usage(CliCommands.Find(topicText!) is null ? error! : $"'{topicText}' is a command, not an op; run 'aecli {topicText} --help'.");
+                return Usage(error!);
             stdout.WriteLine(Json ? EditJson.Render(w => EditJson.WriteSchema(w, topic)) : EditJson.SchemaText(topic));
             return 0;
         }
@@ -295,10 +298,19 @@ public static class CliApp
 
         public int Diff(string before, string after, string? chain)
         {
-            if (FileComparison.Load(before, after, chain, "diff", out var error) is not { } comparison) return Failed(error!, RenderPlanner.CodeOf(error!));
+            bool folders = Directory.Exists(before), sequences = SequenceFileReader.IsSequenceFile(before);
+            if (folders != Directory.Exists(after)) return Usage($"{(folders ? before : after)} is a folder and {(folders ? after : before)} is not; give two files or two folders.");
+            if (sequences != SequenceFileReader.IsSequenceFile(after)) return Usage("a .seqj can only be compared with another .seqj.");
+            if (chain is not null && (folders || sequences)) return Usage($"--chain is for two .achx/.achj files; leave it out for {(folders ? "folders" : ".seqj files")}.");
+
+            string? error = null;
+            IComparison? comparison = folders ? FolderComparison.Load(before, after)
+                : sequences ? SequenceComparison.Load(before, after, out error)
+                : FileComparison.Load(before, after, chain, "diff", out error);
+            if (comparison is null) return Failed(error!, RenderPlanner.CodeOf(error!));
             if (Json) stdout.WriteLine(EditJson.Render(comparison.WriteJson));
             else comparison.WriteText(stdout);
-            return 0;
+            return comparison is FolderComparison { Failed: true } ? 1 : 0;
         }
 
         public int Check(string file)

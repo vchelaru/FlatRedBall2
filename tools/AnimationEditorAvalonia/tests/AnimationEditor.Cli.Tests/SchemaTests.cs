@@ -107,6 +107,39 @@ public class SchemaTests
     }
 
     [Theory]
+    [InlineData("tokens", "*token*")]
+    [InlineData("polygon,set-rect", "*polygon*,set-rect")]
+    public async Task ASubject_FindsTheOpsWithItInTheirName(string topic, string glob)
+    {
+        using var w = new CliWorkspace();
+
+        var r = await w.RunAsync("schema", topic);
+
+        r.Code.ShouldBe(0, r.Err);
+        r.Out.ShouldStartWith($"No op is named '{topic.Split(',')[0]}', so these are the ones that match {glob.Split(',')[0]}.");
+        r.Out[r.Out.IndexOf('\n')..].ShouldBe((await w.RunAsync("schema", glob)).Out.Insert(0, "\n"));
+        (await w.RunAsync("schema", topic, "--json")).Out.ShouldContain("\"note\":");
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("--json")]
+    public async Task TheSyntax_IsATopicOfItsOwn_AndTheOthersPointToIt(params string[] json)
+    {
+        using var w = new CliWorkspace();
+
+        var one = (await w.RunAsync(["schema", "set-frame-offset", .. json])).Out;
+        var syntax = (await w.RunAsync(["schema", "syntax", .. json])).Out;
+
+        one.ShouldContain("aecli schema syntax");
+        one.ShouldNotContain("Bulk selectors");
+        syntax.ShouldContain("Bulk selectors");
+        syntax.ShouldContain("Relative values");
+        syntax.ShouldNotContain("set-frame-offset: ");
+    }
+
+    [Theory]
+    [InlineData("at", "aecli at --help")]
     [InlineData("set-rct", "Did you mean 'set-rect'?")]
     [InlineData("render", "aecli render --help")]
     public async Task UnknownTopic_IsAUsageErrorSayingWhatToType(string topic, string hint)

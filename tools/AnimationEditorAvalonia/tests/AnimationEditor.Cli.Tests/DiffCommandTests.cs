@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FlatRedBall2.AnimationEditorCommon;
 using Shouldly;
 using SkiaSharp;
 using Xunit;
@@ -45,8 +46,8 @@ public class DiffCommandTests : InlineBatchTests
 
         (await Diff()).ShouldBe([
             "Walk/0: offset.x 0 -> 2; 16 pixels changed",
-            "Walk/1: length 0.1 -> 0.5; looks the same",
-            "Walk/2: rect/Hitbox.x 1 -> 3; circle/Foot x=0 y=-8 radius=3 -> none; event/0 none -> name=Step; looks the same",
+            "Walk/1: length 0.1 -> 0.5; no pixels changed",
+            "Walk/2: rect/Hitbox.x 1 -> 3; circle/Foot x=0 y=-8 radius=3 -> none; event/0 none -> name=Step; no pixels changed",
             "Idle: loop true -> false",
             "3 frame(s) changed, 1 of them look different; 0 added, 0 removed."]);
     }
@@ -75,7 +76,7 @@ public class DiffCommandTests : InlineBatchTests
 
         // The new file's unit, so both sides of a change can be compared.
         await Ok("hero.achj", "set-frame-length Walk/0 length=250");
-        (await Diff(chain))[1].ShouldBe("Walk/0: length 100 -> 250; looks the same");
+        (await Diff(chain))[1].ShouldBe("Walk/0: length 100 -> 250; no pixels changed");
 
         await Ok("hero.achj", "set-frame-length Walk/0 length=100", "duplicate-frame Walk/0 to=Walk index=1", "set-frame-region Walk/1 x=1");
         (await Diff(chain)).ShouldBe(["unit Second -> Millisecond", "Walk/1: frame added", "0 frame(s) changed, 0 of them look different; 1 added, 0 removed."]);
@@ -161,6 +162,9 @@ public class DiffCommandTests : InlineBatchTests
     [InlineData(1, "No chain matches 'Wlk'", "diff", "old.achj", "hero.achj", "--chain", "Wlk")]
     [InlineData(1, "File not found", "diff", "gone.achj", "hero.achj")]
     [InlineData(1, ".achx, .achj", "diff", "old.achj", "tiles.tsx")]
+    [InlineData(2, "can only be compared with another .seqj", "diff", "old.achj", "a.seqj")]
+    [InlineData(2, "--chain is for two .achx/.achj files", "diff", "a.seqj", "a.seqj", "--chain", "Walk")]
+    [InlineData(2, "is a folder and", "diff", ".", "old.achj")]
     [InlineData(2, "leave out --at and --frame", "render", "hero.achj", "--before", "old.achj", "--out", "out", "--frame", "0")]
     [InlineData(2, "--summary leaves out", "describe", "hero.achj", "--pixels", "--summary")]
     public async Task Refusals_SayWhy(int code, string says, params string[] args)
@@ -169,6 +173,163 @@ public class DiffCommandTests : InlineBatchTests
 
         r.Code.ShouldBe(code, r.Out + r.Err);
         (r.Out + r.Err).ShouldContain(says);
+    }
+
+    // ---- equal changes, renamed chains ----
+
+    [Fact]
+    public async Task EqualChanges_AreOneLine()
+    {
+        await Ok("hero.achj", "duplicate-chain Walk name=Run");
+        File.Copy(PathOf("hero.achj"), PathOf("old.achj"), true);
+        await Ok("hero.achj", "set-frame-length Walk/0-1 length=0.5", "set-frame-length Run/0-1 length=0.5", "set-chain-loop * value=false", "set-frame-offset Run/0 x=2");
+
+        (await Diff()).ShouldBe([
+            "Walk, Idle, Run: loop true -> false",
+            "Walk/0-1, Run/1: length 0.1 -> 0.5; no pixels changed",
+            "Run/0: offset.x 0 -> 2; length 0.1 -> 0.5; 16 pixels changed",
+            "4 frame(s) changed, 1 of them look different; 0 added, 0 removed."], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task EqualChanges_WithOtherPixelCounts_GiveTheRange()
+    {
+        // The third frame has no art, the first a block.
+        await Ok("hero.achj", "set-frame-offset Walk/0,2 x=2");
+
+        (await Diff())[0].ShouldBe("Walk/0,2: offset.x 0 -> 2; 0 to 16 pixels changed");
+    }
+
+    [Fact]
+    public async Task ARenamedChain_IsComparedWithItsOldSelf()
+    {
+        await Ok("hero.achj", "rename-chain Walk to=Run");
+        (await Diff()).ShouldBe(["Run: renamed from Walk (every frame is the same)", "0 frame(s) changed, 0 of them look different; 0 added, 0 removed."]);
+
+        await Ok("hero.achj", "set-frame-length Run/1 length=0.5", "reorder-chain Run index=1");
+        string[] expected = ["chain order Run, Idle -> Idle, Run", "Run: renamed from Walk (a guess: it shows the same pictures in the same order)", "Run/1: length 0.1 -> 0.5; no pixels changed"];
+        (await Diff()).Take(3).ShouldBe(expected);
+
+        // Either name finds it.
+        foreach (var name in new[] { "Walk", "Run" }) (await Diff("--chain", name)).Take(2).ShouldBe(expected.Skip(1));
+
+        using var doc = JsonDocument.Parse(string.Concat(await Diff("--json")));
+        var chain = doc.RootElement.GetProperty("chains").EnumerateArray().Single();
+        (chain.GetProperty("name").GetString(), chain.GetProperty("before").GetString(), chain.GetProperty("change").GetString(), chain.GetProperty("guess").GetBoolean())
+            .ShouldBe(("Run", "Walk", "renamed", true));
+
+        var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--out", PathOf("out"));
+        r.Err.ShouldContain("Run: renamed from Walk (a guess");
+        r.Out.Trim().ShouldEndWith("hero_before_after.png");
+    }
+
+    [Fact]
+    public async Task AChainThatCouldBeTwo_IsNotTakenForEither()
+    {
+        await Ok("hero.achj", "duplicate-chain Walk name=Run", "set-frame-length Run/0 length=0.5", "rename-chain Walk to=Jog", "set-frame-length Jog/0 length=0.4");
+
+        var lines = await Diff();
+
+        lines.ShouldContain("Walk: chain removed (3 frames)");
+        lines.ShouldContain("Run: chain added (3 frames)");
+        lines.Single(l => l.StartsWith("warning: ")).ShouldContain("Walk may have been renamed to Jog or Run");
+        lines.Single(l => l.StartsWith("warning: ")).ShouldContain("--op \"rename-chain Walk to=Jog\" --out <copy>");
+    }
+
+    [Fact]
+    public async Task OfTwoThatShowTheSamePictures_TheOneThatIsTheSame_IsTheRename()
+    {
+        await Ok("hero.achj", "duplicate-chain Walk name=Jog", "set-frame-length Jog/0 length=0.5", "rename-chain Walk to=Run");
+
+        var lines = await Diff();
+
+        lines[0].ShouldBe("Run: renamed from Walk (every frame is the same)");
+        lines.ShouldContain("Jog: chain added (3 frames)");
+    }
+
+    [Fact]
+    public async Task AMirroredChain_IsNoRename()
+    {
+        await Ok("hero.achj", "flip-chain Walk", "rename-chain Walk to=WalkLeft");
+
+        (await Diff()).ShouldContain("Walk: chain removed (3 frames)");
+    }
+
+    // ---- folders and sequence files ----
+
+    private void WriteSequence(string file, params (string Chain, float Start)[] blocks)
+    {
+        var track = new SequenceTrackSave { Name = "Body" };
+        foreach (var (chain, start) in blocks) track.Chains.Add(new SequenceChainReferenceSave { Source = "hero.achj", Chain = chain, Start = start });
+        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(file))!);
+        new SequenceListSave { Sources = { "hero.achj" }, Sequences = { new SequenceSave { Name = "Run", Tracks = { track } } } }.Save(PathOf(file));
+    }
+
+    [Fact]
+    public async Task SequenceFiles_AreComparedByWhatTheyStore()
+    {
+        WriteSequence("a.seqj", ("Walk", 0), ("Idle", 1), ("Walk", 2));
+        WriteSequence("b.seqj", ("Jog", 0), ("Walk", 2));
+        File.WriteAllText(PathOf("c.seqj"), File.ReadAllText(PathOf("a.seqj")).Replace("\"loop\": true", "\"loop\": false").Replace("Body", "Head"));
+
+        var r = await Run("diff", PathOf("a.seqj"), PathOf("b.seqj"));
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        r.Out.ReplaceLineEndings("\n").TrimEnd().ShouldBe("Run/Body/0: chain Walk -> Jog\nRun/Body/1: block removed (source=hero.achj chain=Idle start=1)");
+
+        (await Run("diff", PathOf("a.seqj"), PathOf("c.seqj"))).Out.ReplaceLineEndings("\n").TrimEnd().ShouldBe("Run: loop true -> false\nRun/Head: track added\nRun/Body: track removed");
+        (await Run("diff", PathOf("a.seqj"), PathOf("a.seqj"))).Out.Trim().ShouldBe("No differences.");
+        (await Run("diff", PathOf("a.seqj"), PathOf("b.seqj"), "--json")).Out.ShouldContain("\"address\":\"Run/Body/0\"");
+    }
+
+    [Fact]
+    public async Task Folders_ListEveryAnimationAndSequenceFile()
+    {
+        foreach (var folder in new[] { "was/sub", "is/sub" })
+        {
+            Directory.CreateDirectory(PathOf(folder));
+            File.Copy(PathOf("sheet.png"), PathOf(folder + "/../sheet.png"));
+            File.Copy(PathOf("hero.achj"), PathOf(folder + "/../hero.achj"));
+            File.Copy(PathOf("hero.achj"), PathOf(folder + "/../same.achj"));
+        }
+        File.Copy(PathOf("hero.achj"), PathOf("was/sub/gone.achj"));
+        File.Copy(PathOf("hero.achx"), PathOf("is/sub/new.achx"));
+        WriteSequence("was/s.seqj", ("Walk", 0));
+        WriteSequence("is/s.seqj", ("Idle", 0));
+        await Ok("is/hero.achj", "set-frame-length Walk/1 length=0.5");
+
+        var r = await Run("diff", PathOf("was"), PathOf("is"));
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        r.Out.ReplaceLineEndings("\n").TrimEnd().ShouldBe("""
+            hero.achj:
+              Walk/1: length 0.1 -> 0.5; no pixels changed
+              1 frame(s) changed, 0 of them look different; 0 added, 0 removed.
+            s.seqj:
+              Run/Body/0: chain Walk -> Idle
+            sub/gone.achj: removed
+            sub/new.achx: added
+            2 file(s) changed, 1 added, 1 removed, 1 the same.
+            """.ReplaceLineEndings("\n"));
+
+        using var doc = JsonDocument.Parse((await Run("diff", PathOf("was"), PathOf("is"), "--json")).Out);
+        doc.RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("change").GetString()).ShouldBe(["changed", "same", "changed", "removed", "added"], ignoreOrder: true);
+
+        Write("is/hero.achj", "not json");
+        var broken = await Run("diff", PathOf("was"), PathOf("is"));
+        broken.Code.ShouldBe(1);
+        broken.Out.ShouldContain("hero.achj: could not be compared: ");
+        broken.Out.ShouldContain("Run/Body/0: chain Walk -> Idle");
+    }
+
+    [Fact]
+    public async Task AnOldCopyInsideTheFolder_IsNotPartOfIt()
+    {
+        Directory.CreateDirectory(PathOf("backup"));
+        foreach (var file in new[] { "hero.achj", "hero.achx", "old.achj", "tiles.tsx", "sheet.png", "other.png" }) File.Copy(PathOf(file), PathOf("backup/" + file));
+
+        var r = await Run("diff", PathOf("backup"), PathOf("."));
+
+        r.Out.Trim().ShouldBe("0 file(s) changed, 0 added, 0 removed, 4 the same.");
     }
 
     // ---- render --before ----
