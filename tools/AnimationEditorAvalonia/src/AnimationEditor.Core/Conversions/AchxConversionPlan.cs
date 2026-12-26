@@ -68,6 +68,12 @@ public sealed record AchxConversionPlan(
 {
     public const string TargetExtension = ".achj";
 
+    /// <summary>Leaves out the sequences of other checkouts (worktrees, clones, submodules) inside <see cref="SearchedFolder"/>, except one that holds a converted file.</summary>
+    public bool SkipsCheckouts { get; private init; }
+
+    /// <summary>The search for the sequences, or null when no file converts, so none were looked for.</summary>
+    public ProjectFileSearch? SequenceSearch { get; private init; }
+
     public IEnumerable<PlannedFile> Converted => Files.Where(file => file.Converts);
     public IEnumerable<PlannedFile> Skipped => Files.Where(file => !file.Converts);
     public IEnumerable<PlannedSequence> Updated => Sequences.Where(sequence => sequence.Updates);
@@ -83,13 +89,20 @@ public sealed record AchxConversionPlan(
         (sequence.Path, string.Join('|', sequence.Plays.Order(StringComparer.Ordinal)), sequence.Blocks, sequence.IsOpen, sequence.Problem);
 
     /// <param name="before">An earlier plan; a file that is as it was then is not checked again.</param>
-    public static AchxConversionPlan Build(IEnumerable<string> sources, string searchedFolder, OpenDocuments open, AchxConversionPlan? before = null)
+    /// <param name="skipCheckouts"><see cref="SkipsCheckouts"/>.</param>
+    public static AchxConversionPlan Build(
+        IEnumerable<string> sources, string searchedFolder, OpenDocuments open, AchxConversionPlan? before = null, bool skipCheckouts = false)
     {
         var check = new AchxElementCheck();
         var known = (before?.Files ?? []).ToDictionary(file => file.Source);
         var files = sources.AsParallel().AsOrdered().Select(source => PlanFile(source, open, check, known.GetValueOrDefault(source))).ToList();
-        return new AchxConversionPlan(searchedFolder, files,
-            FindSequences(searchedFolder, files.Where(file => file.Converts).Select(file => file.Source), open));
+        var converting = files.Where(file => file.Converts).Select(file => file.Source).ToList();
+        var search = converting.Count == 0 ? null : SearchSequences(searchedFolder, skipCheckouts, skipCheckouts ? converting : []);
+        return new AchxConversionPlan(searchedFolder, files, search is null ? [] : FindSequences(search.Files, converting, open))
+        {
+            SkipsCheckouts = skipCheckouts,
+            SequenceSearch = search,
+        };
     }
 
     private static PlannedFile PlanFile(string source, OpenDocuments open, AchxElementCheck check, PlannedFile? before)
@@ -127,20 +140,28 @@ public sealed record AchxConversionPlan(
 
     internal static string ContentOf(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
+    /// <summary>The sequences on disk now, where this plan looked, that use one of <paramref name="animationFiles"/> or could not be read to tell.</summary>
+    internal List<PlannedSequence> FindSequencesNow(IReadOnlyCollection<string> animationFiles)
+    {
+        if (animationFiles.Count == 0) return [];
+        // The command-line tool runs a plan as soon as it is built, so the files it found are still those there are. In the editor
+        // the plan waits for the user.
+        var files = SkipsCheckouts ? SequenceSearch!.Files : SearchSequences(SearchedFolder, false, []).Files;
+        return FindSequences(files, animationFiles, OpenDocuments.None);
+    }
+
+    private static ProjectFileSearch SearchSequences(string folder, bool skipCheckouts, IEnumerable<string> around) =>
+        ProjectFileSearch.Under(folder, AchxFolderScanner.IsSequencePath, skipCheckouts, around);
+
     /// <summary>
-    /// The <c>.seqj</c> files under <paramref name="folder"/>, not under <c>bin</c> or <c>obj</c>, that use one of
-    /// <paramref name="animationFiles"/>, and those that could not be read to tell. None when there is nothing to look for.
+    /// Those of <paramref name="sequenceFiles"/> that use one of <paramref name="animationFiles"/>, and those that could not be
+    /// read to tell.
     /// </summary>
-    internal static List<PlannedSequence> FindSequences(string folder, IEnumerable<string> animationFiles, OpenDocuments open)
+    private static List<PlannedSequence> FindSequences(IReadOnlyList<string> sequenceFiles, IEnumerable<string> animationFiles, OpenDocuments open)
     {
         var wanted = SequenceSourcePaths.FileSet(animationFiles);
         var found = new List<PlannedSequence>();
-        if (wanted.Count == 0) return found;
-
-        var everywhere = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 };
-        foreach (var path in Directory.EnumerateFiles(folder, "*", everywhere)
-                     .Where(path => AchxFolderScanner.IsSequencePath(path) && !BinObjPathFilter.IsExcluded(Path.GetRelativePath(folder, path)))
-                     .Order(StringComparer.OrdinalIgnoreCase))
+        foreach (var path in sequenceFiles)
         {
             bool isOpen = open.Sequences.TryGetValue(new FilePath(path), out var unsaved);
             SequenceListSave sequences;

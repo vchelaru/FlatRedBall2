@@ -51,6 +51,32 @@ If the animation uses only part of a sheet, add `start` and `count` to `add-fram
 
 To play the animation in a game, see [Animations in MonoGame](api/loading-and-drawing-achx-animations.md).
 
+## Edit Animations Used by Sequences
+
+A `.seqj` file plays animations by name, so renaming or deleting an animation can leave a sequence with nothing to play. To find those sequences, give `edit` your project's folder with `--project`:
+
+```bash
+aecli edit hero.achj --op "rename-chain Walk to=Run" --project .
+```
+
+Each `.seqj` file that still plays the old name is listed as a warning. Without `--project`, only the folder that contains the animation file is searched.
+
+## Convert .achx Files to .achj
+
+Give `convert` a file or a folder to convert, and your project's folder:
+
+```bash
+aecli convert art --to achj --project .
+```
+
+Every `.seqj` file in the project that plays a converted file now plays the new `.achj` file. The `.achx` files stay where they are. To move them to the Recycle Bin, add `--recycle`. Game code that loads an `.achx` file by name isn't changed, so update it before using `--recycle`.
+
+Older animation files can store frame regions as fractions of the texture. `aecli` edits one of these files after converting its regions to pixels, which needs the file's textures:
+
+```bash
+aecli edit old.achx --op convert-uv-to-pixels
+```
+
 ## Find Other Operations
 
 `aecli schema` lists every edit operation with its fields and allowed values. To see only part of the list, name an operation or a file type, such as `aecli schema set-rect` or `aecli schema seqj`. `aecli help` lists the commands, and `aecli render --help` explains one of them.

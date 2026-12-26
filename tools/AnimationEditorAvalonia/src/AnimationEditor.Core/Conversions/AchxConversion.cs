@@ -23,6 +23,14 @@ public sealed record ConversionSteps(
     Func<string, string?> Recycle,
     Func<string, IReadOnlyCollection<string>, string?> UpdateOpenSequence)
 {
+    /// <summary>
+    /// Leaves each <c>.achx</c> beside its <c>.achj</c> and writes each <c>.seqj</c> in place, so nothing goes to the Recycle Bin.
+    /// </summary>
+    public bool KeepOriginals { get; init; }
+
+    /// <summary>The caller undoes a conversion that has differences, so none of them says how to finish it.</summary>
+    public bool CallerUndoes { get; init; }
+
     /// <summary>Called right after an <c>.achx</c> went to the Recycle Bin.</summary>
     public Action<string> Recycled { get; init; } = _ => { };
 
@@ -37,7 +45,7 @@ public sealed record ConversionProgress(string Doing, int Current = 0, int Total
 }
 
 /// <summary>What a conversion did.</summary>
-/// <param name="Converted">The <c>.achx</c> files now replaced by their <c>.achj</c>.</param>
+/// <param name="Converted">The <c>.achx</c> files now replaced by their <c>.achj</c> (beside it with <see cref="ConversionSteps.KeepOriginals"/>).</param>
 /// <param name="Updated">The <c>.seqj</c> files now using them.</param>
 /// <param name="Differences">Each thing that is not what the plan said.</param>
 public sealed record ConversionOutcome(IReadOnlyList<string> Converted, IReadOnlyList<string> Updated, IReadOnlyList<string> Differences)
@@ -84,7 +92,7 @@ public static class AchxConversion
             if (plays.Count == 0) continue;
             var error = sequence.IsOpen
                 ? steps.UpdateOpenSequence(sequence.Path, plays)
-                : UpdateFile(sequence.Path, plays, steps.Recycle);
+                : UpdateFile(sequence.Path, plays, steps);
             if (error is null)
             {
                 updated.Add(sequence.Path);
@@ -92,16 +100,16 @@ public static class AchxConversion
             }
             kept.UnionWith(plays);
             failed.Add(sequence.Path);
-            differences.Add($"{Name(sequence.Path)}: not updated ({error.TrimEnd('.')}). {Kept(plays)}");
+            differences.Add($"{Name(sequence.Path)}: not updated ({error.TrimEnd('.')}){Kept(plays, steps)}");
         }
 
         // What plays an original now, whatever the plan knew.
         var listed = plan.NotUpdated.Select(sequence => sequence.Path).ToHashSet();
-        foreach (var sequence in AchxConversionPlan.FindSequences(plan.SearchedFolder, ready, OpenDocuments.None))
+        foreach (var sequence in plan.FindSequencesNow(ready))
         {
             if (sequence.Plays.Count == 0 || listed.Contains(sequence.Path) || failed.Contains(sequence.Path)) continue;
             kept.UnionWith(sequence.Plays);
-            differences.Add($"{Name(sequence.Path)}: plays {Names(sequence.Plays)} since the plan. {Kept(sequence.Plays)}");
+            differences.Add($"{Name(sequence.Path)}: plays {Names(sequence.Plays)} since the plan{Kept(sequence.Plays, steps)}");
         }
 
         var converted = new List<string>();
@@ -109,6 +117,11 @@ public static class AchxConversion
         for (int i = 0; i < recycling.Count; i++)
         {
             var file = recycling[i];
+            if (steps.KeepOriginals)
+            {
+                converted.Add(file.Source);
+                continue;
+            }
             steps.Progress(new ConversionProgress("Moving to the Recycle Bin", i + 1, recycling.Count));
             if (Recycle(file.Source, steps.Recycle) is { } error)
             {
@@ -124,8 +137,8 @@ public static class AchxConversion
         return new ConversionOutcome(converted, updated, differences);
     }
 
-    private static string Kept(IReadOnlyCollection<string> files) =>
-        $"{Names(files)} {Plural.Noun(files.Count, "is", "are")} kept beside the .achj. To finish, delete the .achj and convert again";
+    private static string Kept(IReadOnlyCollection<string> files, ConversionSteps steps) =>
+        steps.CallerUndoes ? "" : $". {Names(files)} {Plural.Noun(files.Count, "is", "are")} kept beside the .achj. To finish, delete the .achj and convert again";
 
     /// <summary>Recycles the file, and does not take the Recycle Bin's word for it.</summary>
     private static string? Recycle(string path, Func<string, string?> recycle)
@@ -219,13 +232,15 @@ public static class AchxConversion
         }
     }
 
-    private static string? UpdateFile(string path, IReadOnlyCollection<string> files, Func<string, string?> recycle)
+    private static string? UpdateFile(string path, IReadOnlyCollection<string> files, ConversionSteps steps)
     {
         try
         {
             var save = SequenceListSave.FromFile(path);
             SequenceSourcePaths.ChangeExtension(save, new FilePath(path).GetDirectoryContainingThis(), files, AchxConversionPlan.TargetExtension);
-            return ReplaceRecyclingOriginal(save, path, recycle);
+            if (!steps.KeepOriginals) return ReplaceRecyclingOriginal(save, path, steps.Recycle, steps.CallerUndoes);
+            save.Save(path);
+            return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -237,7 +252,8 @@ public static class AchxConversion
     /// Writes <paramref name="save"/> over <paramref name="path"/>. The old file goes to the Recycle Bin, once the new one is
     /// complete beside it. When that cannot take the old one's place after all, it stays there and the error names it.
     /// </summary>
-    public static string? ReplaceRecyclingOriginal(SequenceListSave save, string path, Func<string, string?> recycle)
+    /// <param name="callerUndoes">The caller puts the old file back, so the new one is not kept then.</param>
+    public static string? ReplaceRecyclingOriginal(SequenceListSave save, string path, Func<string, string?> recycle, bool callerUndoes = false)
     {
         string complete = $"{path}.{Guid.NewGuid():N}.tmp";
         bool recycled = false;
@@ -250,13 +266,13 @@ public static class AchxConversion
             File.Move(complete, path);
             return null;
         }
-        catch (Exception ex) when (recycled && ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (recycled && !callerUndoes && ex is IOException or UnauthorizedAccessException)
         {
             return $"{ex.Message} The original is in the Recycle Bin and the updated one is {Name(complete)}";
         }
         finally
         {
-            if (!recycled && File.Exists(complete)) File.Delete(complete);
+            if ((!recycled || callerUndoes) && File.Exists(complete)) File.Delete(complete);
         }
     }
 
@@ -264,8 +280,8 @@ public static class AchxConversion
     private static IEnumerable<string> CompareSequences(AchxConversionPlan plan, IReadOnlyList<string> converted, IReadOnlyList<string> updated)
     {
         var gone = SequenceSourcePaths.FileSet(converted);
-        var targets = converted.Select(source => Path.ChangeExtension(source, AchxConversionPlan.TargetExtension));
-        var now = AchxConversionPlan.FindSequences(plan.SearchedFolder, targets, OpenDocuments.None).ToDictionary(sequence => sequence.Path);
+        var targets = converted.Select(source => Path.ChangeExtension(source, AchxConversionPlan.TargetExtension)).ToList();
+        var now = plan.FindSequencesNow(targets).ToDictionary(sequence => sequence.Path);
         foreach (var sequence in plan.Updated.Where(sequence => updated.Contains(sequence.Path) && sequence.Plays.All(gone.Contains)))
         {
             int blocks = now.TryGetValue(sequence.Path, out var found) ? found.Blocks : 0;

@@ -33,6 +33,9 @@ public sealed class EditSession
     /// <summary>The loaded document, in the editor's in-memory (pixel) representation.</summary>
     public AnimationChainListSave Document => _projectManager.AnimationChainListSave!;
 
+    /// <summary>The file on disk stores UV regions, so a save changes every frame to pixels.</summary>
+    public bool ConvertedFromUv { get; private set; }
+
     private EditSession(string path)
     {
         Path = path;
@@ -47,10 +50,10 @@ public sealed class EditSession
     }
 
     /// <summary>
-    /// Loads <paramref name="path"/> (.achx or .achj). A legacy UV-coordinate file is refused rather than
-    /// converted, since converting rewrites every frame on the next save; open it in the editor once.
+    /// Loads <paramref name="path"/> (.achx or .achj). A legacy UV-coordinate file is refused unless
+    /// <paramref name="convertUv"/>, since converting rewrites every frame on the next save.
     /// </summary>
-    public static async Task<EditSessionOpen> OpenAsync(string path)
+    public static async Task<EditSessionOpen> OpenAsync(string path, bool convertUv = false)
     {
         var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         if (ext != ".achx" && ext != ".achj" && ext != ".tsx")
@@ -60,12 +63,12 @@ public sealed class EditSession
 
         var session = new EditSession(System.IO.Path.GetFullPath(path));
         string? loadError = null;
-        bool declinedUv = false;
+        bool askedAboutUv = false;
         session._commands.LoadFailed += (_, ex) => loadError = ex.Message;
         session._commands.ConfirmAsync = (_, _) =>
         {
-            declinedUv = true;
-            return Task.FromResult(false);
+            askedAboutUv = true;
+            return Task.FromResult(convertUv);
         };
 
         if (ext == ".tsx")
@@ -80,10 +83,11 @@ public sealed class EditSession
         var ok = await session._commands.OpenAchxWorkflowAsync(session.Path);
         if (!ok || session._projectManager.AnimationChainListSave is null)
         {
-            if (declinedUv)
-                return Fail($"{System.IO.Path.GetFileName(path)} uses legacy UV coordinates. Open and save it in the editor once to convert it to pixel coordinates.", EditErrorCode.UnsupportedFile);
+            if (askedAboutUv && !convertUv)
+                return Fail($"{System.IO.Path.GetFileName(path)} uses legacy UV coordinates. Add --op {EditOps.ConvertUv} to convert every region to pixels in the same edit.", EditErrorCode.UnsupportedFile);
             return Fail($"Could not open {System.IO.Path.GetFileName(path)}: {loadError ?? "unknown error"}", EditErrorCode.IoFailed);
         }
+        session.ConvertedFromUv = askedAboutUv;
         return new EditSessionOpen(session, new EditResult([], [], []));
     }
 
