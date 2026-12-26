@@ -1,4 +1,3 @@
-using FlatRedBall2.AnimationEditorCommon;
 using System.Security.Cryptography;
 using AnimationEditor.Editing;
 using AnimationEditor.Views.Services;
@@ -21,26 +20,6 @@ internal sealed class SkiaTexturePixels : ITexturePixels, IDisposable
         var problem = SkiaFileDecoder.TextureProblem(absolutePath);
         _lastProblem = (absolutePath, written, problem);
         return problem;
-    }
-
-    /// <summary>
-    /// Identifies the pixels <paramref name="frame"/> shows of the image, the same text for the same size and pixels; empty when all
-    /// of them are fully transparent, null when the image cannot be decoded.
-    /// </summary>
-    public string? PictureOf(string absolutePath, AnimationFrameSave frame)
-    {
-        if (Load(absolutePath) is not { } bitmap) return null;
-        var region = SKRectI.Round(new SKRect(frame.LeftCoordinate, frame.TopCoordinate, frame.RightCoordinate, frame.BottomCoordinate));
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        bool visible = false;
-        for (int y = region.Top; y < region.Bottom; y++)
-            for (int x = region.Left; x < region.Right; x++)
-            {
-                var color = x < 0 || y < 0 || x >= bitmap.Width || y >= bitmap.Height || bitmap.GetPixel(x, y) is { Alpha: 0 } ? SKColors.Empty : bitmap.GetPixel(x, y);
-                visible |= color.Alpha > 0;
-                hash.AppendData([color.Red, color.Green, color.Blue, color.Alpha]);
-            }
-        return visible ? $"{region.Width}x{region.Height} {Convert.ToHexString(hash.GetHashAndReset())}" : "";
     }
 
     /// <summary>Identifies the whole image: the same text for the same size and pixels, null when it cannot be decoded.</summary>

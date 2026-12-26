@@ -155,7 +155,7 @@ Walk/0: offset.x 0 -> 3; 150 pixels changed
 1 frame(s) changed, 1 of them look different; 0 added, 0 removed.
 ```
 
-An animation that was renamed is compared with its old self. If you know the new name, add `--renamed Walk=Run`. To compare every animation, sequence and design token file of two folders, give the folders:
+An animation that was renamed counts as one removed and one added. To compare it with its old self, add `--renamed Walk=Run`. To compare every animation, sequence and design token file of two folders, give the folders:
 
 ```bash
 aecli diff old/Animations Animations

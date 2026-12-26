@@ -64,7 +64,7 @@ public class FolderPictureTests : InlineBatchTests
         var one = Look(await Render());
         await Ok("is/sub/mage.achj", "rename-chain Walk to=Run", "set-frame-length Run/1 length=0.5");
 
-        var r = await Render();
+        var r = await Render("--renamed", "Walk=Run");
 
         r.Code.ShouldBe(0, r.Out + r.Err);
         r.Out.Trim().ShouldEndWith("is_before_after.png");
