@@ -109,10 +109,10 @@ Project setup:
 
 Content mode decisions (do not ask — use these):
 - Gum: Code-only mode for any UI (score, health bar, lives display, etc.)
-- Tiled: Use .tmx files — copy the template from .claude/templates/Tiled/
+- Tiled: Use .tmx files — copy the template from .claude/templates/Tiled/ and edit the map with tmxcli (see the `tmx` skill)
 - Animations: Use .achx files — copy the template from .claude/templates/AnimationChains/. Use template animations where an appropriate chain exists (e.g., character walk/jump, coin, enemy). For entities with no matching animation in the template, shapes are fine.
 
-**Scaffolding rule (non-negotiable):** Follow the `content-boundary` skill's one-of-each rule. Place exactly one tile of each collision class the code references and exactly one marker of each entity type the code spawns — no more. Do not author a designed level, do not procedurally generate tile CSV, do not call out to Python or shell scripts to produce content. If you catch yourself writing a loop to fill tile data, stop — you have crossed from scaffolding into authoring. The human opens the TMX in Tiled and designs the real level.
+**Scaffolding rule (non-negotiable):** Follow the `content-boundary` skill's one-of-each rule. Place exactly one tile of each collision class the code references and exactly one marker of each entity type the code spawns — no more. Do not author a designed level, do not generate tile data with a loop or a script. If you catch yourself doing that, stop — you have crossed from scaffolding into authoring. The human opens the TMX in Tiled and designs the real level.
 ```
 
 **An approved mock or reference image is the acceptance bar.** When the user approved a look (a mock, a style pick, a reference screenshot), the brief lists its visual elements as requirements, and "placeholder" names only the specific assets the user will replace (e.g. tile face art), never the whole UI. The sub-agent compares its screenshots against the mock and opens the PR only when they match. A working build in default styling is a checkpoint to report, not a PR. A mock element the sub-agent can't build without the user (a font or asset that needs a download, a license call) is never swapped for a stand-in: it blocks the PR and goes to the user as its own question.
