@@ -64,6 +64,13 @@ internal static class RenderCommand
             bounds = parsed;
         }
 
+        if (values.TryGetValue("--before", out var before))
+        {
+            if (values.ContainsKey("--at") || values.ContainsKey("--frame"))
+                return Usage("--before shows every frame that differs, or every frame of --chain; leave out --at and --frame.");
+            return RenderPairs(before, file, values.GetValueOrDefault("--chain"), new StillRenderOptions(scale, transparent, background, grid, bounds, shapes), outDir);
+        }
+
         IReadOnlyList<double>? times = null;
         if (values.TryGetValue("--at", out var atText))
         {
@@ -104,7 +111,28 @@ internal static class RenderCommand
     }
 
     // The options a still takes that mean nothing for a whole-chain animation.
-    private static readonly string[] StillOnly = ["--frame", "--at", "--pass", "--sheet", "--shapes", "--grid", "--bounds"];
+    private static readonly string[] StillOnly = ["--frame", "--at", "--pass", "--sheet", "--shapes", "--grid", "--bounds", "--before"];
+
+    // One sheet of BEFORE and AFTER tiles, a pair for each frame that differs, or for each frame of the chains asked for.
+    private static RenderOutcome RenderPairs(string before, string after, string? chain, StillRenderOptions options, string outDir)
+    {
+        if (FileComparison.Load(before, after, chain, "render --before", out var error) is not { } comparison) return Failed(RenderPlanner.CodeOf(error!), error!);
+        var pairs = comparison.Frames.Where(f => chain is not null || f.Differs).ToList();
+        if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
+
+        var plan = new RenderPlan(RenderPlanner.FileName(Path.GetFileNameWithoutExtension(after)), [],
+            pairs.SelectMany(p => new[] { p.BeforeLabel, p.AfterLabel }).ToList(), pairs.SelectMany(p => new[] { p.Before, p.After }).ToList(), comparison.ResolveTexture, []);
+        if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
+        try
+        {
+            var sheet = StillImageRenderer.RenderSheet(plan.Frames, plan.Labels, plan.ResolveTexture, options, group: 2);
+            return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], []);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Failed(EditErrorCode.Unspecified, ex.Message);
+        }
+    }
 
     // The editor's Export as GIF/WebP at the format's default frame rate (its dialog's first choice), one file named after the chain.
     private static RenderOutcome RenderAnimated(string file, string? chainName, AnimatedImageFormat format, AnimationExportOptions options, string outDir)
@@ -169,17 +197,20 @@ internal static class RenderCommand
         {
             if (plan.ResolveTexture(layer.Frame) is not { } path) continue;
             string where = $"(frame {layer.Chain.Name}/{layer.Chain.Frames.IndexOf(layer.Frame)})", name = layer.Frame.TextureName;
-            if (!File.Exists(path))
-                errors.Add((nameof(EditErrorCode.TextureNotFound), $"Texture '{name}' not found {where}."));
-            else if (SkiaFileDecoder.ReadSize(path) is not var (width, height))
-                errors.Add((nameof(EditErrorCode.TextureUndecodable), $"Texture '{name}' could not be read as an image {where}."));
-            else if (ImageSizeLimit.Exceeds(width, height))
-                errors.Add((nameof(EditErrorCode.TextureUndecodable), ImageSizeLimit.Describe(name, width, height)));
+            if (TextureProblem(path, name) is not var (code, problem)) continue;
+            errors.Add((code.ToString(), problem.EndsWith('.') ? problem : $"{problem} {where}."));
         }
         if (errors.Count == 0 && layers.All(l => plan.ResolveTexture(l.Frame) is null))
             errors.Add((nameof(EditErrorCode.Unspecified), "Nothing to draw: the frames shown have no texture."));
         return errors;
     }
+
+    /// <summary>Why the texture at <paramref name="path"/> cannot be drawn, or null when it can. A sentence when it needs no more said.</summary>
+    internal static (EditErrorCode Code, string Message)? TextureProblem(string path, string name) =>
+        !File.Exists(path) ? (EditErrorCode.TextureNotFound, $"Texture '{name}' not found")
+        : SkiaFileDecoder.ReadSize(path) is not var (width, height) ? (EditErrorCode.TextureUndecodable, $"Texture '{name}' could not be read as an image")
+        : ImageSizeLimit.Exceeds(width, height) ? (EditErrorCode.TextureUndecodable, ImageSizeLimit.Describe(name, width, height))
+        : null;
 
     // Chain names that differ only by case, or by characters a file name cannot hold, would overwrite each other's image.
     private static string? SharedFile(RenderPlan plan)

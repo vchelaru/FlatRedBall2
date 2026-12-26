@@ -16,7 +16,7 @@ namespace AnimationEditor.Editing;
 public static class AnimationDescriber
 {
     public static string ToText(AnimationChainListSave doc, string path, IReadOnlyDictionary<AnimationChainSave, uint>? ownerTiles = null,
-        IReadOnlyCollection<string>? only = null, bool summary = false)
+        IReadOnlyCollection<string>? only = null, bool summary = false, IReadOnlyDictionary<AnimationFrameSave, DrawnPixels>? pixels = null)
     {
         var sb = new StringBuilder();
         if (summary)
@@ -45,6 +45,7 @@ public static class AnimationDescriber
                     $"  {i}  {f.TextureName}  length {Num(f.FrameLength)}  region {Num(f.LeftCoordinate)},{Num(f.TopCoordinate)},{Difference(f.RightCoordinate, f.LeftCoordinate)},{Difference(f.BottomCoordinate, f.TopCoordinate)}"));
                 var placement = PlacementText(f);
                 if (placement.Length > 0) sb.AppendLine($"       {placement}");
+                if (pixels is not null) sb.AppendLine($"       pixels {PixelsText(pixels[f])}");
                 var color = ColorText(StoredColor(f));
                 if (color.Length > 0) sb.AppendLine($"       color {color}");
                 var frameKeys = FrameKeyframeText(chain, f);
@@ -67,7 +68,7 @@ public static class AnimationDescriber
         only is null ? doc.AnimationChains : doc.AnimationChains.Where(c => only.Contains(c.Name));
 
     public static void WriteJson(Utf8JsonWriter w, AnimationChainListSave doc, string path, IReadOnlyDictionary<AnimationChainSave, uint>? ownerTiles = null,
-        IReadOnlyCollection<string>? only = null, bool summary = false)
+        IReadOnlyCollection<string>? only = null, bool summary = false, IReadOnlyDictionary<AnimationFrameSave, DrawnPixels>? pixels = null)
     {
         w.WriteStartObject();
         w.WriteString("file", Path.GetFileName(path));
@@ -128,6 +129,7 @@ public static class AnimationDescriber
                 w.WriteReal("y", PlainZero(f.ScaleY));
                 w.WriteEndObject();
                 WriteFlips(w, f.FlipHorizontal, f.FlipVertical, f.FlipDiagonal);
+                if (pixels is not null) WritePixels(w, pixels[f]);
                 WriteColor(w, StoredColor(f));
                 WriteTokens(w, tokens[f]);
                 w.WriteStartObject("keyframes");
@@ -217,6 +219,29 @@ public static class AnimationDescriber
             w.WriteEndObject();
         }
         w.WriteEndArray();
+    }
+
+    // Where the visible pixels are drawn, so motion that is in the art shows as numbers.
+    private static string PixelsText(DrawnPixels pixels) => pixels switch
+    {
+        { Problem: { } problem } => $"not read: {problem}",
+        { Box: { } b } => $"x {Num(PlainZero(b.Left))} to {Num(PlainZero(b.Right))}, y {Num(PlainZero(b.Bottom))} to {Num(PlainZero(b.Top))}",
+        _ => "none visible",
+    };
+
+    private static void WritePixels(Utf8JsonWriter w, DrawnPixels pixels)
+    {
+        if (pixels.Box is { } box)
+        {
+            w.WriteStartObject("pixels");
+            w.WriteReal("left", PlainZero(box.Left));
+            w.WriteReal("right", PlainZero(box.Right));
+            w.WriteReal("bottom", PlainZero(box.Bottom));
+            w.WriteReal("top", PlainZero(box.Top));
+            w.WriteEndObject();
+        }
+        else w.WriteNull("pixels");
+        if (pixels.Problem is not null) w.WriteString("pixelsProblem", pixels.Problem);
     }
 
     private static void WriteKeyframe(Utf8JsonWriter w, string name, bool isKeyframe, string? interpolation, string? easing)
