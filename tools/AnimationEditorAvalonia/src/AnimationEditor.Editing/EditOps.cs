@@ -356,10 +356,15 @@ public static class EditOps
         [
             new("unit", "string", true, "The new time unit.", UnitValues),
         ]),
+        new(ConvertUv, "Converts a legacy file that stores frame regions as fractions of the texture (UV) to pixels, as the editor offers when it opens one. Such a file takes no edit without this op; the other ops of the batch then work in pixels, wherever this one stands. Every texture must exist, since its size is needed. Nothing changes in a file that already uses pixels.",
+            []),
     ];
 
     private const string CopyDescription =
         "What to do when the texture is outside the animation file's folder: keep references it in place (default), copy copies it next to the file, overwrite copies over a different same-named file.";
+
+    /// <summary>The op that lets a legacy UV file be opened; pass <see cref="EditSession.OpenAsync"/> whether a batch has it.</summary>
+    public const string ConvertUv = "convert-uv-to-pixels";
 
     /// <summary>A minimal valid one-line ops file, shown first in <c>--schema</c> and in the wrong-shape error.</summary>
     public const string ExampleFile = "{\"ops\":[{\"op\":\"rename-chain\",\"chain\":\"Walk\",\"to\":\"Run\"}]}";
@@ -810,6 +815,8 @@ public static class EditOps
                         OptionalFlag(op, "alpha") == true, OptionalFlag(op, "operation") == true))));
             case "set-chain-owner-tile":
                 return Task.FromResult(WithChain(doc, op, c => SetOwnerTile(session, op, c)));
+            case ConvertUv:
+                return Task.FromResult(new EditResult(session.ConvertedFromUv ? ["regions"] : [], [], []));
             case "set-unit":
                 return Task.FromResult(PropertyEdit.SetTimeUnit(session.ProjectManager, session.Commands,
                     op.Values["unit"] == "millisecond" ? TimeMeasurementUnit.Millisecond : TimeMeasurementUnit.Second));

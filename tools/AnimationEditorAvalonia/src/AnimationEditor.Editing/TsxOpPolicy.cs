@@ -36,6 +36,7 @@ internal static class TsxOpPolicy
             return Fail(EditErrorCode.NotSupportedInTsx, name switch
             {
                 "set-chain-locked" => "Locking is editor state that a Tiled .tsx cannot store, so set-chain-locked has no effect on the file.",
+                EditOps.ConvertUv => "A Tiled .tsx has tiles, not UV regions, so there is nothing to convert.",
                 "set-unit" => "A Tiled .tsx stores durations in milliseconds and has no time unit setting.",
                 "import-chain" or "import-frames" => $"{name} works between .achx/.achj files, not into a Tiled .tsx.",
                 "set-frame-texture" => "A Tiled tileset has one image, so a frame's texture cannot change.",

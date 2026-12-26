@@ -398,7 +398,7 @@ public static class CliApp
             if (sequence)
                 return EditSequence(file, parsed.Ops);
 
-            var open = await EditSession.OpenAsync(file);
+            var open = await EditSession.OpenAsync(file, parsed.Ops.Any(op => op.Spec.Name == EditOps.ConvertUv));
             if (open.Session is null) return Report(open.Result, null, null);
 
             using var pixels = new SkiaTexturePixels();

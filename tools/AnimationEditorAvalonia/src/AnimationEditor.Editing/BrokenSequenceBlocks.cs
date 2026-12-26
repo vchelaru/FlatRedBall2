@@ -54,7 +54,7 @@ internal static class BrokenSequenceBlocks
 
     /// <summary>What a search of a project folder read, and what it left out.</summary>
     internal static string SearchNote(string projectFolder, int read, int unreadable, int skippedCheckouts) =>
-        $"Read {read} .seqj file(s) in {projectFolder}"
+        $"Read {read} .seqj file(s) in {Path.GetFullPath(projectFolder)}"
         + (unreadable > 0 ? $"; {unreadable} more could not be read, run check on them" : "")
         + (skippedCheckouts > 0 ? $"; {skippedCheckouts} other checkout(s) inside it were left out" : "") + ".";
 }

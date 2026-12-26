@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FlatRedBall2.AnimationEditorCommon;
 using Shouldly;
 using Xunit;
 
@@ -315,8 +316,76 @@ public class EditCommandTests : IDisposable
         var r = await Edit("hero.achx", """{"ops":[{"op":"rename-chain","chain":"Walk","to":"Run"}]}""");
 
         r.Code.ShouldBe(1);
-        (r.Out + r.Err).ShouldContain("UV");
+        (r.Out + r.Err).ShouldContain("--op convert-uv-to-pixels");
         _w.Bytes("hero.achx").ShouldBe(before);
+    }
+
+    [Theory]
+    [InlineData("hero.achx")]
+    [InlineData("hero.achj")]
+    public async Task ConvertUv_WritesPixelRegionsAndLetsTheBatchEdit(string name)
+    {
+        _w.Copy(name);
+        _w.Copy("sheet.png");
+        var pixels = Regions(Load(name));
+        WriteAsUv(name);
+
+        var r = await _w.RunAsync("edit", _w.PathOf(name), "--op", "rename-chain Walk to=Run", "--op", "convert-uv-to-pixels");
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        var saved = Load(name);
+        saved.CoordinateType.ShouldBe(TextureCoordinateType.Pixel);
+        saved.AnimationChains.ShouldContain(c => c.Name == "Run");
+        Regions(saved).ShouldBe(pixels);
+    }
+
+    [Fact]
+    public async Task ConvertUv_PixelFile_ChangesNothing()
+    {
+        var before = _w.Bytes("hero.achx");
+
+        var r = await _w.RunAsync("edit", _w.PathOf("hero.achx"), "--op", "convert-uv-to-pixels");
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        r.Out.ShouldContain("No changes");
+        _w.Bytes("hero.achx").ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task ConvertUv_MissingTexture_IsRefusedByNameAndWritesNothing()
+    {
+        _w.Copy("sheet.png");
+        WriteAsUv("hero.achx");
+        File.Delete(_w.PathOf("sheet.png"));
+        var before = _w.Bytes("hero.achx");
+
+        var r = await _w.RunAsync("edit", _w.PathOf("hero.achx"), "--op", "convert-uv-to-pixels");
+
+        r.Code.ShouldBe(1);
+        (r.Out + r.Err).ShouldContain("sheet.png");
+        _w.Bytes("hero.achx").ShouldBe(before);
+    }
+
+    private AnimationChainListSave Load(string name) =>
+        name.EndsWith('j') ? AnimationChainListSave.FromJsonFile(_w.PathOf(name)) : AnimationChainListSave.FromFile(_w.PathOf(name));
+
+    private static List<(float, float, float, float)> Regions(AnimationChainListSave list) =>
+        list.AnimationChains.SelectMany(c => c.Frames).Select(f => (f.LeftCoordinate, f.TopCoordinate, f.RightCoordinate, f.BottomCoordinate)).ToList();
+
+    private void WriteAsUv(string name)
+    {
+        var list = Load(name);
+        var header = _w.Bytes("sheet.png");
+        float width = header[18] * 256 + header[19], height = header[22] * 256 + header[23];
+        foreach (var frame in list.AnimationChains.SelectMany(c => c.Frames))
+        {
+            frame.LeftCoordinate /= width;
+            frame.RightCoordinate /= width;
+            frame.TopCoordinate /= height;
+            frame.BottomCoordinate /= height;
+        }
+        list.CoordinateType = TextureCoordinateType.UV;
+        if (name.EndsWith('j')) list.SaveJson(_w.PathOf(name)); else list.Save(_w.PathOf(name));
     }
 
     [Fact]
