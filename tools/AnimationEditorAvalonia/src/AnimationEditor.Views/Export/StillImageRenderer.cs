@@ -51,7 +51,10 @@ public static class StillImageRenderer
         Func<AnimationFrameSave, string?> resolveTexturePath, StillRenderOptions options)
     {
         var rendered = RenderFrames(frames, resolveTexturePath, options);
-        var (columns, rows, width, height) = SheetLayout(rendered.Frames.Count, rendered.Width, rendered.Height);
+        using var font = new SKFont { Size = LabelSize };
+        // A tile is as wide as its label at least, or neighboring labels run into each other.
+        int tileWidth = Math.Max(rendered.Width, (int)Math.Ceiling(labels.Select(l => font.MeasureText(l)).DefaultIfEmpty(0f).Max()));
+        var (columns, rows, width, height) = SheetLayout(rendered.Frames.Count, tileWidth, rendered.Height);
         if (width > MaxDimension || height > MaxDimension || (long)width * height > MaxSheetPixels)
             throw new InvalidOperationException(
                 $"The contact sheet would be {width} x {height} pixels (limit {MaxDimension} per side, {MaxSheetPixels / 1_000_000} million in all). Lower --scale.");
@@ -59,11 +62,10 @@ public static class StillImageRenderer
         using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
         var canvas = surface.Canvas;
         canvas.Clear(SheetBackground);
-        using var font = new SKFont { Size = LabelSize };
         using var text = new SKPaint { Color = SKColors.White, IsAntialias = true };
         for (int i = 0; i < rendered.Frames.Count; i++)
         {
-            float x = SheetGap + (i % columns) * (rendered.Width + SheetGap);
+            float x = SheetGap + (i % columns) * (tileWidth + SheetGap);
             float y = SheetGap + (i / columns) * (rendered.Height + LabelStrip + SheetGap);
             using var tile = new SKBitmap(new SKImageInfo(rendered.Width, rendered.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
             System.Runtime.InteropServices.Marshal.Copy(rendered.Frames[i].Rgba, 0, tile.GetPixels(), rendered.Frames[i].Rgba.Length);
@@ -101,30 +103,37 @@ public static class StillImageRenderer
                     if (options.Shapes) DrawShapes(c, frames[index], ox, oy, options.Scale);
                 }
                 : null,
-            options.Shapes && canvas is null ? ShapeExtent(frames) : null);
+            options.Shapes && canvas is null ? ShapeExtent(frames, options.Scale) : null);
         return rendered;
     }
 
-    // Every shape of every frame, in offset space, with room for its name; null when there are none.
-    private static CanvasRect? ShapeExtent(IReadOnlyList<ExportTimelineFrame> frames)
+    // Every shape of every frame, in offset space, with room for its name; null when there are none. Names and outlines have a
+    // fixed size in output pixels, so what they take up in offset space shrinks as the scale grows.
+    private static CanvasRect? ShapeExtent(IReadOnlyList<ExportTimelineFrame> frames, int scale)
     {
+        using var font = new SKFont { Size = LabelSize };
         float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
         foreach (var s in frames.SelectMany(f => f.Layers).SelectMany(l => l.Shapes ?? []))
         {
+            var (left, bottom, right, top) = (s.X, s.Y, s.X, s.Y);
             if (s.Kind == ExportShapeKind.Polygon && s.Points is { Length: >= 2 } p)
-                for (int i = 0; i + 1 < p.Length; i += 2) Include(s.X + p[i], s.Y + p[i + 1], 0, 0);
-            else if (s.Kind == ExportShapeKind.Rect) Include(s.X, s.Y, s.Param1, s.Param2);
-            else Include(s.X, s.Y, s.Param1, s.Param1);
+            {
+                (left, right) = (s.X + p.Where((_, i) => i % 2 == 0).Min(), s.X + p.Where((_, i) => i % 2 == 0).Max());
+                (bottom, top) = (s.Y + p.Where((_, i) => i % 2 == 1).Min(), s.Y + p.Where((_, i) => i % 2 == 1).Max());
+            }
+            else
+            {
+                float halfWidth = s.Param1, halfHeight = s.Kind == ExportShapeKind.Rect ? s.Param2 : s.Param1;
+                (left, right, bottom, top) = (s.X - halfWidth, s.X + halfWidth, s.Y - halfHeight, s.Y + halfHeight);
+            }
+            const float outline = 2f;
+            float name = string.IsNullOrEmpty(s.Name) ? 0f : font.MeasureText(s.Name) + 1f;
+            minX = Math.Min(minX, left - outline / scale);
+            maxX = Math.Max(maxX, Math.Max(right + outline / scale, left + name / scale));
+            minY = Math.Min(minY, bottom - outline / scale);
+            maxY = Math.Max(maxY, top + (name > 0 ? LabelSize + 3f : outline) / scale);
         }
-        if (minX > maxX) return null;
-        const float margin = 4f, LabelRoom = 40f;
-        return new CanvasRect(minX - margin, minY - margin, maxX - minX + 2 * margin + LabelRoom, maxY - minY + 2 * margin + LabelSize);
-
-        void Include(float x, float y, float halfW, float halfH)
-        {
-            minX = Math.Min(minX, x - halfW); maxX = Math.Max(maxX, x + halfW);
-            minY = Math.Min(minY, y - halfH); maxY = Math.Max(maxY, y + halfH);
-        }
+        return minX > maxX ? null : new CanvasRect(minX, minY, maxX - minX, maxY - minY);
     }
 
     private static byte[] Encode(byte[] rgba, int width, int height)

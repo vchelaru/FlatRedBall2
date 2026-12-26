@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
 
@@ -38,7 +39,7 @@ public static class AnimationDescriber
             {
                 var f = chain.Frames[i];
                 sb.AppendLine(FormattableString.Invariant(
-                    $"  {i}  {f.TextureName}  length {Num(f.FrameLength)}  region {Num(f.LeftCoordinate)},{Num(f.TopCoordinate)},{Num(f.RightCoordinate - f.LeftCoordinate)},{Num(f.BottomCoordinate - f.TopCoordinate)}"));
+                    $"  {i}  {f.TextureName}  length {Num(f.FrameLength)}  region {Num(f.LeftCoordinate)},{Num(f.TopCoordinate)},{Difference(f.RightCoordinate, f.LeftCoordinate)},{Difference(f.BottomCoordinate, f.TopCoordinate)}"));
                 var placement = PlacementText(f);
                 if (placement.Length > 0) sb.AppendLine($"       {placement}");
                 var color = ColorText(StoredColor(f));
@@ -293,7 +294,21 @@ public static class AnimationDescriber
     // One cycle in seconds whatever the file's unit, as it plays (ping-pong doubles it).
     private static double Seconds(AnimationChainListSave doc, AnimationChainSave chain) => Math.Round(AnimationEditor.Core.Rendering.ChainClock.TotalLength(chain, AnimationEditor.Core.Utilities.FrameLengthUnit.Of(doc)), 6);
 
-    private static string Num(float v) => PlainZero(v.ToString("0.###", CultureInfo.InvariantCulture));
+    // The number as the file writes it, so two values that differ never print the same.
+    private static string Num(float v)
+    {
+        var text = v.ToString("R", CultureInfo.InvariantCulture);
+        if (text.Contains('E') && decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var plain) && plain != 0)
+            text = plain.ToString(CultureInfo.InvariantCulture);
+        return PlainZero(text);
+    }
+
+    // Subtracted as decimals, since the difference of two floats has digits neither of them has.
+    private static string Difference(float end, float start)
+    {
+        try { return (NumericEdit.ToDecimal(end) - NumericEdit.ToDecimal(start)).ToString("0.############", CultureInfo.InvariantCulture); }
+        catch (OverflowException) { return Num(end - start); }
+    }
 
     /// <summary>Negative zero, stored by a flip of 0 or left by rounding, prints as 0.</summary>
     internal static string PlainZero(string number) => number == "-0" ? "0" : number;

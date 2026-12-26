@@ -264,4 +264,41 @@ public class ImportChainTests : InlineBatchTests
         text.ShouldContain("nothing is written");
         text.ShouldContain("a missing texture");
     }
+
+    // ---- import-frames ----
+
+    [Fact]
+    public async Task ImportFrames_InsertsThePickedFramesAsOneBlock_AndOnlyReadsTheSource()
+    {
+        Write(Source, Doc("Millisecond", "Pixel",
+            Chain("Run", Frame("../sheet.png", "100", "1"), Frame("../sheet.png", "200", "2"), Frame("../sheet.png", "300", "3")),
+            Chain("Jump", Frame("../sheet.png", "400", "4"))));
+        var before = Raw(Source);
+
+        var changed = await Ok(Into, "add-chain Mix", "import-frames Run/2,0 from=../art/a.achx to=Mix", "import-frames Jump/0 from=../art/a.achx to=Mix index=1");
+
+        Frames(Into, "Mix").Select(f => (f.RightCoordinate, f.FrameLength)).ShouldBe([(3f, 0.3f), (4f, 0.4f), (1f, 0.1f)]);
+        Frames(Into, "Mix").ShouldAllBe(f => f.TextureName == "../sheet.png");
+        changed.ShouldContain("Mix/1");
+        Raw(Source).ShouldBe(before);
+    }
+
+    [Theory]
+    [InlineData("import-frames Run/5 from=../art/a.achx to=Here", "IndexOutOfRange", "Run")]
+    [InlineData("import-frames Rum/0 from=../art/a.achx to=Here", "NotFound", "Did you mean 'Run'?")]
+    [InlineData("import-frames Run/0 from=../art/a.achx to=None", "NotFound", "None")]
+    [InlineData("import-frames Run/0 from=../art/a.achx to=Here index=9", "IndexOutOfRange", "9")]
+    [InlineData("import-frames Here/0 from=into.achx to=Here", "Refused", "duplicate-frame")]
+    [InlineData("import-frames Run/0 from=../tiles.tsx to=Here", "WrongFileKind", "import-frames")]
+    public async Task ImportFrames_ThatCannotWork_SaysWhy(string op, string code, string hint)
+    {
+        Write(Source, Doc("Second", "Pixel", Chain("Run", Frame("../sheet.png"))));
+        Write(Into, Doc("Second", "Pixel", Chain("Here", Frame("../sheet.png"))));
+
+        (await Refused(code, op)).ShouldContain(hint);
+    }
+
+    [Fact]
+    public async Task ImportFrames_OnATsx_IsNotSupported() =>
+        await Fails("tiles.tsx", "NotSupportedInTsx", "import-frames Walk/0 from=hero.achx to=Walk");
 }

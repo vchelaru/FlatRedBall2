@@ -146,8 +146,10 @@ public class RenderCommandTests : IDisposable
         r.Code.ShouldBe(0, r.Err);
         r.Out.Trim().ShouldBe(Path.GetFullPath(_w.PathOf("out/Walk_sheet.png")));
         Directory.GetFiles(_w.PathOf("out")).Length.ShouldBe(1);
-        // Two 16x32 tiles side by side: 8 px gaps, a 20 px caption strip under each.
-        PngSize(_w.PathOf("out/Walk_sheet.png")).ShouldBe((8 + 2 * (16 + 8), 8 + 32 + 20 + 8));
+        // Two tiles side by side, as wide as their labels: 8 px gaps, a 20 px caption strip under each 32 px image.
+        var (width, height) = PngSize(_w.PathOf("out/Walk_sheet.png"));
+        width.ShouldBeGreaterThan(8 + 2 * (16 + 8));
+        height.ShouldBe(8 + 32 + 20 + 8);
     }
 
     [Fact]
@@ -160,5 +162,83 @@ public class RenderCommandTests : IDisposable
         r.Err.ShouldContain("contact sheet");
         r.Err.ShouldContain("--scale");
         Directory.Exists(_w.PathOf("out")).ShouldBeFalse();
+    }
+
+    private async Task<string[]> Rendered(params string[] options)
+    {
+        var r = await _w.RunAsync(["render", _w.PathOf("hero.achj"), "--out", _w.PathOf("out"), .. options]);
+        r.Code.ShouldBe(0, r.Err);
+        return r.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(f => Path.GetFileName(f)!).ToArray();
+    }
+
+    [Theory]
+    [InlineData("*", "0 1 2")]
+    [InlineData("1-2", "1 2")]
+    [InlineData("2,0-1", "2 0 1")]
+    public async Task Frame_TakesRangesAndAll(string frames, string expected) =>
+        (await Rendered("--chain", "Walk", "--frame", frames)).ShouldBe(expected.Split(' ').Select(i => $"Walk_frame{i}.png"));
+
+    [Fact]
+    public async Task Sheet_OfAChainWithoutFrames_DrawsEveryFrame()
+    {
+        await Rendered("--chain", "Walk", "--sheet", "--scale", "1");
+        var all = File.ReadAllBytes(_w.PathOf("out/Walk_sheet.png"));
+        await Rendered("--chain", "Walk", "--sheet", "--scale", "1", "--frame", "0-2");
+
+        File.ReadAllBytes(_w.PathOf("out/Walk_sheet.png")).ShouldBe(all);
+        await Rendered("--chain", "Walk", "--sheet", "--scale", "1", "--frame", "0");
+        File.ReadAllBytes(_w.PathOf("out/Walk_sheet.png")).ShouldNotBe(all);
+    }
+
+    [Fact]
+    public async Task ChainGlob_DrawsEveryMatch_AndNamesTheSheetAfterTheFile()
+    {
+        (await Rendered("--chain", "*", "--frame", "0")).ShouldBe(["Walk_frame0.png", "Idle_frame0.png"]);
+        (await Rendered("--chain", "*", "--sheet")).ShouldBe(["hero_sheet.png"]);
+        (await Rendered("--chain", "W*", "--sheet")).ShouldBe(["Walk_sheet.png"]);
+    }
+
+    [Theory]
+    [InlineData("render --chain * --gif --out out", "'Walk', 'Idle'")]
+    [InlineData("at --chain * --time 0", "'Walk', 'Idle'")]
+    [InlineData("render --chain Walk --frame 1- --out out", "1-")]
+    public async Task SelectorThatCannotBeUsed_IsAUsageError(string line, string hint)
+    {
+        var args = line.Split(' ');
+        var r = await _w.RunAsync([args[0], _w.PathOf("hero.achj"), .. args[1..].Select(a => a == "out" ? _w.PathOf("out") : a)]);
+
+        r.Code.ShouldBe(2, r.Out);
+        r.Err.ShouldContain(hint);
+    }
+
+    [Fact]
+    public async Task Sheet_OfASequenceWithoutTimes_WarnsItShowsOnlyTheStart()
+    {
+        var r = await _w.RunAsync("render", WriteSequence(), "--sequence", "Run", "--sheet", "--out", _w.PathOf("out"));
+
+        r.Code.ShouldBe(0, r.Err);
+        r.Err.ShouldContain("--at");
+    }
+
+    [Fact]
+    public async Task Shapes_InsideTheSprite_AddOnlyTheRoomTheirNamesNeed()
+    {
+        // Walk/2 is 16x32 with both shapes inside it; only the names reach past the sprite, by a fixed number of pixels.
+        await Rendered("--chain", "Walk", "--frame", "2", "--shapes", "--scale", "8");
+
+        var (width, height) = PngSize(_w.PathOf("out/Walk_frame2.png"));
+        width.ShouldBeInRange(16 * 8, 16 * 8 + 16);
+        height.ShouldBe(32 * 8);
+    }
+
+    [Fact]
+    public async Task Background_OfAStill_IsOpaqueUnlessAsked()
+    {
+        await Rendered("--chain", "Walk", "--frame", "0", "--bounds", "-20,-20,40,40", "--scale", "1");
+        using (var still = SkiaSharp.SKBitmap.Decode(_w.PathOf("out/Walk_frame0.png"))) still.GetPixel(0, 0).ShouldBe(new SkiaSharp.SKColor(0x80, 0x94, 0xC0));
+
+        await Rendered("--chain", "Walk", "--frame", "0", "--bounds", "-20,-20,40,40", "--scale", "1", "--background", "transparent");
+        using var clear = SkiaSharp.SKBitmap.Decode(_w.PathOf("out/Walk_frame0.png"));
+        clear.GetPixel(0, 0).Alpha.ShouldBe((byte)0);
     }
 }
