@@ -357,6 +357,22 @@ public static class EditOps
         [
             new("unit", "string", true, "The new time unit.", UnitValues),
         ]),
+        new("bind-token", "Binds a number field to a design token: the field takes the token's value now and again whenever an edit finds the token changed, and other ops cannot change it. The first binding to a token file adds the file to the animation's list.",
+        [
+            new("item", "string", true, "Frame or shape address, or a selector of either."),
+            new("property", "string", true, "The field: on a frame FrameLength, LeftCoordinate, RightCoordinate, TopCoordinate, BottomCoordinate, RelativeX, RelativeY, ScaleX, ScaleY, Red, Green, Blue or Alpha; on a shape X or Y; also ScaleX and ScaleY (rect), Radius (circle), Points[i].X and Points[i].Y (polygon)."),
+            new("token", "string", true, "The number token's path in file (Eye.Spread), or Alias:Token.Path for a file the animation already lists (describe shows them)."),
+            new("file", "string", false, "The .tokens.json file, relative to the animation file or absolute. Leave out with Alias:Token.Path."),
+        ]),
+        new("unbind-token", "Unbinds a field from its design token and keeps the number, which other ops can then change. A token file with no bindings left is dropped from the animation's list.",
+        [
+            new("item", "string", true, "Frame or shape address, or a selector of either."),
+            new("property", "string", false, "The field, as in bind-token. Default: every bound field of the item."),
+        ]),
+        new("remove-token-file", "Drops a design token file from the animation's list and unbinds every field bound to it, keeping the numbers. The token file itself is not touched.",
+        [
+            new("alias", "string", true, "The file's alias, as describe shows it."),
+        ]),
     ];
 
     private const string CopyDescription =
@@ -622,7 +638,7 @@ public static class EditOps
         var token = TokenBindings.Find(kept.Owner, kept.Property)!;
         var file = doc.TokenFiles.FirstOrDefault(f => f.Alias == token.Alias)?.Path ?? $"the token file '{token.Alias}'";
         return Fail($"{address} {kept.Property} is bound to the token {token.ReferenceText}, so this op cannot change it. "
-            + $"Change {token.Path} in {file}, which the next edit of this file picks up, or unbind the field in the AnimationEditor.", EditErrorCode.TokenBound);
+            + $"Change {token.Path} in {file}, which the next edit of this file picks up, or unbind the field with unbind-token.", EditErrorCode.TokenBound);
     }
 
     /// <summary>The run's result when an op failed: each error prefixed with the op and <paramref name="where"/>.</summary>
@@ -835,6 +851,13 @@ public static class EditOps
             case "set-unit":
                 return Task.FromResult(PropertyEdit.SetTimeUnit(session.ProjectManager, session.Commands,
                     op.Values["unit"] == "millisecond" ? TimeMeasurementUnit.Millisecond : TimeMeasurementUnit.Second));
+            case "bind-token":
+                return Task.FromResult(WithItem(doc, op, item => TokenEdit.Bind(
+                    session, op.Values["item"], item, op.Values["property"], op.Values["token"], op.Values.GetValueOrDefault("file"))));
+            case "unbind-token":
+                return Task.FromResult(WithItem(doc, op, item => TokenEdit.Unbind(session, op.Values["item"], item, op.Values.GetValueOrDefault("property"))));
+            case "remove-token-file":
+                return Task.FromResult(TokenEdit.RemoveFile(session, op.Values["alias"]));
             default:
                 return Task.FromResult(Fail($"Unhandled op '{op.Spec.Name}'.", EditErrorCode.InvalidValue));
         }
@@ -1000,6 +1023,19 @@ public static class EditOps
         return shape.Value is T typed
             ? apply(typed)
             : Fail($"'{op.Values["shape"]}' is a {EditAddress.TypeName(shape.Value!)}, but {op.Spec.Name} needs a {typeWord}.", EditErrorCode.WrongShapeType);
+    }
+
+    /// <summary>Applies to the frame or shape the op's <c>item</c> addresses.</summary>
+    private static EditResult WithItem(AnimationChainListSave doc, EditOp op, Func<object, EditResult> apply)
+    {
+        var address = op.Values["item"];
+        if (EditSelectors.IsShapeAddress(address))
+        {
+            var shape = EditAddress.ResolveShape(doc, address);
+            return shape.Ok ? apply(shape.Value!) : Fail(shape.Error!, shape.Code);
+        }
+        var frame = EditAddress.ResolveFrame(doc, address);
+        return frame.Ok ? apply(frame.Value!) : Fail(frame.Error!, frame.Code);
     }
 
     private static KeyframeCurveChoice Curve(EditOp op) => op.Values["curve"] switch

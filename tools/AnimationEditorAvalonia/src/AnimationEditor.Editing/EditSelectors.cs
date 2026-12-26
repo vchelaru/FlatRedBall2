@@ -27,6 +27,9 @@ public static class EditSelectors
     /// <summary>True when <paramref name="indexText"/> is anything but a single plain number.</summary>
     public static bool IsIndexSelector(string indexText) => indexText.Length == 0 || !indexText.All(char.IsAsciiDigit);
 
+    /// <summary>True when <paramref name="address"/> has a shape address's four parts, for an op that takes a frame or a shape.</summary>
+    public static bool IsShapeAddress(string address) => address.Count(c => c == '/') == 3;
+
     public static SelectorExpansion ExpandChains(AnimationChainListSave doc, string pattern)
     {
         if (pattern.Length == 0) return Fail("A chain address cannot be empty.", EditErrorCode.InvalidAddress);
@@ -180,6 +183,9 @@ internal static class SelectorExpander
         "set-shape-keyframe", "set-shape-keyframe-curve",
     ];
 
+    /// <summary>Ops whose <c>item</c> is a frame or a shape.</summary>
+    private static readonly HashSet<string> ItemOps = ["bind-token", "unbind-token"];
+
     /// <summary>The op itself when it names one thing, otherwise one op per target. Failure is a message and code.</summary>
     public static (IReadOnlyList<ExpandedOp>? Ops, string? Error, EditErrorCode Code) Expand(AnimationChainListSave doc, EditOp op)
     {
@@ -209,11 +215,13 @@ internal static class SelectorExpander
             }
         }
 
-        if (ShapeOps.Contains(name))
+        if (ShapeOps.Contains(name) && IsShapeSelector(op.Values["shape"]))
+            return Build(op, "shape", EditSelectors.ExpandShapes(doc, op.Values["shape"]), t => t);
+
+        if (ItemOps.Contains(name))
         {
-            var parts = op.Values["shape"].Split('/');
-            if (parts.Length == 4 && (IsFrameSelector($"{parts[0]}/{parts[1]}") || EditSelectors.IsGlob(parts[3])))
-                return Build(op, "shape", EditSelectors.ExpandShapes(doc, op.Values["shape"]), t => t);
+            if (IsShapeSelector(op.Values["item"])) return Build(op, "item", EditSelectors.ExpandShapes(doc, op.Values["item"]), t => t);
+            if (IsFrameSelector(op.Values["item"])) return Build(op, "item", EditSelectors.ExpandFrames(doc, op.Values["item"]), t => t);
         }
 
         return ([new ExpandedOp(op, null)], null, EditErrorCode.Unspecified);
@@ -238,6 +246,12 @@ internal static class SelectorExpander
             frames.Add(new FrameRef(EditAddress.ResolveChain(doc, one.Split('/')[0]).Value!, frame.Value!));
         }
         return (frames, null, EditErrorCode.Unspecified);
+    }
+
+    private static bool IsShapeSelector(string address)
+    {
+        var parts = address.Split('/');
+        return parts.Length == 4 && (IsFrameSelector($"{parts[0]}/{parts[1]}") || EditSelectors.IsGlob(parts[3]));
     }
 
     private static bool IsFrameSelector(string address)

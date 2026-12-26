@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
@@ -26,6 +27,8 @@ public static class AnimationDescriber
         }
         sb.AppendLine(FormattableString.Invariant(
             $"{Path.GetFileName(path)}  coordinates={doc.CoordinateType}  unit={doc.TimeMeasurementUnit}  chains={doc.AnimationChains.Count}"));
+        if (doc.TokenFiles.Count > 0) sb.AppendLine($"token files {string.Join(" ", doc.TokenFiles.Select(t => $"{t.Alias}={t.Path}"))}");
+        var tokens = Tokens(doc, path);
         foreach (var chain in Selected(doc, only))
         {
             var flags = new List<string>();
@@ -46,12 +49,14 @@ public static class AnimationDescriber
                 if (color.Length > 0) sb.AppendLine($"       color {color}");
                 var frameKeys = FrameKeyframeText(chain, f);
                 if (frameKeys.Length > 0) sb.AppendLine($"       keyframes {frameKeys}");
+                if (tokens.Contains(f)) sb.AppendLine($"       tokens {TokenText(tokens[f])}");
                 for (int e = 0; e < f.Events.Count; e++)
                     sb.AppendLine($"       {chain.Name}/{i}/event/{e}  {EventText(f.Events[e])}");
                 foreach (var shape in Shapes(f))
                 {
                     var keys = ShapeKeyframeText(chain, shape);
                     sb.AppendLine(FormattableString.Invariant($"       {chain.Name}/{i}/{EditAddress.TypeName(shape)}/{shape.Name}  {ShapeSummary(shape)}{(keys.Length > 0 ? "  " + keys : "")}"));
+                    if (tokens.Contains(shape)) sb.AppendLine($"         tokens {TokenText(tokens[shape])}");
                 }
             }
         }
@@ -68,6 +73,19 @@ public static class AnimationDescriber
         w.WriteString("file", Path.GetFileName(path));
         w.WriteString("coordinateType", doc.CoordinateType.ToString());
         w.WriteString("unit", doc.TimeMeasurementUnit.ToString());
+        if (doc.TokenFiles.Count > 0)
+        {
+            w.WriteStartArray("tokenFiles");
+            foreach (var file in doc.TokenFiles)
+            {
+                w.WriteStartObject();
+                w.WriteString("alias", file.Alias);
+                w.WriteString("path", file.Path);
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+        }
+        var tokens = Tokens(doc, path);
         w.WriteStartArray("chains");
         foreach (var chain in Selected(doc, only))
         {
@@ -111,6 +129,7 @@ public static class AnimationDescriber
                 w.WriteEndObject();
                 WriteFlips(w, f.FlipHorizontal, f.FlipVertical, f.FlipDiagonal);
                 WriteColor(w, StoredColor(f));
+                WriteTokens(w, tokens[f]);
                 w.WriteStartObject("keyframes");
                 WriteKeyframe(w, "offset", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Offset, f, chain), f.OffsetInterpolation, f.OffsetEasing);
                 WriteKeyframe(w, "scale", KeyframeInspectorState.IsEffectivelyKeyframe(KeyframeGroup.Scale, f, chain), f.ScaleInterpolation, f.ScaleEasing);
@@ -150,6 +169,7 @@ public static class AnimationDescriber
                             w.WriteEndArray();
                             break;
                     }
+                    WriteTokens(w, tokens[shape]);
                     w.WriteStartObject("keyframes");
                     foreach (var group in new[] { ShapeKeyframeGroup.Offset, ShapeKeyframeGroup.Size, ShapeKeyframeGroup.Points })
                     {
@@ -169,6 +189,34 @@ public static class AnimationDescriber
         }
         w.WriteEndArray();
         w.WriteEndObject();
+    }
+
+    /// <summary>Each frame's and shape's bindings, resolved against the listed token files as they are now.</summary>
+    private static ILookup<object, ResolvedTokenReference> Tokens(AnimationChainListSave doc, string path)
+    {
+        var document = new TokenDocument(doc, Path.GetFullPath(path));
+        var library = TokenLibrary.Load(doc.TokenFiles.Select(document.FullPathOf));
+        return TokenResolver.ResolveAll(document, library).ToLookup(r => r.Owner, ReferenceEqualityComparer.Instance);
+    }
+
+    /// <summary>The token's own value, which differs from the stored number until an edit applies it: <c>RelativeX={Boss:Eye.Spread} 24</c>.</summary>
+    private static string TokenText(IEnumerable<ResolvedTokenReference> references) => string.Join("  ", references.Select(r =>
+        $"{(r.Reference is { } token ? $"{token.Property}={token.ReferenceText}" : r.Text)} {(r.Value is { } value ? Num((float)value) : $"(error: {r.Error!.Message})")}"));
+
+    private static void WriteTokens(Utf8JsonWriter w, IEnumerable<ResolvedTokenReference> references)
+    {
+        if (!references.Any()) return;
+        w.WriteStartArray("tokens");
+        foreach (var r in references)
+        {
+            w.WriteStartObject();
+            if (r.Reference is { } token) w.WriteString("property", token.Property);
+            w.WriteString("token", r.Reference?.ReferenceText ?? r.Text);
+            if (r.Value is { } value) w.WriteReal("value", value);
+            else w.WriteString("error", r.Error!.Message);
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
     }
 
     private static void WriteKeyframe(Utf8JsonWriter w, string name, bool isKeyframe, string? interpolation, string? easing)

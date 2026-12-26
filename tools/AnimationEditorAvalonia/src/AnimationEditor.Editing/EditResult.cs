@@ -63,7 +63,7 @@ public enum EditErrorCode
     WouldBreakFile,
     /// <summary>The animations would come out different in the format to convert to, so nothing was written.</summary>
     WouldLoseData,
-    /// <summary>The value belongs to a design token, which keeps it: change the token, or unbind the field in the editor.</summary>
+    /// <summary>The value belongs to a design token, which keeps it: change the token, or unbind the field with <c>unbind-token</c>.</summary>
     TokenBound,
 }
 

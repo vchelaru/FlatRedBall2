@@ -1,0 +1,105 @@
+using AnimationEditor.Core.Tokens;
+using FlatRedBall2.AnimationEditorCommon;
+using TokenReference = AmberIndex.TokenReference;
+
+namespace AnimationEditor.Editing;
+
+/// <summary>
+/// The token ops. Binding and unbinding are the Inspector token button's own commands, so the document's token file list
+/// follows its references: the first binding to a file adds it, and removing the last one drops it.
+/// </summary>
+internal static class TokenEdit
+{
+    /// <param name="address">The address of <paramref name="owner"/>, for messages.</param>
+    /// <param name="token">A token path in <paramref name="file"/>, or <c>Alias:Token.Path</c> of a listed file when it is null.</param>
+    /// <param name="file">The token file, absolute or relative to the animation file.</param>
+    public static EditResult Bind(EditSession session, string address, object owner, string property, string token, string? file)
+    {
+        if (LockedFail(session, owner) is { } locked) return locked;
+        if (!TokenProperties.Has(owner, property)) return UnknownProperty(address, owner, property);
+
+        var document = new TokenDocument(session.Document, session.Path);
+        string path;
+        if (file is not null)
+        {
+            path = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(session.Path) ?? string.Empty, file));
+            if (!TokenFileFinder.IsTokenFile(path)) return Fail(EditErrorCode.UnsupportedFile, $"A token file's name ends in {TokenFileFinder.Extension}: {file}");
+        }
+        else
+        {
+            var colon = token.IndexOf(':');
+            if (colon < 0) return Fail(EditErrorCode.InvalidValue, $"Which file is '{token}' in? Give file=<name>{TokenFileFinder.Extension}, or write token=Alias:{token} for a file the animation already lists.");
+            var alias = token[..colon];
+            token = token[(colon + 1)..];
+            if (session.Document.TokenFiles.FirstOrDefault(f => f.Alias == alias) is not { } listed) return UnknownAlias(session.Document, alias);
+            path = document.FullPathOf(listed);
+        }
+        if (!File.Exists(path)) return Fail(EditErrorCode.NotFound, $"Token file not found: {path}");
+
+        // A file the document does not list yet is not in the session's library.
+        var library = session.Commands.Tokens.Get(path) is null ? TokenLibrary.Load([path]) : session.Commands.Tokens;
+        if (library.ResolveNumber(path, new TokenReference(property, TokenBindings.AliasFor(document, path), token), out var error) is not { } value)
+            return error!.Kind switch
+            {
+                TokenErrorKind.MissingToken => Fail(EditErrorCode.NotFound, $"{Path.GetFileName(path)} has no token '{token}'."
+                    + NameHints.For(token, library.Get(path)!.Tokens.GetTokens("number").Select(t => t.Path), "number tokens")),
+                TokenErrorKind.UnreadableFile => Fail(EditErrorCode.UnsupportedFile, error.Message),
+                _ => Fail(EditErrorCode.InvalidValue, error.Message),
+            };
+
+        if (TokenBindings.Find(owner, property) is { } current && current.Path == token
+            && current.Alias == TokenBindings.AliasFor(document, path) && TokenProperties.Get(owner, property) == TokenProperties.Coerce(owner, property, value))
+            return new EditResult([], [], []);
+
+        session.Commands.BindToken([owner], property, path, token);
+        // Now listed, the file loads, and the refresh writes the token's value into the field.
+        if (session.Commands.Tokens.Get(path) is null) session.Commands.RefreshTokens();
+        return new EditResult([address], [], []);
+    }
+
+    /// <summary>Unbinds <paramref name="property"/>, or every bound field when it is null. The numbers stay.</summary>
+    public static EditResult Unbind(EditSession session, string address, object owner, string? property)
+    {
+        if (LockedFail(session, owner) is { } locked) return locked;
+        if (property is not null && TokenBindings.Find(owner, property) is null)
+            return TokenProperties.Has(owner, property) ? new EditResult([], [], []) : UnknownProperty(address, owner, property);
+
+        var properties = property is not null ? [property] : BoundProperties(owner, _ => true);
+        foreach (var bound in properties) session.Commands.UnbindToken([owner], bound);
+        return new EditResult(properties.Count > 0 ? [address] : [], [], []);
+    }
+
+    /// <summary>Unbinds every field bound to the token file listed as <paramref name="alias"/>, which drops it from the list.</summary>
+    public static EditResult RemoveFile(EditSession session, string alias)
+    {
+        var doc = session.Document;
+        if (doc.TokenFiles.All(f => f.Alias != alias)) return UnknownAlias(doc, alias);
+
+        var bound = TokenOwners.All(doc).Select(o => (o.Owner, Properties: BoundProperties(o.Owner, r => r.Alias == alias))).Where(o => o.Properties.Count > 0).ToList();
+        if (bound.Select(o => LockedFail(session, o.Owner)).FirstOrDefault(f => f is not null) is { } locked) return locked;
+        foreach (var (owner, properties) in bound)
+            foreach (var property in properties) session.Commands.UnbindToken([owner], property);
+        // A file nothing was bound to: no unbind has dropped it.
+        doc.TokenFiles.RemoveAll(f => f.Alias == alias);
+        return new EditResult([$"token file {alias}"], [], []);
+    }
+
+    private static List<string> BoundProperties(object owner, Func<TokenReference, bool> matches) =>
+        TokenBindings.ReferencesOf(owner)!.Select(text => TokenBindings.TryParse(text, out var r) && matches(r) ? r.Property! : null)
+            .OfType<string>().Distinct().ToList();
+
+    private static EditResult? LockedFail(EditSession session, object owner)
+    {
+        var frame = owner as AnimationFrameSave ?? session.ObjectFinder.GetAnimationFrameContaining((ShapeSave)owner)!;
+        var chain = session.Document.AnimationChains.First(c => c.Frames.Contains(frame));
+        return chain.IsLocked ? StructureEdit.LockedFail(chain) : null;
+    }
+
+    private static EditResult UnknownProperty(string address, object owner, string property) =>
+        Fail(EditErrorCode.InvalidValue, $"'{property}' is not a field of {address} that a token can set. Use one of: {string.Join(", ", TokenProperties.Of(owner))}.");
+
+    private static EditResult UnknownAlias(AnimationChainListSave doc, string alias) =>
+        Fail(EditErrorCode.NotFound, $"No token file has the alias '{alias}'.{NameHints.For(alias, doc.TokenFiles.Select(f => f.Alias), "token files")}");
+
+    private static EditResult Fail(EditErrorCode code, string message) => new([], [message], [], [code]);
+}
