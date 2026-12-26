@@ -72,6 +72,7 @@ public class DocumentWriteGuardTests
         ["SingleInstanceServer.SendToRunningInstanceAsync"] = "a pipe to the running editor",
         ["AchxConversion.UpdateFile"] = "a sequence in place, with KeepOriginals, which only the command-line tool sets",
         ["SequenceChainUpdate.Write"] = "a sequence in place, with the names of renamed animations, which only the command-line tool does",
+        ["TokenLibrary.Load"] = "opens token files to read them",
         ["ConversionLoss.ToAchx"] = "memory, read back to compare",
         ["PreviewControl.BuildPolygonPath"] = "draws a path (SKPath.MoveTo)",
         ["CrashLogging.IsDirectoryWritable"] = "diagnostics",

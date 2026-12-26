@@ -107,7 +107,7 @@ public class SchemaTests
     }
 
     [Theory]
-    [InlineData("tokens", "*token*")]
+    [InlineData("keyframes", "*keyframe*")]
     [InlineData("polygon,set-rect", "*polygon*,set-rect")]
     public async Task ASubject_FindsTheOpsWithItInTheirName(string topic, string glob)
     {
@@ -135,7 +135,19 @@ public class SchemaTests
         one.ShouldNotContain("Bulk selectors");
         syntax.ShouldContain("Bulk selectors");
         syntax.ShouldContain("Relative values");
+        syntax.ShouldContain("Token files (.tokens.json)");
         syntax.ShouldNotContain("set-frame-offset: ");
+    }
+
+    [Fact]
+    public async Task TheOpsOfTokenFiles_AreFoundAndHintedToo()
+    {
+        using var w = new CliWorkspace();
+
+        var found = (await w.RunAsync("schema", "add-tok")).Out;
+        found.ShouldStartWith("No op is named 'add-tok'");
+        found.ShouldContain("add-token: ");
+        (await w.RunAsync("schema", "set-tokne")).Err.ShouldContain("set-token");
     }
 
     [Theory]

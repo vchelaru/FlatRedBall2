@@ -71,6 +71,15 @@ public static class EditJson
         w.WriteEndObject();
     }
 
+    /// <summary>A <c>warnings</c> array in the open object, when there are any.</summary>
+    internal static void WriteWarnings(this Utf8JsonWriter w, IReadOnlyList<string>? warnings)
+    {
+        if (warnings is not { Count: > 0 }) return;
+        w.WriteStartArray("warnings");
+        foreach (var warning in warnings) w.WriteStringValue(warning);
+        w.WriteEndArray();
+    }
+
     public static void WriteCheck(Utf8JsonWriter w, CheckReport report)
     {
         w.WriteStartObject();
@@ -103,6 +112,7 @@ public static class EditJson
                 w.WriteString("relative", EditOps.RelativeSyntax);
                 w.WriteString("selectors", EditOps.SelectorSyntax);
                 w.WriteString("sequenceSelectors", SequenceOps.AddressSyntax);
+                w.WriteString("tokenFiles", TokenFileOps.Syntax);
                 w.WriteEndObject();
                 return;
             }
@@ -110,6 +120,8 @@ public static class EditJson
             if (topic.Kind == SchemaKind.Tsx) w.WriteString("tsx", EditOps.TsxNote);
             WriteSpecs(w, "ops", topic.Ops);
             WriteSpecs(w, "sequenceOps", topic.SequenceOps);
+            if (topic.TokenFileOps.Count > 0) w.WriteString("tokenFiles", TokenFileOps.Syntax);
+            WriteSpecs(w, "tokenFileOps", topic.TokenFileOps);
             w.WriteEndObject();
             return;
         }
@@ -127,6 +139,8 @@ public static class EditJson
         w.WriteString("at", AtHelp);
         w.WriteString("sequenceSelectors", SequenceOps.AddressSyntax);
         WriteSpecs(w, "sequenceOps", topic.SequenceOps);
+        w.WriteString("tokenFiles", TokenFileOps.Syntax);
+        WriteSpecs(w, "tokenFileOps", topic.TokenFileOps);
         w.WriteEndObject();
     }
 
@@ -180,13 +194,14 @@ public static class EditJson
         "and that frame's shapes with offset and size glided by the keyframe curves (rect scaleX/scaleY, circle radius, polygon points). Tracks hidden at that time are left out; --track keeps tracks whose name matches a name or glob (as describe --track; no match is exit 1 with a Did-you-mean) and --shapes-only drops tracks whose active frame has no shapes; --pass <n> is the moment after n loop wraps, as render --pass. " +
         "at <file.achx|.achj> --time 0,0.3 [--chain <name>] [--shapes-only]: the same for one chain, with its loop, ping-pong and reverse as render --at plays them. " +
         "An event fires when its frame is entered; a time inside the frame lists it but does not mean it fires at that instant. " +
-        "--json gives {success, sequence | chain, pass (when above 0), times:[{time, message (only when past the end of a looping sequence), sprites:[{track, trackName (sequences only), chain, frame, offsetX, offsetY, flipHorizontal, flipVertical, flipDiagonal, color:{red, green, blue, alpha, operation}, events:[{name, data}], shapes:[{type, name, x, y, scaleX, scaleY | radius | points}]}]}]}. " +
+        "--json gives {success, warnings (when a stored number differs from its design token), sequence | chain, pass (when above 0), times:[{time, message (only when past the end of a looping sequence), sprites:[{track, trackName (sequences only), chain, frame, offsetX, offsetY, flipHorizontal, flipVertical, flipDiagonal, color:{red, green, blue, alpha, operation}, events:[{name, data}], shapes:[{type, name, x, y, scaleX, scaleY | radius | points}]}]}]}. " +
         "--sequence or --chain may be left out when the file has only one; an unknown name fails with exit 1 and a Did-you-mean; a bad --time is exit 2.";
 
     /// <summary>What <c>aecli edit --help</c> adds to the usage lines.</summary>
     public static string EditHelp =>
         $"Ops of .achx/.achj/.tsx: {string.Join(", ", EditOps.Specs.Select(s => s.Name))}." + Environment.NewLine +
         $"Ops of .seqj: {string.Join(", ", SequenceOps.Specs.Select(s => s.Name))}." + Environment.NewLine +
+        $"Ops of .tokens.json: {string.Join(", ", TokenFileOps.Specs.Select(s => s.Name))}." + Environment.NewLine +
         "Fields of an op: " + SchemaTopic.Forms;
 
     public static string SchemaText() => SchemaText(SchemaTopic.Everything);
@@ -199,15 +214,17 @@ public static class EditJson
         {
             if (topic.Kind == SchemaKind.Syntax)
             {
-                foreach (var part in new[] { InlineOps.Syntax, EditOps.RelativeSyntax, EditOps.SelectorSyntax, SequenceOps.AddressSyntax }) sb.AppendLine(part);
+                foreach (var part in new[] { InlineOps.Syntax, EditOps.RelativeSyntax, EditOps.SelectorSyntax, SequenceOps.AddressSyntax, TokenFileOps.Syntax }) sb.AppendLine(part);
                 return sb.ToString();
             }
             if (topic.Note is not null) sb.AppendLine(topic.Note);
-            if (topic.Kind != SchemaKind.Ops) AppendOpNames(sb, "Ops", [.. topic.Ops, .. topic.SequenceOps]);
+            if (topic.Kind != SchemaKind.Ops) AppendOpNames(sb, "Ops", [.. topic.Ops, .. topic.SequenceOps, .. topic.TokenFileOps]);
             AppendSpecs(sb, topic.Ops);
             AppendSpecs(sb, topic.SequenceOps);
+            AppendSpecs(sb, topic.TokenFileOps);
             sb.AppendLine();
             sb.AppendLine(SchemaTopic.SyntaxPointer);
+            if (topic.TokenFileOps.Count > 0) sb.AppendLine(TokenFileOps.Syntax);
             if (topic.Kind == SchemaKind.Tsx) sb.AppendLine(EditOps.TsxNote);
             return sb.ToString();
         }
@@ -215,6 +232,7 @@ public static class EditJson
         sb.AppendLine("This is long. For part of it: " + SchemaTopic.Forms);
         AppendOpNames(sb, "Ops for .achx/.achj", EditOps.Specs);
         AppendOpNames(sb, "Ops for .seqj", SequenceOps.Specs);
+        AppendOpNames(sb, "Ops for .tokens.json", TokenFileOps.Specs);
         sb.AppendLine("Animation files (.achx/.achj). Ops file: {\"ops\":[{\"op\":\"<name>\", ...fields}, ...]}, applied in order.");
         sb.AppendLine("Addresses: chain Walk, frame Walk/2 (zero-based), shape Walk/2/rect/Hitbox (rect|circle|polygon).");
         sb.AppendLine(InlineOps.Syntax);
@@ -227,6 +245,9 @@ public static class EditJson
         sb.AppendLine("Sequence files (.seqj) take these ops instead; the file extension picks the set.");
         sb.AppendLine(SequenceOps.AddressSyntax);
         AppendSpecs(sb, SequenceOps.Specs);
+        sb.AppendLine();
+        sb.AppendLine(TokenFileOps.Syntax);
+        AppendSpecs(sb, TokenFileOps.Specs);
         sb.AppendLine();
         sb.AppendLine(RenderHelp);
         sb.AppendLine(AtHelp);

@@ -72,6 +72,24 @@ To keep the original and write the result to a new file, add `--out`. The new fi
 aecli edit hero.achj --op "set-frame-region */* y=+32" --out variants/hero2.achj
 ```
 
+## Change Design Tokens
+
+A design token is a named number that many frames and shapes can share. Tokens are stored in a `.tokens.json` file. To change one everywhere, edit the token file and give your project's folder:
+
+```bash
+aecli edit Boss.tokens.json --op "set-token Eye.Spread value=26" --project .
+```
+
+The new number is written to the token file and to every `.achx` and `.achj` file that uses it. If one of them can't be written, nothing changes.
+
+A game uses the numbers stored in the animation files. After changing a token file in another program, update the animation files in a folder:
+
+```bash
+aecli refresh-tokens .
+```
+
+`aecli check` warns about files that need this. To start a token file, use `aecli new Boss.tokens.json`, then add tokens with `add-token`.
+
 ## Edit Animations Used by Sequences
 
 A `.seqj` file plays animations by name, so renaming or deleting an animation can leave a sequence with nothing to play. To find those sequences, give `edit` your project's folder with `--project`:
@@ -135,7 +153,7 @@ Walk/0: offset.x 0 -> 3; 150 pixels changed
 1 frame(s) changed, 1 of them look different; 0 added, 0 removed.
 ```
 
-An animation that was renamed is compared with its old self. To compare every animation and sequence file of two folders, give the folders:
+An animation that was renamed is compared with its old self. To compare every animation, sequence and design token file of two folders, give the folders:
 
 ```bash
 aecli diff old/Animations Animations
@@ -157,7 +175,7 @@ With one file and `--columns`, each animation gets a column.
 
 ## Find Other Operations
 
-`aecli schema` lists every edit operation with its fields and allowed values. To see only part of the list, name an operation, a word in its name or a file type, such as `aecli schema set-rect`, `aecli schema tokens` or `aecli schema seqj`. `aecli schema syntax` explains how to select several frames at once and write relative values. `aecli help` lists the commands, and `aecli render --help` explains one of them.
+`aecli schema` lists every edit operation with its fields and allowed values. To see only part of the list, name an operation, a word in its name or a file type, such as `aecli schema set-rect`, `aecli schema polygon` or `aecli schema seqj`. `aecli schema syntax` explains how to select several frames at once and write relative values. `aecli help` lists the commands, and `aecli render --help` explains one of them.
 
 ## Use aecli with an AI Agent
 

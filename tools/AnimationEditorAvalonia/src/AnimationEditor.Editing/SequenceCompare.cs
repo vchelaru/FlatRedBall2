@@ -3,32 +3,17 @@ using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Editing;
 
-/// <summary>A part of a sequence file that differs: a sequence (<c>Run</c>), a track (<c>Run/Body</c>) or a block (<c>Run/Body/1</c>).</summary>
-/// <param name="Address">Where it is in the new file, or was in the old one when it is gone; empty for the file itself.</param>
-/// <param name="Kind"><c>sequence</c>, <c>track</c>, <c>block</c> or <c>file</c>.</param>
-/// <param name="Change"><c>added</c>, <c>removed</c> or <c>changed</c>.</param>
-/// <param name="Fields">What differs in it; for a block that was added or removed, what it holds.</param>
-public sealed record SequenceChange(string Address, string Kind, string Change, IReadOnlyList<FieldChange> Fields)
-{
-    public override string ToString()
-    {
-        var where = Address.Length == 0 ? "" : Address + ": ";
-        if (Change == "changed") return where + string.Join("; ", Fields);
-        return $"{where}{Kind} {Change}" + (Fields.Count == 0 ? "" : $" ({string.Join(" ", Fields.Select(f => $"{f.Field}={f.Before ?? f.After}"))})");
-    }
-}
-
 /// <summary>Compares what two sequence files store: sequences and tracks by name, blocks in order.</summary>
 public static class SequenceCompare
 {
     private static readonly string[] Lists = ["sources", "sequences", "tracks", "chains", "references"];
 
     /// <summary>Every difference, in the new file's order with what is gone after it; empty when the files hold the same data.</summary>
-    public static IReadOnlyList<SequenceChange> Run(SequenceListSave before, SequenceListSave after)
+    public static IReadOnlyList<ItemChange> Run(SequenceListSave before, SequenceListSave after)
     {
         // The stored form, so a field added to it is compared too.
         var (oldFile, newFile) = ((JsonObject)JsonNode.Parse(before.ToJsonString())!, (JsonObject)JsonNode.Parse(after.ToJsonString())!);
-        var changes = new List<SequenceChange>();
+        var changes = new List<ItemChange>();
         void Changed(string address, string kind, List<FieldChange> fields) { if (fields.Count > 0) changes.Add(new(address, kind, "changed", fields)); }
 
         var file = Fields(oldFile, newFile);
@@ -70,7 +55,7 @@ public static class SequenceCompare
                 gone.Remove(match);
                 compare(match, item, address);
             }
-            changes.AddRange(gone.Select(g => new SequenceChange(prefix + Name(g), kind, "removed", [])));
+            changes.AddRange(gone.Select(g => new ItemChange(prefix + Name(g), kind, "removed", [])));
         }
     }
 

@@ -49,15 +49,17 @@ public sealed record AnimationComparison(IReadOnlyList<FieldChange> File, IReadO
 /// </summary>
 public static class AnimationCompare
 {
+    /// <param name="pictureOf">Identifies what a frame shows of its texture: equal for equal pixels, empty when there are none to see, null when it cannot be read.</param>
     /// <param name="only">The chain names to compare; null for all, and the order of the chains.</param>
-    public static AnimationComparison Run(string oldPath, EditorAnimationFile oldFile, string newPath, EditorAnimationFile newFile, IReadOnlyCollection<string>? only = null)
+    public static AnimationComparison Run(string oldPath, EditorAnimationFile oldFile, string newPath, EditorAnimationFile newFile,
+        Func<FrameRef, string?> pictureOf, IReadOnlyCollection<string>? only = null)
     {
         var (before, after) = (oldFile.List, newFile.List);
         // Lengths in the new file's unit, so a file whose unit changed compares by how long its frames play.
         var unit = FrameLengthUnit.Of(after);
         var (oldValues, newValues) = (Values(oldPath, oldFile, unit), Values(newPath, newFile, unit));
         var file = Differences(oldValues.File, newValues.File);
-        var (renames, unclear) = Renames(before, oldValues, after, newValues);
+        var (renames, unclear) = Renames(before, oldValues, after, newValues, pictureOf);
         if (only is null)
         {
             var (oldNames, names) = (before.AnimationChains.Select(c => renames.FirstOrDefault(r => r.Value.Old == c).Key?.Name ?? c.Name).ToList(), after.AnimationChains.Select(c => c.Name).ToList());
@@ -90,7 +92,8 @@ public static class AnimationCompare
     // For each new chain that was renamed, the old one: the chains only one file names, matched when their frames are the same in
     // everything, then (a guess) when they show the same pictures in the same order. More than one fit on either side is no match.
     private static (Dictionary<AnimationChainSave, (AnimationChainSave Old, bool Guessed)> Renames, List<(IReadOnlyList<string> Before, IReadOnlyList<string> After)> Unclear) Renames(
-        AnimationChainListSave before, FileValues oldValues, AnimationChainListSave after, FileValues newValues)
+        AnimationChainListSave before, FileValues oldValues, AnimationChainListSave after, FileValues newValues,
+        Func<FrameRef, string?> pictureOf)
     {
         static List<AnimationChainSave> OnlyIn(AnimationChainListSave of, AnimationChainListSave other) =>
             of.AnimationChains.Where(c => c.Frames.Count > 0 && other.AnimationChains.All(o => o.Name != c.Name)).ToList();
@@ -99,10 +102,11 @@ public static class AnimationCompare
         var unclear = new List<(IReadOnlyList<string>, IReadOnlyList<string>)>();
         foreach (bool guess in new[] { false, true })
         {
-            string Frames(AnimationChainSave chain, FileValues values) => string.Join("\n", chain.Frames.Select(f => string.Join("|", values.Frames[f]
-                .Where(v => !guess || IsPicture(v.Key)).Select(v => $"{v.Key}={(guess && v.Key.Field == "texture" ? Path.GetFileName(v.Value) : v.Value)}").Order(StringComparer.Ordinal))));
+            if (gone.Count == 0 || added.Count == 0) break;
+            string? Frames(AnimationChainSave chain, FileValues values) => guess ? Pictures(chain)
+                : string.Join("\n", chain.Frames.Select(f => string.Join("|", values.Frames[f].Select(v => $"{v.Key}={v.Value}").Order(StringComparer.Ordinal))));
             var byFrames = added.ToLookup(c => Frames(c, newValues));
-            foreach (var old in gone.GroupBy(c => Frames(c, oldValues)).ToList())
+            foreach (var old in gone.GroupBy(c => Frames(c, oldValues)).Where(g => g.Key is not null).ToList())
             {
                 var fits = byFrames[old.Key].ToList();
                 if (fits.Count == 0) continue;
@@ -114,7 +118,13 @@ public static class AnimationCompare
         }
         return (renames, unclear);
 
-        static bool IsPicture(Key key) => key.Item is null && (key.Field == "texture" || key.Field.StartsWith("region") || key.Field.StartsWith("flip"));
+        // Null when a picture cannot be read, or there is none to see in any frame: that says nothing about which chain it was.
+        string? Pictures(AnimationChainSave chain)
+        {
+            var pictures = chain.Frames.Select(f => pictureOf(new(chain, f))).ToList();
+            return pictures.Contains(null) || pictures.All(p => p!.Length == 0) ? null
+                : string.Join("\n", chain.Frames.Zip(pictures, (f, p) => p!.Length == 0 ? "" : $"{p} {f.FlipHorizontal} {f.FlipVertical} {f.FlipDiagonal}"));
+        }
     }
 
     private static List<FramePair> Pair(AnimationChainSave old, FileValues oldValues, AnimationChainSave chain, FileValues newValues)

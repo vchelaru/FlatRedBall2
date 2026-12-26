@@ -165,6 +165,9 @@ public class DiffCommandTests : InlineBatchTests
     [InlineData(2, "can only be compared with another .seqj", "diff", "old.achj", "a.seqj")]
     [InlineData(2, "--chain is for two .achx/.achj files", "diff", "a.seqj", "a.seqj", "--chain", "Walk")]
     [InlineData(2, "is a folder and", "diff", ".", "old.achj")]
+    [InlineData(1, "Folder not found: ", "diff", ".", "nwe")]
+    [InlineData(1, "Folder not found: ", "diff", "odl", "nwe")]
+    [InlineData(2, "can only be compared with another .tokens.json", "diff", "a.tokens.json", "old.achj")]
     [InlineData(2, "leave out --at and --frame", "render", "hero.achj", "--before", "old.achj", "--out", "out", "--frame", "0")]
     [InlineData(2, "--summary leaves out", "describe", "hero.achj", "--pixels", "--summary")]
     public async Task Refusals_SayWhy(int code, string says, params string[] args)
@@ -255,6 +258,64 @@ public class DiffCommandTests : InlineBatchTests
         (await Diff()).ShouldContain("Walk: chain removed (3 frames)");
     }
 
+    [Fact]
+    public async Task ARenamedChain_WhoseArtChanged_DoesNotSayItsFramesAreTheSame()
+    {
+        Directory.CreateDirectory(PathOf("then"));
+        File.Copy(PathOf("sheet.png"), PathOf("then/sheet.png"));
+        File.Copy(PathOf("old.achj"), PathOf("then/old.achj"));
+        await Ok("hero.achj", "rename-chain Walk to=Run");
+        WriteArt("sheet.png", (2, 4, SKColors.Blue), (22, 20, SKColors.Green));
+
+        var r = await Run("diff", PathOf("then/old.achj"), PathOf("hero.achj"));
+
+        r.Out.ShouldContain("Run: renamed from Walk (every frame has the same fields)");
+        r.Out.ShouldContain("Run/0, Idle/0: same fields, other art; 16 pixels changed in each");
+    }
+
+    /// <summary>A chain in place of Walk, drawn from the same place of another image with the same file name.</summary>
+    private async Task ReplaceWalk(params (int X, int Y, SKColor Color)[] blocks)
+    {
+        WriteArt("mage/sheet.png", blocks);
+        await Ok("hero.achj", "duplicate-chain Walk name=Mage", "delete-chain Walk", "set-frame-texture Mage/* texture=mage/sheet.png", "set-frame-length Mage/0 length=0.5");
+    }
+
+    [Fact]
+    public async Task OtherArt_InAFileOfTheSameName_IsNoRename()
+    {
+        await ReplaceWalk((2, 4, SKColors.Blue), (22, 20, SKColors.Green));
+
+        var lines = await Diff();
+
+        lines.ShouldContain("Walk: chain removed (3 frames)");
+        lines.ShouldContain("Mage: chain added (3 frames)");
+        lines.ShouldNotContain(l => l.Contains("renamed"));
+    }
+
+    [Fact]
+    public async Task TheSameArt_InAnotherFile_IsAGuess()
+    {
+        await ReplaceWalk((2, 4, SKColors.Red), (22, 20, SKColors.Green));
+
+        (await Diff()).ShouldContain("Mage: renamed from Walk (a guess: it shows the same pictures in the same order)");
+    }
+
+    [Theory]
+    [InlineData("clear-frame-texture")]
+    [InlineData("set-frame-region", "x=32")]
+    public async Task ChainsThatShowNothing_AreNoRename(string op, string more = "")
+    {
+        // No texture, or a part of it with no art, so any two such chains would be the same.
+        await Ok("old.achj", $"{op} Walk/* {more}");
+        File.Copy(PathOf("old.achj"), PathOf("hero.achj"), true);
+        await Ok("hero.achj", "rename-chain Walk to=Run", "set-frame-length Run/0 length=0.5");
+
+        var lines = await Diff();
+
+        lines.ShouldContain("Walk: chain removed (3 frames)");
+        lines.ShouldNotContain(l => l.Contains("renamed"));
+    }
+
     // ---- folders and sequence files ----
 
     private void WriteSequence(string file, params (string Chain, float Start)[] blocks)
@@ -319,6 +380,107 @@ public class DiffCommandTests : InlineBatchTests
         broken.Code.ShouldBe(1);
         broken.Out.ShouldContain("hero.achj: could not be compared: ");
         broken.Out.ShouldContain("Run/Body/0: chain Walk -> Idle");
+    }
+
+    /// <summary>The folders was and is, each with a copy of the file.</summary>
+    private async Task<CliOutput> DiffFolders(string[] files, Func<Task>? change = null, params string[] more)
+    {
+        foreach (var folder in new[] { "was", "is" })
+        {
+            Directory.CreateDirectory(PathOf(folder));
+            foreach (var file in files) File.Copy(PathOf(file), PathOf($"{folder}/{file}"));
+        }
+        if (change is not null) await change();
+        return await Run(["diff", PathOf("was"), PathOf("is"), .. more]);
+    }
+
+    [Fact]
+    public async Task InFolders_AFileWhosePixelsWereNotCompared_IsNotCountedAsTheSame()
+    {
+        var r = await DiffFolders(["hero.achj"]);
+
+        r.Code.ShouldBe(0);
+        r.Out.ShouldContain("sheet.png' not found, so the pixels of the frames that use it were not compared.");
+        r.Out.ShouldContain("No differences in what could be compared.");
+        r.Out.ShouldContain("0 the same, 1 could only be compared in part.");
+        using var doc = JsonDocument.Parse((await Run("diff", PathOf("was"), PathOf("is"), "--json")).Out);
+        doc.RootElement.GetProperty("same").GetBoolean().ShouldBeFalse();
+        var file = doc.RootElement.GetProperty("files")[0];
+        file.GetProperty("change").GetString().ShouldBe("partlyCompared");
+        file.GetProperty("diff").GetProperty("warnings").GetArrayLength().ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task InFolders_OtherDataThatDescribeDoesNotShow_IsAChange()
+    {
+        var r = await DiffFolders(["hero.achx", "sheet.png"], () =>
+        {
+            var file = PathOf("is/hero.achx");
+            var list = AnimationChainListSave.FromFile(file);
+            list.ProjectFile = "game.gluj";
+            list.Save(file);
+            return Task.CompletedTask;
+        });
+
+        r.Out.ShouldContain("Nothing that describe shows differs, but the files do not hold the same data.");
+        r.Out.ShouldContain("1 file(s) changed, 0 added, 0 removed, 0 the same.");
+    }
+
+    [Theory]
+    [InlineData("tiles.tsx")]
+    [InlineData("hero.achj")]
+    [InlineData("a.seqj")]
+    [InlineData("a.tokens.json")]
+    public async Task InFolders_AFileThatCannotBeRead_IsReported_AndTheOthersAreCompared(string locked)
+    {
+        WriteSequence("a.seqj", ("Walk", 0));
+        Write("a.tokens.json", """{ "Eye": { "$type": "number", "$value": 24 } }""");
+        FileStream? hold = null;
+        try
+        {
+            var r = await DiffFolders(["hero.achx", "sheet.png", "tiles.tsx", "hero.achj", "a.seqj", "a.tokens.json"], async () =>
+            {
+                await Ok("is/hero.achx", "set-frame-length Walk/1 length=0.5");
+                hold = new FileStream(PathOf("is/" + locked), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            });
+
+            r.Code.ShouldBe(1, r.Out + r.Err);
+            r.Out.ShouldContain($"{locked}: could not be compared: ");
+            r.Out.ShouldContain("Walk/1: length 0.1 -> 0.5");
+            r.Out.ShouldContain("1 file(s) changed, 0 added, 0 removed, 3 the same, 1 could not be compared.");
+        }
+        finally { hold?.Dispose(); }
+    }
+
+    [Fact]
+    public async Task TokenFiles_ListTheChangedTokens()
+    {
+        Write("a.tokens.json", """{ "Eye": { "$type": "number", "Spread": { "$value": 24 }, "Gone": { "$value": 1 } }, "Same": { "$type": "number", "$value": 5 } }""");
+        string[] expected = ["Eye.Spread: value 24 -> 30; description none -> Wider", "Eye.New: token added (value=2)", "Eye.Gone: token removed (value=1)"];
+
+        var r = await DiffFolders(["a.tokens.json"], () =>
+        {
+            Write("is/a.tokens.json", """{ "Eye": { "$type": "number", "Spread": { "$value": 30, "$description": "Wider" }, "New": { "$value": 2 } }, "Same": { "$type": "number", "$value": 5 } }""");
+            return Task.CompletedTask;
+        });
+
+        r.Out.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ShouldBe(["a.tokens.json:", .. expected, "1 file(s) changed, 0 added, 0 removed, 0 the same."]);
+        (await Run("diff", PathOf("was/a.tokens.json"), PathOf("is/a.tokens.json"))).Out.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task InFolders_ACheckoutInside_IsSaidToBeLeftOut()
+    {
+        var r = await DiffFolders(["hero.achj", "sheet.png"], () =>
+        {
+            Directory.CreateDirectory(PathOf("is/clone/.git"));
+            File.Copy(PathOf("hero.achj"), PathOf("is/clone/hero.achj"));
+            return Task.CompletedTask;
+        });
+
+        r.Out.ShouldContain("0 file(s) changed, 0 added, 0 removed, 1 the same.");
+        r.Out.ShouldContain("1 other checkout(s) inside were left out.");
+        (await Run("diff", PathOf("was"), PathOf("is"), "--json")).Out.ShouldContain("\"skippedCheckouts\":1");
     }
 
     [Fact]

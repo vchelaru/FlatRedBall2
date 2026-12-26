@@ -48,6 +48,40 @@ public class RenderOutputTests : InlineBatchTests
         Path.Exists(PathOf(to)).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("sheet.png", "--chain", "Idle", "--sheet")] // Idle's own frames do not use it
+    [InlineData("sheet.png", "--chain", "Walk", "--frame", "0")]
+    [InlineData("sheet.png", "--before", "hero.achx")]
+    [InlineData("sheet.png", "--columns")]
+    [InlineData(".", "--chain", "Walk", "--frame", "1")]
+    public async Task TheArtOfTheFile_IsNeverReplaced(string to, params string[] more)
+    {
+        File.Copy(PathOf("sheet.png"), PathOf("Walk_frame1.png"));
+        await Ok("hero.achj", "set-frame-texture Idle/* texture=Walk_frame1.png");
+        var art = new[] { "sheet.png", "Walk_frame1.png" };
+        var before = art.Select(a => File.ReadAllBytes(PathOf(a))).ToArray();
+
+        var r = await Run(["render", PathOf("hero.achj"), .. more.Select(m => m.EndsWith(".achx") ? PathOf(m) : m), "--out", PathOf(to)]);
+
+        r.Code.ShouldBe(1, r.Out + r.Err);
+        r.Err.ShouldContain("is art of the file being drawn, so it was not replaced. Give --out another name or folder.");
+        art.Select(a => File.ReadAllBytes(PathOf(a))).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task ASequence_DoesNotReplaceTheArtItPlaysEither()
+    {
+        await Ok("hero.achj", "rename-chain Walk to=Walk2");
+        Write("a.seqj", """{ "version": 1, "sources": ["hero.achj"], "sequences": [{ "name": "Run", "loop": true, "tracks": [{ "name": "Body", "chains": [{ "source": "hero.achj", "chain": "Walk2", "start": 0 }] }] }] }""");
+        var before = File.ReadAllBytes(PathOf("sheet.png"));
+
+        var r = await Run("render", PathOf("a.seqj"), "--at", "0", "--out", PathOf("sheet.png"));
+
+        r.Code.ShouldBe(1, r.Out + r.Err);
+        r.Err.ShouldContain("is art of the file being drawn");
+        File.ReadAllBytes(PathOf("sheet.png")).ShouldBe(before);
+    }
+
     [Fact]
     public async Task AfterTile_WithOnlyABoxChanged_DoesNotSayItLooksTheSame()
     {

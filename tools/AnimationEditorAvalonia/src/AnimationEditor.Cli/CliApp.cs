@@ -1,4 +1,5 @@
 using AnimationEditor.App.Services;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Editing;
 using AnimationEditor.Views.Services;
 using FlatRedBall2.AnimationEditorCommon;
@@ -17,10 +18,11 @@ public static class CliApp
         usage: aecli <command> [options]
           describe <file> [--chain|--sequence|--track <glob>] [--summary] [--pixels] [--json]  chains, frames and shapes of an .achx/.achj; sequences, tracks and blocks of a .seqj
               --pixels adds where each frame's visible pixels are drawn (offset units, Y up), with offset, scale and flips applied
-          diff <old> <new> [--chain <name|glob>] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files, or what differs between two .seqj; exit 0 either way
-              two folders: every animation and sequence file in them, with added and removed ones; exit 1 when one could not be compared
+          diff <old> <new> [--chain <name|glob>] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files, or what differs between two .seqj or two .tokens.json; exit 0 either way
+              two folders: every animation, sequence and token file in them, with added and removed ones; exit 1 when one could not be compared
           check <file> [--json]                  validate; exit 1 on errors
-          new <file> [--json]                    create an empty .achx/.achj/.seqj
+          new <file> [--json]                    create an empty .achx/.achj/.seqj/.tokens.json
+          refresh-tokens <file|folder> [--json]  write the current design token values into an .achx/.achj, or into every one of a folder; check says which are out of date
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
           convert <file|folder> --to achj --project <folder> [--recycle] [--json]  also point the project's sequences at the .achj; a folder converts every .achx in it
               --recycle  then move the .achx files to the Recycle Bin; without it they stay
@@ -29,7 +31,7 @@ public static class CliApp
           edit <file> --ops <ops.json> [--json]  apply an ordered operations file; writes nothing unless all succeed
           edit <file> --op "<op> <address> key=value ..." [--op ...] [--json]   same, inline (see --schema); --ops - reads the file from stdin
               --out <new file or folder>  write the result there and leave the original as it is; never overwrites, rewrites relative paths for the new folder
-              --project <folder>  after a chain is renamed or deleted, look for the sequences it breaks in the whole project, not only beside the file
+              --project <folder>  after a chain is renamed or deleted, look for the sequences it breaks in the whole project, not only beside the file; for a .tokens.json, update the animation files of the whole project
           render <file> --out <dir|picture.png> [options]    write PNGs of a sequence (--sequence <name> --at 0,2.2 [--pass <n>]) or a chain (--chain <name|glob> --frame 0,2-4|* | --at 0.3)
               --frame is zero-based; default 0, or every frame with --sheet (one image with a tile per frame or time)
               --scale <1-16>  --background transparent|black|white|gray|#RRGGBB  --bounds auto|x,y,w,h  --grid  --shapes  --sheet  [--json]
@@ -40,7 +42,7 @@ public static class CliApp
               --frame or --at pick the rows
           at <file.seqj> --time 0,4.2 [--sequence <name>] [--track <glob>] [--pass <n>] [--shapes-only] [--json]  per visible track at each time: active chain, frame, sampled offset and color, flips, the frame's events and its shapes (position, size)
           at <file.achx|.achj> --time 0,0.3 [--chain <name>] [--shapes-only] [--json]  the same for one chain (its loop, ping-pong and reverse apply). An event fires when its frame is entered; a time inside the frame lists it but does not mean it fires then
-          --schema [<op|glob>,...|achj|seqj|tsx] [--json]   the edit operations and their fields: all, some, or those of one file type; "tokens" finds the ops with token in their name; "syntax" explains selectors and values; also written: aecli schema
+          --schema [<op|glob>,...|achj|seqj|tsx|tokens] [--json]   the edit operations and their fields: all, some, or those of one file type; "polygon" finds the ops with polygon in their name; "syntax" explains selectors and values; also written: aecli schema
           --version                              build version, source commit and build time (UTC)
           help <command|op>                      the same as aecli <command> --help
         exit codes: 0 ok, 1 problems found or edit failed, 2 usage error
@@ -82,12 +84,15 @@ public static class CliApp
             case "diff": return cli.Diff(file, parsed.Others[0], parsed.Value("--chain"));
             case "check": return cli.Check(file);
             case "new": return cli.New(file);
+            case "refresh-tokens": return await cli.RefreshTokensAsync(file);
             case "edit":
                 var opsFile = parsed.Value("--ops");
                 if (opsFile is null && parsed.InlineOps.Count == 0) return cli.Usage("edit needs --ops <ops.json|-> or --op \"<op> <address> key=value ...\".");
                 if (opsFile is not null && parsed.InlineOps.Count > 0) return cli.Usage("edit takes --ops or --op, not both.");
                 if (parsed.Has("--project") && Path.GetExtension(file).Equals(".tsx", StringComparison.OrdinalIgnoreCase))
                     return cli.Usage("--project finds the sequences that play a file, and none can play a .tsx, so leave it out.");
+                if (parsed.Has("--out") && TokenFileFinder.IsTokenFile(file))
+                    return cli.Usage("--out is not for a token file: the animation files stay bound to the original, so the new numbers would reach none of them. Leave out --out, or copy the file and bind fields to the copy with bind-token.");
                 if (parsed.Value("--out") == "") return cli.Usage("--out needs a new file or a folder.");
                 if (parsed.Has("--out") && parsed.Has("--project"))
                     return cli.Usage("--project finds the sequences an edit breaks; with --out the original keeps its chains and breaks none, so leave out --project.");
@@ -265,8 +270,9 @@ public static class CliApp
                 var filter = new SequenceDescriber.Filter(sequences, track, summary);
                 if (SequenceDescriber.CheckTrackFilter(seq.Document, filter) is { } trackError) return Failed(trackError);
 
+                var stale = StaleTokens(file);
                 stdout.Write(Json
-                    ? EditJson.Render(w => SequenceDescriber.WriteJson(w, seq.Document, file, filter)) + Environment.NewLine
+                    ? EditJson.Render(w => SequenceDescriber.WriteJson(w, seq.Document, file, filter, stale)) + Environment.NewLine
                     : SequenceDescriber.ToText(seq.Document, file, filter));
                 return 0;
             }
@@ -291,23 +297,42 @@ public static class CliApp
                 pixels = DrawnPixels.Read(read.Document, file, reader);
             }
 
+            var warnings = StaleTokens(file);
             stdout.Write(Json
-                ? EditJson.Render(w => AnimationDescriber.WriteJson(w, read.Document, file, read.OwnerTiles, only, summary, pixels)) + Environment.NewLine
+                ? EditJson.Render(w => AnimationDescriber.WriteJson(w, read.Document, file, read.OwnerTiles, only, summary, pixels, warnings)) + Environment.NewLine
                 : AnimationDescriber.ToText(read.Document, file, read.OwnerTiles, only, summary, pixels));
             return 0;
         }
 
+        /// <summary>What is wrong with the file's token values, printed above a text report.</summary>
+        private IReadOnlyList<string> StaleTokens(string file)
+        {
+            var warnings = TokenCheck.Warnings(file);
+            if (!Json)
+                foreach (var warning in warnings) stdout.WriteLine($"warning: {warning}");
+            return warnings;
+        }
+
         public int Diff(string before, string after, string? chain)
         {
-            bool folders = Directory.Exists(before), sequences = SequenceFileReader.IsSequenceFile(before);
-            if (folders != Directory.Exists(after)) return Usage($"{(folders ? before : after)} is a folder and {(folders ? after : before)} is not; give two files or two folders.");
-            if (sequences != SequenceFileReader.IsSequenceFile(after)) return Usage("a .seqj can only be compared with another .seqj.");
-            if (chain is not null && (folders || sequences)) return Usage($"--chain is for two .achx/.achj files; leave it out for {(folders ? "folders" : ".seqj files")}.");
+            static string KindOf(string path) => Directory.Exists(path) ? "folder" : SequenceFileReader.IsSequenceFile(path) ? ".seqj" : ItemComparison.IsTokenFile(path) ? ".tokens.json" : "";
+            var (kind, other) = (KindOf(before), KindOf(after));
+            // A name without an extension was meant as a folder.
+            foreach (var path in new[] { before, after })
+                if (!Path.Exists(path) && (kind == "folder" || other == "folder" || !Path.HasExtension(path))) return Failed($"Folder not found: {path}", EditErrorCode.NotFound);
+            if (kind != other && (kind == "folder" || other == "folder"))
+                return Usage($"{(kind == "folder" ? before : after)} is a folder and {(kind == "folder" ? after : before)} is not; give two files or two folders.");
+            if (kind != other) return Usage($"a {(kind.Length > 0 ? kind : other)} can only be compared with another {(kind.Length > 0 ? kind : other)}.");
+            if (chain is not null && kind.Length > 0) return Usage($"--chain is for two .achx/.achj files; leave it out for {(kind == "folder" ? "folders" : kind + " files")}.");
 
             string? error = null;
-            IComparison? comparison = folders ? FolderComparison.Load(before, after)
-                : sequences ? SequenceComparison.Load(before, after, out error)
-                : FileComparison.Load(before, after, chain, "diff", out error);
+            IComparison? comparison = kind switch
+            {
+                "folder" => FolderComparison.Load(before, after),
+                ".seqj" => ItemComparison.LoadSequences(before, after, out error),
+                ".tokens.json" => ItemComparison.LoadTokens(before, after, out error),
+                _ => FileComparison.Load(before, after, chain, "diff", out error),
+            };
             if (comparison is null) return Failed(error!, RenderPlanner.CodeOf(error!));
             if (Json) stdout.WriteLine(EditJson.Render(comparison.WriteJson));
             else comparison.WriteText(stdout);
@@ -348,16 +373,25 @@ public static class CliApp
 
         public int New(string file)
         {
-            var result = SequenceFileReader.IsSequenceFile(file)
-                ? NewFileEdit.CreateSequenceFile(file)
+            var result = SequenceFileReader.IsSequenceFile(file) ? NewFileEdit.CreateSequenceFile(file)
+                : TokenFileFinder.IsTokenFile(file) ? NewFileEdit.CreateTokenFile(file)
                 : NewFileEdit.CreateAnimationFile(file);
             return Report(result, null, $"Created {file}" + (result.Sequence is null ? "" : $" with sequence '{result.Sequence}'"));
+        }
+
+        public async Task<int> RefreshTokensAsync(string path)
+        {
+            var result = await TokenRefresh.RunAsync(path);
+            return Report(result, null, result.ChangedItems.Count > 0 ? $"Updated {result.ChangedItems.Count} file(s)."
+                : result.Warnings.Count > 0 ? "Nothing was updated; see the warnings."
+                : "No changes; no stored number differs from its token.");
         }
 
         public int Render(IReadOnlyList<string> files, IReadOnlyDictionary<string, string> values)
         {
             var outcome = RenderCommand.Run(files, values);
             if (outcome.UsageError is not null) return Usage(outcome.UsageError);
+            if (outcome.Success) outcome = outcome with { Warnings = [.. outcome.Warnings, .. files.SelectMany(TokenCheck.Warnings)] };
             if (Json)
             {
                 stdout.WriteLine(EditJson.Render(w =>
@@ -415,7 +449,8 @@ public static class CliApp
                 ? AtReport.BuildSequence(file, sequence, times, pass, track, shapesOnly, out error, out usage)
                 : AtReport.BuildChain(file, chain, times, shapesOnly, out error, out usage);
             if (report is null) return usage ? Usage(error!) : Failed(error!, RenderPlanner.CodeOf(error!));
-            stdout.Write(Json ? EditJson.Render(w => AtReport.WriteJson(w, report)) + Environment.NewLine : AtReport.ToText(report));
+            var warnings = StaleTokens(file);
+            stdout.Write(Json ? EditJson.Render(w => AtReport.WriteJson(w, report, warnings)) + Environment.NewLine : AtReport.ToText(report));
             return 0;
         }
 
@@ -443,7 +478,8 @@ public static class CliApp
         public async Task<int> EditAsync(string file, string? opsFile, IReadOnlyList<string> inlineOps, string? project, string? outTo)
         {
             bool sequence = SequenceFileReader.IsSequenceFile(file);
-            var specs = sequence ? SequenceOps.Specs : EditOps.Specs;
+            bool tokenFile = TokenFileFinder.IsTokenFile(file);
+            var specs = sequence ? SequenceOps.Specs : tokenFile ? TokenFileOps.Specs : EditOps.Specs;
 
             OpsParse parsed;
             if (inlineOps.Count > 0)
@@ -456,6 +492,14 @@ public static class CliApp
                 parsed = EditOps.Parse(text, specs);
             }
             if (parsed.Ops is null) return Usage(parsed.Error!);
+
+            if (tokenFile)
+            {
+                var tokens = await TokenFileOps.ApplyAsync(file, parsed.Ops, project);
+                return Report(tokens.Result, tokens.ErrorOps, tokens.Result.ChangedItems.Count > 0 ? $"Applied {parsed.Ops.Count} op(s) to {Path.GetFileName(file)}."
+                    : tokens.Result.Warnings.Count > 0 ? "Nothing was changed; see the warnings."
+                    : $"No changes; {Path.GetFileName(file)} and the files bound to it are left as they were.");
+            }
 
             string? outPath = null;
             if (outTo is not null && File.Exists(file))

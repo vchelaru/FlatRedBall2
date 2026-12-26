@@ -39,6 +39,12 @@ internal interface IComparison
     /// <summary>True when there is nothing to report.</summary>
     bool Same { get; }
 
+    /// <summary>True when the files hold the same data, also what is not compared field by field.</summary>
+    bool SameData { get; }
+
+    /// <summary>What could not be compared.</summary>
+    IReadOnlyList<string> Warnings { get; }
+
     void WriteText(TextWriter o);
 
     void WriteJson(Utf8JsonWriter w);
@@ -68,8 +74,9 @@ internal sealed class FileComparison : IComparison
     /// <summary>One line for each chain with another name in the new file.</summary>
     public IEnumerable<string> Renames => _data.Chains.Where(c => c.Renamed).Select(RenameLine);
 
-    private static string RenameLine(ChainPair chain) => $"{chain.Name}: renamed from {chain.Before!.Name}"
-        + (chain.Guessed ? " (a guess: it shows the same pictures in the same order)" : " (every frame is the same)");
+    private string RenameLine(ChainPair chain) => $"{chain.Name}: renamed from {chain.Before!.Name}"
+        + (chain.Guessed ? " (a guess: it shows the same pictures in the same order)"
+            : chain.Frames.All(f => _drawn[f].Pixels == 0) ? " (every frame is the same)" : " (every frame has the same fields)");
 
     /// <summary>Compares the files, or returns null with <paramref name="error"/>. <paramref name="chain"/> is a name or glob either file has; null for everything.</summary>
     public static FileComparison? Load(string before, string after, string? chain, string command, out string? error)
@@ -90,8 +97,6 @@ internal sealed class FileComparison : IComparison
             if (!expanded.Ok) { error = expanded.Error + NameHints.For(chain, all.AnimationChains.Select(c => c.Name).Distinct(), "chains"); return null; }
             only = expanded.Targets!.ToList();
         }
-        var data = AnimationCompare.Run(before, oldFile, after, newFile, only);
-
         var ofOldFile = oldList.AnimationChains.SelectMany(c => c.Frames).ToHashSet<object>(ReferenceEqualityComparer.Instance);
         string? Resolve(AnimationFrameSave frame) => RenderPlanner.TextureOf(ofOldFile.Contains(frame) ? before : after, frame);
 
@@ -102,6 +107,10 @@ internal sealed class FileComparison : IComparison
             if (!problems.TryGetValue(path, out var problem)) problems[path] = problem = RenderCommand.TextureProblem(path, path)?.Message.TrimEnd('.');
             return problem is null;
         }
+        using var textures = new SkiaTexturePixels();
+        string? PictureOf(FrameRef frame) => Resolve(frame.Frame) is not { } path ? "" : Readable(frame) ? textures.PictureOf(path, frame.Frame) : null;
+        var data = AnimationCompare.Run(before, oldFile, after, newFile, PictureOf, only);
+
         static ExportTimelineFrame Draw(FrameRef? frame, AnimationChainListSave list) => frame is null ? new([], 0)
             : RenderPlanner.FrameAt(frame.Chain, FrameLengthUnit.Of(list), frame.Chain.Frames.IndexOf(frame.Frame), 0);
 
@@ -133,6 +142,8 @@ internal sealed class FileComparison : IComparison
     private IEnumerable<(ChainPair Chain, List<ComparedFrame> Frames)> Changed => _data.Chains
         .Select(chain => (Chain: chain, Frames: chain.Frames.Select(f => _drawn[f]).Where(f => f.Differs).ToList()))
         .Where(c => c.Chain.Before is null || c.Chain.After is null || c.Chain.Renamed || c.Chain.Fields.Count > 0 || c.Frames.Count > 0);
+
+    public bool SameData => _data.SameData;
 
     public bool Same => _data.File.Count == 0 && !Changed.Any();
 
@@ -170,7 +181,7 @@ internal sealed class FileComparison : IComparison
         foreach (var (text, group) in lines) o.WriteLine(group is null ? text : $"{group.Addresses()}: {group.What(group.Pixels)}");
         foreach (var warning in Warnings) o.WriteLine($"warning: {warning}");
 
-        if (Same) { o.WriteLine(_data.SameData ? "No differences." : SameButData); return; }
+        if (Same) { o.WriteLine(_data.SameData ? Warnings.Count == 0 ? "No differences." : "No differences in what could be compared." : SameButData); return; }
         var all = Frames.ToList();
         o.WriteLine($"{all.Count(f => f.Differs && f.Pair is { Before: not null, After: not null })} frame(s) changed, {all.Count(f => f.Pixels > 0)} of them look different; "
             + $"{all.Count(f => f.Pair.Before is null)} added, {all.Count(f => f.Pair.After is null)} removed.");

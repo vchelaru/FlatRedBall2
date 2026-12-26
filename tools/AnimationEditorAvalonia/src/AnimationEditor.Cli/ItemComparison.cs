@@ -1,19 +1,29 @@
 using System.Text.Json;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Editing;
 
 namespace AnimationEditor.Cli;
 
-/// <summary>Two sequence files compared.</summary>
-internal sealed class SequenceComparison(IReadOnlyList<SequenceChange> changes) : IComparison
+/// <summary>Two sequence files or two token files compared.</summary>
+internal sealed class ItemComparison(IReadOnlyList<ItemChange> changes) : IComparison
 {
     public bool Same => changes.Count == 0;
 
-    public static SequenceComparison? Load(string before, string after, out string? error)
+    public bool SameData => Same;
+
+    public IReadOnlyList<string> Warnings => [];
+
+    public static ItemComparison? LoadSequences(string before, string after, out string? error)
     {
         var (old, @new) = (SequenceFileReader.Read(before), SequenceFileReader.Read(after));
         error = old.Error ?? @new.Error;
         return error is null ? new(SequenceCompare.Run(old.Document!, @new.Document!)) : null;
     }
+
+    public static bool IsTokenFile(string path) => path.EndsWith(TokenFileFinder.Extension, StringComparison.OrdinalIgnoreCase);
+
+    public static ItemComparison? LoadTokens(string before, string after, out string? error) =>
+        TokenFileCompare.Run(before, after, out error) is { } changes ? new(changes) : null;
 
     public void WriteText(TextWriter o)
     {
