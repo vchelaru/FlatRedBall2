@@ -44,7 +44,7 @@ Run the commands from the folder that contains `hero.png`, with `aecli` on your 
 5.  Draw all four frames to a single image, `preview/Walk_sheet.png`:
 
     ```bash
-    aecli render hero.achj --chain Walk --frame 0,1,2,3 --sheet --out preview
+    aecli render hero.achj --chain Walk --sheet --out preview
     ```
 
 If the animation uses only part of a sheet, add `start` and `count` to `add-frames-grid`. Cells are numbered from 0, left to right and then top to bottom. For example, `start=4 count=4` adds the second row of a sheet with four columns.
@@ -53,7 +53,7 @@ To play the animation in a game, see [Animations in MonoGame](api/loading-and-dr
 
 ## Find Other Operations
 
-`aecli --schema` lists every edit operation with its fields and allowed values. `aecli help` lists the commands.
+`aecli schema` lists every edit operation with its fields and allowed values. To see only part of the list, name an operation or a file type, such as `aecli schema set-rect` or `aecli schema seqj`. `aecli help` lists the commands, and `aecli render --help` explains one of them.
 
 ## Use aecli with an AI Agent
 

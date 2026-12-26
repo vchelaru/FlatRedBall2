@@ -18,13 +18,15 @@ public static class CliApp
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
           edit <file> --ops <ops.json> [--json]  apply an ordered operations file; writes nothing unless all succeed
           edit <file> --op "<op> <address> key=value ..." [--op ...] [--json]   same, inline (see --schema); --ops - reads the file from stdin
-          render <file> --out <dir> [options]    write PNGs of a sequence (--sequence <name> --at 0,2.2 [--pass <n>]) or a chain (--chain <name> --frame 0 | --at 0.3)
+          render <file> --out <dir> [options]    write PNGs of a sequence (--sequence <name> --at 0,2.2 [--pass <n>]) or a chain (--chain <name|glob> --frame 0,2-4|* | --at 0.3)
+              --frame is zero-based; default 0, or every frame with --sheet (one image with a tile per frame or time)
               --scale <1-16>  --background transparent|black|white|gray|#RRGGBB  --bounds auto|x,y,w,h  --grid  --shapes  --sheet  [--json]
               --gif | --webp  one animated image of a whole chain, as the editor exports it, or one pass of a sequence; takes --chain or --sequence, --scale, --background
           at <file.seqj> --time 0,4.2 [--sequence <name>] [--track <glob>] [--pass <n>] [--shapes-only] [--json]  per visible track at each time: active chain, frame, sampled offset and color, flips, the frame's events and its shapes (position, size)
           at <file.achx|.achj> --time 0,0.3 [--chain <name>] [--shapes-only] [--json]  the same for one chain (its loop, ping-pong and reverse apply). An event fires when its frame is entered; a time inside the frame lists it but does not mean it fires then
-          --schema [--json]                      list the operations and their fields
+          --schema [<op|glob>,...|achj|seqj|tsx] [--json]   the edit operations and their fields: all, some, or those of one file type; also written: aecli schema
           --version                              build version, source commit and build time (UTC)
+          help <command|op>                      the same as aecli <command> --help
         exit codes: 0 ok, 1 problems found or edit failed, 2 usage error
         """;
 
@@ -33,18 +35,16 @@ public static class CliApp
         var cli = new Invocation(stdout, stderr, stdin ?? TextReader.Null) { Json = args.Contains("--json") };
         if (args.Length == 0) return cli.Usage("no command given.", showUsage: true);
         if (args[0] is "-h" or "--help") args = ["help", .. args.Skip(1)];
+        // Help on a command wins over whatever else is on its line, since a line someone needs help with is often wrong.
+        else if (args.Any(a => a is "-h" or "--help") && CliCommands.Find(args[0]) is not null) args = ["help", args[0]];
 
         var parsed = Arguments.Parse(args);
         if (parsed.Error is not null) return cli.Usage(parsed.Error);
         var command = parsed.Command!;
         cli.Json = parsed.Has("--json");
 
-        if (command.Name == "help")
-        {
-            stdout.WriteLine(Usage);
-            return 0;
-        }
-        if (command.Name == "--schema") return cli.Schema();
+        if (command.Name == "help") return cli.Help(parsed.File);
+        if (command.Name is "--schema" or "schema") return cli.Schema(parsed.File);
         if (command.Name == "--version")
         {
             stdout.WriteLine(BuildInfo.Describe());
@@ -94,7 +94,7 @@ public static class CliApp
                 if (!a.StartsWith("--", StringComparison.Ordinal) || (name is null && CliCommands.Find(a) is not null))
                 {
                     if (name is null) name = a;
-                    else if (file is null && CliCommands.Find(name) is not { TakesFile: false }) file = a;
+                    else if (file is null && CliCommands.Find(name) is not { TakesArgument: false }) file = a;
                     else return Bad(Refused() ?? $"unexpected argument '{a}'.");
                     continue;
                 }
@@ -148,9 +148,36 @@ public static class CliApp
             return 2;
         }
 
-        public int Schema()
+        public int Schema(string? topicText)
         {
-            stdout.WriteLine(Json ? EditJson.Render(EditJson.WriteSchema) : EditJson.SchemaText());
+            string? error = null;
+            var topic = topicText is null ? SchemaTopic.Everything : SchemaTopic.TryParse(topicText, out error);
+            if (topic is null)
+                return Usage(CliCommands.Find(topicText!) is null ? error! : $"'{topicText}' is a command, not an op; run 'aecli {topicText} --help'.");
+            stdout.WriteLine(Json ? EditJson.Render(w => EditJson.WriteSchema(w, topic)) : EditJson.SchemaText(topic));
+            return 0;
+        }
+
+        public int Help(string? topic)
+        {
+            if (topic is null)
+            {
+                stdout.WriteLine(CliApp.Usage);
+                return 0;
+            }
+            if (CliCommands.Find(topic) is not { } command) return Schema(topic);
+
+            // The command's lines in the usage: each one that starts with its name, and the deeper-indented ones that continue it.
+            string listed = command.Name == "schema" ? "--schema" : command.Name;
+            bool inCommand = false;
+            foreach (var line in CliApp.Usage.ReplaceLineEndings("\n").Split('\n'))
+            {
+                if (!line.StartsWith("      ", StringComparison.Ordinal)) inCommand = line.StartsWith($"  {listed} ", StringComparison.Ordinal);
+                if (inCommand) stdout.WriteLine(line);
+            }
+            if (command.Name == "render") stdout.WriteLine(EditJson.RenderHelp);
+            if (command.Name == "at") stdout.WriteLine(EditJson.AtHelp);
+            if (command.Name == "edit") stdout.WriteLine(EditJson.EditHelp);
             return 0;
         }
 
@@ -333,7 +360,8 @@ public static class CliApp
             var open = await EditSession.OpenAsync(file);
             if (open.Session is null) return Report(open.Result, null, null);
 
-            var run = await EditOps.ApplyAsync(open.Session, parsed.Ops);
+            using var pixels = new SkiaTexturePixels();
+            var run = await EditOps.ApplyAsync(open.Session, parsed.Ops, pixels);
             var applied = run.Result.ChangedItems.Count == 0
                 ? $"No changes; {Path.GetFileName(file)} left as it was."
                 : $"Applied {parsed.Ops.Count} op(s) and saved {Path.GetFileName(file)}.";

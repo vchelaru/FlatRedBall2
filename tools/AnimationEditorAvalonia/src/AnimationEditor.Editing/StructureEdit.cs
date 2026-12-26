@@ -72,14 +72,8 @@ public static class StructureEdit
         IProjectManager projectManager, IAppCommands commands, string sourcePath, string pattern, string? newName)
     {
         var sourceName = Path.GetFileName(sourcePath);
-        if (Path.GetExtension(sourcePath).ToLowerInvariant() is not (".achx" or ".achj"))
-            return Fail(EditErrorCode.UnsupportedFile, $"Chains can only be imported from an .achx or .achj: {sourcePath}");
-        if (!File.Exists(sourcePath)) return Fail(EditErrorCode.NotFound, $"File not found: {sourcePath}");
-        if (projectManager.FileName is { } current && new FilePath(sourcePath) == new FilePath(current))
-            return Fail(EditErrorCode.Refused, $"{sourceName} is the file being edited; use duplicate-chain to copy a chain inside one file.");
-
-        var read = AnimationFileReader.Read(sourcePath);
-        if (read.Document is not { } source) return Fail(EditErrorCode.IoFailed, read.Error!);
+        if (ReadImportSource(projectManager, sourcePath, "Chains", "use duplicate-chain to copy a chain inside one file", out var source) is { } unreadable)
+            return unreadable;
 
         List<AnimationChainSave> chains;
         if (EditSelectors.IsGlob(pattern))
@@ -114,18 +108,68 @@ public static class StructureEdit
             return Fail(EditErrorCode.DuplicateName,
                 $"The file already has chains named {Quoted(clashes)}; rename them, or import one chain at a time with name=<new name>.");
 
+        if (AdaptImported(projectManager, source, sourcePath, chains) is { } unconvertible) return unconvertible;
+        commands.PasteChains(chains, document.AnimationChains.Count, TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), chains));
+        return Ok([.. chains.Select(c => c.Name)]);
+    }
+
+    /// <summary>
+    /// Inserts copies of the frames of the .achx/.achj <paramref name="sourcePath"/> that <paramref name="address"/> (a frame
+    /// address or frame selector) names, in selector order and as one block, at zero-based <paramref name="index"/> of
+    /// <paramref name="to"/> (null: at the end). Textures and lengths are carried over as <see cref="ImportChains"/> does. The
+    /// source file is only read.
+    /// </summary>
+    public static EditResult ImportFrames(
+        IProjectManager projectManager, IAppCommands commands, string sourcePath, string address, AnimationChainSave to, int? index)
+    {
+        if (to.IsLocked) return LockedFail(to);
+        var slot = index ?? to.Frames.Count;
+        if (slot < 0 || slot > to.Frames.Count) return OutOfRange(slot, to.Frames.Count + 1, "frame");
+
+        if (ReadImportSource(projectManager, sourcePath, "Frames", "use duplicate-frame with its to field to copy frames inside one file", out var source) is { } unreadable)
+            return unreadable;
+        var picked = SelectorExpander.ResolveFrames(source, address);
+        if (picked.Frames is null) return Fail(picked.Code, $"{Path.GetFileName(sourcePath)}: {picked.Error}");
+
+        var frames = picked.Frames.Select(f => f.Frame).ToList();
+        if (AdaptImported(projectManager, source, sourcePath, [new AnimationChainSave { Frames = frames }]) is { } unconvertible) return unconvertible;
+        commands.PasteFrames(to, frames, slot, TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), frames));
+        return Ok([.. Enumerable.Range(slot, frames.Count).Select(i => $"{to.Name}/{i}")]);
+    }
+
+    /// <summary>Reads the file to import from, or says why it cannot be.</summary>
+    /// <param name="what">What is imported, to start the message with.</param>
+    /// <param name="insideOneFile">What to do instead when it is the file being edited.</param>
+    private static EditResult? ReadImportSource(
+        IProjectManager projectManager, string sourcePath, string what, string insideOneFile, out AnimationChainListSave source)
+    {
+        source = null!;
+        if (Path.GetExtension(sourcePath).ToLowerInvariant() is not (".achx" or ".achj"))
+            return Fail(EditErrorCode.UnsupportedFile, $"{what} can only be imported from an .achx or .achj: {sourcePath}");
+        if (!File.Exists(sourcePath)) return Fail(EditErrorCode.NotFound, $"File not found: {sourcePath}");
+        if (projectManager.FileName is { } current && new FilePath(sourcePath) == new FilePath(current))
+            return Fail(EditErrorCode.Refused, $"{Path.GetFileName(sourcePath)} is the file being edited; {insideOneFile}.");
+
+        var read = AnimationFileReader.Read(sourcePath);
+        if (read.Document is null) return Fail(EditErrorCode.IoFailed, read.Error!);
+        source = read.Document;
+        return null;
+    }
+
+    /// <summary>Turns <paramref name="chains"/> of <paramref name="source"/> into the receiving file's coordinates, time unit and texture paths.</summary>
+    private static EditResult? AdaptImported(
+        IProjectManager projectManager, AnimationChainListSave source, string sourcePath, List<AnimationChainSave> chains)
+    {
         // Only the chains that come along need their textures to convert a UV file.
         source.AnimationChains = chains;
         try { AnimationFileLoader.ConvertToEditorCoordinates(source, new FilePath(sourcePath)); }
-        catch (InvalidOperationException ex) { return Fail(EditErrorCode.UnsupportedFile, $"{sourceName}: {ex.Message}"); }
+        catch (InvalidOperationException ex) { return Fail(EditErrorCode.UnsupportedFile, $"{Path.GetFileName(sourcePath)}: {ex.Message}"); }
 
-        ClipboardPayload.Retarget(chains, Path.GetDirectoryName(sourcePath)!, FrameLengthUnit.Of(source), FrameLengthUnit.Of(document));
+        ClipboardPayload.Retarget(chains, Path.GetDirectoryName(sourcePath)!, FrameLengthUnit.Of(source), FrameLengthUnit.Of(projectManager.AnimationChainListSave));
         var folder = Path.GetDirectoryName(projectManager.FileName) ?? string.Empty;
         foreach (var frame in chains.SelectMany(c => c.Frames))
             frame.TextureName = TexturePathHelper.NormalizeStoredTextureName(frame.TextureName, folder);
-
-        commands.PasteChains(chains, document.AnimationChains.Count, TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), chains));
-        return Ok([.. chains.Select(c => c.Name)]);
+        return null;
     }
 
     private static string Quoted(IEnumerable<string> names) => string.Join(", ", names.Select(n => $"'{n}'"));

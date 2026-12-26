@@ -82,8 +82,24 @@ public static class EditJson
         w.WriteEndObject();
     }
 
-    public static void WriteSchema(Utf8JsonWriter w)
+    public static void WriteSchema(Utf8JsonWriter w) => WriteSchema(w, SchemaTopic.Everything);
+
+    /// <summary>The schema, or only what <paramref name="topic"/> covers: a list of ops holds just those ops and the syntax they use.</summary>
+    public static void WriteSchema(Utf8JsonWriter w, SchemaTopic topic)
     {
+        if (topic.Kind != SchemaKind.Everything)
+        {
+            w.WriteStartObject();
+            w.WriteString("inline", InlineOps.Syntax);
+            if (topic.HasRelative) w.WriteString("relative", EditOps.RelativeSyntax);
+            if (topic.Ops.Count > 0) w.WriteString("selectors", EditOps.SelectorSyntax);
+            if (topic.Kind == SchemaKind.Tsx) w.WriteString("tsx", EditOps.TsxNote);
+            WriteSpecs(w, "ops", topic.Ops);
+            if (topic.SequenceOps.Count > 0) w.WriteString("sequenceSelectors", SequenceOps.AddressSyntax);
+            WriteSpecs(w, "sequenceOps", topic.SequenceOps);
+            w.WriteEndObject();
+            return;
+        }
         w.WriteStartObject();
         w.WriteString("format", "{\"ops\":[{\"op\":\"<name>\", ...fields}, ...]}");
         w.WriteString("inline", InlineOps.Syntax);
@@ -93,16 +109,19 @@ public static class EditJson
         w.WriteStartArray("errorCodes");
         foreach (var code in Enum.GetNames<EditErrorCode>()) w.WriteStringValue(code);
         w.WriteEndArray();
-        w.WriteStartArray("ops");
-        foreach (var spec in EditOps.Specs) WriteSpec(w, spec);
-        w.WriteEndArray();
+        WriteSpecs(w, "ops", topic.Ops);
         w.WriteString("render", RenderHelp);
         w.WriteString("at", AtHelp);
         w.WriteString("sequenceSelectors", SequenceOps.AddressSyntax);
-        w.WriteStartArray("sequenceOps");
-        foreach (var spec in SequenceOps.Specs) WriteSpec(w, spec);
-        w.WriteEndArray();
+        WriteSpecs(w, "sequenceOps", topic.SequenceOps);
         w.WriteEndObject();
+    }
+
+    private static void WriteSpecs(Utf8JsonWriter w, string name, IReadOnlyList<OpSpec> specs)
+    {
+        w.WriteStartArray(name);
+        foreach (var spec in specs) WriteSpec(w, spec);
+        w.WriteEndArray();
     }
 
     private static void WriteSpec(Utf8JsonWriter w, OpSpec spec)
@@ -135,9 +154,10 @@ public static class EditJson
     /// <summary>The <c>render</c> command is not an op, so the schema describes it in prose.</summary>
     public const string RenderHelp =
         "render <file> --out <dir>: writes PNGs, no editor window. .seqj: --sequence <name> --at 0,2.2,4.2 (seconds); one PNG per time, named <sequence>_<time>.png; --pass <n> renders after n loop wraps (continuous tracks carry their phase), named ..._pass<n>.png. " +
-        ".achx/.achj: --chain <name> with --frame 0,1 (named <chain>_frame<N>.png) or --at (named <chain>_<time>.png). --sequence/--chain may be left out when the file has only one. " +
-        "Options: --scale <1-16> (default 4), --background transparent|black|white|gray|#RRGGBB (default transparent), " +
-        "--bounds auto|x,y,w,h (auto fits every sprite of every image so frames line up; x,y is the lower-left corner in offset units, Y up), --grid (origin axes and a 16-unit grid), --shapes (draw the shapes), --sheet (one <name>_sheet.png with every image as a tile). " +
+        ".achx/.achj: --chain <name or glob> (Idle* draws every match on one canvas size) with --frame (named <chain>_frame<N>.png) or --at (named <chain>_<time>.png). " +
+        "--frame takes zero-based indexes as a frame address does: a number, a list, a range or all of them (0 | 0,2 | 1-3 | *); default 0, or every frame with --sheet. --sequence/--chain may be left out when the file has only one. " +
+        "Options: --scale <1-16> (default 4), --background transparent|black|white|gray|#RRGGBB (default #8094C0, which shows both dark outlines and light art; --gif and --webp default to transparent), " +
+        "--bounds auto|x,y,w,h (auto fits every sprite of every image so frames line up; x,y is the lower-left corner in offset units, Y up), --grid (origin axes and a 16-unit grid), --shapes (draw the shapes), --sheet (one <name>_sheet.png with every image as a labelled tile; <name> is the file's when several chains are drawn). " +
         "Prints each written path; --json gives {success, files:[...], errors:[{code,message}], warnings}. Exit codes as the other commands; an unknown name carries a Did-you-mean.";
 
     /// <summary>The <c>at</c> command is not an op either.</summary>
@@ -149,10 +169,35 @@ public static class EditJson
         "--json gives {success, sequence | chain, pass (when above 0), times:[{time, message (only when past the end of a looping sequence), sprites:[{track, trackName (sequences only), chain, frame, offsetX, offsetY, flipHorizontal, flipVertical, flipDiagonal, color:{red, green, blue, alpha, operation}, events:[{name, data}], shapes:[{type, name, x, y, scaleX, scaleY | radius | points}]}]}]}. " +
         "--sequence or --chain may be left out when the file has only one; an unknown name fails with exit 1 and a Did-you-mean; a bad --time is exit 2.";
 
-    public static string SchemaText()
+    /// <summary>What <c>aecli edit --help</c> adds to the usage lines.</summary>
+    public static string EditHelp =>
+        $"Ops of .achx/.achj/.tsx: {string.Join(", ", EditOps.Specs.Select(s => s.Name))}." + Environment.NewLine +
+        $"Ops of .seqj: {string.Join(", ", SequenceOps.Specs.Select(s => s.Name))}." + Environment.NewLine +
+        "Fields of an op: " + SchemaTopic.Forms;
+
+    public static string SchemaText() => SchemaText(SchemaTopic.Everything);
+
+    /// <inheritdoc cref="WriteSchema(Utf8JsonWriter, SchemaTopic)"/>
+    public static string SchemaText(SchemaTopic topic)
     {
         var sb = new System.Text.StringBuilder();
+        if (topic.Kind != SchemaKind.Everything)
+        {
+            if (topic.Kind != SchemaKind.Ops) AppendOpNames(sb, "Ops", [.. topic.Ops, .. topic.SequenceOps]);
+            AppendSpecs(sb, topic.Ops);
+            AppendSpecs(sb, topic.SequenceOps);
+            sb.AppendLine();
+            sb.AppendLine(InlineOps.Syntax);
+            if (topic.HasRelative) sb.AppendLine(EditOps.RelativeSyntax);
+            if (topic.Ops.Count > 0) sb.AppendLine(EditOps.SelectorSyntax);
+            if (topic.SequenceOps.Count > 0) sb.AppendLine(SequenceOps.AddressSyntax);
+            if (topic.Kind == SchemaKind.Tsx) sb.AppendLine(EditOps.TsxNote);
+            return sb.ToString();
+        }
         sb.AppendLine("Example ops file: " + EditOps.ExampleFile);
+        sb.AppendLine("This is long. For part of it: " + SchemaTopic.Forms);
+        AppendOpNames(sb, "Ops for .achx/.achj", EditOps.Specs);
+        AppendOpNames(sb, "Ops for .seqj", SequenceOps.Specs);
         sb.AppendLine("Animation files (.achx/.achj). Ops file: {\"ops\":[{\"op\":\"<name>\", ...fields}, ...]}, applied in order.");
         sb.AppendLine("Addresses: chain Walk, frame Walk/2 (zero-based), shape Walk/2/rect/Hitbox (rect|circle|polygon).");
         sb.AppendLine(InlineOps.Syntax);
@@ -170,6 +215,9 @@ public static class EditJson
         sb.AppendLine(AtHelp);
         return sb.ToString();
     }
+
+    private static void AppendOpNames(System.Text.StringBuilder sb, string title, IReadOnlyList<OpSpec> specs) =>
+        sb.AppendLine($"{title}: {string.Join(", ", specs.Select(s => s.Name))}.");
 
     private static void AppendSpecs(System.Text.StringBuilder sb, IReadOnlyList<OpSpec> specs)
     {

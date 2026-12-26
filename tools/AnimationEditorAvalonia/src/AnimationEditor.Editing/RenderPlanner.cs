@@ -10,13 +10,14 @@ using System.Globalization;
 namespace AnimationEditor.Editing;
 
 /// <summary>What <c>aecli render</c> was asked to draw: a sequence or a chain, at times or (chains) frame indexes.</summary>
-/// <param name="Name">The sequence or chain; null picks the file's only one.</param>
+/// <param name="Name">The sequence or chain, or a glob of chains; null picks the file's only one.</param>
 /// <param name="Times">Seconds; null when not given.</param>
-/// <param name="Frames">Chain frame indexes; null when not given.</param>
+/// <param name="Frames">Which chain frames, as a frame address selects them (<c>0,2-4</c>, <c>*</c>); null when not given.</param>
 /// <param name="Pass">Sequence only: how many times a looping sequence has wrapped, so continuous tracks show their carried phase.</param>
-public sealed record RenderRequest(string File, string? Name, IReadOnlyList<double>? Times, IReadOnlyList<int>? Frames, int Pass = 0);
+public sealed record RenderRequest(string File, string? Name, IReadOnlyList<double>? Times, string? Frames, int Pass = 0);
 
 /// <summary>The images to draw: one file-name stem, one caption (the time or frame, for a contact sheet) and one composed frame each, back to front, ready for the renderer.</summary>
+/// <param name="Name">What a contact sheet is named after: the sequence or chain, or the file when several chains are drawn.</param>
 /// <param name="Warnings">What to tell the caller about images that are drawn anyway (a time past the end of a looping sequence).</param>
 public sealed record RenderPlan(
     string Name, IReadOnlyList<string> Stems, IReadOnlyList<string> Labels, IReadOnlyList<ExportTimelineFrame> Frames, Func<AnimationFrameSave, string?> ResolveTexture,
@@ -36,7 +37,31 @@ public static class RenderPlanner
             return PlanSequence(request, out error, out usage);
 
         error = CheckChainFile(request.File, "render");
-        return error is null ? PlanChain(request, out error, out usage) : null;
+        return error is null ? PlanChains(request, out error, out usage) : null;
+    }
+
+    // Every chain the request's glob matches, drawn one after the other; without a glob, its one chain.
+    private static RenderPlan? PlanChains(RenderRequest request, out string? error, out bool usage)
+    {
+        if (request.Name is not { } pattern || !EditSelectors.IsGlob(pattern)
+            || AnimationFileReader.Read(request.File).Document is not { } document || document.AnimationChains.Any(c => c.Name == pattern))
+            return PlanChain(request, out error, out usage);
+
+        var names = document.AnimationChains.Select(c => c.Name).Where(n => EditSelectors.GlobMatches(pattern, n)).Distinct().ToList();
+        if (names.Count == 0) return PlanChain(request, out error, out usage);
+
+        error = null; usage = false;
+        var plans = new List<RenderPlan>();
+        foreach (var name in names)
+        {
+            if (PlanChain(request with { Name = name }, out error, out usage) is not { } plan) return null;
+            plans.Add(plan);
+        }
+        if (plans.Count == 1) return plans[0];
+        return new RenderPlan(
+            FileName(Path.GetFileNameWithoutExtension(request.File)), plans.SelectMany(p => p.Stems).ToList(),
+            plans.SelectMany(p => p.Labels.Select(label => $"{p.Name} {label}")).ToList(),
+            plans.SelectMany(p => p.Frames).ToList(), plans[0].ResolveTexture, []);
     }
 
     /// <summary>
@@ -48,7 +73,7 @@ public static class RenderPlanner
         usage = false;
         if ((error = CheckChainFile(file, "render")) is not null) return null;
         if (OpenChain(file, name, out error, out usage) is not var (chain, unit)) return null;
-        var plan = PlanChain(new RenderRequest(file, chain.Name, null, Enumerable.Range(0, chain.Frames.Count).ToList()), out error, out usage);
+        var plan = PlanChain(new RenderRequest(file, chain.Name, null, "*"), out error, out usage);
         return plan is null ? null : (new ExportSourceChain(chain, unit), plan);
     }
 
@@ -187,11 +212,13 @@ public static class RenderPlanner
                 spots.Add((frame, elapsed, Stem(chain.Name, Time(time)), Time(time) + "s"));
             }
         else
-            foreach (int frame in request.Frames ?? [0])
+            // Item by item, so a frame written twice is drawn twice.
+            foreach (var item in (request.Frames ?? "0").Split(',', StringSplitOptions.TrimEntries))
             {
-                if (frame < 0 || frame >= chain.Frames.Count)
-                { error = $"Frame {frame} is out of range; chain '{chain.Name}' has {chain.Frames.Count} frame(s), 0 to {chain.Frames.Count - 1}."; return null; }
-                spots.Add((frame, 0, Stem(chain.Name, $"frame{frame}"), $"frame {frame}"));
+                var parsed = EditSelectors.ParseIndexes(item, chain.Frames.Count, chain.Name);
+                if (parsed.Indexes is null) { usage = parsed.Code == EditErrorCode.InvalidAddress; error = parsed.Error; return null; }
+                foreach (int frame in parsed.Indexes)
+                    spots.Add((frame, 0, Stem(chain.Name, $"frame{frame}"), $"frame {frame}"));
             }
 
         var frames = spots.Select(spot =>
@@ -227,6 +254,12 @@ public static class RenderPlanner
             if (inAnyCase.Count == 1) found = inAnyCase[0];
         }
         if (found >= 0) return found;
+        if (EditSelectors.IsGlob(name) && names.Where(n => EditSelectors.GlobMatches(name, n)).Distinct().ToList() is { Count: > 0 } matches)
+        {
+            usage = true;
+            error = $"{option} takes one {kind} name here; '{name}' matches {string.Join(", ", matches.Select(m => $"'{m}'"))}.";
+            return -1;
+        }
         error = $"No {kind} named '{name}'." + NameHints.For(name, names, plural);
         return -1;
     }

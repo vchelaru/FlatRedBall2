@@ -175,13 +175,13 @@ public class DescribeCommandTests : IDisposable
     [Fact]
     public async Task NegativeZero_PrintsAsZero_TextAndJson()
     {
-        // A flip of 0 stores -0; -0.0001 rounds to it.
+        // A flip of 0 stores -0.
         _w.Write("neg.achj", """
             { "fileRelativeTextures": true, "timeMeasurementUnit": "Second", "coordinateType": "Pixel",
               "animationChains": [ { "name": "Walk", "frames": [
                 { "textureName": "sheet.png", "frameLength": 0.1, "leftCoordinate": 0, "rightCoordinate": 16, "topCoordinate": 0, "bottomCoordinate": 32,
                   "relativeX": -0.0, "relativeY": 5, "shapes": {
-                  "rectangles": [ { "name": "Hit", "x": -0.0, "y": -0.0001, "scaleX": 8, "scaleY": 8 } ],
+                  "rectangles": [ { "name": "Hit", "x": -0.0, "y": -0.0, "scaleX": 8, "scaleY": 8 } ],
                   "polygons": [ { "name": "Pol", "x": -0.0, "y": 0, "points": [ { "x": -0.0, "y": 1 }, { "x": 2, "y": -0.0 }, { "x": 3, "y": 3 } ] } ] } } ] } ] }
             """);
 
@@ -197,5 +197,22 @@ public class DescribeCommandTests : IDisposable
             json.Out.ShouldContain("\"Pol\"");
             json.Out.ShouldNotMatch(@"-0(?![.\d])");
         }
+    }
+
+    [Fact]
+    public async Task Numbers_PrintEveryStoredDigit()
+    {
+        var path = _w.Write("exact.achj", """
+            { "fileRelativeTextures": true, "timeMeasurementUnit": "Second", "coordinateType": "Pixel",
+              "animationChains": [ { "name": "Walk", "frames": [
+                { "textureName": "sheet.png", "frameLength": 0.099999994, "leftCoordinate": 0.1, "rightCoordinate": 16.3, "topCoordinate": 0, "bottomCoordinate": 32,
+                  "relativeX": 0.00001 } ] } ] }
+            """);
+
+        var r = await _w.RunAsync("describe", path);
+
+        r.Out.ShouldContain("length 0.099999994");
+        r.Out.ShouldContain("region 0.1,0,16.2,32");
+        r.Out.ShouldContain("offset 0.00001,0");
     }
 }

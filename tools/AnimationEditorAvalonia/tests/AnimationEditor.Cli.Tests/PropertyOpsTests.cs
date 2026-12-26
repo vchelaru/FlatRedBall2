@@ -219,4 +219,19 @@ public class PropertyOpsTests : IDisposable
         var color = ops["set-frame-color"].GetProperty("fields").EnumerateArray().ToDictionary(f => f.GetProperty("name").GetString()!);
         color["operation"].GetProperty("values").EnumerateArray().Select(v => v.GetString()).ShouldBe(["multiply", "add"]);
     }
+
+    [Theory]
+    [InlineData("", 0f, 0f)]
+    [InlineData(" withShapes=true", 3f, -1f)]
+    public async Task SetFrameOffset_MovesShapesOnlyWhenAsked(string option, float movedX, float movedY)
+    {
+        var r = await _w.RunAsync("edit", _w.PathOf("hero.achj"), "--op", "set-frame-offset Walk/2 y=1", "--op", "set-frame-offset Walk/2 x=+3 y=0" + option);
+
+        r.Code.ShouldBe(0, r.Err);
+        var frame = Doc("hero.achj").AnimationChains[0].Frames[2];
+        (frame.RelativeX, frame.RelativeY).ShouldBe((3f, 0f));
+        var (rect, circle) = (frame.ShapesSave!.AARectSaves.Single(), frame.ShapesSave.CircleSaves.Single());
+        (rect.X, rect.Y).ShouldBe((1 + movedX, 2 + movedY));
+        (circle.X, circle.Y).ShouldBe((0 + movedX, -8 + movedY));
+    }
 }

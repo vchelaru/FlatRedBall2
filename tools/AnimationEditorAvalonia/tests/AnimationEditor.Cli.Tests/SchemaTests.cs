@@ -51,7 +51,7 @@ public class SchemaTests
         r.Code.ShouldBe(0);
         using var doc = JsonDocument.Parse(r.Out);
         var ops = doc.RootElement.GetProperty("ops").EnumerateArray().ToDictionary(o => o.GetProperty("op").GetString()!);
-        ops.Keys.ShouldBe(["add-frames-grid", "set-chain-owner-tile", "add-frame-event", "duplicate-frame-event", "delete-frame-event", "set-frame-event", "set-frame-keyframe", "set-frame-keyframe-curve", "set-shape-keyframe", "set-shape-keyframe-curve", "reorder-shape", "clear-frame-color", "add-chain", "add-frame", "add-shape", "delete-chain", "delete-frame", "delete-shape", "duplicate-chain", "duplicate-frame", "duplicate-shape", "import-chain", "rename-chain", "rename-shape", "reorder-chain", "reorder-frame", "set-chain-length", "invert-frame-order", "justify-offsets-bottom", "match-frame-size", "set-chain-locked", "set-chain-loop", "set-chain-pingpong", "set-chain-reverse", "set-circle", "set-frame-color", "set-frame-flip", "set-frame-length", "set-frame-offset", "set-frame-scale", "set-frame-region", "set-frame-texture", "set-polygon", "set-rect", "set-shape-common", "set-unit"], ignoreOrder: true);
+        ops.Keys.ShouldBe(["add-frames-grid", "set-chain-owner-tile", "add-frame-event", "duplicate-frame-event", "delete-frame-event", "set-frame-event", "set-frame-keyframe", "set-frame-keyframe-curve", "set-shape-keyframe", "set-shape-keyframe-curve", "reorder-shape", "clear-frame-color", "add-chain", "add-frame", "add-shape", "delete-chain", "delete-frame", "delete-shape", "duplicate-chain", "duplicate-frame", "duplicate-shape", "import-chain", "import-frames", "rename-chain", "rename-shape", "reorder-chain", "reorder-frame", "set-chain-length", "invert-frame-order", "justify-offsets-bottom", "match-frame-size", "fit-rect-to-pixels", "set-chain-locked", "set-chain-loop", "set-chain-pingpong", "set-chain-reverse", "set-circle", "set-frame-color", "set-frame-flip", "set-frame-length", "set-frame-offset", "set-frame-scale", "set-frame-region", "set-frame-texture", "set-polygon", "set-rect", "set-shape-common", "set-unit"], ignoreOrder: true);
         var rename = ops["rename-chain"].GetProperty("fields").EnumerateArray().ToDictionary(f => f.GetProperty("name").GetString()!);
         rename["chain"].GetProperty("type").GetString().ShouldBe("string");
         rename["chain"].GetProperty("required").GetBoolean().ShouldBeTrue();
@@ -69,5 +69,53 @@ public class SchemaTests
         var r = await w.RunAsync("frobnicate");
 
         r.Code.ShouldBe(2);
+    }
+
+    private static readonly string[] AllOps = [.. EditOps.Specs.Concat(SequenceOps.Specs).Select(s => s.Name).Distinct()];
+
+    [Theory]
+    [InlineData("set-rect", "set-rect")]
+    [InlineData("set-frame-l*,add-block", "set-frame-length add-block")]
+    public async Task OpTopic_ShowsOnlyThoseOps(string topic, string expected)
+    {
+        using var w = new CliWorkspace();
+
+        var json = await w.RunAsync("schema", topic, "--json");
+        var text = await w.RunAsync("--schema", topic);
+
+        json.Code.ShouldBe(0, json.Err);
+        using var doc = JsonDocument.Parse(json.Out);
+        doc.RootElement.GetProperty("ops").EnumerateArray().Concat(doc.RootElement.GetProperty("sequenceOps").EnumerateArray())
+            .Select(o => o.GetProperty("op").GetString()).ShouldBe(expected.Split(' '));
+        foreach (var op in AllOps) text.Out.Contains($"\n{op}: ").ShouldBe(expected.Split(' ').Contains(op), op);
+    }
+
+    [Theory]
+    [InlineData("seqj", "add-block", "set-rect")]
+    [InlineData(".achj", "set-rect", "add-block")]
+    [InlineData("hero.achx", "set-rect", "set-chain-owner-tile")]
+    [InlineData("tsx", "set-chain-owner-tile", "import-frames")]
+    public async Task FileTypeTopic_ShowsTheOpsOfThatFile(string topic, string shown, string hidden)
+    {
+        using var w = new CliWorkspace();
+
+        var r = await w.RunAsync("schema", topic);
+
+        r.Code.ShouldBe(0, r.Err);
+        r.Out.ShouldContain($"\n{shown}: ");
+        r.Out.ShouldNotContain($"\n{hidden}: ");
+    }
+
+    [Theory]
+    [InlineData("set-rct", "Did you mean 'set-rect'?")]
+    [InlineData("render", "aecli render --help")]
+    public async Task UnknownTopic_IsAUsageErrorSayingWhatToType(string topic, string hint)
+    {
+        using var w = new CliWorkspace();
+
+        var r = await w.RunAsync("schema", topic);
+
+        r.Code.ShouldBe(2);
+        r.Err.ShouldContain(hint);
     }
 }
