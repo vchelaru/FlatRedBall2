@@ -31,11 +31,18 @@ public sealed class CliWorkspace : IDisposable
 
     public byte[] Bytes(string name) => File.ReadAllBytes(PathOf(name));
 
+    /// <summary>Stands in for the Recycle Bin, so no test puts files in the real one: deletes the file, and returns why it failed or null.</summary>
+    public Func<string, string?> Recycle { get; set; } = path =>
+    {
+        File.Delete(path);
+        return null;
+    };
+
     public async Task<CliOutput> RunAsync(params string[] args)
     {
         var o = new StringWriter();
         var e = new StringWriter();
-        var code = await CliApp.RunAsync(args, o, e);
+        var code = await CliApp.RunAsync(args, o, e, recycle: Recycle);
         return new CliOutput(code, o.ToString(), e.ToString());
     }
 

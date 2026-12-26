@@ -26,12 +26,9 @@ public static class AchxToAchjBatch
     /// Every <c>.achx</c> under <paramref name="folderPath"/>, recursively and sorted, skipping
     /// anything under a <c>bin</c> or <c>obj</c> folder.
     /// </summary>
-    public static IReadOnlyList<string> FindSources(string folderPath) =>
-        FolderWalk.Files(folderPath)
-            .Where(f => Path.GetExtension(f).Equals(".achx", StringComparison.OrdinalIgnoreCase))
-            .Where(f => !BinObjPathFilter.IsExcluded(Path.GetRelativePath(folderPath, f)))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+    /// <param name="skipCheckouts">Leaves out other checkouts (worktrees, clones, submodules) inside the folder.</param>
+    public static IReadOnlyList<string> FindSources(string folderPath, bool skipCheckouts = false) =>
+        ProjectFileSearch.Under(folderPath, f => Path.GetExtension(f).Equals(".achx", StringComparison.OrdinalIgnoreCase), skipCheckouts).Files;
 
     public static AchxToAchjBatchResult Convert(IEnumerable<string> sources)
     {
@@ -88,7 +85,7 @@ public static class AchxToAchjBatch
             var document = XDocument.Parse(text);
             var loss = ConversionLoss.ToAchj(document, list, check);
             if (loss.Difference is { } difference) return (FileConvertEdit.Refusal(name, difference), EditErrorCode.WouldLoseData, []);
-            var notKept = FileConvertEdit.Warnings(name, loss);
+            var notKept = FileConvertEdit.Warnings(name, loss.Drops);
             return (null, EditErrorCode.Unspecified, AchxElementCheck.HasComments(document) ? notKept.Append($"{name}: comments are not kept.") : notKept);
         }
         catch (Exception ex)

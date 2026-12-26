@@ -1,3 +1,4 @@
+using AnimationEditor.App.Services;
 using AnimationEditor.Editing;
 
 namespace AnimationEditor.Cli;
@@ -16,6 +17,8 @@ public static class CliApp
           check <file> [--json]                  validate; exit 1 on errors
           new <file> [--json]                    create an empty .achx/.achj/.seqj
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
+          convert <file|folder> --to achj --project <folder> [--recycle] [--json]  also point the project's sequences at the .achj; a folder converts every .achx in it
+              --recycle  then move the .achx files to the Recycle Bin; without it they stay
           edit <file> --ops <ops.json> [--json]  apply an ordered operations file; writes nothing unless all succeed
           edit <file> --op "<op> <address> key=value ..." [--op ...] [--json]   same, inline (see --schema); --ops - reads the file from stdin
               --project <folder>  after a chain is renamed or deleted, look for the sequences it breaks in the whole project, not only beside the file
@@ -31,7 +34,9 @@ public static class CliApp
         exit codes: 0 ok, 1 problems found or edit failed, 2 usage error
         """;
 
-    public static async Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, TextReader? stdin = null)
+    /// <param name="recycle">Moves a file to the Recycle Bin and returns why it failed, or null; the system's by default.</param>
+    public static async Task<int> RunAsync(
+        string[] args, TextWriter stdout, TextWriter stderr, TextReader? stdin = null, Func<string, string?>? recycle = null)
     {
         var cli = new Invocation(stdout, stderr, stdin ?? TextReader.Null) { Json = args.Contains("--json") };
         if (args.Length == 0) return cli.Usage("no command given.", showUsage: true);
@@ -71,11 +76,33 @@ public static class CliApp
                 return await cli.EditAsync(file, opsFile, parsed.InlineOps, parsed.Value("--project"));
             case "convert":
                 if (parsed.Value("--to") is not ("achj" or "achx")) return cli.Usage("convert needs --to achj or --to achx.");
-                return cli.Convert(file, parsed.Value("--to")!);
+                if (parsed.Value("--to") == "achx" && (parsed.Has("--project") || parsed.Has("--recycle") || Directory.Exists(file)))
+                    return cli.Usage("a folder, --project and --recycle work with --to achj only; give one .achj file and --to achx.");
+                if (parsed.Has("--recycle") && !parsed.Has("--project"))
+                    return cli.Usage("--recycle needs --project <folder>, so the sequences that play the file are updated before it goes.");
+                if (Directory.Exists(file) && !parsed.Has("--project"))
+                    return cli.Usage("converting a folder needs --project <folder>, the project's folder, to update the sequences that play the files.");
+                return parsed.Value("--project") is { } root
+                    ? cli.ConvertProject(file, root, parsed.Has("--recycle") ? recycle ?? RecycleUnattended : null)
+                    : cli.Convert(file, parsed.Value("--to")!);
             case "render": return cli.Render(file, parsed.Values);
             case "at": return cli.At(file, parsed.Values);
             default: throw new InvalidOperationException($"'{command.Name}' is in CliCommands but has no handler.");
         }
+    }
+
+    // The system answers a file in use with a dialog, which nobody is there to close.
+    private static string? RecycleUnattended(string path)
+    {
+        try
+        {
+            using var free = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.None);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ex.Message;
+        }
+        return RecycleBin.Delete(path);
     }
 
     // Values holds every option given except --op, which repeats (InlineOps); a flag's value is "".
@@ -340,6 +367,15 @@ public static class CliApp
         {
             var result = FileConvertEdit.Convert(file, to);
             return Report(result, null, $"Created {result.ChangedItems.FirstOrDefault()}");
+        }
+
+        public int ConvertProject(string path, string project, Func<string, string?>? recycle)
+        {
+            var result = ProjectConvertEdit.ToAchj(path, project, recycle);
+            int converted = result.ChangedItems.Count(item => item.EndsWith(".achj", StringComparison.OrdinalIgnoreCase));
+            return Report(result, null, converted == 0
+                ? "No changes; nothing was converted."
+                : $"Converted {converted} file(s) to .achj and updated {result.ChangedItems.Count - converted} sequence file(s).");
         }
 
         public async Task<int> EditAsync(string file, string? opsFile, IReadOnlyList<string> inlineOps, string? project)
