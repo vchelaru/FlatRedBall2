@@ -314,7 +314,6 @@ public static class SequenceOps
         int? OptInt(string field) => v.TryGetValue(field, out var t) ? int.Parse(t, CultureInfo.InvariantCulture) : null;
         double Num(string field, double fallback = 0) => v.TryGetValue(field, out var t) ? double.Parse(t, CultureInfo.InvariantCulture) : fallback;
         bool Flag(string field) => v[field] == "true";
-        string From() => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(session.Path) ?? string.Empty, v["from"]));
 
         switch (op.Spec.Name)
         {
@@ -323,9 +322,9 @@ public static class SequenceOps
             case "delete-sequence": return SequenceEdit.DeleteSequence(doc, undo, v["sequence"]);
             case "reorder-sequence": return SequenceEdit.ReorderSequence(doc, undo, v["sequence"], OptInt("index")!.Value);
             case "sort-sequences": return SequenceEdit.SortSequences(doc, undo);
-            case "import-sequence": return SequenceEdit.ImportSequences(doc, undo, From(), v["sequence"], Opt("name"));
-            case "import-track": return SequenceEdit.ImportTracks(doc, undo, From(), v["track"], v["to"], Opt("name"), OptInt("index"));
-            case "import-block": return SequenceEdit.ImportBlocks(doc, undo, From(), v["block"], v["to"], v.ContainsKey("start") ? Num("start") : null);
+            case "import-sequence": return SequenceEdit.ImportSequences(doc, undo, v["from"], v["sequence"], Opt("name"));
+            case "import-track": return SequenceEdit.ImportTracks(doc, undo, v["from"], v["track"], v["to"], Opt("name"), OptInt("index"));
+            case "import-block": return SequenceEdit.ImportBlocks(doc, undo, v["from"], v["block"], v["to"], v.ContainsKey("start") ? Num("start") : null);
             case "reorder-source": return SequenceEdit.ReorderSource(doc, undo, v["source"], OptInt("index")!.Value);
             case "set-sequence-loop": return SequenceEdit.SetSequenceLoop(doc, undo, target, Flag("value"));
             case "duplicate-sequence": return SequenceEdit.DuplicateSequence(doc, undo, v["sequence"], Opt("name"));

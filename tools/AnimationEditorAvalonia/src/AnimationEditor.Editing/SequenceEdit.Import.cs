@@ -8,7 +8,7 @@ namespace AnimationEditor.Editing;
 
 /// <summary>
 /// Copies from another .seqj through the editor's own copy and paste, so the sources a copy needs join the library with paths
-/// from this file's folder. The other file is only read. A copy that plays a sequence plays the one of that name in this file.
+/// from this file's folder. The other file, named relative to this one or absolute, is only read. A copy that plays a sequence plays the one of that name in this file.
 /// </summary>
 public static partial class SequenceEdit
 {
@@ -39,7 +39,8 @@ public static partial class SequenceEdit
             if (CheckNewName(newName, used, "sequence") is { } bad) return bad;
             copies[0].Name = newName;
         }
-        var taken = copies.Select(s => s.Name).Intersect(used).ToList();
+        // A paste trims names and numbers a taken one.
+        var taken = copies.Select(s => s.Name.Trim()).Intersect(used).ToList();
         if (taken.Count > 0)
             return Fail(EditErrorCode.DuplicateName,
                 $"The file already has sequences named {Quoted(taken)}; rename them, or import one sequence at a time with name=<new name>.");
@@ -85,7 +86,7 @@ public static partial class SequenceEdit
             if (CheckNewName(newName, used, "track") is { } bad) return bad;
             content.Tracks[0].Name = newName;
         }
-        var taken = content.Tracks.Select(t => t.Name).Intersect(used).ToList();
+        var taken = content.Tracks.Select(t => t.Name.Trim()).Intersect(used).ToList();
         if (taken.Count > 0)
             return Fail(EditErrorCode.DuplicateName,
                 $"'{owner.Name}' already has tracks named {Quoted(taken)}; rename them, or import one track at a time with name=<new name>.");
@@ -137,6 +138,7 @@ public static partial class SequenceEdit
     private static EditResult? ReadImportSource(SequenceDocument doc, string sourcePath, string insideOneFile, out SequenceDocument from)
     {
         from = null!;
+        sourcePath = Path.GetFullPath(Path.Combine(doc.Path.GetDirectoryContainingThis().FullPath, sourcePath));
         if (!SequenceFileReader.IsSequenceFile(sourcePath)) return Fail(EditErrorCode.UnsupportedFile, $"from must be a .seqj file: {sourcePath}");
         if (!File.Exists(sourcePath)) return Fail(EditErrorCode.NotFound, $"File not found: {sourcePath}");
         if (new FilePath(sourcePath) == doc.Path)
@@ -161,7 +163,7 @@ public static partial class SequenceEdit
         return missing.Count == 0
             ? null
             : Fail(EditErrorCode.NotFound,
-                $"The copy plays {Quoted(missing)}, which this file does not have. Import {(missing.Count == 1 ? "it" : "them")} first: import-sequence \"{missing[0]}\" from=\"{Path.GetFileName(sourcePath)}\".");
+                $"The copy plays {Quoted(missing)}, which this file does not have. Import {(missing.Count == 1 ? "it" : "them")} first: import-sequence \"{missing[0]}\" from=\"{sourcePath}\".");
     }
 
     /// <summary>The result of an import, saying which sources it listed and which played sequences are not the ones it was copied with.</summary>

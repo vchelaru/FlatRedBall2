@@ -59,8 +59,9 @@ public static class CliApp
             return 0;
         }
 
-        if (parsed.File is not { } file) return cli.Usage($"{command.Name} needs a file.");
+        if (parsed.File is not { Length: > 0 } file) return cli.Usage($"{command.Name} needs a file.");
         if (command.WrongKind(file, parsed.Values.Keys) is { } wrongKind) return cli.Usage(wrongKind);
+        if (parsed.Value("--project") == "") return cli.Usage(CliCommands.FindOption("--project")!.Needs!);
         if (parsed.Value("--project") is { } project && !Directory.Exists(project))
             return cli.Usage($"--project needs an existing folder; there is none at {Path.GetFullPath(project)}.");
 
@@ -88,7 +89,7 @@ public static class CliApp
                     ? cli.ConvertProject(file, root, parsed.Has("--recycle") ? recycle ?? RecycleUnattended : null)
                     : cli.Convert(file, parsed.Value("--to")!);
             case "copy" or "move":
-                return parsed.Value("--to") is { } to ? cli.CopySequenceFile(file, to, move: command.Name == "move") : cli.Usage($"{command.Name} needs --to <folder or new .seqj>.");
+                return parsed.Value("--to") is { Length: > 0 } to ? cli.CopySequenceFile(file, to, move: command.Name == "move") : cli.Usage($"{command.Name} needs --to <folder or new .seqj>.");
             case "render": return cli.Render(file, parsed.Values);
             case "at": return cli.At(file, parsed.Values);
             default: throw new InvalidOperationException($"'{command.Name}' is in CliCommands but has no handler.");

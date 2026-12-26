@@ -90,7 +90,7 @@ public class SequenceImportTests : IDisposable
 
         var run = Apply("import-sequence Combo from=sub/other.seqj");
 
-        run.Result.Errors.Single().ShouldContain("import-sequence \"Attack\" from=");
+        run.Result.Errors.Single().ShouldEndWith("""Import it first: import-sequence "Attack" from="sub/other.seqj".""");
         _w.Bytes.ShouldBe(before);
     }
 
@@ -106,6 +106,10 @@ public class SequenceImportTests : IDisposable
     [InlineData("import-sequence Rest from=sub/other.seqj", "import one sequence at a time with name=")]
     [InlineData("import-sequence * from=sub/other.seqj name=X", "name is for a single sequence")]
     [InlineData("import-sequence Run from=sheet.seqj", "use duplicate-sequence")]
+    [InlineData("import-sequence Run from=sub/gone.seqj", "File not found")]
+    [InlineData("import-sequence Run from=sub/broken.seqj", "Could not open broken.seqj")]
+    [InlineData("import-sequence *R* from=sub/spaced.seqj", "import one sequence at a time with name=")]
+    [InlineData("import-track */* from=sub/spaced.seqj to=Run", "import one track at a time with name=")]
     [InlineData("import-sequence Run from=hero.achj", "from must be a .seqj file")]
     [InlineData("import-track Rest/Body from=sub/other.seqj to=Run", "import one track at a time with name=")]
     [InlineData("import-track */* from=sub/other.seqj to=Run", "import from one sequence at a time")]
@@ -113,6 +117,10 @@ public class SequenceImportTests : IDisposable
     [InlineData("import-block Combo/Hits/0 from=sub/other.seqj to=Run/Body", "add-block with sequence")]
     public void Import_Refused_SaysWhatToDoAndWritesNothing(string op, string message)
     {
+        File.WriteAllText(Path.Combine(_w.Dir, "sub", "broken.seqj"), "{ \"version\": 1,");
+        // Hand-written names with outer spaces, which a copy loses.
+        new SequenceListSave { Sequences = { new SequenceSave { Name = " Run ", Tracks = { new SequenceTrackSave { Name = " Body " } } } } }
+            .Save(Path.Combine(_w.Dir, "sub", "spaced.seqj"));
         var before = _w.Bytes;
 
         var run = Apply(op);

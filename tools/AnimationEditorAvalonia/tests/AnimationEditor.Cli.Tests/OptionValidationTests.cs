@@ -160,6 +160,24 @@ public class OptionValidationTests : IDisposable
         r.Err.ShouldContain(expected);
     }
 
+    // As a script passes for a variable that is not set.
+    [Theory]
+    [InlineData("copy needs --to", "copy", "spare.seqj", "--to", "")]
+    [InlineData("move needs --to", "move", "spare.seqj", "--to", "")]
+    [InlineData("--project needs a folder", "convert", "hero.achx", "--to", "achj", "--project", "")]
+    [InlineData("--project needs a folder", "edit", "hero.achx", "--op", "delete-chain Walk", "--project", "")]
+    [InlineData("convert needs a file", "convert", "", "--to", "achj", "--project", ".")]
+    public async Task EmptyPath_SaysWhatItNeeds(string expected, params string[] args)
+    {
+        WriteSequence();
+        if (args[1].Length > 0) args[1] = _w.PathOf(args[1]);
+
+        var r = await _w.RunAsync(args);
+
+        r.Code.ShouldBe(2, r.Out + r.Err);
+        r.Err.ShouldContain(expected);
+    }
+
     [Theory]
     [InlineData("describe", "hero.seqj", "--chain", "--chain applies to .achx/.achj files; a .seqj takes --sequence and --track.")]
     [InlineData("describe", "hero.achx", "--sequence", "--sequence and --track apply to .seqj files; an .achx/.achj takes --chain.")]

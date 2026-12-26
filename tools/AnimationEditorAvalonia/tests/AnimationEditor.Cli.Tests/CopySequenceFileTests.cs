@@ -51,6 +51,31 @@ public class CopySequenceFileTests : IDisposable
         _w.Bytes("a.seqj").ShouldBe(before);
     }
 
+    // Two sequences of one name can only be written by hand. A copy is still the same file elsewhere.
+    [Fact]
+    public async Task Copy_SequencesWithTheSameName_KeepTheirNames()
+    {
+        new SequenceListSave { Sequences = { new SequenceSave { Name = "Run" }, new SequenceSave { Name = "Run" } } }.Save(_w.PathOf("a.seqj"));
+
+        var r = await _w.RunAsync("copy", _w.PathOf("a.seqj"), "--to", _w.PathOf("levels"));
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        _w.Bytes("levels/a.seqj").ShouldBe(_w.Bytes("a.seqj"));
+    }
+
+    [Fact]
+    public async Task Copy_ToADriveTheSourcesAreNotOn_IsRefusedAndMakesNoFolder()
+    {
+        // Only Windows has drives; one that does not exist cannot be written to either way.
+        if (!OperatingSystem.IsWindows()) return;
+        var drive = Enumerable.Range('D', 23).Select(c => $"{(char)c}:\\").First(d => !Directory.Exists(d));
+
+        var r = await _w.RunAsync("copy", _w.PathOf("a.seqj"), "--to", drive + "new\\b.seqj");
+
+        r.Code.ShouldBe(1, r.Out + r.Err);
+        (r.Out + r.Err).ShouldContain("Pick a folder on the same drive");
+    }
+
     [Theory]
     [InlineData("a.seqj", "levels/taken.seqj", "already exists")]
     [InlineData("a.seqj", "a.seqj", "is already there. Give --to another folder or name")]
