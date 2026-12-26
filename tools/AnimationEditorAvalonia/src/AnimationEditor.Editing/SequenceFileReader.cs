@@ -63,17 +63,4 @@ internal sealed class SequenceSources(SequenceListSave save, string sequencePath
         var chain = list?.AnimationChains.FirstOrDefault(c => c.Name == reference.Chain);
         return ChainClock.CycleLength(chain, FrameLengthUnit.Of(list));
     }
-
-    /// <summary>
-    /// The longest frame of the block's chain when it is over the editor's own limit for a frame. Such a length, 9999 for example, was
-    /// written elsewhere and holds a pose until the game moves on, which a sequence would wait for. Null when there is none; the chain must be there.
-    /// </summary>
-    public (int Index, double Seconds)? HeldFrame(SequenceChainReferenceSave reference)
-    {
-        var list = Chains(reference.Source)!;
-        var unit = FrameLengthUnit.Of(list);
-        var frames = list.AnimationChains.First(c => c.Name == reference.Chain).Frames;
-        var longest = frames.MaxBy(f => f.FrameLength);
-        return longest is not null && longest.FrameLength > (float)unit.Maximum ? (frames.IndexOf(longest), unit.PlaybackSeconds(longest.FrameLength)) : null;
-    }
 }
