@@ -21,7 +21,7 @@ public static class InlineOps
         "Inline form (edit <file> --op \"<op-name> <primary> key=value ...\", repeatable, applied in order; edit <file> --ops - reads the ops file JSON from stdin): "
         + "the primary address is the op's first required field (its first field when none is required), written without its name (key=value also works). "
         + "Values: numbers (-3, 0.5; relative ones such as +2 where the field is marked relative), true/false, text (quote it when it has spaces: name=\"Walk Cycle\" or 'Walk Cycle'), "
-        + "and for points a JSON array (points=[[0,0],[8,0],[8,8]]). A text value is always taken literally. Each op shows its form below as 'inline:'.";
+        + "and for points a JSON array (points=[[0,0],[8,0],[8,8]]). A text value is always taken literally. Each op shows its form as 'inline:'.";
 
     /// <summary>The expected inline form of an op, e.g. <c>set-frame-offset &lt;frame&gt; [x=&lt;number&gt;] [y=&lt;number&gt;]</c>.</summary>
     public static string Form(OpSpec spec)

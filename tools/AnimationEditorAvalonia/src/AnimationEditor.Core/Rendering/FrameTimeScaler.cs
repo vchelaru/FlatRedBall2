@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.Rendering;
@@ -24,9 +25,9 @@ public static class FrameTimeScaler
         float currentTotal = frames.Sum(f => f.FrameLength);
         if (currentTotal == 0f) return;
 
-        float scale = targetTotalDuration / currentTotal;
+        double scale = (double)targetTotalDuration / currentTotal;
         foreach (var frame in frames)
-            frame.FrameLength *= scale;
+            frame.FrameLength = (float)ShortNumber.WithoutFloatNoise(frame.FrameLength * scale);
     }
 
     /// <summary>

@@ -176,7 +176,7 @@ internal static class SelectorExpander
 
     private static readonly HashSet<string> ShapeOps =
     [
-        "delete-shape", "duplicate-shape", "set-rect", "match-frame-size", "set-circle", "set-polygon", "set-shape-common",
+        "delete-shape", "duplicate-shape", "set-rect", "match-frame-size", "fit-rect-to-pixels", "set-circle", "set-polygon", "set-shape-common",
         "set-shape-keyframe", "set-shape-keyframe-curve",
     ];
 

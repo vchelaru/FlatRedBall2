@@ -12,8 +12,8 @@ internal sealed record CliOption(string Name, string? Needs = null, bool? ForSeq
     public override string ToString() => ForSequence switch { true => $"{Name} (.seqj only)", false => $"{Name} (not .seqj)", null => Name };
 }
 
-/// <summary>A command and every option it takes. Parsing and the error text both read this, so an option not listed here is refused.</summary>
-internal sealed record CliCommand(string Name, bool TakesFile, params CliOption[] Options)
+/// <summary>A command and every option it takes. <paramref name="TakesArgument"/> is whether it takes one argument besides its name: a file, or a topic for the schema and help. Parsing and the error text both read this, so an option not listed here is refused.</summary>
+internal sealed record CliCommand(string Name, bool TakesArgument, params CliOption[] Options)
 {
     public CliOption? Find(string option) => Options.FirstOrDefault(o => o.Name == option);
 
@@ -59,9 +59,10 @@ internal static class CliCommands
             Flag("--grid"), Flag("--shapes"), Flag("--sheet"),
             Flag("--gif"), Flag("--webp"), Json),
         new("at", true, Value("--time"), Sequence, Track, Chain, Pass, Flag("--shapes-only"), Json),
-        new("--schema", false, Json),
+        new("--schema", true, Json),
+        new("schema", true, Json),
         new("--version", false),
-        new("help", false),
+        new("help", true),
     ];
 
     private static readonly Dictionary<string, CliCommand> ByName = All.ToDictionary(c => c.Name);

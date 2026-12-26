@@ -43,6 +43,10 @@ internal static class NumberFields
                 result = Math.Round(result, MidpointRounding.AwayFromZero);
                 if (result is < int.MinValue or > int.MaxValue) return (op, TooLarge(field, text));
             }
+            else
+            {
+                result = ShortNumber.WithoutFloatNoise(result);
+            }
             values ??= new Dictionary<string, string>(op.Values);
             values[field.Name] = result.ToString(CultureInfo.InvariantCulture);
         }
