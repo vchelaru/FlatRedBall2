@@ -272,8 +272,10 @@ public static class ShapeEdit
         if (count <= 3)
             return Fail(EditErrorCode.InvalidValue, $"'{polygon.Name}' has {count} points and a polygon needs 3; move the point with set-polygon-point, or remove the polygon with delete-shape.");
 
+        // Deleting the first point of a closed outline deletes its repeat at the end too.
+        string[] deleted = index == 0 && PolygonVertices.IsClosed(polygon) ? ["Points[0].", $"Points[{polygon.Points.Count - 1}]."] : [$"Points[{index}]."];
         var bound = polygon.TokenReferences.Select(text => TokenBindings.TryParse(text, out var r) ? r : null)
-            .Where(r => r is { Property: { } p } && p.StartsWith($"Points[{index}].", StringComparison.Ordinal)).ToList();
+            .Where(r => r is { Property: { } p } && deleted.Any(d => p.StartsWith(d, StringComparison.Ordinal))).ToList();
         var result = EditPoints(owner.Chain!, owner.Frame!, polygon, () => commands.DeletePolygonVertex(polygon, index));
         return bound.Count == 0 ? result : result with
         {

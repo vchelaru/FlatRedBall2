@@ -87,6 +87,15 @@ public class PolygonPointTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task SetPolygon_ToAnOutlineThatCrossesItself_IsAWarning() =>
+        (await Warnings("hero.achj", [.. Add, $"set-polygon {Zone} points=[[0,0],[8,8],[8,0],[0,8]]"])).ShouldHaveSingleItem().ShouldContain("crosses itself");
+
+    [Fact]
+    public async Task SetPolygon_OnPointsThatAreNotAKeyframe_IsAWarning() =>
+        (await Warnings("hero.achj", [.. Add, $"duplicate-shape {Zone} to=Walk/1", "set-shape-keyframe Walk/1/polygon/Zone group=points value=false",
+            "set-polygon Walk/1/polygon/Zone points=[[0,0],[9,0],[9,9]]"])).ShouldHaveSingleItem().ShouldContain("set-shape-keyframe group=points value=true");
+
+    [Fact]
     public async Task PointsThatAreNotAKeyframe_AreAWarning() =>
         (await Warnings("hero.achj", [.. Add, $"duplicate-shape {Zone} to=Walk/1", "set-shape-keyframe Walk/1/polygon/Zone group=points value=false",
             "set-polygon-point Walk/1/polygon/Zone index=1 x=9"])).ShouldHaveSingleItem().ShouldContain("set-shape-keyframe group=points value=true");

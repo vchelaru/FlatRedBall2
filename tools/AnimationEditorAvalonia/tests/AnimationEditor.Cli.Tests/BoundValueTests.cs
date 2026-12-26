@@ -151,6 +151,22 @@ public class BoundValueTests : InlineBatchTests
         Zone.Points.Select(p => (p.X, p.Y)).ShouldBe([(1, 1), (7, 0), (8, 0), (0, 8), (1, 1)]);
     }
 
+    [Fact]
+    public async Task ABindingOnlyOnTheRepeatedClosingPoint_StaysWithTheFirstPoint_OrIsSaidToBeGone()
+    {
+        WriteZone(0, new() { X = 7 }, new() { X = 8 }, new() { Y = 8 }, new() { X = 3, Y = 9 }, new() { X = 7 });
+        WriteZone(Zone, "Points[4].X");
+        var before = Raw("bound.achj");
+
+        (await Warnings("bound.achj", "add-polygon-point Walk/0/polygon/Zone x=1 y=1 index=0")).ShouldBeEmpty();
+        Zone.TokenReferences.ShouldBe(["Points[1].X = {Boss:Points0X}"]);
+        Zone.Points[1].X.ShouldBe(7);
+
+        Write("bound.achj", before);
+        (await Warnings("bound.achj", "delete-polygon-point Walk/0/polygon/Zone index=0")).ShouldHaveSingleItem().ShouldContain("Points[4].X to {Boss:Points0X}");
+        Zone.TokenReferences.ShouldBeEmpty();
+    }
+
     private PolygonSave Zone => Frames("bound.achj", "Walk")[0].ShapesSave!.PolygonSaves.Single();
 
     private void WriteZone(int bound, params Vector2Save[] points)

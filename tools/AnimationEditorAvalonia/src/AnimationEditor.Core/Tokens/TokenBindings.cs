@@ -102,7 +102,7 @@ public static class TokenBindings
     /// <summary>
     /// The polygon's references once a point is inserted at, or removed from, <paramref name="index"/>: a binding stays with its
     /// point, and one of a removed point is dropped. A closed outline's repeated last point belongs to the first one, so an edit
-    /// at index 0, which gives it another position, drops its bindings.
+    /// at index 0, which gives it another position, leaves its bindings to the point that was first.
     /// </summary>
     public static List<string> AfterPointEdit(PolygonSave polygon, int index, bool inserted)
     {
@@ -112,8 +112,8 @@ public static class TokenBindings
         {
             if (!TryParse(text, out var r) || !TokenProperties.TryPoint(r.Property!, out int point, out bool isX) || point < index)
                 result.Add(text);
-            else if (point != closing && (inserted || point != index))
-                result.Add(new TokenReference($"Points[{(inserted ? point + 1 : point - 1)}].{(isX ? "X" : "Y")}", r.Alias, r.Path).ToString());
+            else if (point == closing ? inserted && Find(polygon, $"Points[0].{(isX ? "X" : "Y")}") is null : inserted || point != index)
+                result.Add(new TokenReference($"Points[{(point == closing ? 1 : inserted ? point + 1 : point - 1)}].{(isX ? "X" : "Y")}", r.Alias, r.Path).ToString());
         }
         return result;
     }
