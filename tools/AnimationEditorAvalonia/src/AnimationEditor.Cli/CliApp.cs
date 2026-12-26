@@ -18,6 +18,7 @@ public static class CliApp
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
           edit <file> --ops <ops.json> [--json]  apply an ordered operations file; writes nothing unless all succeed
           edit <file> --op "<op> <address> key=value ..." [--op ...] [--json]   same, inline (see --schema); --ops - reads the file from stdin
+              --project <folder>  after a chain is renamed or deleted, look for the sequences it breaks in the whole project, not only beside the file
           render <file> --out <dir> [options]    write PNGs of a sequence (--sequence <name> --at 0,2.2 [--pass <n>]) or a chain (--chain <name|glob> --frame 0,2-4|* | --at 0.3)
               --frame is zero-based; default 0, or every frame with --sheet (one image with a tile per frame or time)
               --scale <1-16>  --background transparent|black|white|gray|#RRGGBB  --bounds auto|x,y,w,h  --grid  --shapes  --sheet  [--json]
@@ -53,6 +54,8 @@ public static class CliApp
 
         if (parsed.File is not { } file) return cli.Usage($"{command.Name} needs a file.");
         if (command.WrongKind(file, parsed.Values.Keys) is { } wrongKind) return cli.Usage(wrongKind);
+        if (parsed.Value("--project") is { } project && !Directory.Exists(project))
+            return cli.Usage($"--project needs an existing folder; there is none at {Path.GetFullPath(project)}.");
 
         switch (command.Name)
         {
@@ -63,7 +66,9 @@ public static class CliApp
                 var opsFile = parsed.Value("--ops");
                 if (opsFile is null && parsed.InlineOps.Count == 0) return cli.Usage("edit needs --ops <ops.json|-> or --op \"<op> <address> key=value ...\".");
                 if (opsFile is not null && parsed.InlineOps.Count > 0) return cli.Usage("edit takes --ops or --op, not both.");
-                return await cli.EditAsync(file, opsFile, parsed.InlineOps);
+                if (parsed.Has("--project") && Path.GetExtension(file).Equals(".tsx", StringComparison.OrdinalIgnoreCase))
+                    return cli.Usage("--project finds the sequences that play a file, and none can play a .tsx, so leave it out.");
+                return await cli.EditAsync(file, opsFile, parsed.InlineOps, parsed.Value("--project"));
             case "convert":
                 if (parsed.Value("--to") is not ("achj" or "achx")) return cli.Usage("convert needs --to achj or --to achx.");
                 return cli.Convert(file, parsed.Value("--to")!);
@@ -337,7 +342,7 @@ public static class CliApp
             return Report(result, null, $"Created {result.ChangedItems.FirstOrDefault()}");
         }
 
-        public async Task<int> EditAsync(string file, string? opsFile, IReadOnlyList<string> inlineOps)
+        public async Task<int> EditAsync(string file, string? opsFile, IReadOnlyList<string> inlineOps, string? project)
         {
             bool sequence = SequenceFileReader.IsSequenceFile(file);
             var specs = sequence ? SequenceOps.Specs : EditOps.Specs;
@@ -361,7 +366,7 @@ public static class CliApp
             if (open.Session is null) return Report(open.Result, null, null);
 
             using var pixels = new SkiaTexturePixels();
-            var run = await EditOps.ApplyAsync(open.Session, parsed.Ops, pixels);
+            var run = await EditOps.ApplyAsync(open.Session, parsed.Ops, pixels, project);
             var applied = run.Result.ChangedItems.Count == 0
                 ? $"No changes; {Path.GetFileName(file)} left as it was."
                 : $"Applied {parsed.Ops.Count} op(s) and saved {Path.GetFileName(file)}.";
@@ -392,6 +397,7 @@ public static class CliApp
             {
                 foreach (var error in result.Errors) stdout.WriteLine($"error: {error}");
                 foreach (var warning in result.Warnings) stdout.WriteLine($"warning: {warning}");
+                foreach (var note in result.Notes) stdout.WriteLine($"note: {note}");
                 if (result.Success && successText is not null) stdout.WriteLine(successText);
             }
             return result.Success ? 0 : 1;

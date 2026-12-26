@@ -16,7 +16,7 @@ public class OptionValidationTests : IDisposable
         ["check"] = ["--json"],
         ["new"] = ["--json"],
         ["convert"] = ["--to", "--json"],
-        ["edit"] = ["--ops", "--op", "--json"],
+        ["edit"] = ["--ops", "--op", "--project", "--json"],
         ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--json"],
         ["at"] = ["--time", "--sequence", "--track", "--chain", "--pass", "--shapes-only", "--json"],
         ["--schema"] = ["--json"],

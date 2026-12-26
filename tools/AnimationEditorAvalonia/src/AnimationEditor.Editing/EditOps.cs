@@ -510,12 +510,14 @@ public static class EditOps
     /// already copied is put back as it was. An empty or no-change batch writes nothing either, so the file stays byte-identical.
     /// </summary>
     /// <param name="pixels">Reads the textures' pixels; without it fit-rect-to-pixels fails.</param>
-    public static async Task<EditRunResult> ApplyAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null)
+    /// <param name="projectFolder">Where to look for the sequences a renamed or deleted chain breaks; without it, only beside the file.</param>
+    public static async Task<EditRunResult> ApplyAsync(
+        EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null, string? projectFolder = null)
     {
         EditRunResult run;
         try
         {
-            run = await ApplyAllAsync(session, ops, pixels);
+            run = await ApplyAllAsync(session, ops, pixels, projectFolder);
         }
         catch
         {
@@ -526,7 +528,8 @@ public static class EditOps
         return notRestored.Count == 0 ? run : run with { Result = run.Result with { Warnings = [.. run.Result.Warnings, .. notRestored] } };
     }
 
-    private static async Task<EditRunResult> ApplyAllAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels)
+    private static async Task<EditRunResult> ApplyAllAsync(
+        EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels, string? projectFolder)
     {
         var before = CheckReport.Run(session.Document, session.Path);
         var changed = new List<string>();
@@ -535,7 +538,8 @@ public static class EditOps
             warnings.Add($"The file already had {before.Errors.Count()} check error(s) before the edit.");
 
         var tsxBefore = session.IsNativeTsx ? TsxOpPolicy.Take(session) : null;
-        var chainsBefore = BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
+        // No sequence can play a .tsx.
+        var chainsBefore = session.IsNativeTsx ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
 
         foreach (var op in ops)
         {
@@ -598,9 +602,13 @@ public static class EditOps
 
         // A .tsx save leaves out what a tileset cannot hold (a chain with no frames), so the document says nothing about the saved file.
         if (!session.IsNativeTsx) warnings.AddRange(CheckReport.RaisedWarnings(before, after));
+        IReadOnlyList<string> notes = [];
         if (chainsBefore is not null)
-            warnings.AddRange(BrokenSequenceBlocks.Warnings(session.Document, session.Path, chainsBefore));
-        return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()), []);
+        {
+            (var broken, notes) = BrokenSequenceBlocks.Find(session.Document, session.Path, chainsBefore, projectFolder);
+            warnings.AddRange(broken);
+        }
+        return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()) { Notes = notes }, []);
     }
 
     /// <summary>The run's result when an op failed: each error prefixed with the op and <paramref name="where"/>.</summary>

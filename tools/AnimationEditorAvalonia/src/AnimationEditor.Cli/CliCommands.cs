@@ -44,6 +44,9 @@ internal static class CliCommands
     private static readonly CliOption Track = Value("--track", true, SequenceAndTrackAreNotForChains);
     private static readonly CliOption Pass = Value("--pass", true, "--pass is for .seqj sequences.");
 
+    private static readonly CliOption Project = new("--project", "--project needs a folder.", false,
+        "--project finds the sequences that play an .achx/.achj; editing a .seqj breaks no other file, so leave it out.");
+
     private static readonly CliCommand[] All =
     [
         new("describe", true, Chain, Sequence, Track, Flag("--summary"), Json),
@@ -51,7 +54,7 @@ internal static class CliCommands
         new("new", true, Json),
         new("convert", true, new CliOption("--to", "--to needs achj or achx."), Json),
         new("edit", true, new CliOption("--ops", "--ops needs a file."),
-            new CliOption("--op", "--op needs an operation, e.g. --op \"set-frame-offset Walk/0 x=4\"."), Json),
+            new CliOption("--op", "--op needs an operation, e.g. --op \"set-frame-offset Walk/0 x=4\"."), Project, Json),
         new("render", true, Value("--out"),
             Value("--sequence", true, "--sequence is for .seqj; use --chain with an .achx/.achj."),
             Value("--chain", false, "--chain is for .achx/.achj; use --sequence with a .seqj."),
