@@ -207,7 +207,7 @@ public class TokenValueTests : InlineBatchTests
         File.SetAttributes(PathOf("hero.achx"), FileAttributes.ReadOnly);
         try
         {
-            (await Fails(Tokens, "IoFailed", "set-token Eye.Spread value=30")).ShouldContain("hero.achx");
+            (await Fails(Tokens, "IoFailed", "set-token Eye.Spread value=30")).ShouldContain("hero.achx cannot be updated: The file is read-only.");
         }
         finally { File.SetAttributes(PathOf("hero.achx"), FileAttributes.Normal); }
         Raw("hero.achj").ShouldBe(achj);

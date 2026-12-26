@@ -66,6 +66,24 @@ To play the animation in a game, see [Animations in MonoGame](api/loading-and-dr
 
 An edit that fails leaves the file unchanged and says what to correct.
 
+## Change Design Tokens
+
+A design token is a named number that many frames and shapes can share. Tokens are stored in a `.tokens.json` file. To change one everywhere, edit the token file and give your project's folder:
+
+```bash
+aecli edit Boss.tokens.json --op "set-token Eye.Spread value=26" --project .
+```
+
+The new number is written to the token file and to every `.achx` and `.achj` file that uses it. If one of them can't be written, nothing changes.
+
+A game uses the numbers stored in the animation files. After changing a token file in another program, update the animation files in a folder:
+
+```bash
+aecli refresh-tokens .
+```
+
+`aecli check` warns about files that need this. To start a token file, use `aecli new Boss.tokens.json`, then add tokens with `add-token`.
+
 ## Edit Animations Used by Sequences
 
 A `.seqj` file plays animations by name, so renaming or deleting an animation can leave a sequence with nothing to play. To find those sequences, give `edit` your project's folder with `--project`:
