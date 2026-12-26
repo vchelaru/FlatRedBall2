@@ -110,6 +110,7 @@ public static class StructureEdit
 
         if (AdaptImported(projectManager, source, sourcePath, chains) is { } unconvertible) return unconvertible;
         var tokenFiles = TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), chains);
+        if (CheckTokenAliases(projectManager, source, sourceName, tokenFiles) is { } clash) return clash;
         commands.PasteChains(chains, document.AnimationChains.Count, tokenFiles);
         return Ok([.. chains.Select(c => c.Name)]) with { Warnings = MissingTokenFiles(source, sourceName, tokenFiles) };
     }
@@ -135,9 +136,22 @@ public static class StructureEdit
         var frames = picked.Frames.Select(f => f.Frame).ToList();
         if (AdaptImported(projectManager, source, sourcePath, [new AnimationChainSave { Frames = frames }]) is { } unconvertible) return unconvertible;
         var tokenFiles = TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), frames);
+        if (CheckTokenAliases(projectManager, source, Path.GetFileName(sourcePath), tokenFiles) is { } clash) return clash;
         commands.PasteFrames(to, frames, slot, tokenFiles);
         return Ok([.. Enumerable.Range(slot, frames.Count).Select(i => $"{to.Name}/{i}")])
             with { Warnings = MissingTokenFiles(source, Path.GetFileName(sourcePath), tokenFiles) };
+    }
+
+    // References to a missing file keep their alias, so a different file the receiving file lists under it would set the imported fields.
+    private static EditResult? CheckTokenAliases(
+        IProjectManager projectManager, AnimationChainListSave source, string sourceName, List<TokenFileSave> carried)
+    {
+        var target = new TokenDocument(projectManager.AnimationChainListSave!, projectManager.FileName);
+        var clash = carried.FirstOrDefault(f => !File.Exists(f.Path)
+            && target.Save.TokenFiles.Any(t => t.Alias == f.Alias && new FilePath(target.FullPathOf(t)) != new FilePath(f.Path)));
+        return clash is null ? null : Fail(EditErrorCode.Refused,
+            $"{sourceName}: token file '{source.TokenFiles.First(t => t.Alias == clash.Alias).Path}' was not found, and this file uses its alias '{clash.Alias}' for a different token file. "
+            + "Restore the missing file, or unbind the fields that use it before importing.");
     }
 
     // The paste leaves a token file that does not exist out of the receiving file's list, so nothing later reports it.

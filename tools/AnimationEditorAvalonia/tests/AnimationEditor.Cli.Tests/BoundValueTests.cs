@@ -102,10 +102,27 @@ public class BoundValueTests : InlineBatchTests
         o.ToString().ShouldContain("'Boss.tokens.json' was not found");
     }
 
-    private void WriteEmpty(string file, TimeMeasurementUnit unit) => Write(file, new AnimationChainListSave
+    [Theory]
+    [InlineData("import-chain * from=sub/bound.achj")]
+    [InlineData("import-frames Walk/0 from=sub/bound.achj to=Run")]
+    public async Task ImportWhoseMissingTokenFileSharesAnAlias_IsRefused(string op)
+    {
+        // The receiving file's own Boss is a different file, which would take over the imported references.
+        WriteEmpty("s.achj", TimeMeasurementUnit.Second, new TokenFileSave { Alias = "Boss", Path = "Boss.tokens.json" });
+        Directory.CreateDirectory(PathOf("sub"));
+        File.Copy(PathOf("sheet.png"), PathOf("sub/sheet.png"));
+        Write("sub/bound.achj", Raw("bound.achj"));
+
+        var message = await Fails("s.achj", "Refused", op);
+
+        message.ShouldContain("token file 'Boss.tokens.json' was not found");
+        message.ShouldContain("alias 'Boss'");
+    }
+
+    private void WriteEmpty(string file, TimeMeasurementUnit unit, params TokenFileSave[] tokenFiles) => Write(file, new AnimationChainListSave
     {
         CoordinateType = TextureCoordinateType.Pixel, TimeMeasurementUnit = unit,
-        AnimationChains = { new AnimationChainSave { Name = "Run" } },
+        AnimationChains = { new AnimationChainSave { Name = "Run" } }, TokenFiles = [.. tokenFiles],
     }.ToJsonString());
 
     [Fact]
