@@ -243,13 +243,13 @@ public static class SequenceOps
                 added.Select(_ => EditErrorCode.WouldBreakFile).ToList()),
                 added.Select(_ => (int?)null).ToList());
 
-        if (changed.Count == 0 || doc.Save.ToJsonString() == original)
+        if ((changed.Count == 0 || doc.Save.ToJsonString() == original) && session.OutPath is null)
             return new EditRunResult(new EditResult([], [], warnings), []);
 
         var save = session.Save();
         return save.Success
-            ? new EditRunResult(new EditResult(changed.Distinct().ToList(), [], [.. warnings, .. CheckReport.RaisedWarnings(before, after)]) { Notes = notes }, [])
-            : new EditRunResult(new EditResult([], save.Errors, warnings), save.Errors.Select(_ => (int?)null).ToList());
+            ? new EditRunResult(new EditResult(changed.Distinct().ToList(), [], [.. warnings, .. CheckReport.RaisedWarnings(before, after)]) { Notes = [.. notes, .. save.Notes] }, [])
+            : new EditRunResult(new EditResult([], save.Errors, warnings, save.ErrorCodes), save.Errors.Select(_ => (int?)null).ToList());
     }
 
     private static EditRunResult Failed(List<string> warnings, EditOp op, string error, EditErrorCode code) =>
