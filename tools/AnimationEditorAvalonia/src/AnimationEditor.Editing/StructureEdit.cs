@@ -234,6 +234,15 @@ public static class StructureEdit
         return Ok(chain.Name);
     }
 
+    /// <summary>Sorts the chains by name, in the order the editor's Sort Animations Alphabetically gives. The changed items are the chains that moved.</summary>
+    public static EditResult SortChains(IProjectManager projectManager, IAppCommands commands)
+    {
+        if (projectManager.AnimationChainListSave?.AnimationChains is not { } chains) return Fail(EditErrorCode.NotFound, "No animation file is loaded.");
+        var before = chains.ToList();
+        commands.SortAnimationsAlphabetically();
+        return Ok([.. chains.Where((c, i) => !ReferenceEquals(c, before[i])).Select(c => c.Name)]);
+    }
+
     /// <summary>
     /// Appends a frame showing <paramref name="absoluteTexture"/>, stored relative to the .achx. The file must
     /// exist and pass <paramref name="probe"/>. Without <paramref name="region"/> the frame shows the whole texture, whose

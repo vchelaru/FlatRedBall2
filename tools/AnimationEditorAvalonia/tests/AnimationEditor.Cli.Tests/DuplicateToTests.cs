@@ -162,7 +162,7 @@ public class DuplicateToTests : InlineBatchTests
 
     [Theory]
     [InlineData("Walk/0 to=Idel", "NotFound")]
-    [InlineData("Walk/0 to=Idl*", "NotFound")]
+    [InlineData("Walk/0 to=Idl*", "InvalidAddress")]
     [InlineData("Walk/0 to=Idle index=2", "IndexOutOfRange")]
     [InlineData("Walk/0 to=Idle index=-1", "IndexOutOfRange")]
     [InlineData("Walk/3 to=Idle", "IndexOutOfRange")]

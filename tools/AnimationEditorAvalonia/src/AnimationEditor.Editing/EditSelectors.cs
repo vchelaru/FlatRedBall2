@@ -164,7 +164,7 @@ internal static class SelectorExpander
 
     private static readonly HashSet<string> FrameOps =
     [
-        "set-frame-length", "set-frame-region", "set-frame-offset", "set-frame-color", "set-frame-flip", "set-frame-texture",
+        "set-frame-length", "set-frame-region", "set-frame-offset", "set-frame-scale", "set-frame-color", "set-frame-flip", "set-frame-texture",
         "delete-frame", "duplicate-frame", "add-frame-event", "set-frame-keyframe", "set-frame-keyframe-curve",
         "clear-frame-color", "add-shape", "fit-region-to-pixels",
     ];
@@ -176,7 +176,7 @@ internal static class SelectorExpander
 
     private static readonly HashSet<string> ShapeOps =
     [
-        "delete-shape", "duplicate-shape", "set-rect", "match-frame-size", "fit-rect-to-pixels", "set-circle", "set-polygon", "set-shape-common",
+        "delete-shape", "duplicate-shape", "rename-shape", "set-rect", "match-frame-size", "fit-rect-to-pixels", "set-circle", "set-polygon", "set-shape-common",
         "flip-polygon", "add-polygon-point", "set-polygon-point", "delete-polygon-point",
         "set-shape-keyframe", "set-shape-keyframe-curve",
     ];
@@ -217,7 +217,29 @@ internal static class SelectorExpander
                 return Build(op, "shape", EditSelectors.ExpandShapes(doc, op.Values["shape"]), t => t);
         }
 
-        return ([new ExpandedOp(op, null)], null, EditErrorCode.Unspecified);
+        return OneAddressProblem(doc, op) is { } problem
+            ? (null, problem, EditErrorCode.InvalidAddress)
+            : ([new ExpandedOp(op, null)], null, EditErrorCode.Unspecified);
+    }
+
+    /// <summary>Says that the op takes one exact address when it was given a selector; null when its addresses are fine.</summary>
+    private static string? OneAddressProblem(AnimationChainListSave doc, EditOp op)
+    {
+        // These read the address in another file, or as one block of frames.
+        bool addressIsSelector = op.Spec.Name is "import-chain" or "import-frames" or "duplicate-frame";
+        foreach (var (field, what) in new[] { ("chain", "chain name"), ("frame", "frame address"), ("shape", "shape address") })
+            if (!addressIsSelector && op.Values.TryGetValue(field, out var address) && IsSelector(address))
+                return $"{op.Spec.Name} takes one exact {what}, not a selector such as '{address}'; give one op for each.";
+        return op.Spec.Name is "import-frames" or "duplicate-frame" && op.Values.TryGetValue("to", out var to) && IsSelector(to)
+            ? $"The to of {op.Spec.Name} is one exact chain name, not a selector such as '{to}'; give one op for each."
+            : null;
+
+        bool IsSelector(string address)
+        {
+            var parts = address.Split('/');
+            return EditSelectors.IsGlob(parts[0]) && !doc.AnimationChains.Any(c => c.Name == parts[0])
+                || parts.Length > 1 && EditSelectors.IsIndexSelector(parts[1]);
+        }
     }
 
     /// <summary>The frames a frame address or frame selector names, in selector order.</summary>

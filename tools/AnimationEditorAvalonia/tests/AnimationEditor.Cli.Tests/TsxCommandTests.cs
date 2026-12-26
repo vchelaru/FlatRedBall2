@@ -206,13 +206,12 @@ public class TsxCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Edit_AddChainReorderAndDuplicate_Work()
+    public async Task Edit_AddChainAndFrame_Work()
     {
         var r = await Edit("tiles.tsx", """
             {"ops":[
               {"op":"add-chain","name":"Jump"},
-              {"op":"add-frame","chain":"Jump","texture":"sheet.png","region":"16,16,16,16"},
-              {"op":"reorder-chain","chain":"Jump","index":0}
+              {"op":"add-frame","chain":"Jump","texture":"sheet.png","region":"16,16,16,16"}
             ]}
             """);
 

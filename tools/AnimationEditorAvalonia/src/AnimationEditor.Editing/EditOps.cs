@@ -63,7 +63,7 @@ public static class EditOps
         + "Shape addresses take the same frame selector, and the shape name may be * or a glob (Walk/*/rect/Hitbox). "
         + "Event addresses take the same frame selector, and the event index takes the same forms as a frame index (*/*/event/*, Walk/0/event/1-2). "
         + "Chain ops delete-chain, set-chain-loop, set-chain-pingpong, set-chain-reverse, set-chain-locked, set-chain-length, invert-frame-order, flip-chain and justify-offsets-bottom take a glob (Walk*, *). "
-        + "Selectors work on every op that addresses a frame, event or shape except reorder-frame, reorder-shape, rename-shape and the add-/duplicate-/reorder-/rename-chain ops; those take one exact address. "
+        + "Selectors work on every op that addresses a frame, event or shape except reorder-frame and reorder-shape; those, and the chain ops not listed here, take one exact address. "
         + "A selector expands when its op starts, in chain order then in the order written; delete-frame, duplicate-frame and delete-frame-event run from the highest index down so every index means the state before the op. "
         + "A selector that matches nothing is an error (NoMatch), as is any index past a chain's end. Any failing target fails the whole batch and nothing is written. "
         + "Shape and event selectors skip frames that lack the shape or event. A chain whose name really contains * or ? cannot be addressed by glob.";
@@ -90,9 +90,9 @@ public static class EditOps
             new("chain", "string", true, "Chain name."),
             new("to", "string", true, "New chain name."),
         ]),
-        new("rename-shape", "Renames a rect, circle or polygon. The new name must be unique in its frame and cannot contain '/'.",
+        new("rename-shape", "Renames a rect, circle or polygon, in one frame or with a selector in many. The new name must be unique in each frame and cannot contain '/'.",
         [
-            new("shape", "string", true, "Shape address: Chain/frameIndex/rect|circle|polygon/name."),
+            new("shape", "string", true, "Shape address or selector: Chain/frameIndex/rect|circle|polygon/name, such as */*/rect/Hurt."),
             new("to", "string", true, "New shape name."),
         ]),
         new("set-frame-texture", "Points one frame at a texture file. The file must exist and be a PNG, JPEG, GIF or BMP image.",
@@ -133,6 +133,7 @@ public static class EditOps
             new("chain", "string", true, "Chain name."),
             new("index", "integer", true, "Final zero-based position, 0 to chain count - 1."),
         ]),
+        new("sort-chains", "Sorts the file's chains by name, as the editor's Sort Animations Alphabetically does. Digits are compared as text, so Walk10 comes before Walk2.", []),
         new("add-frame", "Appends a frame to a chain. The texture must exist and be a PNG, JPEG, GIF or BMP image. Shows the whole texture unless region is given.",
         [
             new("chain", "string", true, "Chain name."),
@@ -780,6 +781,8 @@ public static class EditOps
             case "reorder-chain":
                 return Task.FromResult(WithChain(doc, op, c =>
                     StructureEdit.ReorderChain(session.ProjectManager, session.Commands, c, int.Parse(op.Values["index"], CultureInfo.InvariantCulture))));
+            case "sort-chains":
+                return Task.FromResult(StructureEdit.SortChains(session.ProjectManager, session.Commands));
             case "add-frame":
                 return Task.FromResult(AddFrame(session, op));
             case "add-frames-grid":
