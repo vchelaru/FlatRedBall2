@@ -43,6 +43,9 @@ internal static class TsxOpPolicy
                 _ => $"{TsxEdit.Stores}, so {name} cannot be kept in a .tsx (the editor disables it for tilesets too).",
             });
 
+        if (name == "duplicate-chain" && op.Values.ContainsKey("flip"))
+            return Fail(EditErrorCode.NotSupportedInTsx, $"{TsxEdit.Stores}, so a copy in a .tsx cannot be flipped; leave out flip.");
+
         if (name is "add-frame" or "add-frames-grid")
         {
             if (name == "add-frame" && !op.Values.ContainsKey("region"))

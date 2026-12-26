@@ -44,21 +44,31 @@ public static class StructureEdit
 
     /// <summary>
     /// Inserts a copy of <paramref name="source"/> after it. <paramref name="newName"/> null picks the editor's
-    /// numbered name (Walk becomes Walk2); a given name must be non-empty and unused.
+    /// numbered name (Walk becomes Walk2); a given name must be non-empty and unused. A <paramref name="flip"/> flips the copy's
+    /// frames, offsets and shapes, and then null picks the name with its direction word swapped (WalkRight becomes WalkLeft), failing
+    /// when there is not exactly one such word or the name is taken, where the editor would number it.
     /// </summary>
     public static EditResult DuplicateChain(
-        IProjectManager projectManager, IAppCommands commands, AnimationChainSave source, string? newName)
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave source, string? newName, ChainFlip flip = ChainFlip.None)
     {
         if (!Contains(projectManager, source)) return Fail(EditErrorCode.NotFound, $"Chain '{source.Name}' is not in the file.");
 
-        if (newName is not null)
+        if (newName is null && flip != ChainFlip.None)
+        {
+            newName = ChainFlipNaming.ClearName(source.Name, flip, source.Frames);
+            if (newName is null)
+                return Fail(EditErrorCode.InvalidValue, $"'{source.Name}' has no single direction (Left, Right, Up, Down) for this flip to swap; name the copy with name=<new name>.");
+            if (projectManager.AnimationChainListSave!.AnimationChains.Any(c => c.Name == newName))
+                return Fail(EditErrorCode.DuplicateName, $"The flipped copy of '{source.Name}' would be '{newName}', which already exists; name the copy with name=<new name>.");
+        }
+        else if (newName is not null)
         {
             newName = newName.Trim();
             var check = CheckNewChainName(projectManager, newName);
             if (check is not null) return check;
         }
 
-        var copy = commands.DuplicateChain(source, ChainFlip.None, newName);
+        var copy = commands.DuplicateChain(source, flip, newName);
         return copy is null ? Fail(EditErrorCode.Refused, $"Could not duplicate chain '{source.Name}'.") : Ok(copy.Name);
     }
 
@@ -381,6 +391,21 @@ public static class StructureEdit
         if (chain.Frames.Count < 2) return Ok();
 
         commands.InvertFrameOrder(chain);
+        return Ok(chain.Name);
+    }
+
+    /// <summary>
+    /// Toggles a flip on every frame, whatever each frame's own flips are, and mirrors the offsets and shapes with it. A chain with
+    /// no frames is unchanged.
+    /// </summary>
+    public static EditResult FlipChain(IAppCommands commands, AnimationChainSave chain, ChainFlip flip)
+    {
+        if (chain.IsLocked) return LockedFail(chain);
+        if (chain.Frames.Count == 0) return Ok();
+
+        if (flip.HasFlag(ChainFlip.Horizontal)) commands.FlipChainHorizontally(chain);
+        if (flip.HasFlag(ChainFlip.Vertical)) commands.FlipChainVertically(chain);
+        if (flip.HasFlag(ChainFlip.Diagonal)) commands.FlipChainDiagonally(chain);
         return Ok(chain.Name);
     }
 

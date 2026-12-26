@@ -160,7 +160,7 @@ internal sealed record ExpandedOp(EditOp Op, string? Target);
 internal static class SelectorExpander
 {
     private static readonly HashSet<string> ChainOps = ["delete-chain", "set-chain-loop", "set-chain-pingpong", "set-chain-reverse", "set-chain-locked", "set-chain-owner-tile",
-        "set-chain-length", "invert-frame-order", "justify-offsets-bottom"];
+        "set-chain-length", "invert-frame-order", "flip-chain", "justify-offsets-bottom"];
 
     private static readonly HashSet<string> FrameOps =
     [

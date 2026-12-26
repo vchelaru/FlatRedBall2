@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Rendering;
@@ -47,6 +48,7 @@ public static class EditOps
     private static readonly IReadOnlyList<string> ChainLengthModeValues = ["proportional", "even"];
     private static readonly IReadOnlyList<string> FrameGroupValues = ["offset", "scale", "color"];
     private static readonly IReadOnlyList<string> ShapeGroupValues = ["offset", "size", "points"];
+    private static readonly IReadOnlyList<string> FlipValues = ["horizontal", "vertical", "diagonal"];
     private static readonly IReadOnlyList<string> CurveValues =
         ["snap", "linear", "ease-in", "ease-out", "ease-in-out", "anticipate", "overshoot", "bounce"];
     private const string EventAddressDescription = "Event address: Chain/frameIndex/event/eventIndex (zero-based).";
@@ -59,7 +61,7 @@ public static class EditOps
         + "or a list of numbers and ranges (Walk/0,3,7 or Walk/0,2-3,6), and the chain may be a glob with * and ? (Walk*/0-2). "
         + "Shape addresses take the same frame selector, and the shape name may be * or a glob (Walk/*/rect/Hitbox). "
         + "Event addresses take the same frame selector, and the event index takes the same forms as a frame index (*/*/event/*, Walk/0/event/1-2). "
-        + "Chain ops delete-chain, set-chain-loop, set-chain-pingpong, set-chain-reverse, set-chain-locked, set-chain-length, invert-frame-order and justify-offsets-bottom take a glob (Walk*, *). "
+        + "Chain ops delete-chain, set-chain-loop, set-chain-pingpong, set-chain-reverse, set-chain-locked, set-chain-length, invert-frame-order, flip-chain and justify-offsets-bottom take a glob (Walk*, *). "
         + "Selectors work on every op that addresses a frame, event or shape except reorder-frame, reorder-shape, rename-shape and the add-/duplicate-/reorder-/rename-chain ops; those take one exact address. "
         + "A selector expands when its op starts, in chain order then in the order written; delete-frame, duplicate-frame and delete-frame-event run from the highest index down so every index means the state before the op. "
         + "A selector that matches nothing is an error (NoMatch), as is any index past a chain's end. Any failing target fails the whole batch and nothing is written. "
@@ -106,10 +108,11 @@ public static class EditOps
         [
             new("chain", "string", true, "Chain name, or a glob (Walk*) to delete every match."),
         ]),
-        new("duplicate-chain", "Inserts a copy of a chain right after it, frames and shapes included.",
+        new("duplicate-chain", "Inserts a copy of a chain right after it, frames and shapes included. With flip the copy is mirrored as flip-chain does, for the other facing of a walk.",
         [
             new("chain", "string", true, "Chain name."),
-            new("name", "string", false, "Name of the copy, unique in the file. Default: the source name with a number added (Walk becomes Walk2)."),
+            new("name", "string", false, "Name of the copy, unique in the file. Default: the source name with a number added (Walk becomes Walk2). With flip the default is the source name with its direction swapped (WalkRight becomes WalkLeft); it must be given when the name does not have exactly one of Left, Right, Up and Down that the flip swaps, or the swapped name is taken."),
+            new("flip", "string", false, "Flips the copy: horizontal, vertical or diagonal.", FlipValues),
         ]),
         new("import-chain", "Appends copies of chains of another .achx/.achj, at the end, in the source file's order, with everything the chain stores (flags, lock, frames, shapes, events). Textures are referenced where they are and lengths converted to this file's unit; the source file is only read. A name this file already has fails the batch listing every clash, and nothing is written. A check error the chain has in its source (a missing texture, two shapes of one name) fails the batch like any new check error: fix the source first, or set the texture later in the batch. Not for a .tsx.",
         [
@@ -194,6 +197,11 @@ public static class EditOps
         new("invert-frame-order", "Reverses the order of a chain's frames (set-chain-reverse keeps the order and plays it backward). Fails on a locked chain.",
         [
             new("chain", "string", true, "Chain name, or a glob (Walk*)."),
+        ]),
+        new("flip-chain", "Flips a whole chain: toggles the flip of every frame, whatever each one's own flips are, and mirrors the frames' offsets and shapes with it. Running it again undoes it. set-frame-flip sets the flags to given values instead. Fails on a locked chain.",
+        [
+            new("chain", "string", true, "Chain name, or a glob (Walk*)."),
+            new("axis", "string", true, "horizontal swaps left and right, vertical swaps top and bottom, diagonal swaps X and Y.", FlipValues),
         ]),
         new("justify-offsets-bottom", "Sets every frame's relative Y to half its displayed height (its region width under a diagonal flip), so each frame's bottom edge is at y = 0; X is left as it is, and so are the frames' shapes. Fails on a locked chain, or when a frame's region size is unknown (whole texture, size not readable).",
         [
@@ -727,7 +735,7 @@ public static class EditOps
                 return Task.FromResult(WithChain(doc, op, c => StructureEdit.DeleteChain(session.ProjectManager, session.Commands, c)));
             case "duplicate-chain":
                 return Task.FromResult(WithChain(doc, op, c =>
-                    StructureEdit.DuplicateChain(session.ProjectManager, session.Commands, c, op.Values.GetValueOrDefault("name"))));
+                    StructureEdit.DuplicateChain(session.ProjectManager, session.Commands, c, op.Values.GetValueOrDefault("name"), Axis(op, "flip"))));
             case "import-chain":
                 return Task.FromResult(StructureEdit.ImportChains(
                     session.ProjectManager, session.Commands,
@@ -767,6 +775,8 @@ public static class EditOps
                     session.ProjectManager, session.Commands, c, Number(op, "length")!.Value, op.Values.GetValueOrDefault("mode") == "even")));
             case "invert-frame-order":
                 return Task.FromResult(WithChain(doc, op, c => StructureEdit.InvertFrameOrder(session.Commands, c)));
+            case "flip-chain":
+                return Task.FromResult(WithChain(doc, op, c => StructureEdit.FlipChain(session.Commands, c, Axis(op, "axis"))));
             case "justify-offsets-bottom":
                 return Task.FromResult(WithChain(doc, op, c => PropertyEdit.JustifyOffsetsBottom(session.Commands, c)));
             case "set-frame-length":
@@ -1014,6 +1024,14 @@ public static class EditOps
         var n = parts.Select(p => int.Parse(p.Trim(), CultureInfo.InvariantCulture)).ToArray();
         return (new FramePixelRegion(n[0], n[1], n[2], n[3]), null);
     }
+
+    private static ChainFlip Axis(EditOp op, string field) => op.Values.GetValueOrDefault(field) switch
+    {
+        "horizontal" => ChainFlip.Horizontal,
+        "vertical" => ChainFlip.Vertical,
+        "diagonal" => ChainFlip.Diagonal,
+        _ => ChainFlip.None,
+    };
 
     private static bool Flag(EditOp op, string field) => op.Values[field] == "true";
 
