@@ -80,7 +80,7 @@ public static class RenderPlanner
         foreach (var file in files)
         {
             if (SequenceFileReader.IsSequenceFile(file)) { usage = true; error = $"{Path.GetFileName(file)} is a sequence file; only .achx/.achj files can be drawn in columns."; return null; }
-            if ((error = CheckChainFile(file, "render")) is not null) return null;
+            if ((error = CheckChainFile(file, "render --columns")) is not null) return null;
             chainsOf.Add(AnimationFileReader.Read(file).Document!);
         }
 
@@ -193,13 +193,18 @@ public static class RenderPlanner
         return new RenderPlan(sequenceName, [FileName(sequenceName)], [], frames, frame => textureOf.GetValueOrDefault(frame), []);
     }
 
-    /// <summary>Why <paramref name="file"/> cannot be read as an .achx/.achj, or null when it can.</summary>
+    /// <summary>Why <paramref name="file"/> cannot be read as an .achx/.achj, or null when it can. One of another kind is told every kind <paramref name="command"/> takes.</summary>
     public static string? CheckChainFile(string file, string command)
     {
-        var read = AnimationFileReader.Read(file);
-        return read.Document is null || Path.GetExtension(file).ToLowerInvariant() == ".tsx"
-            ? read.Error ?? $"{command} supports .achx, .achj and .seqj files."
-            : null;
+        if (AchxFolderScanner.IsAchxPath(file)) return AnimationFileReader.Read(file).Error;
+        var (who, kinds) = command switch
+        {
+            "diff" => (command, ".achx, .achj, .seqj and .tokens.json"),
+            "render --before" => ("render --before", ".achx and .achj"),
+            "render --columns" => ("render with columns", ".achx and .achj"),
+            _ => (command, ".achx, .achj and .seqj"),
+        };
+        return $"{who} takes {kinds} files: {file}";
     }
 
     /// <summary>The named chain (or the file's only one) and its unit, or null with <paramref name="error"/>. The chain has at least one frame.</summary>

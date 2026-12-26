@@ -16,12 +16,12 @@ public static class CliApp
 {
     private const string Usage = """
         usage: aecli <command> [options]
-          describe <file> [--chain|--sequence|--track <glob>] [--summary] [--pixels] [--json]  chains, frames and shapes of an .achx/.achj; sequences, tracks and blocks of a .seqj
-              --pixels adds where each frame's visible pixels are drawn (offset units, Y up), with offset, scale and flips applied
+          describe <file> [--chain|--sequence|--track <glob>] [--summary] [--pixels] [--json]  chains, frames and shapes of an .achx/.achj; sequences, tracks and blocks of a .seqj; tokens of a .tokens.json and the animation files bound to it. What several frames share is one line (Walk/0-3/rect/Body)
+              --pixels adds where each frame's visible pixels are drawn (offset units, Y up), with offset, scale and flips applied; with --summary, the largest visible size per chain and of all, to choose one box size
           diff <old> <new> [--chain <name|glob>] [--renamed <old name>=<new name>,...] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files, or what differs between two .seqj or two .tokens.json; exit 0 either way
               two folders: every animation, sequence and token file in them, with added and removed ones and what is in a new or removed sequence or token file; exit 1 when one could not be compared
               --renamed Walk=Run  the chain Walk of <old> is Run in <new>; without it a rename is told from the frames
-          check <file> [--json]                  validate; exit 1 on errors
+          check <file> [--json]                  validate an animation, sequence or token file; exit 1 on errors
           new <file> [--json]                    create an empty .achx/.achj/.seqj/.tokens.json
           refresh-tokens <file|folder> [--json]  write the current design token values into an .achx/.achj, or into every one of a folder; check says which are out of date
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
@@ -278,9 +278,18 @@ public static class CliApp
                     : SequenceDescriber.ToText(seq.Document, file, filter));
                 return 0;
             }
+            if (TokenFileFinder.IsTokenFile(file))
+            {
+                if (values.Keys.FirstOrDefault(option => option != "--json") is { } unfit) return Usage($"{unfit} is not for a .tokens.json, which is always shown whole; leave it out.");
+                if (TokenFileReport.Read(file, out var tokenError, out var tokenCode) is not { } tokens) return Failed(tokenError!, tokenCode);
+                if (!Json)
+                    foreach (var issue in tokens.Check.Issues) stdout.WriteLine($"{(issue.Severity == CheckSeverity.Error ? "error" : "warning")}: {issue.Message}");
+                stdout.Write(Json ? EditJson.Render(tokens.WriteJson) + Environment.NewLine : tokens.ToText());
+                return 0;
+            }
 
             var read = AnimationFileReader.Read(file);
-            if (read.Document is null) return Failed(read.Error!);
+            if (read.Document is null) return Failed(read.Error!, read.Code);
 
             IReadOnlyCollection<string>? only = null;
             if (chain is not null)
@@ -294,7 +303,6 @@ public static class CliApp
             IReadOnlyDictionary<AnimationFrameSave, DrawnPixels>? pixels = null;
             if (values.ContainsKey("--pixels"))
             {
-                if (summary) return Usage("--pixels is about frames, which --summary leaves out; give one of them.");
                 using var reader = new SkiaTexturePixels();
                 pixels = DrawnPixels.Read(read.Document, file, reader);
             }
@@ -352,10 +360,15 @@ public static class CliApp
                 if (seq.Document is null) return Failed(seq.Error!);
                 report = SequenceCheck.Run(seq.Document, file);
             }
+            else if (TokenFileFinder.IsTokenFile(file))
+            {
+                if (TokenFileReport.Read(file, out var tokenError, out var tokenCode) is not { } tokens) return Failed(tokenError!, tokenCode);
+                report = tokens.Check;
+            }
             else
             {
                 var read = AnimationFileReader.Read(file);
-                if (read.Document is null) return Failed(read.Error!);
+                if (read.Document is null) return Failed(read.Error!, read.Code);
                 report = CheckReport.Run(read.Document, file);
                 if (read.Issues is { Count: > 0 })
                     report = new CheckReport([.. report.Issues, .. read.Issues]);

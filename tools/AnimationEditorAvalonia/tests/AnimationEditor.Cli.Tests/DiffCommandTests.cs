@@ -158,7 +158,6 @@ public class DiffCommandTests : InlineBatchTests
     [InlineData(1, "Folder not found: ", "diff", "odl", "nwe")]
     [InlineData(2, "can only be compared with another .tokens.json", "diff", "a.tokens.json", "old.achj")]
     [InlineData(2, "leave out --at and --frame", "render", "hero.achj", "--before", "old.achj", "--out", "out", "--frame", "0")]
-    [InlineData(2, "--summary leaves out", "describe", "hero.achj", "--pixels", "--summary")]
     public async Task Refusals_SayWhy(int code, string says, params string[] args)
     {
         var r = await Run([.. args.Select(a => a.Contains('.') || a == "out" ? PathOf(a) : a)]);
@@ -683,6 +682,27 @@ public class DiffCommandTests : InlineBatchTests
         var diff = (await Run("diff", PathOf("uv.achj"), PathOf("hero.achj"), "--chain", "Walk")).Out;
         diff.ShouldNotContain("region");
         diff.ShouldStartWith("coordinateType UV -> Pixel");
+    }
+
+    [Fact]
+    public async Task DescribeSummaryPixels_GivesTheLargestVisibleSize_PerChainAndOfAll()
+    {
+        // Every block is 4x4; the second frame of Walk is made twice as wide, and Idle/0 twice as high.
+        await Ok("hero.achj", "set-frame-scale Walk/1 x=2", "set-frame-scale Idle/0 y=2");
+
+        var lines = (await Run("describe", PathOf("hero.achj"), "--summary", "--pixels")).Out.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines.Length.ShouldBe(3);
+        lines[0].ShouldMatch("^Walk  3 frames  length [0-9.]+s  pixels up to 8x4, x ");
+        lines[1].ShouldMatch("^Idle  1 frames  length [0-9.]+s  pixels up to 4x8, x -6 to -2, y ");
+        lines[2].ShouldStartWith("all  4 frames  pixels up to 8x8, x ");
+
+        using var json = JsonDocument.Parse((await Run("describe", PathOf("hero.achj"), "--summary", "--pixels", "--json")).Out);
+        var all = json.RootElement.GetProperty("pixels");
+        (all.GetProperty("maxWidth").GetDouble(), all.GetProperty("maxHeight").GetDouble()).ShouldBe((8, 8));
+        json.RootElement.GetProperty("chains")[0].GetProperty("pixels").GetProperty("maxWidth").GetDouble().ShouldBe(8);
+
+        File.Delete(PathOf("sheet.png"));
+        (await Run("describe", PathOf("hero.achj"), "--summary", "--pixels")).Out.ShouldContain("all  4 frames  pixels 4 frame(s) not read: texture 'sheet.png' not found");
     }
 
     [Fact]

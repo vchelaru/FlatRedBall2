@@ -25,7 +25,7 @@ public static class TokenFileOps
         new("set-token", "Change the number of a token. Only that number changes in the token file; an alias is replaced by the number.",
         [
             new("token", "string", true, TokenDescription),
-            new("value", "number", true, "The new number."),
+            new("value", "number", true, "The new number.", Relative: true),
             new("description", "string", false, "New description. Default: unchanged."),
         ]),
         new("add-token", "Add a number token at the end of its group, and any group on its path that is not there yet.",
@@ -53,9 +53,11 @@ public static class TokenFileOps
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Failed(EditErrorCode.IoFailed, $"Could not read {name}: {ex.Message}"); }
 
         var changed = new List<string>();
-        foreach (var op in ops)
+        foreach (var given in ops)
         {
             int before = document.Version;
+            var (op, relativeError) = NumberFields.ResolveRelative(given, _ => CurrentValue(document, given.Values["token"], path));
+            if (relativeError is not null) return EditOps.FailedOp([], op, "", relativeError);
             var (code, error) = Apply(document, op, path);
             if (error is not null) return EditOps.FailedOp([], op, "", new EditResult([], [error], [], [code]));
             if (document.Version != before) changed.Add(op.Values["token"]);
@@ -93,9 +95,23 @@ public static class TokenFileOps
         var set = document.SetValue(token, value);
         if (set.Applied && description is not null) set = document.SetDescription(token, description);
         if (set.Applied) return default;
-        if (set.Error.Kind != AmberErrorKind.PathNotFound) return (EditErrorCode.InvalidValue, set.Error.Message);
+        return set.Error.Kind != AmberErrorKind.PathNotFound ? (EditErrorCode.InvalidValue, set.Error.Message) : (EditErrorCode.NotFound, NoToken(token, path));
+    }
+
+    private static string NoToken(string token, string path)
+    {
         var numbers = TokenLibrary.Load([path]).Get(path)?.Tokens.GetTokens("number").Select(t => t.Path) ?? [];
-        return (EditErrorCode.NotFound, $"{Path.GetFileName(path)} has no token '{token}'.{NameHints.For(token, numbers, "number tokens")} Make a new one with add-token.");
+        return $"{Path.GetFileName(path)} has no token '{token}'.{NameHints.For(token, numbers, "number tokens")} Make a new one with add-token.";
+    }
+
+    // The number the token has after the ops before this one; that of its target when it is an alias.
+    private static (decimal Value, EditResult? Error) CurrentValue(TokenFileDocument document, string token, string path)
+    {
+        var tokens = TokenLibrary.Load([path], path, document.ToUtf8Bytes()).Get(path)?.Tokens;
+        if (tokens is not null && tokens.TryGetDouble(token, out var value)) return ((decimal)value, null);
+        return (0, tokens is not null && tokens.TryGetInfo(token, out _)
+            ? new EditResult([], [$"'{token}' has no number to change from; give an absolute value."], [], [EditErrorCode.InvalidValue])
+            : new EditResult([], [NoToken(token, path)], [], [EditErrorCode.NotFound]));
     }
 
     private static EditRunResult Failed(EditErrorCode code, string message) => new(new EditResult([], [message], [], [code]), [null]);

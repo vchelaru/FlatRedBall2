@@ -36,6 +36,8 @@ public static class StillImageRenderer
     private const long MaxSheetPixels = 32_000_000;
     private const int SheetGap = 8;
     private const float LabelSize = 12f;
+    private const int NameLine = 14;
+    private const int NameGap = 10;
     private const int LabelStrip = 20;
     private const int LabelLine = 15;
     private const int WidestLabel = 128;
@@ -257,24 +259,29 @@ public static class StillImageRenderer
         var export = new AnimationExportOptions(1, options.Transparent, options.BackgroundArgb, options.Scale);
         var canvas = options.Bounds is { } b ? new CanvasRect(b.X, b.Y, b.Width, b.Height) : (CanvasRect?)null;
         float lightness = options.Transparent ? 0f : Lightness(options.BackgroundArgb);
+        var names = options.Shapes ? frames.Select(f => f.Layers.SelectMany(l => l.Shapes ?? []).Where(s => !string.IsNullOrEmpty(s.Name)).Select(s => s.Name).ToList()).ToList() : [];
+        using var font = new SKFont { Size = LabelSize };
+        // The names have a column of their own, past every sprite and shape, so that they cover nothing.
+        int widest = (int)Math.Ceiling(names.SelectMany(n => n).Select(n => font.MeasureText(n)).DefaultIfEmpty(0f).Max()) + 1;
+        bool named = names.Any(n => n.Count > 0);
         var rendered = ExportFrameRenderer.Render(
             frames, resolveTexturePath, 1f, export, MaxDimension, canvas,
             options.Grid || options.Shapes
                 ? (c, index, ox, oy) =>
                 {
                     if (options.Grid) DrawGrid(c, ox, oy, options.Scale, c.DeviceClipBounds, lightness);
-                    if (options.Shapes) DrawShapes(c, frames[index], ox, oy, options.Scale);
+                    if (options.Shapes) DrawShapes(c, frames[index], ox, oy, options.Scale, Math.Max(0, c.DeviceClipBounds.Right - widest));
                 }
                 : null,
-            options.Shapes && canvas is null ? ShapeExtent(frames, options.Scale) : null);
+            options.Shapes && canvas is null ? ShapeExtent(frames, options.Scale) : null,
+            named ? NameGap + widest : 0, named ? names.Max(n => n.Count) * NameLine : 0);
         return rendered;
     }
 
-    // Every shape of every frame, in offset space, with room for its name; null when there are none. Names and outlines have a
-    // fixed size in output pixels, so what they take up in offset space shrinks as the scale grows.
+    // Every shape of every frame, in offset space; null when there are none. Outlines have a fixed size in output pixels, so what
+    // they take up in offset space shrinks as the scale grows.
     private static CanvasRect? ShapeExtent(IReadOnlyList<ExportTimelineFrame> frames, int scale)
     {
-        using var font = new SKFont { Size = LabelSize };
         float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
         foreach (var s in frames.SelectMany(f => f.Layers).SelectMany(l => l.Shapes ?? []))
         {
@@ -290,11 +297,10 @@ public static class StillImageRenderer
                 (left, right, bottom, top) = (s.X - halfWidth, s.X + halfWidth, s.Y - halfHeight, s.Y + halfHeight);
             }
             const float outline = 2f;
-            float name = string.IsNullOrEmpty(s.Name) ? 0f : font.MeasureText(s.Name) + 1f;
             minX = Math.Min(minX, left - outline / scale);
-            maxX = Math.Max(maxX, Math.Max(right + outline / scale, left + name / scale));
+            maxX = Math.Max(maxX, right + outline / scale);
             minY = Math.Min(minY, bottom - outline / scale);
-            maxY = Math.Max(maxY, top + (name > 0 ? LabelSize + 3f : outline) / scale);
+            maxY = Math.Max(maxY, top + outline / scale);
         }
         return minX > maxX ? null : new CanvasRect(minX, minY, maxX - minX, maxY - minY);
     }
@@ -308,8 +314,8 @@ public static class StillImageRenderer
         return data.ToArray();
     }
 
-    // The preview's own shape drawing (colors, polygons, circles), then each shape's name at its top-left corner.
-    private static void DrawShapes(SKCanvas canvas, ExportTimelineFrame frame, float originX, float originY, int scale)
+    // The preview's own shape drawing (colors, polygons, circles), then each shape's name from nameLeft on, with a line to the shape.
+    private static void DrawShapes(SKCanvas canvas, ExportTimelineFrame frame, float originX, float originY, int scale, float nameLeft)
     {
         var shapes = frame.Layers.SelectMany(l => l.Shapes ?? []).ToList();
         if (shapes.Count == 0) return;
@@ -322,27 +328,36 @@ public static class StillImageRenderer
         using var font = new SKFont { Size = LabelSize };
         using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 200), IsAntialias = true };
         using var fill = new SKPaint { Color = EditorColors.Shape.WithAlpha(255), IsAntialias = true };
-        foreach (var s in shapes)
+        using var line = new SKPaint { Color = EditorColors.Shape.WithAlpha(140), StrokeWidth = 1f, IsStroke = true, IsAntialias = true };
+        var canvasArea = canvas.DeviceClipBounds;
+        var named = shapes.Where(s => !string.IsNullOrEmpty(s.Name)).Select(s => (s.Name, At: NamedPoint(s, originX, originY, scale)))
+            .Where(s => s.At.Y >= canvasArea.Top && s.At.Y <= canvasArea.Bottom).OrderBy(s => s.At.Y).ToList();
+        // Each name beside its shape, pushed down past the one above it, and all of them up when the last would fall off.
+        var middles = new List<float>();
+        foreach (var (_, at) in named) middles.Add(Math.Max(at.Y, middles.Count == 0 ? NameLine / 2f : middles[^1] + NameLine));
+        float bottom = canvasArea.Bottom - NameLine / 2f;
+        for (int i = middles.Count - 1; i >= 0; i--, bottom -= NameLine) middles[i] = Math.Min(middles[i], bottom);
+        foreach (var ((name, at), middle) in named.Zip(middles))
         {
-            if (string.IsNullOrEmpty(s.Name)) continue;
-            float sx = originX + s.X * scale, sy = originY - s.Y * scale;
-            float left = sx, top = sy;
-            switch (s.Kind)
-            {
-                case ExportShapeKind.Rect: left = sx - s.Param1 * scale; top = sy - s.Param2 * scale; break;
-                case ExportShapeKind.Circle: left = sx - s.Param1 * scale; top = sy - s.Param1 * scale; break;
-                case ExportShapeKind.Polygon when s.Points is { Length: >= 2 } p:
-                    left = float.MaxValue; top = float.MaxValue;
-                    for (int i = 0; i + 1 < p.Length; i += 2)
-                    {
-                        left = Math.Min(left, sx + p[i] * scale);
-                        top = Math.Min(top, sy - p[i + 1] * scale);
-                    }
-                    break;
-            }
-            canvas.DrawText(s.Name, left + 1f, top - 2f, SKTextAlign.Left, font, shadow);
-            canvas.DrawText(s.Name, left, top - 3f, SKTextAlign.Left, font, fill);
+            if (at.X < nameLeft) canvas.DrawLine(at.X, at.Y, nameLeft - 2f, middle, line);
+            float baseline = middle + LabelSize / 3f;
+            canvas.DrawText(name, nameLeft + 1f, baseline + 1f, SKTextAlign.Left, font, shadow);
+            canvas.DrawText(name, nameLeft, baseline, SKTextAlign.Left, font, fill);
         }
+    }
+
+    // Where the line to a shape's name starts: a rectangle's top-right corner, the rightmost point of the others.
+    private static SKPoint NamedPoint(ExportShape s, float originX, float originY, int scale)
+    {
+        var (x, y) = (s.X, s.Y);
+        if (s.Kind == ExportShapeKind.Rect) (x, y) = (x + s.Param1, y + s.Param2);
+        else if (s.Kind == ExportShapeKind.Circle) x += s.Param1;
+        else if (s.Points is { Length: >= 2 } p)
+        {
+            int right = Enumerable.Range(0, p.Length / 2).MaxBy(i => p[i * 2]);
+            (x, y) = (x + p[right * 2], y + p[right * 2 + 1]);
+        }
+        return new(originX + x * scale, originY - y * scale);
     }
 
     private static float Lightness(uint argb) =>

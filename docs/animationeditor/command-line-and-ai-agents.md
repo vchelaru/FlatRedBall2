@@ -82,6 +82,8 @@ aecli edit Boss.tokens.json --op "set-token Eye.Spread value=26" --project .
 
 The new number is written to the token file and to every `.achx` and `.achj` file that uses it. If one of them can't be written, nothing changes.
 
+To change a token by an amount, use `value=+2` or `value='- 1'`. To see the tokens in a file and the animation files that use them, run `aecli describe Boss.tokens.json`.
+
 A game uses the numbers stored in the animation files. After changing a token file in another program, update the animation files in a folder:
 
 ```bash

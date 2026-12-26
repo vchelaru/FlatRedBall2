@@ -421,7 +421,7 @@ public static class EditOps
         new("bind-token", "Binds a number field to a design token: the field takes the token's value now and again whenever an edit finds the token changed, and other ops cannot change it. The first binding to a token file adds the file to the animation's list.",
         [
             new("item", "string", true, "Frame or shape address, or a selector of either."),
-            new("property", "string", true, "The field: on a frame FrameLength, LeftCoordinate, RightCoordinate, TopCoordinate, BottomCoordinate, RelativeX, RelativeY, ScaleX, ScaleY, Red, Green, Blue or Alpha; on a shape X or Y; also ScaleX and ScaleY (rect), Radius (circle), Points[i].X and Points[i].Y (polygon)."),
+            new("property", "string", true, "The field, or a list of them (ScaleY,Y) that all follow the token: on a frame FrameLength, LeftCoordinate, RightCoordinate, TopCoordinate, BottomCoordinate, RelativeX, RelativeY, ScaleX, ScaleY, Red, Green, Blue or Alpha; on a shape X or Y; also ScaleX and ScaleY (rect), Radius (circle), Points[i].X and Points[i].Y (polygon)."),
             new("token", "string", true, "The number token's path in file (Eye.Spread), or Alias:Token.Path for a file the animation already lists (describe shows them)."),
             new("file", "string", false, "The .tokens.json file, relative to the animation file or absolute. Leave out with Alias:Token.Path."),
         ]),
@@ -997,8 +997,9 @@ public static class EditOps
                 return Task.FromResult(PropertyEdit.SetTimeUnit(session.ProjectManager, session.Commands,
                     op.Values["unit"] == "millisecond" ? TimeMeasurementUnit.Millisecond : TimeMeasurementUnit.Second));
             case "bind-token":
-                return Task.FromResult(WithItem(doc, op, item => TokenEdit.Bind(
-                    session, op.Values["item"], item, op.Values["property"], op.Values["token"], op.Values.GetValueOrDefault("file"))));
+                return Task.FromResult(WithItem(doc, op, item => op.Values["property"].Split(',', StringSplitOptions.TrimEntries)
+                    .Select(property => TokenEdit.Bind(session, op.Values["item"], item, property, op.Values["token"], op.Values.GetValueOrDefault("file")))
+                    .Aggregate((all, one) => !all.Success ? all : !one.Success ? one : all.ChangedItems.Count > 0 ? all : one)));
             case "unbind-token":
                 return Task.FromResult(WithItem(doc, op, item => TokenEdit.Unbind(session, op.Values["item"], item, op.Values.GetValueOrDefault("property"))));
             case "remove-token-file":

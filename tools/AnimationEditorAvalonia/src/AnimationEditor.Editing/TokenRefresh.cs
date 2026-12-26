@@ -60,8 +60,7 @@ public static class TokenRefresh
                 warnings.Add($"{nameOf(file)} was not updated if it uses tokens. {read.Error}");
                 continue;
             }
-            var document = new TokenDocument(doc, file);
-            if (tokenFile is not null && !doc.TokenFiles.Any(f => new FilePath(document.FullPathOf(f)) == new FilePath(tokenFile.Path))) continue;
+            if (tokenFile is not null && AliasesOf(doc, file, tokenFile.Path).Count == 0) continue;
 
             var plan = TokenCheck.Plan(doc, file, tokenFile);
             if (plan.Errors.Count > 0) warnings.Add($"{nameOf(file)}: {TokenCheck.BrokenText(doc, plan.Errors)}");
@@ -137,6 +136,13 @@ public static class TokenRefresh
             if (!save.Success) return save;
         }
         return null;
+    }
+
+    /// <summary>The names <paramref name="doc"/>, the animation file at <paramref name="path"/>, gives the token file; none when it does not list it.</summary>
+    internal static IReadOnlyList<string> AliasesOf(AnimationChainListSave doc, string path, string tokenFile)
+    {
+        var document = new TokenDocument(doc, path);
+        return doc.TokenFiles.Where(f => new FilePath(document.FullPathOf(f)) == new FilePath(tokenFile)).Select(f => f.Alias).ToList();
     }
 
     internal static string NameIn(string folder, string file) => Path.GetRelativePath(folder, file).Replace('\\', '/');
