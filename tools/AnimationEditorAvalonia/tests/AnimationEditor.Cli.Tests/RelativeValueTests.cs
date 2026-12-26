@@ -18,6 +18,7 @@ public class RelativeValueTests : InlineBatchTests
         ["add-frame"] = "Walk texture=sheet.png", ["add-frames-grid"] = "Walk texture=sheet.png cellWidth=16 cellHeight=16 columns=1 rows=1",
         ["set-chain-length"] = "Walk", ["set-frame-length"] = "Walk/0", ["set-frame-offset"] = "Walk/0", ["set-frame-scale"] = "Walk/0", ["set-frame-color"] = "Walk/0", ["set-frame-region"] = "Walk/0", ["fit-region-to-pixels"] = "Walk/0",
         ["set-rect"] = "Walk/2/rect/Hitbox", ["set-circle"] = "Walk/2/circle/Foot", ["set-polygon"] = "Walk/0/polygon/Zone",
+        ["add-polygon-point"] = "Walk/0/polygon/Zone x=1 y=1", ["set-polygon-point"] = "Walk/0/polygon/Zone index=0", ["delete-polygon-point"] = "Walk/0/polygon/Zone",
         ["set-shape-common"] = "Walk/2/rect/Hitbox", ["set-chain-owner-tile"] = "Walk",
     };
 

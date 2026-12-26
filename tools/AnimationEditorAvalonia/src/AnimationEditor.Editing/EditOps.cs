@@ -49,6 +49,7 @@ public static class EditOps
     private static readonly IReadOnlyList<string> FrameGroupValues = ["offset", "scale", "color"];
     private static readonly IReadOnlyList<string> ShapeGroupValues = ["offset", "size", "points"];
     private static readonly IReadOnlyList<string> FlipValues = ["horizontal", "vertical", "diagonal"];
+    private static readonly IReadOnlyList<string> PolygonFlipValues = ["horizontal", "vertical"];
     private static readonly IReadOnlyList<string> CurveValues =
         ["snap", "linear", "ease-in", "ease-out", "ease-in-out", "anticipate", "overshoot", "bounce"];
     private const string EventAddressDescription = "Event address: Chain/frameIndex/event/eventIndex (zero-based).";
@@ -300,6 +301,30 @@ public static class EditOps
             new("x", "number", false, "Origin X.", Relative: true),
             new("y", "number", false, "Origin Y.", Relative: true),
             new("points", "points", false, "At least 3 points relative to the origin, Y+ up, as [[x,y],[x,y],...]."),
+        ]),
+        new("flip-polygon", "Mirrors a polygon in place, about the center of its own bounds; its origin stays. To mirror it with the sprite, flip the frame or chain.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("axis", "string", true, "horizontal swaps left and right, vertical swaps top and bottom.", PolygonFlipValues),
+        ]),
+        new("add-polygon-point", "Inserts one point into a polygon. Points are numbered from 0 as describe lists them, without the repeated point that closes an outline, which is kept closing.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("x", "number", true, "X, relative to the polygon's origin."),
+            new("y", "number", true, "Y, relative to the polygon's origin, Y+ up."),
+            new("index", "integer", false, "The new point's zero-based position; later points move up by one. Default: after the last point."),
+        ]),
+        new("set-polygon-point", "Moves one point of a polygon. Give x, y or both; an omitted one is left as it is. Points are numbered as for add-polygon-point.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("index", "integer", true, "Zero-based point."),
+            new("x", "number", false, "X, relative to the polygon's origin.", Relative: true),
+            new("y", "number", false, "Y, relative to the polygon's origin, Y+ up.", Relative: true),
+        ]),
+        new("delete-polygon-point", "Removes one point of a polygon; at least 3 must remain. Points are numbered as for add-polygon-point.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("index", "integer", true, "Zero-based point."),
         ]),
         new("set-shape-common", "Sets the position every shape type has (rect and circle center, polygon origin). Give at least one; omitted ones are left as they are.",
         [
@@ -695,6 +720,12 @@ public static class EditOps
             "set-frame-offset" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.RelativeX : frame.RelativeY)),
             "set-frame-scale" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.ScaleX : frame.ScaleY)),
             "set-frame-color" => WithFrame(doc, op, Color),
+            "set-polygon-point" => WithShape<PolygonSave>(doc, op, "polygon", polygon =>
+            {
+                int index = Integer(op, "index")!.Value;
+                if (ShapeEdit.CheckPoint(polygon, index) is { } bad) return bad;
+                return Take(field.Name == "x" ? polygon.Points[index].X : polygon.Points[index].Y);
+            }),
             _ => field.Name switch
             {
                 "x" => WithShape<ShapeSave>(doc, op, "shape", shape => Take(shape.X)),
@@ -833,6 +864,18 @@ public static class EditOps
                         ? BoundValueFail(session, new KeptBoundValue(polygon, property))
                         : result;
                 }));
+            case "flip-polygon":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon =>
+                    ShapeEdit.FlipPolygon(session.Commands, session.ObjectFinder, polygon, op.Values["axis"] == "horizontal")));
+            case "add-polygon-point":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon => ShapeEdit.AddPolygonPoint(
+                    session.Commands, session.ObjectFinder, polygon, Number(op, "x")!.Value, Number(op, "y")!.Value, Integer(op, "index"))));
+            case "set-polygon-point":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon => ShapeEdit.SetPolygonPoint(
+                    session.Commands, session.ObjectFinder, polygon, Integer(op, "index")!.Value, Number(op, "x"), Number(op, "y"))));
+            case "delete-polygon-point":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon =>
+                    ShapeEdit.DeletePolygonPoint(session.Commands, session.ObjectFinder, polygon, Integer(op, "index")!.Value)));
             case "set-shape-common":
                 return Task.FromResult(WithShape<ShapeSave>(doc, op, "shape", shape =>
                     ShapeEdit.SetCommon(session.Commands, session.ObjectFinder, shape, Number(op, "x"), Number(op, "y"))));

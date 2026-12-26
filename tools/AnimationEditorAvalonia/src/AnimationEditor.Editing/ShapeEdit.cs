@@ -214,10 +214,95 @@ public static class ShapeEdit
                 && points.Select((p, i) => p.X == polygon.Points[i].X && p.Y == polygon.Points[i].Y).All(same => same));
         if (nx == polygon.X && ny == polygon.Y && samePoints) return Ok();
 
-        commands.SetPolygonGeometry(polygon, nx, ny,
-            points?.Select(p => new Vector2Save { X = p.X, Y = p.Y }).ToList());
-        return Ok(Address(owner.Chain!, owner.Frame!, "polygon", polygon.Name));
+        return EditPoints(owner.Chain!, owner.Frame!, polygon, () => commands.SetPolygonGeometry(polygon, nx, ny,
+            points?.Select(p => new Vector2Save { X = p.X, Y = p.Y }).ToList()));
     }
+
+    /// <summary>Mirrors a polygon's points about the center of their bounds, so it stays in place; its origin is untouched.</summary>
+    public static EditResult FlipPolygon(IAppCommands commands, IObjectFinder finder, PolygonSave polygon, bool horizontal)
+    {
+        var owner = Owner(finder, polygon);
+        if (owner.Error is not null) return owner.Error;
+        if (CheckHasPoints(polygon) is { } empty) return empty;
+
+        return EditPoints(owner.Chain!, owner.Frame!, polygon, () =>
+        {
+            if (horizontal) commands.FlipPolygonHorizontally(polygon);
+            else commands.FlipPolygonVertically(polygon);
+        });
+    }
+
+    /// <summary>
+    /// Inserts a point before zero-based <paramref name="index"/>, null or the point count for after the last one. Points are
+    /// counted as the editor lists them (<see cref="PolygonVertices"/>): the repeated closing point is not one, and is kept closing.
+    /// </summary>
+    public static EditResult AddPolygonPoint(IAppCommands commands, IObjectFinder finder, PolygonSave polygon, float x, float y, int? index)
+    {
+        var owner = Owner(finder, polygon);
+        if (owner.Error is not null) return owner.Error;
+        if (CheckHasPoints(polygon) is { } empty) return empty;
+        if (CheckPosition(x, y) is { } bad) return bad;
+        int count = PolygonVertices.Count(polygon), slot = index ?? count;
+        if (slot < 0 || slot > count) return PointOutOfRange(polygon, slot, count);
+
+        return EditPoints(owner.Chain!, owner.Frame!, polygon, () => commands.InsertPolygonVertex(polygon, slot, x, y));
+    }
+
+    /// <summary>Moves the point at <paramref name="index"/> (counted as in <see cref="AddPolygonPoint"/>); a null field is left as it is.</summary>
+    public static EditResult SetPolygonPoint(IAppCommands commands, IObjectFinder finder, PolygonSave polygon, int index, float? x, float? y)
+    {
+        var owner = Owner(finder, polygon);
+        if (owner.Error is not null) return owner.Error;
+        if (x is null && y is null) return Fail(EditErrorCode.InvalidValue, "A point edit needs x, y or both.");
+        if ((CheckHasPoints(polygon) ?? CheckPosition(x, y)) is { } bad) return bad;
+        if (CheckPoint(polygon, index) is { } outOfRange) return outOfRange;
+
+        var (oldX, oldY) = PolygonVertices.Get(polygon, index);
+        return EditPoints(owner.Chain!, owner.Frame!, polygon, () => commands.MovePolygonVertex(polygon, index, x ?? oldX, y ?? oldY));
+    }
+
+    /// <summary>Removes the point at <paramref name="index"/> (counted as in <see cref="AddPolygonPoint"/>). At least 3 must remain.</summary>
+    public static EditResult DeletePolygonPoint(IAppCommands commands, IObjectFinder finder, PolygonSave polygon, int index)
+    {
+        var owner = Owner(finder, polygon);
+        if (owner.Error is not null) return owner.Error;
+        if ((CheckHasPoints(polygon) ?? CheckPoint(polygon, index)) is { } bad) return bad;
+        int count = PolygonVertices.Count(polygon);
+        if (count <= 3)
+            return Fail(EditErrorCode.InvalidValue, $"'{polygon.Name}' has {count} points and a polygon needs 3; move the point with set-polygon-point, or remove the polygon with delete-shape.");
+
+        return EditPoints(owner.Chain!, owner.Frame!, polygon, () => commands.DeletePolygonVertex(polygon, index));
+    }
+
+    /// <summary>
+    /// Runs a point edit. An edit that changes nothing reports no change; one that makes the outline cross itself, or that playback
+    /// does not show because the frame glides between points keyframes, is a warning.
+    /// </summary>
+    private static EditResult EditPoints(AnimationChainSave chain, AnimationFrameSave frame, PolygonSave polygon, Action apply)
+    {
+        var (x, y, points, crossed) = (polygon.X, polygon.Y, PolygonVertices.CopyPoints(polygon), PolygonVertices.IsSelfIntersecting(polygon));
+        apply();
+        bool pointsChanged = !points.Select(p => (p.X, p.Y)).SequenceEqual(polygon.Points.Select(p => (p.X, p.Y)));
+        if (!pointsChanged && x == polygon.X && y == polygon.Y) return Ok();
+
+        var address = Address(chain, frame, "polygon", polygon.Name);
+        var notes = new List<string>();
+        if (!crossed && PolygonVertices.IsSelfIntersecting(polygon))
+            notes.Add($"{address}: the outline now crosses itself, which collision does not handle.");
+        if (pointsChanged && !KeyframeInspectorState.IsEffectivelyKeyframe(ShapeKeyframeGroup.Points, polygon, chain))
+            notes.Add($"{address}: its points are not a keyframe, so playback glides over them and the new points do not show; use set-shape-keyframe group=points value=true.");
+        return Ok(address) with { Warnings = notes };
+    }
+
+    /// <summary>Why <paramref name="index"/> is not a point of the polygon, or null when it is.</summary>
+    internal static EditResult? CheckPoint(PolygonSave polygon, int index) =>
+        PolygonVertices.Count(polygon) is var count && index >= 0 && index < count ? null : PointOutOfRange(polygon, index, count - 1);
+
+    private static EditResult PointOutOfRange(PolygonSave polygon, int index, int last) =>
+        Fail(EditErrorCode.IndexOutOfRange, $"The point index {index} is out of range: valid indexes for '{polygon.Name}' are 0 to {last} (the repeated closing point is not counted).");
+
+    private static EditResult? CheckHasPoints(PolygonSave polygon) =>
+        polygon.Points.Count > 0 ? null : Fail(EditErrorCode.InvalidValue, $"'{polygon.Name}' has no points; give it some with set-polygon points=[[x,y],...].");
 
     /// <summary>Sets the position every shape type has (rect and circle center, polygon origin); a null field is left as it is.</summary>
     public static EditResult SetCommon(IAppCommands commands, IObjectFinder finder, ShapeSave shape, float? x, float? y)
