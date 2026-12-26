@@ -51,6 +51,20 @@ If the animation uses only part of a sheet, add `start` and `count` to `add-fram
 
 To play the animation in a game, see [Animations in MonoGame](api/loading-and-drawing-achx-animations.md).
 
+## Edit an Existing Animation
+
+`aecli edit` changes one frame, or many at once. `Walk/0` is the first frame of Walk, and `Walk/*` is every frame.
+
+| Command | Result |
+| --- | --- |
+| `aecli edit hero.achj --op "set-frame-region Walk/* y=+32"` | Every frame shows the next row of the sheet. |
+| `aecli edit hero.achj --op "fit-region-to-pixels Walk/*"` | Each frame's region fits its sprite, as with the Magic Wand. |
+| `aecli edit hero.achj --op "duplicate-chain WalkRight flip=horizontal"` | WalkLeft is added as a mirrored copy of WalkRight. |
+| `aecli edit hero.achj --op "rename-shape */*/rect/Hurt to=Body"` | The rectangle Hurt is renamed to Body in every frame that has it. |
+| `aecli edit hero.achj --op "sort-chains"` | The animations are sorted by name. |
+
+An edit that fails leaves the file unchanged and says what to correct.
+
 ## Find Other Operations
 
 `aecli schema` lists every edit operation with its fields and allowed values. To see only part of the list, name an operation or a file type, such as `aecli schema set-rect` or `aecli schema seqj`. `aecli help` lists the commands, and `aecli render --help` explains one of them.
