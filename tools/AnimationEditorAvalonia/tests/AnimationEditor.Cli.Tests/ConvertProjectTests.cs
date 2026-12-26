@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
+using AnimationEditor.Core.IO;
 using FlatRedBall2.AnimationEditorCommon;
 using Shouldly;
 using Xunit;
@@ -73,14 +75,13 @@ public class ConvertProjectTests : IDisposable
 
     // art is another checkout in the project (a submodule), shared is beside the project; both hold sequences of their own.
     [Theory]
-    [InlineData("game/art", true)]
-    [InlineData("shared", false)]
-    [InlineData("shared", true)]
-    public async Task FileTheProjectSearchDoesNotReach_StillUpdatesTheSequencesAroundIt(string folder, bool isCheckout)
+    [InlineData("game/art")]
+    [InlineData("shared")]
+    public async Task FileInAnotherCheckout_StillUpdatesTheSequencesOfThatCheckout(string folder)
     {
         Directory.CreateDirectory(_w.PathOf("game"));
         Directory.CreateDirectory(_w.PathOf(folder + "/sub"));
-        if (isCheckout) _w.Write(folder + "/.git", "gitdir: elsewhere");
+        _w.Write(folder + "/.git", "gitdir: elsewhere");
         File.Copy(_w.PathOf("hero.achx"), _w.PathOf(folder + "/hero.achx"));
         WriteSeq(folder + "/a.seqj", "hero.achx");
         WriteSeq(folder + "/sub/b.seqj", "../hero.achx");
@@ -93,6 +94,30 @@ public class ConvertProjectTests : IDisposable
         BlockSource(folder + "/sub/b.seqj").ShouldBe("../hero.achj");
         BlockSource("game/c.seqj").ShouldEndWith("hero.achj");
         r.Out.ShouldContain($"Read 3 .seqj file(s) in {_w.PathOf("game")} and {Path.GetFullPath(_w.PathOf(folder))}.");
+    }
+
+    // Nothing bounds a folder that is in no checkout (it can be a drive's root), so its subfolders are not searched.
+    [Fact]
+    public async Task FileOutsideTheProjectInNoCheckout_UpdatesTheSequencesBesideItAndSaysSubfoldersWereNotSearched()
+    {
+        foreach (var folder in new[] { "game", "shared/sub" }) Directory.CreateDirectory(_w.PathOf(folder));
+        File.Copy(_w.PathOf("hero.achx"), _w.PathOf("shared/hero.achx"));
+        WriteSeq("shared/a.seqj", "hero.achx");
+        WriteSeq("shared/sub/b.seqj", "../hero.achx");
+        var listed = new ConcurrentBag<string>();
+        // Tests of other classes run at the same time; only this one's folders count.
+        void List(string folder) { if (Path.GetFullPath(folder).StartsWith(Path.GetFullPath(_w.Dir), StringComparison.OrdinalIgnoreCase)) listed.Add(Path.GetFileName(folder)); }
+
+        FolderWalk.FolderListed += List;
+        CliOutput r;
+        try { r = await _w.RunAsync("convert", _w.PathOf("shared/hero.achx"), "--to", "achj", "--project", _w.PathOf("game")); }
+        finally { FolderWalk.FolderListed -= List; }
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        BlockSource("shared/a.seqj").ShouldBe("hero.achj");
+        BlockSource("shared/sub/b.seqj").ShouldBe("../hero.achx");
+        listed.ShouldBe(["game", "shared"], ignoreOrder: true); // each once
+        r.Out.ShouldContain($"Read 1 .seqj file(s) in {_w.PathOf("game")} and {Path.GetFullPath(_w.PathOf("shared"))} (not its subfolders).");
     }
 
     // A file deeper in a checkout is played from anywhere in that checkout.
