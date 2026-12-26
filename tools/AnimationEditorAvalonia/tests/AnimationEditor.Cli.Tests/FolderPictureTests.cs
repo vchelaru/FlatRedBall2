@@ -85,9 +85,9 @@ public class FolderPictureTests : InlineBatchTests
         await Ok("is/hero.achj", "set-frame-length Walk/2 length=0.5");
         var without = Look(await Render());
 
-        await Ok("is/hero.achj", "set-rect Walk/2/rect/Hitbox width=100");
+        await Ok("is/hero.achj", "set-rect Walk/2/rect/Hitbox scaleY=50");
 
-        // The 48x48 or smaller tile grows to hold the box.
+        // The tile grows to hold the box.
         using var picture = SKBitmap.Decode((await Render()).Out.Trim());
         picture.Height.ShouldBeGreaterThan(without.Height);
     }

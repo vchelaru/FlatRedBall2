@@ -51,7 +51,7 @@ public class RenderOutputTests : InlineBatchTests
     [Theory]
     [InlineData("sheet.png", "--chain", "Idle", "--sheet")] // Idle's own frames do not use it
     [InlineData("sheet.png", "--chain", "Walk", "--frame", "0")]
-    [InlineData("sheet.png", "--before", "hero.achx")]
+    [InlineData("sheet.png", "--before", "hero.achx", "--chain", "Walk")]
     [InlineData("sheet.png", "--columns")]
     [InlineData(".", "--chain", "Walk", "--frame", "1")]
     public async Task TheArtOfTheFile_IsNeverReplaced(string to, params string[] more)
@@ -112,7 +112,7 @@ public class RenderOutputTests : InlineBatchTests
         }
         using var small = await Sheet("set-frame-length Walk/2 length=0.5");
 
-        using var large = await Sheet("set-frame-length Walk/2 length=0.3", "set-rect Walk/2/rect/Hitbox x=3 y=5 width=20", "set-circle Walk/2/circle/Foot radius=5");
+        using var large = await Sheet("set-frame-length Walk/2 length=0.3", "set-rect Walk/2/rect/Hitbox x=3 y=5 scaleX=9", "set-circle Walk/2/circle/Foot radius=5");
 
         large.Width.ShouldBe(small.Width);
         large.Height.ShouldBeGreaterThan(small.Height);

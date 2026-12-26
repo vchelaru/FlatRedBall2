@@ -79,6 +79,9 @@ internal sealed class FileComparison : IComparison
     /// <summary>What differs besides the frames both files have: in the file itself, and in its chains.</summary>
     public IReadOnlyList<string> Notes => Same && !SameData ? [SameButData] : Lines(withFrames: false);
 
+    /// <summary>One line for each texture path that changed and leads to the same picture.</summary>
+    public IEnumerable<string> MovedTextures => _data.File.Where(f => f.SamePicture).Select(f => f.ToString());
+
     /// <summary>One line for each chain with another name in the new file.</summary>
     public IEnumerable<string> Renames => _data.Chains.Where(c => c.Renamed).Select(RenameLine);
 

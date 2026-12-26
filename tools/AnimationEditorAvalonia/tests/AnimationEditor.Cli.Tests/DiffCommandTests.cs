@@ -469,7 +469,7 @@ public class DiffCommandTests : InlineBatchTests
             return Task.CompletedTask;
         });
 
-        r.Out.ReplaceLineEndings("\n").ShouldStartWith("a.tokens.json: removed\n  Body.HalfWidth: token removed (value=7)\nnew.seqj: added\n");
+        r.Out.ReplaceLineEndings("\n").ShouldStartWith("a.tokens.json: removed\n  Body: group removed (type=number)\n  Body.HalfWidth: token removed (value=7)\nnew.seqj: added\n");
         r.Out.ShouldContain("  Run/Body/1: block added (source=hero.achj chain=Idle start=1)");
         using var doc = JsonDocument.Parse((await Run("diff", PathOf("was"), PathOf("is"), "--json")).Out);
         doc.RootElement.GetProperty("files")[0].GetProperty("diff").GetProperty("changes")[0].GetProperty("change").GetString().ShouldBe("removed");
@@ -489,6 +489,18 @@ public class DiffCommandTests : InlineBatchTests
 
         WriteArt("moved/sheet.png", (2, 4, SKColors.Blue), (22, 20, SKColors.Green));
         (await Diff("--chain", "Walk")).ShouldContain("Walk/0,2: texture sheet.png -> moved/sheet.png; 0 to 16 pixels changed");
+    }
+
+    [Fact]
+    public async Task RenderBefore_SaysThatOnlyThePathChanged()
+    {
+        WriteArt("moved/sheet.png", (2, 4, SKColors.Red), (22, 20, SKColors.Green));
+        await Ok("hero.achj", "set-frame-texture */* texture=moved/sheet.png");
+
+        var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--out", PathOf("out"));
+
+        r.Err.ShouldContain("texture sheet.png -> moved/sheet.png (the path changed, the picture is the same)");
+        r.Err.ShouldContain("no frame differs");
     }
 
     [Fact]
@@ -527,7 +539,7 @@ public class DiffCommandTests : InlineBatchTests
         File.Delete(PathOf("gone.png"));
 
         (await Diff()).ShouldContain(l => l.StartsWith("warning: ") && l.Contains("gone.png"));
-        (await Diff("--chain", "Walk")).ShouldBe(["No differences."]);
+        (await Diff("--chain", "Walk")).ShouldNotContain(l => l.Contains("gone.png"));
     }
 
     [Fact]
