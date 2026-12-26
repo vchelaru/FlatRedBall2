@@ -58,7 +58,7 @@ To play the animation in a game, see [Animations in MonoGame](api/loading-and-dr
 | Command | Result |
 | --- | --- |
 | `aecli edit hero.achj --op "set-frame-region Walk/* y=+32"` | Every frame shows the next row of the sheet. |
-| `aecli edit hero.achj --op "fit-region-to-pixels Walk/*"` | Each frame's region fits its sprite, as with the Magic Wand. |
+| `aecli edit hero.achj --op "fit-region-to-pixels Walk/0 x=20 y=12"` | The frame's region fits the sprite at that texture pixel, as with the Magic Wand. |
 | `aecli edit hero.achj --op "duplicate-chain WalkRight flip=horizontal"` | WalkLeft is added as a mirrored copy of WalkRight. |
 | `aecli edit hero.achj --op "rename-shape */*/rect/Hurt to=Body"` | The rectangle Hurt is renamed to Body in every frame that has it. |
 | `aecli edit hero.achj --op "replace-region 0,0,32,32 to=64,0,32,32"` | Every frame that shows the first box shows the second one instead. |

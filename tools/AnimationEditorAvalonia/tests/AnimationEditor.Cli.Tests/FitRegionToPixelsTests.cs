@@ -34,17 +34,14 @@ public class FitRegionToPixelsTests : InlineBatchTests
     private string[] Regions() => Frames("hero.achj", "Art").Select(f => FormattableString.Invariant(
         $"{f.LeftCoordinate},{f.TopCoordinate},{f.RightCoordinate - f.LeftCoordinate},{f.BottomCoordinate - f.TopCoordinate}")).ToArray();
 
-    [Fact]
-    public async Task ManyFrames_EachGetsTheSpriteAtItsMiddle_AndSurprisesAreSaid()
+    [Theory]
+    [InlineData("Art/2", "'fit-region-to-pixels' needs the field 'x'")]
+    [InlineData("Art/2 x=41", "'fit-region-to-pixels' needs the field 'y'")]
+    public async Task WithoutAPoint_ItIsRefused(string op, string message)
     {
         await Ok("hero.achj", Cells);
 
-        var warnings = await Warnings("hero.achj", "fit-region-to-pixels Art/0-1");
-
-        Regions().ShouldBe(["2,4,4,8", "20,6,15,4", "32,0,16,16"]);
-        warnings.Length.ShouldBe(2);
-        warnings[0].ShouldStartWith("Art/0: the old region 0,0,16,16 also has visible pixels outside the new one, 2,4,4,8.");
-        warnings[1].ShouldStartWith("Art/1: the art goes on outside the old region 16,0,16,16, so the new one is 20,6,15,4.");
+        (await UsageError("hero.achj", "fit-region-to-pixels " + op)).ShouldContain(message);
     }
 
     [Fact]
@@ -58,16 +55,14 @@ public class FitRegionToPixelsTests : InlineBatchTests
     [Theory]
     [InlineData("Art/2 x=39 y=2", "the nearest visible one is x=40 y=2")]
     [InlineData("Art/2 x=48 y=0", "not in the 48x16 texture")]
-    [InlineData("Art/2 x=3", "Give both x and y")]
-    [InlineData("Art/0", "has no visible pixels in its region 10,10,4,4; give the x and y")]
-    public async Task NothingToStartFrom_FailsSayingWhatToGive(string op, string message) =>
-        (await Fails("hero.achj", "InvalidValue", [.. Cells, "set-frame-region Art/0 region=10,10,4,4", "fit-region-to-pixels " + op])).ShouldContain(message);
+    public async Task APointWithNoVisiblePixel_FailsSayingWhy(string op, string message) =>
+        (await Fails("hero.achj", "InvalidValue", [.. Cells, "fit-region-to-pixels " + op])).ShouldContain(message);
 
     [Fact]
     public async Task ALockedChainOrATilesetIsRefused()
     {
-        await Fails("hero.achj", "Locked", [.. Cells, "set-chain-locked Art value=true", "fit-region-to-pixels Art/0"]);
-        (await Fails("tiles.tsx", "NotSupportedInTsx", "fit-region-to-pixels Walk/0")).ShouldContain("set-frame-region");
+        await Fails("hero.achj", "Locked", [.. Cells, "set-chain-locked Art value=true", "fit-region-to-pixels Art/0 x=3 y=5"]);
+        (await Fails("tiles.tsx", "NotSupportedInTsx", "fit-region-to-pixels Walk/0 x=3 y=5")).ShouldContain("set-frame-region");
     }
 
     [Fact]
@@ -75,8 +70,8 @@ public class FitRegionToPixelsTests : InlineBatchTests
     {
         await Ok("hero.achj", Cells);
         File.WriteAllBytes(PathOf("art.png"), File.ReadAllBytes(PathOf("art.png"))[..33]);
-        (await Fails("hero.achj", "TextureUndecodable", "fit-region-to-pixels Art/0")).ShouldContain("art.png");
+        (await Fails("hero.achj", "TextureUndecodable", "fit-region-to-pixels Art/0 x=3 y=5")).ShouldContain("art.png");
         File.Delete(PathOf("art.png"));
-        (await Fails("hero.achj", "TextureNotFound", "fit-region-to-pixels Art/0")).ShouldContain("art.png");
+        (await Fails("hero.achj", "TextureNotFound", "fit-region-to-pixels Art/0 x=3 y=5")).ShouldContain("art.png");
     }
 }

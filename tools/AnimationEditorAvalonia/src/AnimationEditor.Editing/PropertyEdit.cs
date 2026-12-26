@@ -242,11 +242,10 @@ public static class PropertyEdit
 
     /// <summary>
     /// Sets a frame's region to the bounds of the connected visible pixels at <paramref name="point"/> of its texture, as the
-    /// editor's Magic Wand does (<see cref="FloodFillBoundsCalculator"/>). A null point starts from the visible pixel nearest the
-    /// middle of the frame's current region; what the new region then leaves out of the old one, or takes in from outside it, is a warning.
+    /// editor's Magic Wand does (<see cref="FloodFillBoundsCalculator"/>).
     /// </summary>
     public static EditResult FitRegionToPixels(
-        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, (int X, int Y)? point, ITexturePixels pixels)
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, (int X, int Y) point, ITexturePixels pixels)
     {
         var check = CheckFrame(chain, frame);
         if (check is not null) return check;
@@ -255,63 +254,30 @@ public static class PropertyEdit
         if (pixels.ReadVisible(texture) is not { } image)
             return Fail(EditErrorCode.TextureUndecodable, $"Texture '{frame.TextureName}' could not be read as an image.");
 
-        int left = FrameDisplayValues.GetPixelX(frame), top = FrameDisplayValues.GetPixelY(frame);
-        var old = new PixelBounds(left, top, left + FrameDisplayValues.GetPixelWidth(frame), top + FrameDisplayValues.GetPixelHeight(frame));
-        var whole = new PixelBounds(0, 0, image.Width, image.Height);
-        (int X, int Y) start;
-        if (point is { } given)
-        {
-            if (given.X < 0 || given.Y < 0 || given.X >= image.Width || given.Y >= image.Height)
-                return Fail(EditErrorCode.InvalidValue, $"The pixel {given.X},{given.Y} is not in the {image.Width}x{image.Height} texture '{frame.TextureName}'.");
-            if (!image.IsVisible(given.X, given.Y))
-                return Fail(EditErrorCode.InvalidValue, $"The pixel {given.X},{given.Y} of '{frame.TextureName}' is transparent"
-                    + (NearestVisible(image, whole, given.X, given.Y) is { } near ? $"; the nearest visible one is x={near.X} y={near.Y}." : ", as is the whole texture."));
-            start = given;
-        }
-        else if (NearestVisible(image, old, (old.Left + old.Right - 1) / 2f, (old.Top + old.Bottom - 1) / 2f) is { } nearest)
-            start = nearest;
-        else
-            return Fail(EditErrorCode.InvalidValue,
-                $"Frame {address} has no visible pixels in its region {Text(old)}; give the x and y of a pixel of the sprite.");
+        if (point.X < 0 || point.Y < 0 || point.X >= image.Width || point.Y >= image.Height)
+            return Fail(EditErrorCode.InvalidValue, $"The pixel {point.X},{point.Y} is not in the {image.Width}x{image.Height} texture '{frame.TextureName}'.");
+        if (!FloodFillBoundsCalculator.TryGetBounds(point.X, point.Y, image.Width, image.Height, image.IsVisible,
+                out int minX, out int minY, out int maxX, out int maxY))
+            return Fail(EditErrorCode.InvalidValue, $"The pixel {point.X},{point.Y} of '{frame.TextureName}' is transparent"
+                + (NearestVisible(image, point.X, point.Y) is { } near ? $"; the nearest visible one is x={near.X} y={near.Y}." : ", as is the whole texture."));
 
-        FloodFillBoundsCalculator.TryGetBounds(start.X, start.Y, image.Width, image.Height, image.IsVisible,
-            out int minX, out int minY, out int maxX, out int maxY);
-        var found = new PixelBounds(minX, minY, maxX, maxY);
-        var result = SetFrameRegion(projectManager, commands, chain, frame, new FramePixelRegion(minX, minY, maxX - minX, maxY - minY));
-        if (!result.Success || point is not null) return result;
-
-        var notes = new List<string>();
-        if (AnyVisibleOutside(image, old, found))
-            notes.Add($"{address}: the old region {Text(old)} also has visible pixels outside the new one, {Text(found)}. For a sprite in several pieces set the region yourself (set-frame-region).");
-        if (found.Left < old.Left || found.Top < old.Top || found.Right > old.Right || found.Bottom > old.Bottom)
-            notes.Add($"{address}: the art goes on outside the old region {Text(old)}, so the new one is {Text(found)}. If it touches another sprite, set the region yourself (set-frame-region).");
-        return result with { Warnings = notes };
-
-        static string Text(PixelBounds b) => $"{b.Left},{b.Top},{b.Right - b.Left},{b.Bottom - b.Top}";
+        return SetFrameRegion(projectManager, commands, chain, frame, new FramePixelRegion(minX, minY, maxX - minX, maxY - minY));
     }
 
-    /// <summary>The visible pixel of <paramref name="area"/> nearest to a point, the first in reading order of several; null when there is none.</summary>
-    private static (int X, int Y)? NearestVisible(VisiblePixels image, PixelBounds area, float x, float y)
+    /// <summary>The visible pixel nearest to a point, the first in reading order of several; null when there is none.</summary>
+    private static (int X, int Y)? NearestVisible(VisiblePixels image, int x, int y)
     {
         (int X, int Y)? nearest = null;
-        var least = float.MaxValue;
-        for (int py = Math.Max(area.Top, 0); py < Math.Min(area.Bottom, image.Height); py++)
-            for (int px = Math.Max(area.Left, 0); px < Math.Min(area.Right, image.Width); px++)
+        var least = long.MaxValue;
+        for (int py = 0; py < image.Height; py++)
+            for (int px = 0; px < image.Width; px++)
             {
-                var distance = (px - x) * (px - x) + (py - y) * (py - y);
+                var distance = (long)(px - x) * (px - x) + (long)(py - y) * (py - y);
                 if (distance >= least || !image.IsVisible(px, py)) continue;
                 least = distance;
                 nearest = (px, py);
             }
         return nearest;
-    }
-
-    private static bool AnyVisibleOutside(VisiblePixels image, PixelBounds area, PixelBounds excluded)
-    {
-        for (int y = Math.Max(area.Top, 0); y < Math.Min(area.Bottom, image.Height); y++)
-            for (int x = Math.Max(area.Left, 0); x < Math.Min(area.Right, image.Width); x++)
-                if ((x < excluded.Left || x >= excluded.Right || y < excluded.Top || y >= excluded.Bottom) && image.IsVisible(x, y)) return true;
-        return false;
     }
 
     /// <summary>Why a region does not fit a texture of <paramref name="size"/>, with the values that would; null when it fits.</summary>
