@@ -160,8 +160,12 @@ public static class PropertyEdit
         return Coordinates(frame) == before ? Ok() : Ok(Address(chain, frame));
     }
 
-    /// <summary>Sets a frame's relative offset; a null axis is left as it is, and at least one must be given.</summary>
-    public static EditResult SetFrameOffset(IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, float? x, float? y)
+    /// <summary>
+    /// Sets a frame's relative offset; a null axis is left as it is, and at least one must be given. Shapes are placed relative to
+    /// the entity, not the sprite, so they stay put (as in the editor) unless <paramref name="withShapes"/> moves them by the same distance.
+    /// </summary>
+    public static EditResult SetFrameOffset(
+        IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, float? x, float? y, bool withShapes = false)
     {
         var check = CheckFrame(chain, frame);
         if (check is not null) return check;
@@ -171,7 +175,16 @@ public static class PropertyEdit
 
         var before = (frame.RelativeX, frame.RelativeY);
         commands.SetFrameRelative([frame], Edit(x), Edit(y));
-        return (frame.RelativeX, frame.RelativeY) == before ? Ok() : Ok(Address(chain, frame));
+        if ((frame.RelativeX, frame.RelativeY) == before) return Ok();
+
+        var changed = new List<string> { Address(chain, frame) };
+        var shapes = frame.ShapesSave?.Shapes.OfType<ShapeSave>().ToList() ?? [];
+        if (withShapes && shapes.Count > 0)
+        {
+            commands.SetShapePropsBulk(shapes, null, MoveBy(before.RelativeX, frame.RelativeX), MoveBy(before.RelativeY, frame.RelativeY));
+            changed.AddRange(shapes.Select(s => ShapeEdit.Address(chain, frame, EditAddress.TypeName(s), s.Name)));
+        }
+        return Ok([.. changed]);
     }
 
     /// <summary>Sets a frame's scale (around its center); a null axis is left as it is, and at least one must be given.</summary>
@@ -240,6 +253,10 @@ public static class PropertyEdit
     }
 
     // ---- helpers ----
+
+    /// <summary>The relative edit from one value to another, or null when they are the same.</summary>
+    private static NumericEdit? MoveBy(float from, float to) =>
+        from != to && NumericEdit.TryParse("+" + (NumericEdit.ToDecimal(to) - NumericEdit.ToDecimal(from)).ToString(CultureInfo.InvariantCulture), out var edit) ? edit : null;
 
     private static NumericEdit? Edit(float? value) => value is { } v ? (NumericEdit)v : null;
 

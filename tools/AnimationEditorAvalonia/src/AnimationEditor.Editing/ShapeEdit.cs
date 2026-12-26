@@ -1,5 +1,8 @@
 using AnimationEditor.Core;
 using AnimationEditor.Core.CommandsAndState;
+using AnimationEditor.Core.IO;
+using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 
@@ -128,6 +131,43 @@ public static class ShapeEdit
         var before = (rect.X, rect.Y, rect.ScaleX, rect.ScaleY);
         commands.MatchRectangleToFrame(rect, owner.Frame!);
         return (rect.X, rect.Y, rect.ScaleX, rect.ScaleY) == before ? Ok() : Ok(Address(owner.Chain!, owner.Frame!, "rect", rect.Name));
+    }
+
+    /// <summary>
+    /// Fits a rectangle to the pixels of its frame that are not fully transparent, where the frame draws them when it starts: with
+    /// its offset, flips and scale. A frame with no such pixel fails.
+    /// </summary>
+    public static EditResult FitRectToPixels(
+        IProjectManager projectManager, IAppCommands commands, IObjectFinder finder, AARectSave rect, ITexturePixels pixels)
+    {
+        var owner = Owner(finder, rect);
+        if (owner.Error is not null) return owner.Error;
+        var (chain, frame) = (owner.Chain!, owner.Frame!);
+        string address = $"{chain.Name}/{chain.Frames.IndexOf(frame)}";
+        if (PropertyEdit.CheckRegionSize(commands, chain, frame) is { } bad) return bad;
+
+        var folder = Path.GetDirectoryName(projectManager.FileName) ?? string.Empty;
+        var texture = TexturePathHelper.ResolveDisplayPath(frame.TextureName ?? string.Empty, folder);
+        if (!File.Exists(texture)) return Fail(EditErrorCode.TextureNotFound, $"Could not load image: {texture}");
+
+        int left = FrameDisplayValues.GetPixelX(frame), top = FrameDisplayValues.GetPixelY(frame);
+        int width = FrameDisplayValues.GetPixelWidth(frame), height = FrameDisplayValues.GetPixelHeight(frame);
+        if (!pixels.TryFindVisible(texture, new PixelBounds(left, top, left + width, top + height), out var found))
+            return Fail(EditErrorCode.TextureUndecodable, $"Texture '{frame.TextureName}' could not be read as an image.");
+        if (found is not { } visible)
+            return Fail(EditErrorCode.InvalidValue, $"Frame {address} has no visible pixels to fit '{rect.Name}' to.");
+
+        // From the frame's center, Y down as in the image, then placed as the sprite is drawn: diagonal flip, H and V flips, scale, offset.
+        var (x0, x1) = (visible.Left - left - width / 2f, visible.Right - left - width / 2f);
+        var (y0, y1) = (visible.Top - top - height / 2f, visible.Bottom - top - height / 2f);
+        if (frame.FlipDiagonal) (x0, x1, y0, y1) = (y0, y1, x0, x1);
+        if (frame.FlipHorizontal) (x0, x1) = (-x1, -x0);
+        if (frame.FlipVertical) (y0, y1) = (-y1, -y0);
+        var drawn = KeyframeSampler.Sample(chain, FrameLengthUnit.Of(projectManager.AnimationChainListSave), chain.Frames.IndexOf(frame), 0);
+
+        return SetRect(commands, finder, rect,
+            drawn.OffsetX + (x0 + x1) / 2f * drawn.ScaleX, drawn.OffsetY - (y0 + y1) / 2f * drawn.ScaleY,
+            (x1 - x0) / 2f * Math.Abs(drawn.ScaleX), (y1 - y0) / 2f * Math.Abs(drawn.ScaleY));
     }
 
     /// <summary>Sets any of a circle's center and radius; a null field is left as it is.</summary>

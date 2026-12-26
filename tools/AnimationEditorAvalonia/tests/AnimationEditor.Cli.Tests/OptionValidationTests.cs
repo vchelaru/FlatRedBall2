@@ -252,11 +252,8 @@ public class OptionValidationTests : IDisposable
     [InlineData("help", 0)]
     [InlineData("--help", 0)]
     [InlineData("-h", 0)]
-    [InlineData("--schema extra", 2)]
     [InlineData("--version extra", 2)]
-    [InlineData("help edit", 2)]
-    [InlineData("--help edit", 2)]
-    [InlineData("-h edit", 2)]
+    [InlineData("help edit extra", 2)]
     public async Task CommandsWithoutAFile_RefuseAnExtraArgument(string line, int code)
     {
         var r = await _w.RunAsync(line.Split(' '));
@@ -275,5 +272,21 @@ public class OptionValidationTests : IDisposable
 
         r.Code.ShouldBe(2);
         r.Err.ShouldContain($"run 'aecli {option}' on its own");
+    }
+
+    [Theory]
+    [InlineData("render --help", "--frame is zero-based")]
+    [InlineData("render hero.achj --chian Walk -h", "--frame is zero-based")]
+    [InlineData("help render", "--frame is zero-based")]
+    [InlineData("--help edit", "aecli schema set-rect")]
+    [InlineData("help set-rect", "set-rect <shape>")]
+    [InlineData("schema --help", "--schema [")]
+    public async Task HelpOnOneCommand_ShowsThatCommandOnly(string line, string expected)
+    {
+        var r = await _w.RunAsync(line.Split(' '));
+
+        r.Code.ShouldBe(0, r.Err);
+        r.Out.ShouldContain(expected);
+        r.Out.ShouldNotContain("convert <file>");
     }
 }

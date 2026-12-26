@@ -14,7 +14,7 @@ public class RelativeValueTests : InlineBatchTests
     /// <summary>For every op with a number or integer field, the rest of a valid op.</summary>
     private static readonly Dictionary<string, string> AchxOps = new()
     {
-        ["reorder-chain"] = "Walk", ["reorder-frame"] = "Walk/0", ["duplicate-frame"] = "Walk/0", ["reorder-shape"] = "Walk/2/rect/Hitbox",
+        ["reorder-chain"] = "Walk", ["reorder-frame"] = "Walk/0", ["duplicate-frame"] = "Walk/0", ["import-frames"] = "Walk/0 from=hero.achj to=Walk", ["reorder-shape"] = "Walk/2/rect/Hitbox",
         ["add-frame"] = "Walk texture=sheet.png", ["add-frames-grid"] = "Walk texture=sheet.png cellWidth=16 cellHeight=16 columns=1 rows=1",
         ["set-chain-length"] = "Walk", ["set-frame-length"] = "Walk/0", ["set-frame-offset"] = "Walk/0", ["set-frame-scale"] = "Walk/0", ["set-frame-color"] = "Walk/0",
         ["set-rect"] = "Walk/2/rect/Hitbox", ["set-circle"] = "Walk/2/circle/Foot", ["set-polygon"] = "Walk/0/polygon/Zone",
@@ -301,5 +301,21 @@ public class RelativeValueTests : InlineBatchTests
     {
         EditJson.SchemaText().ShouldContain("x  number or relative  optional");
         EditJson.Render(EditJson.WriteSchema).ShouldContain("\"name\":\"x\",\"type\":\"number\",\"relative\":true");
+    }
+
+    [Theory]
+    [InlineData("set-frame-length Walk/*")]
+    [InlineData("set-chain-length Walk")]
+    public async Task LengthDividedThenMultiplied_ReturnsToTheSameLength(string op)
+    {
+        foreach (var length in new[] { "0.1", "0.08", "0.15", "0.3" })
+            foreach (var factor in new[] { "1.2", "3", "7", "1.1" })
+            {
+                await Ok("hero.achx", $"set-frame-length Walk/* length={length}");
+                await Ok("hero.achx", $"{op} length=/{factor}");
+                await Ok("hero.achx", $"{op} length=*{factor}");
+
+                Frames("hero.achx", "Walk").ShouldAllBe(f => f.FrameLength == float.Parse(length, System.Globalization.CultureInfo.InvariantCulture), $"{length} by {factor}");
+            }
     }
 }

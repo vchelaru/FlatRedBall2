@@ -20,6 +20,12 @@ internal static class RenderCommand
 {
     public const int MaxScale = 16;
 
+    /// <summary>
+    /// What a still is drawn on when --background is not given: a mid-tone, so dark outlines and light art both show, and a hue
+    /// apart from the greens, reds and grays of the shapes and the grid. <see cref="EditJson.RenderHelp"/> names it.
+    /// </summary>
+    private const uint StillBackground = 0x8094C0;
+
     public static RenderOutcome Run(string file, IReadOnlyDictionary<string, string> values)
     {
         if (!values.TryGetValue("--out", out var outDir)) return Usage("render needs --out <dir>.");
@@ -29,12 +35,13 @@ internal static class RenderCommand
         if (values.TryGetValue("--scale", out var scaleText) && !(int.TryParse(scaleText, NumberStyles.None, CultureInfo.InvariantCulture, out scale) && scale is >= 1 and <= MaxScale))
             return Usage($"--scale must be a whole number from 1 to {MaxScale}.");
 
-        bool transparent = true;
-        uint background = 0;
+        bool gif = values.ContainsKey("--gif"), webp = values.ContainsKey("--webp");
+        // An animated image is the editor's export, which is transparent; a still is there to be looked at.
+        bool transparent = gif || webp;
+        uint background = StillBackground;
         if (values.TryGetValue("--background", out var bg) && !TryParseBackground(bg, out transparent, out background))
             return Usage("--background must be 'transparent', a name (black, white, gray) or #RRGGBB.");
 
-        bool gif = values.ContainsKey("--gif"), webp = values.ContainsKey("--webp");
         if (gif && webp) return Usage("give --gif or --webp, not both.");
         if (gif || webp)
         {
@@ -63,12 +70,9 @@ internal static class RenderCommand
             if (!TryParseList(atText, s => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d >= 0 && double.IsFinite(d) ? d : null, out times))
                 return Usage("--at must be a comma list of times in seconds, 0 or more (0,2.15,4.2).");
         }
-        IReadOnlyList<int>? frames = null;
-        if (values.TryGetValue("--frame", out var frameText))
-        {
-            if (!TryParseList(frameText, s => int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var i) ? i : null, out frames))
-                return Usage("--frame must be a comma list of zero-based frame indexes (0,1,2).");
-        }
+        bool isSequence = SequenceFileReader.IsSequenceFile(file);
+        // A sheet with no frames named shows the whole chain, since one tile is no contact sheet.
+        if (!values.TryGetValue("--frame", out var frames) && sheet && times is null && !isSequence) frames = "*";
 
         values.TryGetValue("--sequence", out var name);
         if (name is null) values.TryGetValue("--chain", out name);
@@ -76,6 +80,7 @@ internal static class RenderCommand
 
         var plan = RenderPlanner.Plan(new RenderRequest(file, name, times, frames, pass), out var error, out var usage);
         if (plan is null) return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
+        if (!sheet && SharedFile(plan) is { } shared) return Failed(EditErrorCode.Refused, shared);
         if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
 
         StillImages images;
@@ -91,8 +96,11 @@ internal static class RenderCommand
             return Failed(EditErrorCode.Unspecified, ex.Message);
         }
 
+        IReadOnlyList<string> warnings = sheet && isSequence && times is null
+            ? [.. plan.Warnings, "the sheet shows only time 0; give the times to draw with --at (0,0.5,1)."]
+            : plan.Warnings;
         var named = images.Pngs.Select((png, i) => ((sheet ? plan.Name + "_sheet" : plan.Stems[i]) + ".png", png)).ToList();
-        return Write(outDir, named, plan.Warnings);
+        return Write(outDir, named, warnings);
     }
 
     // The options a still takes that mean nothing for a whole-chain animation.
@@ -171,6 +179,15 @@ internal static class RenderCommand
         if (errors.Count == 0 && layers.All(l => plan.ResolveTexture(l.Frame) is null))
             errors.Add((nameof(EditErrorCode.Unspecified), "Nothing to draw: the frames shown have no texture."));
         return errors;
+    }
+
+    // Chain names that differ only by case, or by characters a file name cannot hold, would overwrite each other's image.
+    private static string? SharedFile(RenderPlan plan)
+    {
+        var clash = plan.Stems.Zip(plan.Labels).GroupBy(p => p.First, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(g => g.Select(p => p.Second).Distinct().Count() > 1);
+        return clash is null ? null
+            : $"{string.Join(" and ", clash.Select(p => $"'{p.Second}'").Distinct())} would both be written to {clash.Key}.png. Use --sheet, or render each chain into its own --out folder.";
     }
 
     private static RenderOutcome Usage(string message) => new([], [], message);

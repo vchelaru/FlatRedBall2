@@ -116,6 +116,13 @@ public static class EditOps
             new("from", "string", true, "Source .achx/.achj, relative to the animation file or absolute. Not the file itself (use duplicate-chain)."),
             new("name", "string", false, "Name of the copy, unique in the file; only when chain matches a single chain."),
         ]),
+        new("import-frames", "Inserts copies of chosen frames of another .achx/.achj into a chain of this file, as one block in the order written, with everything the frames store (region, length, offset, flips, color, keyframes, events, shapes). Use it for part of a chain, or to build a chain out of frames of several: add-chain first, then one import-frames per piece. Textures, lengths and check errors are handled as import-chain does; the source file is only read. Not for a .tsx.",
+        [
+            new("frame", "string", true, "Frame address or frame selector in the source file: Walk/0, Walk/2-5, Idle*/0."),
+            new("from", "string", true, "Source .achx/.achj, relative to the animation file or absolute. Not the file itself (use duplicate-frame with to)."),
+            new("to", "string", true, "Destination chain in this file, one exact name. Must be unlocked."),
+            new("index", "integer", false, "Zero-based position in the destination, 0 to its frame count. Default: the end."),
+        ]),
         new("reorder-chain", "Moves a chain so it ends up at the given position in the file.",
         [
             new("chain", "string", true, "Chain name."),
@@ -187,7 +194,7 @@ public static class EditOps
         [
             new("chain", "string", true, "Chain name, or a glob (Walk*)."),
         ]),
-        new("justify-offsets-bottom", "Sets every frame's relative Y to half its displayed height (its region width under a diagonal flip), so each frame's bottom edge is at y = 0; X is left as it is. Fails on a locked chain, or when a frame's region size is unknown (whole texture, size not readable).",
+        new("justify-offsets-bottom", "Sets every frame's relative Y to half its displayed height (its region width under a diagonal flip), so each frame's bottom edge is at y = 0; X is left as it is, and so are the frames' shapes. Fails on a locked chain, or when a frame's region size is unknown (whole texture, size not readable).",
         [
             new("chain", "string", true, "Chain name, or a glob (Walk*)."),
         ]),
@@ -201,11 +208,12 @@ public static class EditOps
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("region", "string", true, RegionDescription),
         ]),
-        new("set-frame-offset", "Sets a frame's relative offset. Give x, y or both; an omitted axis is left as it is.",
+        new("set-frame-offset", "Sets a frame's relative offset, which moves its sprite. Give x, y or both; an omitted axis is left as it is. The frame's shapes stay where they are, because a shape's position is relative to the entity and not to the sprite; withShapes=true moves them too.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("x", "number", false, "X offset.", Relative: true),
             new("y", "number", false, "Y offset.", Relative: true),
+            new("withShapes", "boolean", false, "true to move the frame's shapes by the same distance. Default false."),
         ]),
         new("set-frame-scale", "Sets a frame's sprite scale, around the frame's center (1 is unscaled; negative mirrors). Shapes are not scaled. Give x, y or both; an omitted axis is left as it is.",
         [
@@ -255,6 +263,10 @@ public static class EditOps
         new("match-frame-size", "Centers a rect on its frame's offset and sizes it to the frame as displayed (region width and height swapped under a diagonal flip). Fails when the region size is unknown (whole texture, size not readable).",
         [
             new("shape", "string", true, "Rect address or selector: Chain/frameIndex/rect/name."),
+        ]),
+        new("fit-rect-to-pixels", "Fits a rect to the frame's visible pixels (alpha above 0), where the frame is drawn when it starts: its offset, flips and scale are applied. Each frame gets its own fit, so the rect follows art that moves inside its region. The rect must exist (add-shape first, in the same batch if you like). Fails when a frame has no visible pixels or its texture cannot be read.",
+        [
+            new("shape", "string", true, "Rect address or selector: Chain/frameIndex/rect/name, such as Walk/*/rect/Hitbox."),
         ]),
         new("set-circle", "Sets a circle's center and radius. Give at least one; omitted ones are left as they are.",
         [
@@ -485,7 +497,7 @@ public static class EditOps
     }
 
     /// <summary>The nearest op name, or the whole list when nothing is close.</summary>
-    private static string OpHint(string name, IReadOnlyList<OpSpec> specs)
+    internal static string OpHint(string name, IReadOnlyList<OpSpec> specs)
     {
         var hint = NameHints.For(name, specs.Select(s => s.Name), "ops");
         return hint.Contains("Did you mean") ? hint : $" Known ops: {string.Join(", ", specs.Select(s => s.Name))}.";
@@ -498,12 +510,13 @@ public static class EditOps
     /// succeeded and no check error code has more errors than before, saves once. Otherwise nothing is written, and a texture an op
     /// already copied is put back as it was. An empty or no-change batch writes nothing either, so the file stays byte-identical.
     /// </summary>
-    public static async Task<EditRunResult> ApplyAsync(EditSession session, IReadOnlyList<EditOp> ops)
+    /// <param name="pixels">Reads the textures' pixels; without it fit-rect-to-pixels fails.</param>
+    public static async Task<EditRunResult> ApplyAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null)
     {
         EditRunResult run;
         try
         {
-            run = await ApplyAllAsync(session, ops);
+            run = await ApplyAllAsync(session, ops, pixels);
         }
         catch
         {
@@ -514,7 +527,7 @@ public static class EditOps
         return notRestored.Count == 0 ? run : run with { Result = run.Result with { Warnings = [.. run.Result.Warnings, .. notRestored] } };
     }
 
-    private static async Task<EditRunResult> ApplyAllAsync(EditSession session, IReadOnlyList<EditOp> ops)
+    private static async Task<EditRunResult> ApplyAllAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels)
     {
         var before = CheckReport.Run(session.Document, session.Path);
         var changed = new List<string>();
@@ -565,7 +578,7 @@ public static class EditOps
 
             foreach (var target in targets)
             {
-                var result = await ApplyOneAsync(session, target.Op);
+                var result = await ApplyOneAsync(session, target.Op, pixels);
                 if (!result.Success) return TargetFailed(result, target.Target);
                 changed.AddRange(result.ChangedItems);
                 if (kept.Count > 0) return TargetFailed(BoundValueFail(session, kept[0]), target.Target);
@@ -662,7 +675,7 @@ public static class EditOps
         return (value, found.Success ? null : found);
     }
 
-    private static Task<EditResult> ApplyOneAsync(EditSession session, EditOp op)
+    private static Task<EditResult> ApplyOneAsync(EditSession session, EditOp op, ITexturePixels? pixels)
     {
         var doc = session.Document;
         switch (op.Spec.Name)
@@ -695,6 +708,11 @@ public static class EditOps
                     session.ProjectManager, session.Commands,
                     Path.GetFullPath(Path.Combine(Path.GetDirectoryName(session.Path) ?? string.Empty, op.Values["from"])),
                     op.Values["chain"], op.Values.GetValueOrDefault("name")));
+            case "import-frames":
+                return Task.FromResult(WithNamedChain(doc, op, "to", to => StructureEdit.ImportFrames(
+                    session.ProjectManager, session.Commands,
+                    Path.GetFullPath(Path.Combine(Path.GetDirectoryName(session.Path) ?? string.Empty, op.Values["from"])),
+                    op.Values["frame"], to, Integer(op, "index"))));
             case "reorder-chain":
                 return Task.FromResult(WithChain(doc, op, c =>
                     StructureEdit.ReorderChain(session.ProjectManager, session.Commands, c, int.Parse(op.Values["index"], CultureInfo.InvariantCulture))));
@@ -733,7 +751,7 @@ public static class EditOps
                 return Task.FromResult(SetFrameRegion(session, op));
             case "set-frame-offset":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) =>
-                    PropertyEdit.SetFrameOffset(session.Commands, chain, frame, Number(op, "x"), Number(op, "y"))));
+                    PropertyEdit.SetFrameOffset(session.Commands, chain, frame, Number(op, "x"), Number(op, "y"), OptionalFlag(op, "withShapes") == true)));
             case "set-frame-scale":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) =>
                     PropertyEdit.SetFrameScale(session.Commands, chain, frame, Number(op, "x"), Number(op, "y"))));
@@ -760,6 +778,10 @@ public static class EditOps
             case "match-frame-size":
                 return Task.FromResult(WithShape<AARectSave>(doc, op, "rect", rect =>
                     ShapeEdit.MatchFrameSize(session.Commands, session.ObjectFinder, rect)));
+            case "fit-rect-to-pixels":
+                return Task.FromResult(WithShape<AARectSave>(doc, op, "rect", rect => pixels is null
+                    ? Fail("Reading a texture's pixels is not available here.", EditErrorCode.Refused)
+                    : ShapeEdit.FitRectToPixels(session.ProjectManager, session.Commands, session.ObjectFinder, rect, pixels)));
             case "set-circle":
                 return Task.FromResult(WithShape<CircleSave>(doc, op, "circle", circle =>
                     ShapeEdit.SetCircle(session.Commands, session.ObjectFinder, circle, Number(op, "x"), Number(op, "y"), Number(op, "radius"))));
@@ -1012,9 +1034,12 @@ public static class EditOps
         return e.Ok ? apply(e.Value!) : Fail(e.Error!, e.Code);
     }
 
-    private static EditResult WithChain(AnimationChainListSave doc, EditOp op, Func<AnimationChainSave, EditResult> apply)
+    private static EditResult WithChain(AnimationChainListSave doc, EditOp op, Func<AnimationChainSave, EditResult> apply) =>
+        WithNamedChain(doc, op, "chain", apply);
+
+    private static EditResult WithNamedChain(AnimationChainListSave doc, EditOp op, string field, Func<AnimationChainSave, EditResult> apply)
     {
-        var chain = EditAddress.ResolveChain(doc, op.Values["chain"]);
+        var chain = EditAddress.ResolveChain(doc, op.Values[field]);
         return chain.Ok ? apply(chain.Value!) : Fail(chain.Error!, chain.Code);
     }
 
