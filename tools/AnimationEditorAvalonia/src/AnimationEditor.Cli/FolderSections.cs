@@ -16,7 +16,11 @@ internal static class FolderSections
         StillSection Text(params IEnumerable<string> lines) => new(heading, [.. lines], [], [], _ => null);
 
         if (entry.Change == "failed") return (Text($"could not be compared: {entry.Note}"), entry.Note);
-        if (entry.Comparison is FileComparison compared) return (OfAnimations(heading, compared) is var section && entry.Change == "partlyCompared" ? section with { Lines = [.. section.Lines, .. compared.Warnings] } : section, null);
+        if (entry.Comparison is FileComparison compared)
+        {
+            var section = OfAnimations(heading, compared);
+            return (entry.Change == "partlyCompared" ? section with { Lines = [.. section.Lines, .. compared.Warnings] } : section, null);
+        }
         if (entry.Comparison is ItemComparison items)
             return (SequenceFileReader.IsSequenceFile(entry.File) ? OfSequences(Text(items.Changes.Select(c => c.ToString())), items, entry.Before, entry.After) : Text(items.Changes.Select(c => c.ToString())), null);
         if (entry.Note is not null) return (Text(entry.Note), entry.Change == "changed" ? null : entry.Note);

@@ -57,7 +57,7 @@ internal static class RenderCommand
         }
         var stillOptions = new StillRenderOptions(scale, transparent, background, grid, bounds, shapes);
 
-        if (files.Append(before).Any(Directory.Exists))
+        if (files.Any(Directory.Exists) || Directory.Exists(before))
         {
             if (files.Count > 1 || before is null) return Usage("a folder is drawn against its old version: render <folder> --before <old folder> --out <picture.png>.");
             if (NotForFolders.FirstOrDefault(values.ContainsKey) is { } one) return Usage($"{one} is for one file; two folders are drawn as one picture of everything that differs.");
