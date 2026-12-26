@@ -71,6 +71,45 @@ public class ConvertProjectTests : IDisposable
         r.Out.ShouldContain("2 .achx file(s) moved to the Recycle Bin");
     }
 
+    // art is another checkout in the project (a submodule), shared is beside the project; both hold sequences of their own.
+    [Theory]
+    [InlineData("game/art", true)]
+    [InlineData("shared", false)]
+    [InlineData("shared", true)]
+    public async Task FileTheProjectSearchDoesNotReach_StillUpdatesTheSequencesAroundIt(string folder, bool isCheckout)
+    {
+        Directory.CreateDirectory(_w.PathOf("game"));
+        Directory.CreateDirectory(_w.PathOf(folder + "/sub"));
+        if (isCheckout) _w.Write(folder + "/.git", "gitdir: elsewhere");
+        File.Copy(_w.PathOf("hero.achx"), _w.PathOf(folder + "/hero.achx"));
+        WriteSeq(folder + "/a.seqj", "hero.achx");
+        WriteSeq(folder + "/sub/b.seqj", "../hero.achx");
+        WriteSeq("game/c.seqj", folder == "shared" ? "../shared/hero.achx" : "art/hero.achx");
+
+        var r = await _w.RunAsync("convert", _w.PathOf(folder + "/hero.achx"), "--to", "achj", "--project", _w.PathOf("game"), "--recycle");
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        BlockSource(folder + "/a.seqj").ShouldBe("hero.achj");
+        BlockSource(folder + "/sub/b.seqj").ShouldBe("../hero.achj");
+        BlockSource("game/c.seqj").ShouldEndWith("hero.achj");
+        r.Out.ShouldContain($"Read 3 .seqj file(s) in {_w.PathOf("game")} and {Path.GetFullPath(_w.PathOf(folder))}.");
+    }
+
+    // A file deeper in a checkout is played from anywhere in that checkout.
+    [Fact]
+    public async Task FileInASubfolderOfACheckout_UpdatesTheWholeCheckout()
+    {
+        foreach (var folder in new[] { "game/lib/anim", "game/lib/seq" }) Directory.CreateDirectory(_w.PathOf(folder));
+        _w.Write("game/lib/.git", "gitdir: elsewhere");
+        File.Copy(_w.PathOf("hero.achx"), _w.PathOf("game/lib/anim/hero.achx"));
+        WriteSeq("game/lib/seq/a.seqj", "../anim/hero.achx");
+
+        var r = await _w.RunAsync("convert", _w.PathOf("game/lib/anim"), "--to", "achj", "--project", _w.PathOf("game"), "--recycle");
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        BlockSource("game/lib/seq/a.seqj").ShouldBe("../anim/hero.achj");
+    }
+
     [Fact]
     public async Task Folder_FileWithAnAchjAlready_IsLeftAloneWithAWarning()
     {

@@ -51,6 +51,24 @@ public class ProjectSearchTests : InlineBatchTests
         (await FoldersListedBy(() => Ok("game/Content/Anim/a.achx", "set-frame-length Walk/0 length=0.2"))).ShouldBe(0);
     }
 
+    // --project is a folder to look in when a chain goes away, so an edit that keeps every chain looks nowhere.
+    [Theory]
+    [InlineData("set-frame-length Walk/0 length=0.2", false)]
+    [InlineData("rename-chain Walk to=Run", true)]
+    public async Task Edit_WithProject_ListsFoldersOnlyWhenAChainGoesAway(string op, bool lists)
+    {
+        WriteProject(bound: false);
+
+        int listed = await FoldersListedBy(async () =>
+        {
+            var output = new StringWriter();
+            string[] args = ["edit", PathOf("game/Content/Anim/a.achx"), "--op", op, "--project", PathOf("game")];
+            (await CliApp.RunAsync(args, output, output)).ShouldBe(0, output.ToString());
+        });
+
+        (listed > 0).ShouldBe(lists);
+    }
+
     [Fact]
     public async Task Edit_WithABoundField_ReadsTheListedTokenFileWithoutSearching()
     {

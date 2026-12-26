@@ -130,7 +130,26 @@ public class SequenceUsageWarningTests : IDisposable
             "far/deep/b.seqj now has 1 block(s) playing a chain that hero.achx no longer has: Run/Body/0 'Walk'.",
         ]);
         doc.RootElement.GetProperty("notes")[0].GetString().ShouldBe(
-            $"Read 3 .seqj file(s) in {_w.Dir}; 1 more could not be read, run check on them; 2 other checkout(s) inside it were left out.");
+            $"Read 3 .seqj file(s) in {_w.Dir}; 1 more could not be read, run check on them; 2 other checkout(s) inside were left out.");
+    }
+
+    [Theory]
+    [InlineData("game/art", true)]
+    [InlineData("game/bin", false)]
+    [InlineData("shared", false)]
+    public async Task Edit_FileTheProjectSearchDoesNotReach_StillWarnsAboutTheSequencesAroundIt(string folder, bool isCheckout)
+    {
+        Directory.CreateDirectory(_w.PathOf("game"));
+        Directory.CreateDirectory(_w.PathOf(folder));
+        if (isCheckout) _w.Write(folder + "/.git", "gitdir: elsewhere");
+        File.Copy(_w.PathOf("hero.achx"), _w.PathOf(folder + "/hero.achx"));
+        WriteSeq(folder + "/a.seqj", ("hero.achx", "Walk"));
+
+        var r = await _w.RunAsync("edit", _w.PathOf(folder + "/hero.achx"), "--op", "rename-chain Walk to=Run", "--project", _w.PathOf("game"));
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        r.Out.ShouldContain("a.seqj now has 1 block(s) playing a chain that hero.achx no longer has");
+        r.Out.ShouldNotContain("left out");
     }
 
     [Fact]

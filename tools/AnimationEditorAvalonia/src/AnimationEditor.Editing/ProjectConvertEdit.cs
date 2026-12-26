@@ -80,7 +80,7 @@ public static class ProjectConvertEdit
     {
         if (plan.SequenceSearch is not { } search) return [];
         int unreadable = plan.NotUpdated.Count();
-        var notes = new List<string> { BrokenSequenceBlocks.SearchNote(plan.SearchedFolder, search.Files.Count - unreadable, unreadable, search.SkippedCheckouts) };
+        var notes = new List<string> { BrokenSequenceBlocks.SearchNote(search, unreadable) };
         notes.AddRange(plan.Updated.Select(sequence =>
             $"{named(sequence.Path)} now plays {string.Join(", ", sequence.Plays.Select(file => named(Path.ChangeExtension(file, AchxConversionPlan.TargetExtension))))}."));
         notes.Add(recycled

@@ -504,6 +504,24 @@ public sealed class AchxConversionTests : IDisposable
         File.Exists(hero).ShouldBeTrue();
     }
 
+    // A caller that undoes puts the original back, so the updated one is left over.
+    [Fact]
+    public void Run_TheUpdatedSequenceCannotTakeItsPlace_CallerUndoes_IsNotKept()
+    {
+        string hero = Achx("hero.achx");
+        string attack = Seqj("attack.seqj", "hero.achx");
+
+        var outcome = AchxConversion.Run(Plan(hero), Steps(path =>
+        {
+            Recycle(path);
+            if (path == attack) Directory.CreateDirectory(path);
+            return null;
+        }) with { CallerUndoes = true });
+
+        Directory.GetFiles(_dir.Path, "*.tmp").ShouldBeEmpty();
+        outcome.Differences.Single().ShouldNotContain("Recycle Bin");
+    }
+
     [Fact]
     public void View_HasACardPerKind_WithTheProblemsApart()
     {

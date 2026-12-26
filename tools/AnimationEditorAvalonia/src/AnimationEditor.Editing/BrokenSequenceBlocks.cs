@@ -20,7 +20,7 @@ internal static class BrokenSequenceBlocks
 
     /// <summary>
     /// One warning per .seqj with blocks playing one of <paramref name="chainsBefore"/> that <paramref name="document"/> no
-    /// longer has, and a note saying where was looked. Those looked at are the .seqj files of <paramref name="projectFolder"/>, or
+    /// longer has, and a note saying where was looked. Those looked at are the .seqj files of <paramref name="projectFolder"/> and around the file itself, or
     /// without one only those beside <paramref name="animationPath"/>. Nothing is looked for when every chain is still there.
     /// </summary>
     public static (IReadOnlyList<string> Warnings, IReadOnlyList<string> Notes) Find(
@@ -30,7 +30,7 @@ internal static class BrokenSequenceBlocks
         if (missing.Count == 0) return ([], []);
 
         var name = Path.GetFileName(animationPath);
-        var search = projectFolder is null ? null : ProjectFileSearch.Under(projectFolder, AchxFolderScanner.IsSequencePath);
+        var search = projectFolder is null ? null : ProjectFileSearch.Under(Path.GetFullPath(projectFolder), AchxFolderScanner.IsSequencePath, around: [animationPath]);
         var files = BrokenSequenceNotice.FilesToScan(animationPath, search?.Files);
         var warnings = new List<string>();
         int read = 0;
@@ -49,12 +49,12 @@ internal static class BrokenSequenceBlocks
         }
         return (warnings, [search is null
             ? $"Looked for sequences playing {name} only in its own folder. Add --project <folder> to look in the whole project."
-            : SearchNote(projectFolder!, read, files.Count - read, search.SkippedCheckouts)]);
+            : SearchNote(search, files.Count - read)]);
     }
 
-    /// <summary>What a search of a project folder read, and what it left out.</summary>
-    internal static string SearchNote(string projectFolder, int read, int unreadable, int skippedCheckouts) =>
-        $"Read {read} .seqj file(s) in {Path.GetFullPath(projectFolder)}"
+    /// <summary>What a search for sequences read, and what it left out.</summary>
+    internal static string SearchNote(ProjectFileSearch search, int unreadable) =>
+        $"Read {search.Files.Count - unreadable} .seqj file(s) in {string.Join(" and ", search.Folders)}"
         + (unreadable > 0 ? $"; {unreadable} more could not be read, run check on them" : "")
-        + (skippedCheckouts > 0 ? $"; {skippedCheckouts} other checkout(s) inside it were left out" : "") + ".";
+        + (search.SkippedCheckouts > 0 ? $"; {search.SkippedCheckouts} other checkout(s) inside were left out" : "") + ".";
 }

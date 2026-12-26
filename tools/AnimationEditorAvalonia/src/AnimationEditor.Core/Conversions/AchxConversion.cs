@@ -238,7 +238,7 @@ public static class AchxConversion
         {
             var save = SequenceListSave.FromFile(path);
             SequenceSourcePaths.ChangeExtension(save, new FilePath(path).GetDirectoryContainingThis(), files, AchxConversionPlan.TargetExtension);
-            if (!steps.KeepOriginals) return ReplaceRecyclingOriginal(save, path, steps.Recycle);
+            if (!steps.KeepOriginals) return ReplaceRecyclingOriginal(save, path, steps.Recycle, steps.CallerUndoes);
             save.Save(path);
             return null;
         }
@@ -252,7 +252,8 @@ public static class AchxConversion
     /// Writes <paramref name="save"/> over <paramref name="path"/>. The old file goes to the Recycle Bin, once the new one is
     /// complete beside it. When that cannot take the old one's place after all, it stays there and the error names it.
     /// </summary>
-    public static string? ReplaceRecyclingOriginal(SequenceListSave save, string path, Func<string, string?> recycle)
+    /// <param name="callerUndoes">The caller puts the old file back, so the new one is not kept then.</param>
+    public static string? ReplaceRecyclingOriginal(SequenceListSave save, string path, Func<string, string?> recycle, bool callerUndoes = false)
     {
         string complete = $"{path}.{Guid.NewGuid():N}.tmp";
         bool recycled = false;
@@ -265,13 +266,13 @@ public static class AchxConversion
             File.Move(complete, path);
             return null;
         }
-        catch (Exception ex) when (recycled && ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (recycled && !callerUndoes && ex is IOException or UnauthorizedAccessException)
         {
             return $"{ex.Message} The original is in the Recycle Bin and the updated one is {Name(complete)}";
         }
         finally
         {
-            if (!recycled && File.Exists(complete)) File.Delete(complete);
+            if ((!recycled || callerUndoes) && File.Exists(complete)) File.Delete(complete);
         }
     }
 

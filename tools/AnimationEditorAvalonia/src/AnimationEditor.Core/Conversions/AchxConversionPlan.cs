@@ -68,7 +68,7 @@ public sealed record AchxConversionPlan(
 {
     public const string TargetExtension = ".achj";
 
-    /// <summary>Leaves out the sequences of other checkouts (worktrees, clones, submodules) inside <see cref="SearchedFolder"/>.</summary>
+    /// <summary>Leaves out the sequences of other checkouts (worktrees, clones, submodules) inside <see cref="SearchedFolder"/>, except one that holds a converted file.</summary>
     public bool SkipsCheckouts { get; private init; }
 
     /// <summary>The search for the sequences, or null when no file converts, so none were looked for.</summary>
@@ -97,7 +97,7 @@ public sealed record AchxConversionPlan(
         var known = (before?.Files ?? []).ToDictionary(file => file.Source);
         var files = sources.AsParallel().AsOrdered().Select(source => PlanFile(source, open, check, known.GetValueOrDefault(source))).ToList();
         var converting = files.Where(file => file.Converts).Select(file => file.Source).ToList();
-        var search = converting.Count == 0 ? null : SearchSequences(searchedFolder, skipCheckouts);
+        var search = converting.Count == 0 ? null : SearchSequences(searchedFolder, skipCheckouts, converting);
         return new AchxConversionPlan(searchedFolder, files, search is null ? [] : FindSequences(search.Files, converting, open))
         {
             SkipsCheckouts = skipCheckouts,
@@ -142,10 +142,10 @@ public sealed record AchxConversionPlan(
 
     /// <summary>The sequences on disk now, where this plan looked, that use one of <paramref name="animationFiles"/> or could not be read to tell.</summary>
     internal List<PlannedSequence> FindSequencesNow(IReadOnlyCollection<string> animationFiles) =>
-        animationFiles.Count == 0 ? [] : FindSequences(SearchSequences(SearchedFolder, SkipsCheckouts).Files, animationFiles, OpenDocuments.None);
+        animationFiles.Count == 0 ? [] : FindSequences(SearchSequences(SearchedFolder, SkipsCheckouts, Converted.Select(file => file.Source)).Files, animationFiles, OpenDocuments.None);
 
-    private static ProjectFileSearch SearchSequences(string folder, bool skipCheckouts) =>
-        ProjectFileSearch.Under(folder, AchxFolderScanner.IsSequencePath, skipCheckouts);
+    private static ProjectFileSearch SearchSequences(string folder, bool skipCheckouts, IEnumerable<string> converting) =>
+        ProjectFileSearch.Under(folder, AchxFolderScanner.IsSequencePath, skipCheckouts, converting);
 
     /// <summary>
     /// Those of <paramref name="sequenceFiles"/> that use one of <paramref name="animationFiles"/>, and those that could not be
