@@ -52,6 +52,14 @@ public class FitRegionToPixelsTests : InlineBatchTests
         Regions()[2].ShouldBe("40,2,4,2");
     }
 
+    [Fact]
+    public async Task SeveralFrames_AllGetTheSpriteAtThePoint()
+    {
+        await Ok("hero.achj", [.. Cells, "fit-region-to-pixels Art/0-1 x=3 y=5"]);
+
+        Regions().ShouldBe(["2,4,4,8", "2,4,4,8", "32,0,16,16"]);
+    }
+
     [Theory]
     [InlineData("Art/2 x=39 y=2", "the nearest visible one is x=40 y=2")]
     [InlineData("Art/2 x=48 y=0", "not in the 48x16 texture")]
