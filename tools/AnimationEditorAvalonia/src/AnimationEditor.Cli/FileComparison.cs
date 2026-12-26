@@ -79,6 +79,9 @@ internal sealed class FileComparison : IComparison
     /// <summary>What differs besides the frames both files have: in the file itself, and in its chains.</summary>
     public IReadOnlyList<string> Notes => Same && !SameData ? [SameButData] : Lines(withFrames: false);
 
+    /// <summary>Everything that differs, the frames included.</summary>
+    public IReadOnlyList<string> AllLines => Same && !SameData ? [SameButData] : Lines(withFrames: true);
+
     /// <summary>One line for each texture path that changed and leads to the same picture.</summary>
     public IEnumerable<string> MovedTextures => _data.File.Where(f => f.SamePicture).Select(f => f.ToString());
 
@@ -145,7 +148,7 @@ internal sealed class FileComparison : IComparison
         // Both textures are looked at, so each one that is missing is named.
         var countable = pairs.Where(p => p.Pair is { Before: { } o, After: { } n } && Readable(o) & Readable(n)).ToList();
         var warnings = data.Unclear.Select(u => $"{Listed(u.Before, "and")} may have been renamed to {Listed(u.After, "or")}, which show the same pictures. More than one fits, so they count as removed and added. "
-            + $"To compare two of them, say so with --renamed {Quoted(u.Before[0])}={Quoted(u.After[0])}, or rename one in a copy: aecli edit <old> --op \"rename-chain {Quoted(u.Before[0])} to={Quoted(u.After[0])}\" --out <copy>").ToList();
+            + $"To compare two of them, say so with --renamed {Argument($"{u.Before[0]}={u.After[0]}")}, or rename one in a copy: aecli edit <old> --op \"rename-chain {Quoted(u.Before[0])} to={Quoted(u.After[0])}\" --out <copy>").ToList();
         // A look for renames reads the textures of other chains too.
         var used = pairs.SelectMany(p => new[] { p.Pair.Before, p.Pair.After }).OfType<FrameRef>().Select(f => Resolve(f.Frame)).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         warnings.AddRange(problems.Where(p => used.Contains(p.Key)).Select(p => p.Value).OfType<string>().Select(p => $"{p}, so the pixels of the frames that use it were not compared."));
@@ -163,6 +166,7 @@ internal sealed class FileComparison : IComparison
         foreach (var (pair, count) in countable.Zip(counts)) drawn[pair.Pair] = pair with { Pixels = count };
         return new(data, drawn, Resolve, warnings);
 
+        static string Argument(string text) => text.Contains(' ') ? $"\"{text}\"" : text;
         static string Quoted(string name) => name.Contains(' ') ? $"\\\"{name}\\\"" : name;
         static string Listed(IReadOnlyList<string> names, string last) =>
             names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} {last} {names[^1]}";
@@ -324,6 +328,7 @@ internal sealed class FileComparison : IComparison
             w.WriteString("field", change.Field);
             w.WriteString("before", change.Before);
             w.WriteString("after", change.After);
+            if (change.SamePicture) w.WriteBoolean("samePicture", true);
             w.WriteEndObject();
         }
         w.WriteEndArray();

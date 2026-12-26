@@ -4,6 +4,7 @@ using AnimationEditor.Core.IO;
 using AnimationEditor.Editing;
 using AnimationEditor.Views.Export;
 using AnimationEditor.Views.Services;
+using FlatRedBall2.AnimationEditorCommon;
 using FilePath = AnimationEditor.Core.Paths.FilePath;
 
 namespace AnimationEditor.Cli;
@@ -187,16 +188,9 @@ internal static class RenderCommand
         var sections = new List<StillSection>();
         foreach (var entry in folders.Entries.Where(e => e.Change != "same"))
         {
-            var part = FolderSections.Of(entry);
-            var section = part.Section;
-            if (section.Frames.Count > 0 && TextureErrors(new RenderPlan("", [], [], section.Frames, section.ResolveTexture, [])) is { Count: > 0 } textureErrors)
-            {
-                section = section with { Frames = [], Labels = [], Lines = [.. section.Lines, .. textureErrors.Select(e => $"not drawn: {e.Message}")] };
-                // Frames that have no texture are nothing wrong; a texture that is missing is.
-                errors.AddRange(textureErrors.Where(e => e.Code != nameof(EditErrorCode.Unspecified)).Select(e => (e.Code, $"{entry.File}: {e.Message}")));
-            }
-            if (part.Error is { } failure) errors.Add((RenderPlanner.CodeOf(failure).ToString(), $"{entry.File}: {failure}"));
-            sections.Add(section);
+            var parts = FolderSections.Of(entry);
+            sections.AddRange(parts.Sections);
+            errors.AddRange(parts.Errors.Select(e => (e.Code, $"{entry.File}: {e.Message}")));
             warnings.AddRange((entry.Comparison?.Warnings ?? []).Concat(entry.After is null || ItemComparison.IsTokenFile(entry.File) ? [] : TokenCheck.Warnings(entry.After)).Select(w => $"{entry.File}: {w}"));
         }
         if (sections.Count == 0) return new RenderOutcome([], []) { Warnings = ["no file differs, so nothing was drawn."] };
@@ -285,18 +279,20 @@ internal static class RenderCommand
     }
 
     // The renderer leaves out a frame whose texture it cannot load, so what it would leave out is refused here.
-    private static IReadOnlyList<(string Code, string Message)> TextureErrors(RenderPlan plan)
+    private static IReadOnlyList<(string Code, string Message)> TextureErrors(RenderPlan plan) => TextureErrors(plan.Frames, plan.ResolveTexture);
+
+    internal static IReadOnlyList<(string Code, string Message)> TextureErrors(IReadOnlyList<ExportTimelineFrame> frames, Func<AnimationFrameSave, string?> resolveTexture)
     {
         var errors = new List<(string, string)>();
-        var layers = plan.Frames.SelectMany(f => f.Layers).ToList();
-        foreach (var layer in layers.DistinctBy(l => plan.ResolveTexture(l.Frame), StringComparer.OrdinalIgnoreCase))
+        var layers = frames.SelectMany(f => f.Layers).ToList();
+        foreach (var layer in layers.DistinctBy(l => resolveTexture(l.Frame), StringComparer.OrdinalIgnoreCase))
         {
-            if (plan.ResolveTexture(layer.Frame) is not { } path) continue;
+            if (resolveTexture(layer.Frame) is not { } path) continue;
             string where = $"(frame {layer.Chain.Name}/{layer.Chain.Frames.IndexOf(layer.Frame)})", name = layer.Frame.TextureName;
             if (TextureProblem(path, name) is not var (code, problem)) continue;
             errors.Add((code.ToString(), problem.EndsWith('.') ? problem : $"{problem} {where}."));
         }
-        if (errors.Count == 0 && layers.All(l => plan.ResolveTexture(l.Frame) is null))
+        if (errors.Count == 0 && layers.All(l => resolveTexture(l.Frame) is null))
             errors.Add((nameof(EditErrorCode.Unspecified), "Nothing to draw: the frames shown have no texture."));
         return errors;
     }

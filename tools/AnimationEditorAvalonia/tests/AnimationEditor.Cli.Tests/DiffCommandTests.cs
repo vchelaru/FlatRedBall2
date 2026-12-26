@@ -229,6 +229,15 @@ public class DiffCommandTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task TheRenameHint_CanBePasted_WhenANameHasASpace()
+    {
+        await Ok("old.achj", "rename-chain Walk to=\"Walk Left\"");
+        await Ok("hero.achj", "duplicate-chain Walk name=\"Run Left\"", "set-frame-length \"Run Left/0\" length=0.5", "rename-chain Walk to=Jog", "set-frame-length Jog/0 length=0.4");
+
+        (await Diff()).ShouldContain(l => l.Contains("--renamed \"Walk Left=Jog\", or") || l.Contains("--renamed \"Walk Left=Run Left\", or"));
+    }
+
+    [Fact]
     public async Task OfTwoThatShowTheSamePictures_TheOneThatIsTheSame_IsTheRename()
     {
         await Ok("hero.achj", "duplicate-chain Walk name=Jog", "set-frame-length Jog/0 length=0.5", "rename-chain Walk to=Run");
@@ -486,6 +495,8 @@ public class DiffCommandTests : InlineBatchTests
             "Stand: renamed from Idle (every frame is the same)",
             "Walk/1: length 0.1 -> 0.5; no pixels changed",
             "1 frame(s) changed, 0 of them look different; 0 added, 0 removed."]);
+        using (var doc = JsonDocument.Parse(string.Concat(await Diff("--json"))))
+            doc.RootElement.GetProperty("file")[0].GetProperty("samePicture").GetBoolean().ShouldBeTrue();
 
         WriteArt("moved/sheet.png", (2, 4, SKColors.Blue), (22, 20, SKColors.Green));
         (await Diff("--chain", "Walk")).ShouldContain("Walk/0,2: texture sheet.png -> moved/sheet.png; 0 to 16 pixels changed");

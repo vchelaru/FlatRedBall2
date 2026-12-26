@@ -7,6 +7,9 @@ namespace AnimationEditor.Editing;
 /// <param name="Fields">What differs in it; for a block or a whole sequence that was added or removed, what it holds.</param>
 public sealed record ItemChange(string Address, string Kind, string Change, IReadOnlyList<FieldChange> Fields)
 {
+    /// <summary>The name of the sequence it is or is in, since a name in <see cref="Address"/> can hold a slash; null for anything else.</summary>
+    public string? Sequence { get; init; }
+
     public override string ToString()
     {
         var where = Address.Length == 0 ? "" : Address + ": ";

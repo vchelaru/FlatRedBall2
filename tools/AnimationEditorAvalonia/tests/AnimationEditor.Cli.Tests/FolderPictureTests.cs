@@ -1,3 +1,4 @@
+using AnimationEditor.Views.Export;
 using FlatRedBall2.AnimationEditorCommon;
 using Shouldly;
 using SkiaSharp;
@@ -28,6 +29,25 @@ public class FolderPictureTests : InlineBatchTests
     {
         using var picture = SKBitmap.Decode(r.Out.Trim());
         return (picture.Pixels.Count(p => p == SKColors.Red), picture.Pixels.Count(p => p == SKColors.Green), picture.Width, picture.Height);
+    }
+
+    /// <summary>The parts of the picture that show the file.</summary>
+    private (IReadOnlyList<StillSection> Sections, IReadOnlyList<(string Code, string Message)> Errors) PartsOf(string file)
+    {
+        var folders = FolderComparison.Load(PathOf("was"), PathOf("is"), [], out _)!;
+        return FolderSections.Of(folders.Entries.Single(e => e.File == file));
+    }
+
+    private void WriteSequences(string file, params (string Name, string Chain, float[] Starts)[] sequences)
+    {
+        var save = new SequenceListSave { Sources = { "hero.achj" } };
+        foreach (var (name, chain, starts) in sequences)
+        {
+            var track = new SequenceTrackSave { Name = "Body" };
+            foreach (var start in starts) track.Chains.Add(new SequenceChainReferenceSave { Source = "hero.achj", Chain = chain, Start = start });
+            save.Sequences.Add(new SequenceSave { Name = name, Tracks = { track } });
+        }
+        save.Save(PathOf(file));
     }
 
     private void WriteSequence(string file, params (string Chain, float Start)[] blocks)
@@ -103,6 +123,87 @@ public class FolderPictureTests : InlineBatchTests
         r.Code.ShouldBe(1, r.Out + r.Err);
         r.Err.ShouldContain("sub/mage.achj: Texture 'gone.png' not found");
         Look(r).Red.ShouldBe(32);
+    }
+
+    [Fact]
+    public async Task ABoxOnAFrameWithoutATexture_IsNamedWithItsValues()
+    {
+        foreach (var folder in new[] { "was", "is" }) await Ok(folder + "/hero.achj", "clear-frame-texture Walk/2");
+        await Ok("is/hero.achj", "set-rect Walk/2/rect/Hitbox x=3");
+
+        var r = await Render();
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        PartsOf("hero.achj").Sections.ShouldHaveSingleItem().Lines.ShouldContain(l => l.StartsWith("Walk/2: rect/Hitbox.x 1 -> 3"));
+    }
+
+    [Fact]
+    public async Task OneMissingTexture_LeavesEveryChangedFrameOfTheFileNamed()
+    {
+        await Ok("is/hero.achj", "set-frame-offset Walk/0 x=2", "set-frame-length Walk/1 length=0.5");
+        // Only the last frame of Walk.
+        var text = Raw("is/hero.achj");
+        int at = text.IndexOf("sheet.png", text.IndexOf("sheet.png", text.IndexOf("sheet.png") + 1) + 1);
+        Write("is/hero.achj", text[..at] + "gone.png" + text[(at + 9)..]);
+
+        var (sections, errors) = PartsOf("hero.achj");
+
+        var lines = sections.ShouldHaveSingleItem().Lines;
+        lines.ShouldContain(l => l.StartsWith("Walk/0: offset.x 0 -> 2"));
+        lines.ShouldContain(l => l.StartsWith("Walk/1: length 0.1 -> 0.5"));
+        lines.ShouldContain(l => l.StartsWith("Walk/2: texture sheet.png -> gone.png"));
+        errors.ShouldHaveSingleItem().Message.ShouldContain("gone.png");
+    }
+
+    [Fact]
+    public async Task ANewSequence_BesideAChangedOne_DoesNotShiftItsPairs()
+    {
+        foreach (var folder in new[] { "was", "is" }) await Ok(folder + "/hero.achj", "set-frame-region Idle/0 x=16");
+        WriteSequences("was/s.seqj", ("Run", "Walk", [0]));
+        WriteSequences("is/s.seqj", ("New", "Walk", [0]), ("Run", "Idle", [0]));
+
+        var sections = PartsOf("s.seqj").Sections;
+
+        sections.Where(s => s.Group == 2).ShouldHaveSingleItem().Labels.ShouldBe(["Run 0s BEFORE", "Run 0s AFTER: 32 px changed"]);
+        sections.Where(s => s.Group == 1).ShouldHaveSingleItem().Labels.ShouldBe(["New 0s: sequence added"]);
+        (await Render()).Code.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task AChainThatWasFilled_ShowsItsFramesAsAdded()
+    {
+        foreach (var folder in new[] { "was", "is" }) await Ok(folder + "/hero.achj", "delete-chain Idle", "delete-chain Walk", "add-chain Run");
+        await Ok("is/hero.achj", "add-frame Run texture=sheet.png region=0,0,16,32");
+
+        PartsOf("hero.achj").Sections.ShouldHaveSingleItem().Labels.ShouldBe(["Run/0 BEFORE: none", "Run/0 AFTER: added"]);
+    }
+
+    [Fact]
+    public async Task ASequenceWhoseTextureIsMissingOnBothSides_WasNotCompared()
+    {
+        foreach (var folder in new[] { "was", "is" }) await Ok(folder + "/hero.achj", "set-frame-region Idle/0 x=16");
+        WriteSequence("was/s.seqj", ("Walk", 0));
+        WriteSequence("is/s.seqj", ("Idle", 0));
+        foreach (var folder in new[] { "was", "is" }) File.Delete(PathOf(folder + "/sheet.png"));
+
+        var (sections, errors) = PartsOf("s.seqj");
+
+        sections.ShouldHaveSingleItem().Lines.ShouldContain(l => l.StartsWith("Run could not be compared: Texture 'sheet.png' not found"));
+        sections[0].Lines.ShouldNotContain(l => l.Contains("looks the same"));
+        errors.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task ASequenceNameWithASlash_IsDrawn()
+    {
+        foreach (var folder in new[] { "was", "is" }) await Ok(folder + "/hero.achj", "set-frame-region Idle/0 x=16");
+        WriteSequences("was/s.seqj", ("A", "Walk", [0]), ("A/B", "Walk", [0]));
+        WriteSequences("is/s.seqj", ("A", "Walk", [0]), ("A/B", "Idle", [0]));
+
+        var section = PartsOf("s.seqj").Sections.ShouldHaveSingleItem();
+
+        section.Labels.ShouldBe(["A/B 0s BEFORE", "A/B 0s AFTER: 32 px changed"]);
+        section.Lines.ShouldNotContain(l => l.StartsWith("A looks"));
     }
 
     [Fact]

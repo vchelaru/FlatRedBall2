@@ -23,7 +23,7 @@ public static class SequenceCompare
         file.AddRange(Order("sequence order", Names(oldFile, "sequences"), Names(newFile, "sequences")));
         Changed("", "file", file);
 
-        ByName(oldFile, newFile, "sequences", "", "sequence", (oldSequence, newSequence, address) =>
+        ByName(oldFile, newFile, "sequences", "", "sequence", (oldSequence, newSequence, address) => InSequence(address, () =>
         {
             var fields = Fields(oldSequence, newSequence);
             fields.AddRange(Order("track order", Names(oldSequence, "tracks"), Names(newSequence, "tracks")));
@@ -42,8 +42,15 @@ public static class SequenceCompare
                     }
                 }
             });
-        }, WholeSequence);
+        }), (sequence, address, change) => InSequence(address, () => WholeSequence(sequence, address, change)));
         return changes;
+
+        void InSequence(string name, Action compare)
+        {
+            int first = changes.Count;
+            compare();
+            for (int i = first; i < changes.Count; i++) changes[i] = changes[i] with { Sequence = name };
+        }
 
         void WholeSequence(JsonObject sequence, string address, string change)
         {
