@@ -1,5 +1,6 @@
 using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.CommandsAndState.Commands;
+using AnimationEditor.Core.Paths;
 using AnimationEditor.Core.Sequences;
 
 namespace AnimationEditor.Editing;
@@ -18,6 +19,9 @@ public sealed class SequenceSession
     public SequenceDocument Document { get; }
     public UndoManager Undo { get; } = new();
 
+    /// <inheritdoc cref="EditSession.OutPath"/>
+    public string? OutPath { get; init; }
+
     private SequenceSession(string path, SequenceDocument document)
     {
         Path = path;
@@ -30,7 +34,7 @@ public sealed class SequenceSession
     /// Loads <paramref name="path"/> (.seqj). Sequences sharing a name are renumbered in memory, as the editor does, and the
     /// notice comes back as a warning; the file keeps its names until an edit is saved.
     /// </summary>
-    public static SequenceSessionOpen Open(string path)
+    public static SequenceSessionOpen Open(string path, string? outPath = null)
     {
         if (!SequenceFileReader.IsSequenceFile(path))
             return Fail($"Only .seqj files can be edited with sequence ops: {path}", EditErrorCode.UnsupportedFile);
@@ -38,7 +42,7 @@ public sealed class SequenceSession
             return Fail($"File not found: {path}", EditErrorCode.NotFound);
         try
         {
-            var session = new SequenceSession(System.IO.Path.GetFullPath(path), SequenceDocument.Load(path));
+            var session = new SequenceSession(System.IO.Path.GetFullPath(path), SequenceDocument.Load(path)) { OutPath = outPath };
             var warnings = session.Document.DuplicateNamesNotice is { } notice ? new[] { notice } : [];
             return new SequenceSessionOpen(session, new EditResult([], [], warnings));
         }
@@ -48,17 +52,28 @@ public sealed class SequenceSession
         }
     }
 
-    /// <summary>Writes the document back to the file it was opened from.</summary>
+    /// <summary>Writes the document back to the file it was opened from, or to <see cref="OutPath"/> with its sources rewritten for that folder.</summary>
     public EditResult Save()
+    {
+        if (OutPath is null) return SaveTo(Path);
+
+        var before = Document.Save.Sources.ToList();
+        var unreachable = SequenceSourcePaths.Rebase(Document.Save, new FilePath(Path).GetDirectoryContainingThis(), new FilePath(OutPath).GetDirectoryContainingThis());
+        if (unreachable.Count > 0) return SequenceFileEdit.Unreachable(unreachable[0], OutPath);
+        var saved = NewFileSave.Write(Path, OutPath, "copy", () => SaveTo(OutPath));
+        return saved.Success ? saved with { Notes = NewFileSave.Rewritten("Source", before, Document.Save.Sources) } : saved;
+    }
+
+    private EditResult SaveTo(string target)
     {
         try
         {
-            Document.Save.Save(Path);
-            return new EditResult([Path], [], []);
+            Document.Save.Save(target);
+            return new EditResult([target], [], []);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new EditResult([], [$"Could not save {System.IO.Path.GetFileName(Path)}: {ex.Message}"], []);
+            return new EditResult([], [$"Could not save {System.IO.Path.GetFileName(target)}: {ex.Message}"], []);
         }
     }
 

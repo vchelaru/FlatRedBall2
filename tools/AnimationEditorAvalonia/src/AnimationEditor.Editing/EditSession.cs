@@ -28,6 +28,9 @@ public sealed class EditSession
     public ObjectFinder ObjectFinder { get; }
     public UndoManager Undo { get; }
 
+    /// <summary>The new file <see cref="Save"/> writes, from <see cref="NewFileSave.Resolve"/>; null to write the file that was opened.</summary>
+    public string? OutPath { get; init; }
+
     /// <summary>The files a batch wrote before its save, put back when it fails.</summary>
     public FileRollback Rollback { get; } = new();
 
@@ -57,7 +60,7 @@ public sealed class EditSession
     /// Loads <paramref name="path"/> (.achx or .achj). A legacy UV-coordinate file is refused unless
     /// <paramref name="convertUv"/>, since converting rewrites every frame on the next save.
     /// </summary>
-    public static async Task<EditSessionOpen> OpenAsync(string path, bool convertUv = false)
+    public static async Task<EditSessionOpen> OpenAsync(string path, bool convertUv = false, string? outPath = null)
     {
         var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         if (ext != ".achx" && ext != ".achj" && ext != ".tsx")
@@ -65,7 +68,7 @@ public sealed class EditSession
         if (!File.Exists(path))
             return Fail($"File not found: {path}", EditErrorCode.NotFound);
 
-        var session = new EditSession(System.IO.Path.GetFullPath(path));
+        var session = new EditSession(System.IO.Path.GetFullPath(path)) { OutPath = outPath };
         string? loadError = null;
         bool askedAboutUv = false;
         session._commands.TokensRebaked += result => session.Rebaked = result.Changes;
@@ -96,12 +99,25 @@ public sealed class EditSession
         return new EditSessionOpen(session, new EditResult([], [], []));
     }
 
-    /// <summary>Writes the document back to the file it was opened from.</summary>
+    /// <summary>Writes the document back to the file it was opened from, or to <see cref="OutPath"/> with its relative paths rewritten for that folder.</summary>
     /// <remarks>
     /// The editor reports save side effects through events; they are captured here: a .tsx save's
     /// "could not be written" notes become <see cref="EditResult.Warnings"/>.
     /// </remarks>
     public EditResult Save()
+    {
+        if (OutPath is null) return SaveTo(Path);
+
+        List<string> Textures() => Document.AnimationChains.SelectMany(c => c.Frames).Select(f => f.TextureName ?? "").ToList();
+        List<string> TokenFiles() => Document.TokenFiles.Select(f => f.Path).ToList();
+        var (textures, tokenFiles) = (Textures(), TokenFiles());
+        var saved = NewFileSave.Write(Path, OutPath, "copy", () => SaveTo(OutPath));
+        return saved.Success
+            ? saved with { Notes = [.. NewFileSave.Rewritten("Texture", textures, Textures()), .. NewFileSave.Rewritten("Token file", tokenFiles, TokenFiles())] }
+            : saved;
+    }
+
+    private EditResult SaveTo(string target)
     {
         var errors = new List<string>();
         var warnings = new List<string>();
@@ -111,7 +127,7 @@ public sealed class EditSession
         _commands.SaveCompletedWithWarnings += OnTsxWarnings;
         try
         {
-            _commands.SaveCurrentAnimationChainList(Path);
+            _commands.SaveCurrentAnimationChainList(target);
         }
         finally
         {
@@ -119,8 +135,8 @@ public sealed class EditSession
             _commands.SaveCompletedWithWarnings -= OnTsxWarnings;
         }
         return errors.Count == 0
-            ? new EditResult([Path], [], warnings)
-            : new EditResult([], errors.Select(e => $"Could not save {System.IO.Path.GetFileName(Path)}: {e}").ToList(), warnings,
+            ? new EditResult([target], [], warnings)
+            : new EditResult([], errors.Select(e => $"Could not save {System.IO.Path.GetFileName(target)}: {e}").ToList(), warnings,
                 errors.Select(_ => EditErrorCode.IoFailed).ToList());
     }
 

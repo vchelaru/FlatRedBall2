@@ -19,15 +19,15 @@ public class OptionValidationTests : IDisposable
         ["convert"] = ["--to", "--project", "--recycle", "--json"],
         ["copy"] = ["--to", "--json"],
         ["move"] = ["--to", "--json"],
-        ["edit"] = ["--ops", "--op", "--project", "--json"],
-        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--before", "--json"],
+        ["edit"] = ["--ops", "--op", "--out", "--project", "--json"],
+        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--columns", "--gif", "--webp", "--before", "--json"],
         ["at"] = ["--time", "--sequence", "--track", "--chain", "--pass", "--shapes-only", "--json"],
         ["--schema"] = ["--json"],
         ["--version"] = [],
         ["help"] = [],
     };
 
-    private static readonly string[] Flags = ["--json", "--summary", "--pixels", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--shapes-only", "--recycle", "--schema", "--version", "--bogus"];
+    private static readonly string[] Flags = ["--json", "--summary", "--pixels", "--grid", "--shapes", "--sheet", "--columns", "--gif", "--webp", "--shapes-only", "--recycle", "--schema", "--version", "--bogus"];
 
     private readonly CliWorkspace _w = new("hero.achx", "hero.achj", "sheet.png");
 

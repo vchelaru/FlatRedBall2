@@ -27,12 +27,16 @@ public static class CliApp
           move <file.seqj> --to <folder|new.seqj> [--json]  the same, and delete the original
           edit <file> --ops <ops.json> [--json]  apply an ordered operations file; writes nothing unless all succeed
           edit <file> --op "<op> <address> key=value ..." [--op ...] [--json]   same, inline (see --schema); --ops - reads the file from stdin
+              --out <new file or folder>  write the result there and leave the original as it is; never overwrites, rewrites relative paths for the new folder
               --project <folder>  after a chain is renamed or deleted, look for the sequences it breaks in the whole project, not only beside the file
           render <file> --out <dir> [options]    write PNGs of a sequence (--sequence <name> --at 0,2.2 [--pass <n>]) or a chain (--chain <name|glob> --frame 0,2-4|* | --at 0.3)
               --frame is zero-based; default 0, or every frame with --sheet (one image with a tile per frame or time)
               --scale <1-16>  --background transparent|black|white|gray|#RRGGBB  --bounds auto|x,y,w,h  --grid  --shapes  --sheet  [--json]
               --gif | --webp  one animated image of a whole chain, as the editor exports it, or one pass of a sequence; takes --chain or --sequence, --scale, --background
               --before <old file>  one sheet of BEFORE and AFTER pairs: every frame that differs from the old file, or every frame of --chain
+          render <file> <file> [<file> ...] --out <dir> [options]   one image of <first file>_columns.png: a column per file, a row per frame of every chain, or of --chain
+              --columns  the same for one file: a column per chain (--chain <glob> for some), a row per frame
+              --frame or --at pick the rows
           at <file.seqj> --time 0,4.2 [--sequence <name>] [--track <glob>] [--pass <n>] [--shapes-only] [--json]  per visible track at each time: active chain, frame, sampled offset and color, flips, the frame's events and its shapes (position, size)
           at <file.achx|.achj> --time 0,0.3 [--chain <name>] [--shapes-only] [--json]  the same for one chain (its loop, ping-pong and reverse apply). An event fires when its frame is entered; a time inside the frame lists it but does not mean it fires then
           --schema [<op|glob>,...|achj|seqj|tsx] [--json]   the edit operations and their fields: all, some, or those of one file type; also written: aecli schema
@@ -65,7 +69,7 @@ public static class CliApp
         }
 
         if (parsed.File is not { Length: > 0 } file) return cli.Usage($"{command.Name} needs a file.");
-        if (command.TakesSecond && parsed.Second is not { Length: > 0 }) return cli.Usage($"{command.Name} needs two files: the old one, then the new one.");
+        if (command.Name == "diff" && parsed.Others is not [{ Length: > 0 }]) return cli.Usage($"{command.Name} needs two files: the old one, then the new one.");
         if (command.WrongKind(file, parsed.Values.Keys) is { } wrongKind) return cli.Usage(wrongKind);
         if (parsed.Value("--project") == "") return cli.Usage(CliCommands.FindOption("--project")!.Needs!);
         if (parsed.Value("--project") is { } project && !Directory.Exists(project))
@@ -74,7 +78,7 @@ public static class CliApp
         switch (command.Name)
         {
             case "describe": return cli.Describe(file, parsed.Values);
-            case "diff": return cli.Diff(file, parsed.Second!, parsed.Value("--chain"));
+            case "diff": return cli.Diff(file, parsed.Others[0], parsed.Value("--chain"));
             case "check": return cli.Check(file);
             case "new": return cli.New(file);
             case "edit":
@@ -83,7 +87,10 @@ public static class CliApp
                 if (opsFile is not null && parsed.InlineOps.Count > 0) return cli.Usage("edit takes --ops or --op, not both.");
                 if (parsed.Has("--project") && Path.GetExtension(file).Equals(".tsx", StringComparison.OrdinalIgnoreCase))
                     return cli.Usage("--project finds the sequences that play a file, and none can play a .tsx, so leave it out.");
-                return await cli.EditAsync(file, opsFile, parsed.InlineOps, parsed.Value("--project"));
+                if (parsed.Value("--out") == "") return cli.Usage("--out needs a new file or a folder.");
+                if (parsed.Has("--out") && parsed.Has("--project"))
+                    return cli.Usage("--project finds the sequences an edit breaks; with --out the original keeps its chains and breaks none, so leave out --project.");
+                return await cli.EditAsync(file, opsFile, parsed.InlineOps, parsed.Value("--project"), parsed.Value("--out"));
             case "convert":
                 if (parsed.Value("--to") is not ("achj" or "achx")) return cli.Usage("convert needs --to achj or --to achx.");
                 if (parsed.Value("--to") == "achx" && (parsed.Has("--project") || parsed.Has("--recycle") || Directory.Exists(file)))
@@ -97,7 +104,7 @@ public static class CliApp
                     : cli.Convert(file, parsed.Value("--to")!);
             case "copy" or "move":
                 return parsed.Value("--to") is { Length: > 0 } to ? cli.CopySequenceFile(file, to, move: command.Name == "move") : cli.Usage($"{command.Name} needs --to <folder or new .seqj>.");
-            case "render": return cli.Render(file, parsed.Values);
+            case "render": return cli.Render([file, .. parsed.Others], parsed.Values);
             case "at": return cli.At(file, parsed.Values);
             default: throw new InvalidOperationException($"'{command.Name}' is in CliCommands but has no handler.");
         }
@@ -120,8 +127,8 @@ public static class CliApp
     // Values holds every option given except --op, which repeats (InlineOps); a flag's value is "".
     private sealed record Arguments(CliCommand? Command, string? File, IReadOnlyDictionary<string, string> Values, IReadOnlyList<string> InlineOps, string? Error)
     {
-        /// <summary>The second file of a command that takes two.</summary>
-        public string? Second { get; private init; }
+        /// <summary>The files after the first, of a command that takes several.</summary>
+        public IReadOnlyList<string> Others { get; private init; } = [];
 
         public bool Has(string option) => Values.ContainsKey(option);
 
@@ -129,7 +136,8 @@ public static class CliApp
 
         public static Arguments Parse(string[] args)
         {
-            string? name = null, file = null, second = null;
+            string? name = null, file = null;
+            var others = new List<string>();
             var values = new Dictionary<string, string>();
             var inline = new List<string>();
             // Every option in order, and beside each the value it took. Two string lists because a struct list costs startup (JIT).
@@ -142,25 +150,28 @@ public static class CliApp
                 {
                     if (name is null) name = a;
                     else if (file is null && CliCommands.Find(name) is not { TakesArgument: false }) file = a;
-                    else if (file is not null && second is null && CliCommands.Find(name) is { TakesSecond: true }) second = a;
+                    else if (file is not null && CliCommands.Find(name) is { } several && others.Count + 1 < several.MaxFiles) others.Add(a);
                     else return Bad(Refused() ?? $"unexpected argument '{a}'.");
                     continue;
                 }
 
+                string? joined = null;
+                if (a.IndexOf('=') is var equals and > 0) (a, joined) = (a[..equals], a[(equals + 1)..]);
                 var option = CliCommands.FindOption(a);
-                bool needsValue = option?.Needs is not null, missing = needsValue && i + 1 >= args.Length;
-                string value = needsValue && !missing ? args[++i] : "";
+                bool needsValue = option?.Needs is not null, missing = needsValue && (joined is null ? i + 1 >= args.Length : joined.Length == 0);
+                string value = !needsValue || missing ? "" : joined ?? args[++i];
                 given.Add(a);
-                taken.Add(value);
+                taken.Add(joined is null ? value : ""); // a joined value cannot be the next option
                 if (option is null) return Bad(Refused() ?? $"unknown option '{a}'.");
                 if (missing) return Bad(Refused() ?? option.Needs!);
+                if (joined is not null && !needsValue) return Bad(Refused() ?? $"{a} takes no value; write {a} on its own.");
                 if (a == "--op") inline.Add(value);
                 else values[a] = value;
             }
 
             if (name is null) return Bad("no command given.");
             if (Refused() is { } refused) return Bad(refused);
-            return new Arguments(CliCommands.Find(name), file, values, inline, null) { Second = second };
+            return new Arguments(CliCommands.Find(name), file, values, inline, null) { Others = others };
 
             // The first error the command itself explains: there is no such command, an option it does not take, one of its
             // options taken as the value of another, or an option given twice.
@@ -330,9 +341,9 @@ public static class CliApp
             return Report(result, null, $"Created {file}" + (result.Sequence is null ? "" : $" with sequence '{result.Sequence}'"));
         }
 
-        public int Render(string file, IReadOnlyDictionary<string, string> values)
+        public int Render(IReadOnlyList<string> files, IReadOnlyDictionary<string, string> values)
         {
-            var outcome = RenderCommand.Run(file, values);
+            var outcome = RenderCommand.Run(files, values);
             if (outcome.UsageError is not null) return Usage(outcome.UsageError);
             if (Json)
             {
@@ -416,7 +427,7 @@ public static class CliApp
                 : $"Converted {converted} file(s) to .achj and updated {result.ChangedItems.Count - converted} sequence file(s).");
         }
 
-        public async Task<int> EditAsync(string file, string? opsFile, IReadOnlyList<string> inlineOps, string? project)
+        public async Task<int> EditAsync(string file, string? opsFile, IReadOnlyList<string> inlineOps, string? project, string? outTo)
         {
             bool sequence = SequenceFileReader.IsSequenceFile(file);
             var specs = sequence ? SequenceOps.Specs : EditOps.Specs;
@@ -433,32 +444,41 @@ public static class CliApp
             }
             if (parsed.Ops is null) return Usage(parsed.Error!);
 
-            if (sequence)
-                return EditSequence(file, parsed.Ops);
+            string? outPath = null;
+            if (outTo is not null && File.Exists(file))
+            {
+                (outPath, var refused) = NewFileSave.Resolve(file, outTo, "--out");
+                if (refused is not null) return Report(refused, null, null);
+            }
 
-            var open = await EditSession.OpenAsync(file, parsed.Ops.Any(op => op.Spec.Name == EditOps.ConvertUv));
+            if (sequence)
+                return EditSequence(file, parsed.Ops, outPath);
+
+            var open = await EditSession.OpenAsync(file, parsed.Ops.Any(op => op.Spec.Name == EditOps.ConvertUv), outPath);
             if (open.Session is null) return Report(open.Result, null, null);
 
             using var pixels = new SkiaTexturePixels();
             var run = await EditOps.ApplyAsync(open.Session, parsed.Ops, pixels, project);
-            var applied = run.Result.ChangedItems.Count == 0
-                ? $"No changes; {Path.GetFileName(file)} left as it was."
-                : $"Applied {parsed.Ops.Count} op(s) and saved {Path.GetFileName(file)}.";
-            return Report(run.Result, run.ErrorOps, applied);
+            return Report(run.Result, run.ErrorOps, Applied(file, outPath, parsed.Ops.Count, run.Result));
         }
 
-        private int EditSequence(string file, IReadOnlyList<EditOp> ops)
+        private static string Applied(string file, string? outPath, int ops, EditResult result)
         {
-            var open = SequenceSession.Open(file);
+            string name = Path.GetFileName(file);
+            bool same = result.ChangedItems.Count == 0;
+            if (outPath is not null) return $"{(same ? "No changes; saved a copy" : $"Applied {ops} op(s) and saved")} to {outPath}. {name} left as it was.";
+            return same ? $"No changes; {name} left as it was." : $"Applied {ops} op(s) and saved {name}.";
+        }
+
+        private int EditSequence(string file, IReadOnlyList<EditOp> ops, string? outPath)
+        {
+            var open = SequenceSession.Open(file, outPath);
             if (open.Session is null) return Report(open.Result, null, null);
 
             var run = SequenceOps.Apply(open.Session, ops);
             var warnings = open.Result.Warnings.Concat(run.Result.Warnings).ToList();
             var result = run.Result with { Warnings = warnings };
-            var applied = result.ChangedItems.Count == 0
-                ? $"No changes; {Path.GetFileName(file)} left as it was."
-                : $"Applied {ops.Count} op(s) and saved {Path.GetFileName(file)}.";
-            return Report(result, run.ErrorOps, applied);
+            return Report(result, run.ErrorOps, Applied(file, outPath, ops.Count, result));
         }
 
         private int Report(EditResult result, IReadOnlyList<int?>? errorOps, string? successText)

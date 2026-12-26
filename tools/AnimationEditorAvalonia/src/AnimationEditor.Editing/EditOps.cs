@@ -623,8 +623,8 @@ public static class EditOps
                 warnings.Add($"Token file '{file.Path}' was not found, so the fields bound to it keep their stored values.");
 
         var tsxBefore = session.IsNativeTsx ? TsxOpPolicy.Take(session) : null;
-        // No sequence can play a .tsx.
-        var chainsBefore = session.IsNativeTsx ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
+        // No sequence can play a .tsx, and none plays a new file.
+        var chainsBefore = session.IsNativeTsx || session.OutPath is not null ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
 
         // The editor's commands put a token-bound value back after changing it, which is not what the op was asked for.
         var kept = new List<KeptBoundValue>();
@@ -684,13 +684,14 @@ public static class EditOps
                 new EditResult([], unwritable.Errors, warnings, unwritable.ErrorCodes),
                 unwritable.Errors.Select(_ => (int?)null).ToList());
 
-        if (changed.Count == 0)
+        if (changed.Count == 0 && session.OutPath is null)
             return new EditRunResult(new EditResult([], [], warnings), []);
 
         var save = session.Save();
         if (!save.Success)
             return new EditRunResult(new EditResult([], save.Errors, warnings, save.ErrorCodes), save.Errors.Select(_ => (int?)null).ToList());
         session.Rollback.Forget();
+        notes.AddRange(save.Notes);
 
         // A .tsx save leaves out what a tileset cannot hold (a chain with no frames), so the document says nothing about the saved file.
         if (!session.IsNativeTsx) warnings.AddRange(CheckReport.RaisedWarnings(before, after));
