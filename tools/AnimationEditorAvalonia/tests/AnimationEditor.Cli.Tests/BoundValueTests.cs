@@ -97,7 +97,7 @@ public class BoundValueTests : InlineBatchTests
         var message = await Fails("bound.achj", "TokenBound", "duplicate-chain Walk flip=horizontal name=Left");
 
         message.ShouldContain($"{target} {property} is bound to the token");
-        message.ShouldContain("Unbind the field in the AnimationEditor");
+        message.ShouldContain($"unbind-token {target} property={property}");
         await Ok("bound.achj", "duplicate-chain Walk flip=vertical name=Down", "duplicate-chain Walk"); // X keeps its value in these
     }
 

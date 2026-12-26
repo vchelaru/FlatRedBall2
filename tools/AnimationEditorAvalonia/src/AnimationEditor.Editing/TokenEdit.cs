@@ -1,4 +1,5 @@
 using AnimationEditor.Core.Tokens;
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 using TokenReference = AmberIndex.TokenReference;
 
@@ -58,11 +59,12 @@ internal static class TokenEdit
                 _ => Fail(EditErrorCode.InvalidValue, error.Message),
             };
 
-        if (TokenBindings.Find(owner, property) is { } current && current.Path == token
-            && current.Alias == alias && TokenProperties.Get(owner, property) == TokenProperties.Coerce(owner, property, value))
+        var properties = SamePoint(owner, property);
+        if (properties.All(p => TokenBindings.Find(owner, p) is { } current && current.Path == token
+            && current.Alias == alias && TokenProperties.Get(owner, p) == TokenProperties.Coerce(owner, p, value)))
             return new EditResult([], [], []);
 
-        session.Commands.BindToken([owner], property, path, token);
+        foreach (var bound in properties) session.Commands.BindToken([owner], bound, path, token);
         // Now listed, the file loads, and the refresh writes the token's value into the field.
         if (session.Commands.Tokens.Get(path) is null) session.Commands.RefreshTokens();
         return new EditResult([address], [], []);
@@ -72,10 +74,12 @@ internal static class TokenEdit
     public static EditResult Unbind(EditSession session, string address, object owner, string? property)
     {
         if (LockedFail(session, owner) is { } locked) return locked;
-        if (property is not null && TokenBindings.Find(owner, property) is null)
-            return TokenProperties.Has(owner, property) ? new EditResult([], [], []) : UnknownProperty(address, owner, property);
+        if (property is not null && !TokenProperties.Has(owner, property) && TokenBindings.Find(owner, property) is null)
+            return UnknownProperty(address, owner, property);
 
-        var properties = property is not null ? [property] : BoundProperties(owner, _ => true);
+        var properties = property is not null
+            ? SamePoint(owner, property).Where(p => TokenBindings.Find(owner, p) is not null).ToList()
+            : BoundProperties(owner, _ => true);
         foreach (var bound in properties) session.Commands.UnbindToken([owner], bound);
         return new EditResult(properties.Count > 0 ? [address] : [], [], []);
     }
@@ -93,6 +97,18 @@ internal static class TokenEdit
         // A file nothing was bound to: no unbind has dropped it.
         doc.TokenFiles.RemoveAll(f => f.Alias == alias);
         return new EditResult([$"token file {alias}", .. bound.SelectMany(o => o.Properties, (o, p) => $"{EditOps.AddressOf(doc, o.Owner)} {p}")], [], []);
+    }
+
+    /// <summary>
+    /// <paramref name="property"/>, and for the first point of a closed outline or its repeat at the end, that field of both: a
+    /// binding on one alone would open the outline.
+    /// </summary>
+    private static List<string> SamePoint(object owner, string property)
+    {
+        if (owner is not PolygonSave polygon || !TokenProperties.TryPoint(property, out int index, out bool isX)
+            || !PolygonVertices.IsClosed(polygon) || (index != 0 && index != polygon.Points.Count - 1)) return [property];
+        var axis = isX ? "X" : "Y";
+        return [$"Points[0].{axis}", $"Points[{polygon.Points.Count - 1}].{axis}"];
     }
 
     private static List<string> BoundProperties(object owner, Func<TokenReference, bool> matches) =>

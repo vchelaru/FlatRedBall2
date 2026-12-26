@@ -70,7 +70,7 @@ public static class StructureEdit
 
         if (flip != ChainFlip.None && BoundValueAFlipChanges(source, flip) is { } bound)
             return Fail(EditErrorCode.TokenBound, $"{EditOps.BoundTo(projectManager.AnimationChainListSave!, bound)}, and the mirrored copy needs another value. "
-                + "Unbind the field in the AnimationEditor first, or duplicate without flip.");
+                + $"Unbind the field first (unbind-token {EditOps.AddressOf(projectManager.AnimationChainListSave!, bound.Owner)} property={bound.Property}), or duplicate without flip.");
 
         var copy = commands.DuplicateChain(source, flip, newName);
         return copy is null ? Fail(EditErrorCode.Refused, $"Could not duplicate chain '{source.Name}'.") : Ok(copy.Name);

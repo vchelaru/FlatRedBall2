@@ -116,6 +116,71 @@ public class TokenOpsTests : InlineBatchTests
         Frames("hero.achj", "Walk")[0].FrameLength.ShouldBe(24);
     }
 
+    private const string Zone = "Walk/0/polygon/Zone";
+
+    private Task AddZone(string points) => Ok("hero.achj", "add-shape Walk/0 type=polygon name=Zone", $"set-polygon {Zone} points={points}");
+
+    private List<(float X, float Y)> ZonePoints => Frames("hero.achj", "Walk")[0].ShapesSave!.PolygonSaves.Single().Points.Select(p => (p.X, p.Y)).ToList();
+
+    /// <summary>The repeated closing point is the first point, so a token on either keeps the outline closed.</summary>
+    [Theory]
+    [InlineData("Points[0].X")]
+    [InlineData("Points[4].X")]
+    public async Task BindToken_FirstPointOfAClosedOutline_KeepsItClosed(string property)
+    {
+        await AddZone("[[1,0],[8,0],[8,8],[0,8],[1,0]]");
+
+        await Ok("hero.achj", $"bind-token {Zone} property={property} token=Eye.Drop file=Boss.tokens.json");
+        ZonePoints.ShouldBe([(7, 0), (8, 0), (8, 8), (0, 8), (7, 0)]);
+
+        await Ok("hero.achj", $"add-polygon-point {Zone} x=2 y=1 index=0");
+        ZonePoints.ShouldBe([(2, 1), (7, 0), (8, 0), (8, 8), (0, 8), (2, 1)]);
+        await Fails("hero.achj", "TokenBound", $"set-polygon-point {Zone} index=1 x=3");
+
+        await Ok("hero.achj", $"unbind-token {Zone} property=Points[1].X", $"set-polygon-point {Zone} index=1 x=3");
+        ZonePoints[1].ShouldBe((3, 0));
+    }
+
+    [Theory]
+    [InlineData("Points[0].X")]
+    [InlineData("Points[4].X")]
+    public async Task UnbindToken_FirstPointOfAClosedOutline_FreesTheClosingPointToo(string property)
+    {
+        await AddZone("[[1,0],[8,0],[8,8],[0,8],[1,0]]");
+        await Ok("hero.achj", $"bind-token {Zone} property=Points[0].X token=Eye.Drop file=Boss.tokens.json");
+
+        await Ok("hero.achj", $"unbind-token {Zone} property={property}", $"set-polygon-point {Zone} index=0 x=3");
+
+        ZonePoints.ShouldBe([(3, 0), (8, 0), (8, 8), (0, 8), (3, 0)]);
+        Raw("hero.achj").ShouldNotContain("Boss");
+    }
+
+    /// <summary>One batch: the bindings the point ops moved are the ones the token ops find.</summary>
+    [Fact]
+    public async Task TokenOps_AfterPointOps_FindTheMovedBinding()
+    {
+        await AddZone("[[0,0],[8,0],[8,8],[0,8]]");
+
+        var changed = await Ok("hero.achj", $"bind-token {Zone} property=Points[2].Y token=Eye.Drop file=Boss.tokens.json",
+            $"add-polygon-point {Zone} x=4 y=-2 index=1", $"delete-polygon-point {Zone} index=0", $"add-polygon-point {Zone} x=0 y=0 index=0", "remove-token-file Boss",
+            $"set-polygon-point {Zone} index=3 y=9");
+
+        changed.ShouldContain($"{Zone} Points[3].Y");
+        ZonePoints.ShouldBe([(0, 0), (4, -2), (8, 0), (8, 9), (0, 8)]);
+        Raw("hero.achj").ShouldNotContain("Boss");
+    }
+
+    [Fact]
+    public async Task DuplicatingFlippedABoundValue_NamesTheOpThatUnbindsIt()
+    {
+        await Ok("hero.achj", BindSpread);
+
+        (await Fails("hero.achj", "TokenBound", "duplicate-chain Walk flip=horizontal name=Left")).ShouldContain("unbind-token Walk/0 property=RelativeX");
+
+        await Ok("hero.achj", "unbind-token Walk/0 property=RelativeX", "duplicate-chain Walk flip=horizontal name=Left");
+        Frames("hero.achj", "Left")[0].RelativeX.ShouldBe(-24);
+    }
+
     [Fact]
     public async Task Describe_TokenFileOnANetworkPath_ShowsTheRestAndSaysWhy()
     {
