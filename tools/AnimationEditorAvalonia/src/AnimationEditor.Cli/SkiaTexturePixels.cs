@@ -43,6 +43,10 @@ internal sealed class SkiaTexturePixels : ITexturePixels, IDisposable
         return visible ? $"{region.Width}x{region.Height} {Convert.ToHexString(hash.GetHashAndReset())}" : "";
     }
 
+    /// <summary>Identifies the whole image: the same text for the same size and pixels, null when it cannot be decoded.</summary>
+    public string? ImageOf(string absolutePath) =>
+        Load(absolutePath) is { } bitmap ? $"{bitmap.Width}x{bitmap.Height} {bitmap.ColorType} {Convert.ToHexString(SHA256.HashData(bitmap.GetPixelSpan()))}" : null;
+
     public bool TryFindVisible(string absolutePath, PixelBounds region, out PixelBounds? visible)
     {
         visible = null;

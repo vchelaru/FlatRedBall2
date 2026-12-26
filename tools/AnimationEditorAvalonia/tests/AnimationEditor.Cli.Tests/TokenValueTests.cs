@@ -59,6 +59,17 @@ public class TokenValueTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task SetToken_OfARectsHalfSize_SaysTheFullSize()
+    {
+        await Bind();
+        await Ok("hero.achj", $"bind-token Walk/2/rect/Hitbox property=ScaleX token=Eye.Spread file={Tokens}");
+
+        var r = await Run("edit", PathOf(Tokens), "--op", "set-token Eye.Spread value=30");
+
+        r.Out.ShouldContain("Updated hero.achj: 2 field(s). Hitbox 48x12 -> 60x12 (stored as half: 24x6 -> 30x6).");
+    }
+
+    [Fact]
     public async Task Check_CodesAStaleValueAndABrokenToken()
     {
         await Ok("hero.achj", $"bind-token Walk/1 property=RelativeX token=Eye.Drop file={Tokens}");

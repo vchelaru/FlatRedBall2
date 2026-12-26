@@ -16,6 +16,12 @@ public readonly record struct StillBounds(float X, float Y, float Width, float H
 /// <summary>How <see cref="StillImageRenderer"/> draws. A null <paramref name="Bounds"/> fits the canvas to every sprite of every image.</summary>
 public sealed record StillRenderOptions(int Scale, bool Transparent, uint BackgroundArgb, bool Grid, StillBounds? Bounds, bool Shapes = false);
 
+/// <summary>A part of the picture <see cref="StillImageRenderer.RenderSections"/> draws. Every <paramref name="Group"/> tiles in a row stay side by side.</summary>
+/// <param name="Shapes">True to draw the shapes of its frames also when the options do not ask for shapes.</param>
+public sealed record StillSection(
+    string? Heading, IReadOnlyList<string> Lines, IReadOnlyList<ExportTimelineFrame> Frames, IReadOnlyList<string> Labels,
+    Func<AnimationFrameSave, string?> ResolveTexture, int Group = 1, bool Shapes = false);
+
 /// <summary>PNG data of the rendered images; all share one <see cref="Width"/> by <see cref="Height"/>.</summary>
 public sealed record StillImages(int Width, int Height, IReadOnlyList<byte[]> Pngs);
 
@@ -31,6 +37,12 @@ public static class StillImageRenderer
     private const int SheetGap = 8;
     private const float LabelSize = 12f;
     private const int LabelStrip = 20;
+    private const int LabelLine = 15;
+    private const int WidestLabel = 128;
+    private const float HeadingSize = 16f;
+    private const int HeadingLine = 22;
+    private const int SectionGap = 16;
+    private const int NarrowestText = 800;
     private const int TallestBlock = 1000;
     private static readonly SKColor SheetBackground = new(32, 32, 32);
 
@@ -46,28 +58,99 @@ public static class StillImageRenderer
 
     /// <summary>
     /// All <paramref name="frames"/> in one contact-sheet PNG, in rows, with each <paramref name="labels"/> entry printed under its tile.
-    /// Every <paramref name="group"/> tiles in a row stay side by side.
+    /// Every <paramref name="group"/> tiles in a row stay side by side. A label wraps rather than make the columns wide.
     /// </summary>
     /// <exception cref="InvalidOperationException">Nothing drawable, or the sheet would be too large (lower the scale).</exception>
     public static StillImages RenderSheet(
         IReadOnlyList<ExportTimelineFrame> frames, IReadOnlyList<string> labels,
         Func<AnimationFrameSave, string?> resolveTexturePath, StillRenderOptions options, int group = 1)
     {
-        var rendered = RenderFrames(frames, resolveTexturePath, options);
+        return RenderSections([new StillSection(null, [], frames, labels, resolveTexturePath, group)], options);
+    }
+
+    /// <summary>
+    /// One PNG of the <paramref name="sections"/> under each other: the heading, the lines of text, then the tiles in rows, each with its
+    /// label under it. The tiles of a section share one canvas. Text that is too long wraps.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A section with frames has nothing drawable, or the image would be too large.</exception>
+    public static StillImages RenderSections(IReadOnlyList<StillSection> sections, StillRenderOptions options)
+    {
         using var font = new SKFont { Size = LabelSize };
-        // A tile is as wide as its label at least, or neighboring labels run into each other.
-        int tileWidth = Math.Max(rendered.Width, (int)Math.Ceiling(labels.Select(l => font.MeasureText(l)).DefaultIfEmpty(0f).Max()));
-        var (columns, rows, width, height) = SheetLayout(rendered.Frames.Count, tileWidth, rendered.Height, group);
-        return ComposeSheet(width, height, "Lower --scale.", (canvas, text) =>
+        using var headingFont = new SKFont { Size = HeadingSize, Embolden = true };
+        var rendered = sections.Select(s => s.Frames.Count == 0 ? null : RenderFrames(s.Frames, s.ResolveTexture, options with { Shapes = options.Shapes || s.Shapes })).ToList();
+        // A label makes its tile wider only up to a limit, then it wraps.
+        var tileWidths = sections.Zip(rendered, (s, r) => r is null ? 0
+            : Math.Max(r.Width, Math.Min(WidestLabel, (int)Math.Ceiling(s.Labels.Select(l => font.MeasureText(l)).DefaultIfEmpty(0f).Max())))).ToList();
+        int width = sections.Zip(tileWidths, (s, tile) => tile == 0 ? 0 : SheetGap + SheetColumns(s.Frames.Count, s.Group) * (tile + SheetGap)).Append(sections.Any(s => s.Heading is not null) ? NarrowestText : 0).Max();
+
+        var texts = new List<(string Text, float X, float Baseline, SKFont Font)>();
+        var tiles = new List<(RenderedAnimation Rendered, int Index, float X, float Y)>();
+        int y = SheetGap;
+        void Write(string text, float x, int top, int wrapAt, SKFont with, int lineHeight, out int lines)
         {
-            for (int i = 0; i < rendered.Frames.Count; i++)
+            var wrapped = Wrap(text, with, wrapAt);
+            for (int i = 0; i < wrapped.Count; i++) texts.Add((wrapped[i], x, top + with.Size + 3f + i * lineHeight, with));
+            lines = wrapped.Count;
+        }
+        for (int s = 0; s < sections.Count; s++)
+        {
+            var section = sections[s];
+            if (s > 0) y += SectionGap;
+            if (section.Heading is not null)
             {
-                float x = SheetGap + (i % columns) * (tileWidth + SheetGap);
-                float y = SheetGap + (i / columns) * (rendered.Height + LabelStrip + SheetGap);
-                DrawTile(canvas, rendered, i, x, y);
-                canvas.DrawText(i < labels.Count ? labels[i] : "", x, y + rendered.Height + LabelSize + 3f, SKTextAlign.Left, font, text);
+                Write(section.Heading, SheetGap, y, width - 2 * SheetGap, headingFont, HeadingLine, out int lines);
+                y += lines * HeadingLine;
             }
+            foreach (var line in section.Lines)
+            {
+                Write(line, SheetGap, y, width - 2 * SheetGap, font, LabelLine, out int lines);
+                y += lines * LabelLine;
+            }
+            if (section.Heading is not null || section.Lines.Count > 0) y += SheetGap;
+            if (rendered[s] is not { } images) continue;
+
+            int tile = tileWidths[s], columns = Math.Max(1, (width - SheetGap) / (tile + SheetGap) / section.Group) * section.Group;
+            for (int first = 0; first < section.Frames.Count; first += columns)
+            {
+                int most = 1;
+                for (int i = first; i < Math.Min(first + columns, section.Frames.Count); i++)
+                {
+                    float x = SheetGap + (i - first) * (tile + SheetGap);
+                    tiles.Add((images, i, x, y));
+                    Write(i < section.Labels.Count ? section.Labels[i] : "", x, y + images.Height, tile, font, LabelLine, out int lines);
+                    most = Math.Max(most, lines);
+                }
+                y += images.Height + LabelStrip + (most - 1) * LabelLine + SheetGap;
+            }
+        }
+        return ComposeSheet(width, y, sections.Count > 1 ? "Lower --scale, or draw one file at a time." : "Lower --scale.", (canvas, paint) =>
+        {
+            foreach (var (from, index, x, top) in tiles) DrawTile(canvas, from, index, x, top);
+            foreach (var (text, x, baseline, with) in texts) canvas.DrawText(text, x, baseline, SKTextAlign.Left, with, paint);
         });
+    }
+
+    /// <summary>The lines of <paramref name="text"/> when none may be wider than <paramref name="width"/>, broken at spaces, and inside a word only when the word alone is too wide.</summary>
+    internal static IReadOnlyList<string> Wrap(string text, SKFont font, float width)
+    {
+        var lines = new List<string> { "" };
+        foreach (var word in text.Split(' '))
+        {
+            var joined = lines[^1].Length == 0 ? word : $"{lines[^1]} {word}";
+            if (font.MeasureText(joined) <= width) { lines[^1] = joined; continue; }
+            if (lines[^1].Length > 0) lines.Add("");
+            var rest = word;
+            while (rest.Length > 1 && font.MeasureText(rest) > width)
+            {
+                int fits = rest.Length - 1;
+                while (fits > 1 && font.MeasureText(rest[..fits]) > width) fits--;
+                lines[^1] = rest[..fits];
+                lines.Add("");
+                rest = rest[fits..];
+            }
+            lines[^1] = rest;
+        }
+        return lines;
     }
 
     /// <summary>
@@ -165,13 +248,8 @@ public static class StillImageRenderer
             .Select(i => PixelDiff.Compute(Image(i * 2), Image(i * 2 + 1), 0).Bits.Sum(System.Numerics.BitOperations.PopCount)).ToList();
     }
 
-    /// <summary>Tiles per row (about square, wider tiles first), rows, and the sheet size in pixels.</summary>
-    internal static (int Columns, int Rows, int Width, int Height) SheetLayout(int count, int tileWidth, int tileHeight, int group = 1)
-    {
-        int columns = group * (int)Math.Ceiling(Math.Sqrt(count) / group);
-        int rows = (count + columns - 1) / columns;
-        return (columns, rows, SheetGap + columns * (tileWidth + SheetGap), SheetGap + rows * (tileHeight + LabelStrip + SheetGap));
-    }
+    // Tiles per row that make a sheet of that many about square.
+    private static int SheetColumns(int count, int group) => group * (int)Math.Ceiling(Math.Sqrt(count) / group);
 
     private static RenderedAnimation RenderFrames(
         IReadOnlyList<ExportTimelineFrame> frames, Func<AnimationFrameSave, string?> resolveTexturePath, StillRenderOptions options)

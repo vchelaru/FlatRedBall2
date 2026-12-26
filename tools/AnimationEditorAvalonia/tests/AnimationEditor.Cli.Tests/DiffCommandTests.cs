@@ -16,17 +16,6 @@ public class DiffCommandTests : InlineBatchTests
         File.Copy(PathOf("hero.achj"), PathOf("old.achj"));
     }
 
-    private void WriteArt(string file, params (int X, int Y, SKColor Color)[] blocks)
-    {
-        using var art = new SKBitmap(48, 32, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-        art.Erase(SKColors.Transparent);
-        foreach (var (left, top, color) in blocks)
-            for (int i = 0; i < 16; i++) art.SetPixel(left + i % 4, top + i / 4, color);
-        using var data = art.Encode(SKEncodedImageFormat.Png, 100);
-        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(file))!);
-        File.WriteAllBytes(PathOf(file), data.ToArray());
-    }
-
     private async Task<string[]> Diff(params string[] more)
     {
         var r = await Run(["diff", PathOf("old.achj"), PathOf("hero.achj"), .. more]);
@@ -237,6 +226,15 @@ public class DiffCommandTests : InlineBatchTests
         lines.ShouldContain("Run: chain added (3 frames)");
         lines.Single(l => l.StartsWith("warning: ")).ShouldContain("Walk may have been renamed to Jog or Run");
         lines.Single(l => l.StartsWith("warning: ")).ShouldContain("--op \"rename-chain Walk to=Jog\" --out <copy>");
+    }
+
+    [Fact]
+    public async Task TheRenameHint_CanBePasted_WhenANameHasASpace()
+    {
+        await Ok("old.achj", "rename-chain Walk to=\"Walk Left\"");
+        await Ok("hero.achj", "duplicate-chain Walk name=\"Run Left\"", "set-frame-length \"Run Left/0\" length=0.5", "rename-chain Walk to=Jog", "set-frame-length Jog/0 length=0.4");
+
+        (await Diff()).ShouldContain(l => l.Contains("--renamed \"Walk Left=Jog\", or") || l.Contains("--renamed \"Walk Left=Run Left\", or"));
     }
 
     [Fact]
@@ -466,6 +464,93 @@ public class DiffCommandTests : InlineBatchTests
 
         r.Out.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ShouldBe(["a.tokens.json:", .. expected, "1 file(s) changed, 0 added, 0 removed, 0 the same."]);
         (await Run("diff", PathOf("was/a.tokens.json"), PathOf("is/a.tokens.json"))).Out.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task InFolders_ANewOrRemovedTokenOrSequenceFile_ListsWhatItHolds()
+    {
+        Write("a.tokens.json", """{ "Body": { "$type": "number", "HalfWidth": { "$value": 7 } } }""");
+        WriteSequence("is/new.seqj", ("Walk", 0), ("Idle", 1));
+
+        var r = await DiffFolders(["a.tokens.json"], () =>
+        {
+            File.Delete(PathOf("is/a.tokens.json"));
+            return Task.CompletedTask;
+        });
+
+        r.Out.ReplaceLineEndings("\n").ShouldStartWith("a.tokens.json: removed\n  Body: group removed (type=number)\n  Body.HalfWidth: token removed (value=7)\nnew.seqj: added\n");
+        r.Out.ShouldContain("  Run/Body/1: block added (source=hero.achj chain=Idle start=1)");
+        using var doc = JsonDocument.Parse((await Run("diff", PathOf("was"), PathOf("is"), "--json")).Out);
+        doc.RootElement.GetProperty("files")[0].GetProperty("diff").GetProperty("changes")[0].GetProperty("change").GetString().ShouldBe("removed");
+    }
+
+    [Fact]
+    public async Task ATexturePathThatChanged_IsOneLine_WhenThePictureIsTheSame()
+    {
+        WriteArt("moved/sheet.png", (2, 4, SKColors.Red), (22, 20, SKColors.Green));
+        await Ok("hero.achj", "set-frame-texture */* texture=moved/sheet.png", "set-frame-length Walk/1 length=0.5", "rename-chain Idle to=Stand");
+
+        (await Diff()).ShouldBe([
+            "texture sheet.png -> moved/sheet.png (the path changed, the picture is the same)",
+            "Stand: renamed from Idle (every frame is the same)",
+            "Walk/1: length 0.1 -> 0.5; no pixels changed",
+            "1 frame(s) changed, 0 of them look different; 0 added, 0 removed."]);
+        using (var doc = JsonDocument.Parse(string.Concat(await Diff("--json"))))
+            doc.RootElement.GetProperty("file")[0].GetProperty("samePicture").GetBoolean().ShouldBeTrue();
+
+        WriteArt("moved/sheet.png", (2, 4, SKColors.Blue), (22, 20, SKColors.Green));
+        (await Diff("--chain", "Walk")).ShouldContain("Walk/0,2: texture sheet.png -> moved/sheet.png; 0 to 16 pixels changed");
+    }
+
+    [Fact]
+    public async Task RenderBefore_SaysThatOnlyThePathChanged()
+    {
+        WriteArt("moved/sheet.png", (2, 4, SKColors.Red), (22, 20, SKColors.Green));
+        await Ok("hero.achj", "set-frame-texture */* texture=moved/sheet.png");
+
+        var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--out", PathOf("out"));
+
+        r.Err.ShouldContain("texture sheet.png -> moved/sheet.png (the path changed, the picture is the same)");
+        r.Err.ShouldContain("no frame differs");
+    }
+
+    [Fact]
+    public async Task ARenameTheCallerNames_IsNoGuess()
+    {
+        await Ok("hero.achj", "rename-chain Walk to=Run", "set-frame-length Run/0 length=0.5", "set-frame-region Run/1 x=20");
+
+        (await Diff("--renamed", "Walk=Run"))[..2].ShouldBe(["Run: renamed from Walk", "Run/0: length 0.1 -> 0.5; no pixels changed"]);
+        (await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--renamed", "Walk=Run", "--out", PathOf("out"))).Err.ShouldContain("Run: renamed from Walk");
+    }
+
+    [Theory]
+    [InlineData(1, "No chain named 'Wlak' in ", "diff", "Wlak=Run")]
+    [InlineData(1, "The chain 'Idle' is in ", "diff", "Walk=Idle")]
+    [InlineData(2, "--renamed needs <old name>=<new name>", "diff", "Walk")]
+    [InlineData(2, "--renamed names a chain twice", "diff", "Walk=Run,Walk=Jog")]
+    [InlineData(2, "--renamed is for a comparison", "render", "Walk=Run")]
+    public async Task ARenameThatDoesNotFit_SaysWhy(int code, string says, string command, string renamed)
+    {
+        await Ok("hero.achj", "rename-chain Walk to=Run");
+        string[] files = command == "diff" ? [PathOf("old.achj"), PathOf("hero.achj")] : [PathOf("hero.achj"), "--out", PathOf("out")];
+
+        var r = await Run([command, .. files, "--renamed", renamed]);
+
+        r.Code.ShouldBe(code, r.Out + r.Err);
+        r.Err.ShouldContain(says);
+    }
+
+    [Fact]
+    public async Task ATextureOfChainsThatWereNotAskedFor_IsNoWarning()
+    {
+        // The look for renames reads the pictures of every chain that only one file has.
+        await Ok("hero.achj", "rename-chain Idle to=Stand", "set-frame-length Stand/0 length=0.5");
+        WriteArt("gone.png", (2, 4, SKColors.Red));
+        await Ok("hero.achj", "set-frame-texture Stand/0 texture=gone.png");
+        File.Delete(PathOf("gone.png"));
+
+        (await Diff()).ShouldContain(l => l.StartsWith("warning: ") && l.Contains("gone.png"));
+        (await Diff("--chain", "Walk")).ShouldNotContain(l => l.Contains("gone.png"));
     }
 
     [Fact]

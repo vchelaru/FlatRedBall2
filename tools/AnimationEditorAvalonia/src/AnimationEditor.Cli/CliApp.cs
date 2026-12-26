@@ -18,8 +18,9 @@ public static class CliApp
         usage: aecli <command> [options]
           describe <file> [--chain|--sequence|--track <glob>] [--summary] [--pixels] [--json]  chains, frames and shapes of an .achx/.achj; sequences, tracks and blocks of a .seqj
               --pixels adds where each frame's visible pixels are drawn (offset units, Y up), with offset, scale and flips applied
-          diff <old> <new> [--chain <name|glob>] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files, or what differs between two .seqj or two .tokens.json; exit 0 either way
-              two folders: every animation, sequence and token file in them, with added and removed ones; exit 1 when one could not be compared
+          diff <old> <new> [--chain <name|glob>] [--renamed <old name>=<new name>,...] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files, or what differs between two .seqj or two .tokens.json; exit 0 either way
+              two folders: every animation, sequence and token file in them, with added and removed ones and what is in a new or removed sequence or token file; exit 1 when one could not be compared
+              --renamed Walk=Run  the chain Walk of <old> is Run in <new>; without it a rename is told from the frames
           check <file> [--json]                  validate; exit 1 on errors
           new <file> [--json]                    create an empty .achx/.achj/.seqj/.tokens.json
           refresh-tokens <file|folder> [--json]  write the current design token values into an .achx/.achj, or into every one of a folder; check says which are out of date
@@ -36,7 +37,8 @@ public static class CliApp
               --frame is zero-based; default 0, or every frame with --sheet (one image with a tile per frame or time)
               --scale <1-16>  --background transparent|black|white|gray|#RRGGBB  --bounds auto|x,y,w,h  --grid  --shapes  --sheet  [--json]
               --gif | --webp  one animated image of a whole chain, as the editor exports it, or one pass of a sequence; takes --chain or --sequence, --scale, --background
-              --before <old file>  one sheet of BEFORE and AFTER pairs: every frame that differs from the old file, or every frame of --chain
+              --before <old file>  one sheet of BEFORE and AFTER pairs: every frame that differs from the old file, or every frame of --chain; --renamed as in diff
+          render <folder> --before <old folder> --out <dir|picture.png>  one picture of everything that differs: a heading per file, its changed frames as BEFORE and AFTER pairs, the times of a changed sequence, and what changed in token files; --renamed as in diff
           render <file> <file> [<file> ...] --out <dir> [options]   one image of <first file>_columns.png: a column per file, a row per frame of every chain, or of --chain
               --columns  the same for one file: a column per chain (--chain <glob> for some), a row per frame
               --frame or --at pick the rows
@@ -81,7 +83,7 @@ public static class CliApp
         switch (command.Name)
         {
             case "describe": return cli.Describe(file, parsed.Values);
-            case "diff": return cli.Diff(file, parsed.Others[0], parsed.Value("--chain"));
+            case "diff": return cli.Diff(file, parsed.Others[0], parsed.Value("--chain"), parsed.Value("--renamed"));
             case "check": return cli.Check(file);
             case "new": return cli.New(file);
             case "refresh-tokens": return await cli.RefreshTokensAsync(file);
@@ -185,7 +187,7 @@ public static class CliApp
             string? Refused()
             {
                 if (name is null) return null;
-                if (CliCommands.Find(name) is not { } command) return $"unknown command '{name}'.";
+                if (CliCommands.Find(name) is not { } command) return $"unknown command '{name}'.{NameHints.For(name, CliCommands.Names, "commands")}";
                 if (given.FirstOrDefault(g => command.Find(g) is null) is { } extra) return command.Refusal(extra);
                 if (taken.FindIndex(t => command.Find(t) is not null) is var i and >= 0)
                     return $"{command.Find(given[i])!.Needs} {taken[i]} is an option, not its value.";
@@ -313,7 +315,7 @@ public static class CliApp
             return warnings;
         }
 
-        public int Diff(string before, string after, string? chain)
+        public int Diff(string before, string after, string? chain, string? renamedText)
         {
             static string KindOf(string path) => Directory.Exists(path) ? "folder" : SequenceFileReader.IsSequenceFile(path) ? ".seqj" : ItemComparison.IsTokenFile(path) ? ".tokens.json" : "";
             var (kind, other) = (KindOf(before), KindOf(after));
@@ -324,14 +326,16 @@ public static class CliApp
                 return Usage($"{(kind == "folder" ? before : after)} is a folder and {(kind == "folder" ? after : before)} is not; give two files or two folders.");
             if (kind != other) return Usage($"a {(kind.Length > 0 ? kind : other)} can only be compared with another {(kind.Length > 0 ? kind : other)}.");
             if (chain is not null && kind.Length > 0) return Usage($"--chain is for two .achx/.achj files; leave it out for {(kind == "folder" ? "folders" : kind + " files")}.");
+            if (renamedText is not null && kind is not ("" or "folder")) return Usage($"{CliCommands.FindOption("--renamed")!.WrongKind}");
+            if (!CliCommands.TryRenamed(renamedText, out var renamed, out var renamedError)) return Usage(renamedError!);
 
             string? error = null;
             IComparison? comparison = kind switch
             {
-                "folder" => FolderComparison.Load(before, after),
+                "folder" => FolderComparison.Load(before, after, renamed, out error),
                 ".seqj" => ItemComparison.LoadSequences(before, after, out error),
                 ".tokens.json" => ItemComparison.LoadTokens(before, after, out error),
-                _ => FileComparison.Load(before, after, chain, "diff", out error),
+                _ => FileComparison.LoadRenamed(before, after, chain, "diff", renamed, out error),
             };
             if (comparison is null) return Failed(error!, RenderPlanner.CodeOf(error!));
             if (Json) stdout.WriteLine(EditJson.Render(comparison.WriteJson));

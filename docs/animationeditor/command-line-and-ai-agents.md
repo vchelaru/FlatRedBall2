@@ -153,7 +153,7 @@ Walk/0: offset.x 0 -> 3; 150 pixels changed
 1 frame(s) changed, 1 of them look different; 0 added, 0 removed.
 ```
 
-An animation that was renamed is compared with its old self. To compare every animation, sequence and design token file of two folders, give the folders:
+An animation that was renamed is compared with its old self. If you know the new name, add `--renamed Walk=Run`. To compare every animation, sequence and design token file of two folders, give the folders:
 
 ```bash
 aecli diff old/Animations Animations
@@ -163,6 +163,12 @@ To see the frames, draw them as before and after pairs in one image, `preview/he
 
 ```bash
 aecli render hero.achj --before old.achj --out preview
+```
+
+To see everything that changed in a folder in one image, with a heading for each file, give the folders:
+
+```bash
+aecli render Animations --before old/Animations --out review.png
 ```
 
 To see several files side by side, name them all. The image, `preview/old_columns.png`, has a column for each file and a row for each frame:

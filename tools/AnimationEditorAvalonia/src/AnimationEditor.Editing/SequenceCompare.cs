@@ -8,7 +8,7 @@ public static class SequenceCompare
 {
     private static readonly string[] Lists = ["sources", "sequences", "tracks", "chains", "references"];
 
-    /// <summary>Every difference, in the new file's order with what is gone after it; empty when the files hold the same data.</summary>
+    /// <summary>Every difference, in the new file's order with what is gone after it; empty when the files hold the same data. A sequence that was added or removed is followed by its tracks and blocks.</summary>
     public static IReadOnlyList<ItemChange> Run(SequenceListSave before, SequenceListSave after)
     {
         // The stored form, so a field added to it is compared too.
@@ -23,7 +23,7 @@ public static class SequenceCompare
         file.AddRange(Order("sequence order", Names(oldFile, "sequences"), Names(newFile, "sequences")));
         Changed("", "file", file);
 
-        ByName(oldFile, newFile, "sequences", "", "sequence", (oldSequence, newSequence, address) =>
+        ByName(oldFile, newFile, "sequences", "", "sequence", (oldSequence, newSequence, address) => InSequence(address, () =>
         {
             var fields = Fields(oldSequence, newSequence);
             fields.AddRange(Order("track order", Names(oldSequence, "tracks"), Names(newSequence, "tracks")));
@@ -42,20 +42,41 @@ public static class SequenceCompare
                     }
                 }
             });
-        });
+        }), (sequence, address, change) => InSequence(address, () => WholeSequence(sequence, address, change)));
         return changes;
 
-        void ByName(JsonObject old, JsonObject @new, string list, string prefix, string kind, Action<JsonObject, JsonObject, string> compare)
+        void InSequence(string name, Action compare)
         {
+            int first = changes.Count;
+            compare();
+            for (int i = first; i < changes.Count; i++) changes[i] = changes[i] with { Sequence = name };
+        }
+
+        void WholeSequence(JsonObject sequence, string address, string change)
+        {
+            List<FieldChange> Held(JsonObject item) => change == "added" ? Fields([], item) : Fields(item, []);
+            changes.Add(new(address, "sequence", change, Held(sequence)));
+            foreach (var track in Items(sequence, "tracks"))
+            {
+                var at = $"{address}/{Name(track)}";
+                changes.Add(new(at, "track", change, Held(track)));
+                changes.AddRange(Items(track, "chains").Concat(Items(track, "references")).Select((block, i) => new ItemChange($"{at}/{i}", "block", change, Held(block))));
+            }
+        }
+
+        void ByName(JsonObject old, JsonObject @new, string list, string prefix, string kind, Action<JsonObject, JsonObject, string> compare,
+            Action<JsonObject, string, string>? whole = null)
+        {
+            whole ??= (_, address, change) => changes.Add(new(address, kind, change, []));
             var gone = Items(old, list);
             foreach (var item in Items(@new, list))
             {
                 var address = prefix + Name(item);
-                if (gone.Find(g => Name(g) == Name(item)) is not { } match) { changes.Add(new(address, kind, "added", [])); continue; }
+                if (gone.Find(g => Name(g) == Name(item)) is not { } match) { whole(item, address, "added"); continue; }
                 gone.Remove(match);
                 compare(match, item, address);
             }
-            changes.AddRange(gone.Select(g => new ItemChange(prefix + Name(g), kind, "removed", [])));
+            foreach (var item in gone) whole(item, prefix + Name(item), "removed");
         }
     }
 

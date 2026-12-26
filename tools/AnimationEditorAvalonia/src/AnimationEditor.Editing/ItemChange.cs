@@ -4,9 +4,12 @@ namespace AnimationEditor.Editing;
 /// <param name="Address">Where it is in the new file, or was in the old one when it is gone; empty for the file itself.</param>
 /// <param name="Kind"><c>sequence</c>, <c>track</c>, <c>block</c>, <c>token</c>, <c>group</c> or <c>file</c>.</param>
 /// <param name="Change"><c>added</c>, <c>removed</c> or <c>changed</c>.</param>
-/// <param name="Fields">What differs in it; for a block that was added or removed, what it holds.</param>
+/// <param name="Fields">What differs in it; for a block or a whole sequence that was added or removed, what it holds.</param>
 public sealed record ItemChange(string Address, string Kind, string Change, IReadOnlyList<FieldChange> Fields)
 {
+    /// <summary>The name of the sequence it is or is in, since a name in <see cref="Address"/> can hold a slash; null for anything else.</summary>
+    public string? Sequence { get; init; }
+
     public override string ToString()
     {
         var where = Address.Length == 0 ? "" : Address + ": ";

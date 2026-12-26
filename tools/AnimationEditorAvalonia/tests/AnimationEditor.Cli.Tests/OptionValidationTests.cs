@@ -13,14 +13,14 @@ public class OptionValidationTests : IDisposable
     private static readonly Dictionary<string, string[]> Takes = new()
     {
         ["describe"] = ["--chain", "--sequence", "--track", "--summary", "--pixels", "--json"],
-        ["diff"] = ["--chain", "--json"],
+        ["diff"] = ["--chain", "--renamed", "--json"],
         ["check"] = ["--json"],
         ["new"] = ["--json"],
         ["convert"] = ["--to", "--project", "--recycle", "--json"],
         ["copy"] = ["--to", "--json"],
         ["move"] = ["--to", "--json"],
         ["edit"] = ["--ops", "--op", "--out", "--project", "--json"],
-        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--columns", "--gif", "--webp", "--before", "--json"],
+        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--columns", "--gif", "--webp", "--before", "--renamed", "--json"],
         ["at"] = ["--time", "--sequence", "--track", "--chain", "--pass", "--shapes-only", "--json"],
         ["--schema"] = ["--json"],
         ["--version"] = [],
