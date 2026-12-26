@@ -87,7 +87,7 @@ public sealed record EditResult(
     /// <summary>The sequence a newly created .seqj starts with; null for every other operation.</summary>
     public string? Sequence { get; init; }
 
-    /// <summary>What a person should know about the operation and nothing is wrong with, such as which files were looked at.</summary>
+    /// <summary>What a person should know about the operation and nothing is wrong with, such as which files were looked at or how many frames changed in which chains.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
 
     /// <summary>The code of the error at <paramref name="index"/>.</summary>

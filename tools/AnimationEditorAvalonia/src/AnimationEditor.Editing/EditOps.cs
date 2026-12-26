@@ -119,15 +119,15 @@ public static class EditOps
             new("name", "string", false, "Name of the copy, unique in the file. Default: the source name with a number added (Walk becomes Walk2). With flip the default is the source name with its direction swapped (WalkRight becomes WalkLeft); it must be given when the name does not have exactly one of Left, Right, Up and Down that the flip swaps, or the swapped name is taken."),
             new("flip", "string", false, "Flips the copy: horizontal, vertical or diagonal.", FlipValues),
         ]),
-        new("import-chain", "Appends copies of chains of another .achx/.achj, at the end, in the source file's order, with everything the chain stores (flags, lock, frames, shapes, events). Textures are referenced where they are and lengths converted to this file's unit; the source file is only read. A name this file already has fails the batch listing every clash, and nothing is written. A check error the chain has in its source (a missing texture, two shapes of one name) fails the batch like any new check error: fix the source first, or set the texture later in the batch. Not for a .tsx.",
+        new("import-chain", "Appends copies of chains of another .achx/.achj, at the end, in the source file's order or that of a list, with everything the chain stores (flags, lock, frames, shapes, events). Textures are referenced where they are and lengths converted to this file's unit; the source file is only read. A name this file already has fails the batch listing every clash, and nothing is written. A check error the chain has in its source (a missing texture, two shapes of one name) fails the batch like any new check error: fix the source first, or set the texture later in the batch. Not for a .tsx.",
         [
-            new("chain", "string", true, "Chain name in the source file, or a glob (Walk*) to import every match."),
+            new("chain", "string", true, "Chain name in the source file, a glob (Walk*) to import every match in that file's order, or a list of them (WalkDown,WalkLeft,Idle*) to import in the order written."),
             new("from", "string", true, "Source .achx/.achj, relative to the animation file or absolute. Not the file itself (use duplicate-chain)."),
-            new("name", "string", false, "Name of the copy, unique in the file; only when chain matches a single chain."),
+            new("name", "string", false, "Name of the copy, unique in the file; only when chain names a single chain."),
         ]),
         new("import-frames", "Inserts copies of chosen frames of another .achx/.achj into a chain of this file, as one block in the order written, with everything the frames store (region, length, offset, flips, color, keyframes, events, shapes). Use it for part of a chain, or to build a chain out of frames of several: add-chain first, then one import-frames per piece. Textures, lengths and check errors are handled as import-chain does; the source file is only read. Not for a .tsx.",
         [
-            new("frame", "string", true, "Frame address or frame selector in the source file: Walk/0, Walk/2-5, Idle*/0."),
+            new("frame", "string", true, "Frame address or frame selector in the source file (Walk/0, Walk/2-5, Idle*/0), or a list of them (WalkDown/0,WalkLeft/0-1). The frames land in the order written, and one written twice is copied twice."),
             new("from", "string", true, "Source .achx/.achj, relative to the animation file or absolute. Not the file itself (use duplicate-frame with to)."),
             new("to", "string", true, "Destination chain in this file, one exact name. Must be unlocked."),
             new("index", "integer", false, "Zero-based position in the destination, 0 to its frame count. Default: the end."),
@@ -165,7 +165,7 @@ public static class EditOps
         ]),
         new("duplicate-frame", "Inserts a copy of a frame: texture, region, length, offset, flips, color, keyframes, events, and shapes with their geometry and keyframes. Without to and index it lands right after the source; with either, the selected frames land as one block per destination chain, in the order written. Move a frame by duplicating it and deleting the source in the same batch.",
         [
-            new("frame", "string", true, "Frame address: Chain/frameIndex, or a frame selector (Walk/2-5)."),
+            new("frame", "string", true, "Frame address: Chain/frameIndex, a frame selector (Walk/2-5), or a list of them (WalkDown/0,WalkLeft/0-1), where one written twice is copied twice."),
             new("to", "string", false, "Destination chain, one exact name. Default: the source's own chain. Must be unlocked; the source's chain may be locked."),
             new("index", "integer", false, "Zero-based position in the destination, 0 to its frame count. Default with to: the end."),
         ]),
@@ -226,6 +226,14 @@ public static class EditOps
             new("y", "integer", false, "Top edge; the height stays.", Relative: true),
             new("width", "integer", false, "Width; the left edge stays.", Relative: true),
             new("height", "integer", false, "Height; the top edge stays.", Relative: true),
+        ]),
+        new("replace-region", "Moves every frame that shows one box of a texture to another box, in every chain of the file, for art that moved on its sheet or to another one. Offsets, flips and shapes stay. A note says how many frames changed in which chains. Fails when no frame shows the box, and when frames of several textures show it and fromTexture does not say which.",
+        [
+            new("from", "string", true, "Pixel rectangle the frames show now, as x,y,width,height. All four must match."),
+            new("to", "string", true, "Pixel rectangle to show instead, as x,y,width,height. Must lie inside the texture."),
+            new("texture", "string", false, "Texture to show it on, relative to the animation file or absolute. Default: the one each frame has."),
+            new("fromTexture", "string", false, "Only frames that show this texture now, relative to the animation file or absolute."),
+            new("copy", "string", false, CopyDescription, CopyValues),
         ]),
         new("fit-region-to-pixels", "Sets a frame's region to the bounds of the connected visible pixels (alpha above 0) of its texture, as the editor's Magic Wand does. Without x and y each frame starts from the visible pixel nearest the middle of its current region, and a warning says when the new region leaves out visible pixels of the old one or reaches outside it. The offset stays, and a sprite is drawn centered on it, so follow with justify-offsets-bottom to put the feet back on the ground.",
         [
@@ -607,6 +615,7 @@ public static class EditOps
         // Opening gave bound fields their tokens' new values, so the document differs from the file before any op.
         var changed = session.Rebaked.Select(c => AddressOf(session.Document, c.Owner)).ToList();
         var warnings = new List<string>();
+        var notes = new List<string>();
         if (!before.Ok)
             warnings.Add($"The file already had {before.Errors.Count()} check error(s) before the edit.");
         var tokens = new TokenDocument(session.Document, session.Path);
@@ -658,6 +667,7 @@ public static class EditOps
                 if (!result.Success) return TargetFailed(result, target.Target);
                 changed.AddRange(result.ChangedItems);
                 warnings.AddRange(result.Warnings);
+                notes.AddRange(result.Notes);
                 if (kept.Count > 0) return TargetFailed(BoundValueFail(session, kept[0]), target.Target);
             }
         }
@@ -685,11 +695,11 @@ public static class EditOps
 
         // A .tsx save leaves out what a tileset cannot hold (a chain with no frames), so the document says nothing about the saved file.
         if (!session.IsNativeTsx) warnings.AddRange(CheckReport.RaisedWarnings(before, after));
-        IReadOnlyList<string> notes = [];
         if (chainsBefore is not null)
         {
-            (var broken, notes) = BrokenSequenceBlocks.Find(session.Document, session.Path, chainsBefore, projectFolder);
+            var (broken, looked) = BrokenSequenceBlocks.Find(session.Document, session.Path, chainsBefore, projectFolder);
             warnings.AddRange(broken);
+            notes.AddRange(looked);
         }
         return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()) { Notes = notes }, []);
     }
@@ -860,6 +870,8 @@ public static class EditOps
                     PropertyEdit.SetFrameLength(session.ProjectManager, session.Commands, chain, frame, Number(op, "length")!.Value)));
             case "set-frame-region":
                 return Task.FromResult(SetFrameRegion(session, op));
+            case "replace-region":
+                return Task.FromResult(pixels is null ? NoPixels : ReplaceRegion(session, op, pixels));
             case "fit-region-to-pixels":
                 return Task.FromResult(FitRegionToPixels(session, op, pixels));
             case "set-frame-offset":
@@ -1066,7 +1078,7 @@ public static class EditOps
 
     private static EditResult DuplicateFramesTo(EditSession session, EditOp op)
     {
-        var sources = SelectorExpander.ResolveFrames(session.Document, op.Values["frame"]);
+        var sources = SelectorExpander.ResolveFrameList(session.Document, op.Values["frame"]);
         if (sources.Frames is null) return Fail(sources.Error!, sources.Code);
 
         AnimationChainSave? to = null;
@@ -1100,6 +1112,29 @@ public static class EditOps
         }
         return WithFrame(session.Document, op, (chain, frame) =>
             PropertyEdit.SetFrameRegion(session.ProjectManager, session.Commands, chain, frame, edit));
+    }
+
+    private static EditResult ReplaceRegion(EditSession session, EditOp op, ITextureProbe probe)
+    {
+        var (from, badFrom) = ParseRegion(op.Values["from"]);
+        if (from is null) return Fail(badFrom!, EditErrorCode.InvalidValue);
+        var (to, badTo) = ParseRegion(op.Values["to"]);
+        if (to is null) return Fail(badTo!, EditErrorCode.InvalidValue);
+
+        var folder = Path.GetDirectoryName(session.Path) ?? string.Empty;
+        var found = PropertyEdit.FramesShowing(session.Document, folder, from.Value, op.Values.GetValueOrDefault("fromTexture"));
+        if (found.Frames is null) return found.Error!;
+
+        string? texture = null;
+        if (op.Values.ContainsKey("texture"))
+        {
+            // Before the texture is resolved, since that may copy the file.
+            if (found.Frames.FirstOrDefault(f => f.Chain.IsLocked) is { } locked) return StructureEdit.LockedFail(locked.Chain);
+            var resolved = ResolveTexture(session, op);
+            if (resolved.AbsolutePath is null) return resolved.Result;
+            texture = resolved.AbsolutePath;
+        }
+        return PropertyEdit.ReplaceRegion(session.ProjectManager, session.Commands, found.Frames, to.Value, texture, probe);
     }
 
     private static readonly EditResult NoPixels = Fail("Reading a texture is not available here.", EditErrorCode.Refused);

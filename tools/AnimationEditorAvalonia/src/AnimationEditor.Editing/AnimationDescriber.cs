@@ -155,7 +155,7 @@ public static class AnimationDescriber
                     w.WriteReal("y", PlainZero(shape.Y));
                     switch (shape)
                     {
-                        case AARectSave r: w.WriteReal("scaleX", r.ScaleX); w.WriteReal("scaleY", r.ScaleY); break;
+                        case AARectSave r: w.WriteReal("scaleX", r.ScaleX); w.WriteReal("scaleY", r.ScaleY); w.WriteReal("width", r.ScaleX * 2); w.WriteReal("height", r.ScaleY * 2); break;
                         case CircleSave c: w.WriteReal("radius", c.Radius); break;
                         case PolygonSave p:
                             w.WriteStartArray("points");
@@ -333,7 +333,7 @@ public static class AnimationDescriber
 
     private static string ShapeSummary(ShapeSave shape) => shape switch
     {
-        AARectSave r => FormattableString.Invariant($"at {Num(r.X)},{Num(r.Y)} scale {Num(r.ScaleX)}x{Num(r.ScaleY)}"),
+        AARectSave r => FormattableString.Invariant($"at {Num(r.X)},{Num(r.Y)} scale {Num(r.ScaleX)}x{Num(r.ScaleY)} size {Difference(r.ScaleX, -r.ScaleX)}x{Difference(r.ScaleY, -r.ScaleY)}"),
         CircleSave c => FormattableString.Invariant($"at {Num(c.X)},{Num(c.Y)} radius {Num(c.Radius)}"),
         PolygonSave p => FormattableString.Invariant($"at {Num(p.X)},{Num(p.Y)} points {string.Join(" ", p.Points.Select(pt => $"{Num(pt.X)},{Num(pt.Y)}"))}"),
         _ => string.Empty,
