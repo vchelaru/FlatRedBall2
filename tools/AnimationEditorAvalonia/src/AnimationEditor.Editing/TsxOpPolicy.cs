@@ -48,6 +48,9 @@ internal static class TsxOpPolicy
         if (name == "duplicate-chain" && op.Values.ContainsKey("flip"))
             return Fail(EditErrorCode.NotSupportedInTsx, $"{TsxEdit.Stores}, so a copy in a .tsx cannot be flipped; leave out flip.");
 
+        if (name == "rename-chain" && op.Values.GetValueOrDefault("updateSequences") == "true")
+            return Fail(EditErrorCode.NotSupportedInTsx, "No sequence can play a .tsx, so there is none to update; leave out updateSequences.");
+
         if (name == "replace-region" && op.Values.ContainsKey("texture"))
             return Fail(EditErrorCode.NotSupportedInTsx, "A Tiled tileset has one image, so a frame's texture cannot change; leave out texture.");
 

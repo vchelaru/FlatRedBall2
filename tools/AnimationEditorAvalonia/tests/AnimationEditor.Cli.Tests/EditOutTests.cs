@@ -65,6 +65,7 @@ public class EditOutTests : InlineBatchTests
         r.Code.ShouldBe(0, r.Out + r.Err);
         (await Run("check", PathOf("deep/new.tsx"))).Code.ShouldBe(0);
         Raw("deep/new.tsx").ShouldContain("../sheet.png");
+        r.Out.ShouldContain("note: Image sheet.png is now ../sheet.png.");
         Raw("tiles.tsx").ShouldBe(before);
     }
 
@@ -120,6 +121,23 @@ public class EditOutTests : InlineBatchTests
     }
 
     [Theory]
+    [InlineData]
+    [InlineData("--project", ".")]
+    public async Task RenamingInTheSequencesToo_IsRefused_SinceTheyPlayTheOriginal(params string[] project)
+    {
+        WriteSequence();
+        var files = Directory.GetFiles(PathOf(".")).Order().ToArray();
+        var (animation, sequence) = (Raw("hero.achj"), Raw("a.seqj"));
+
+        var r = await EditOut("hero.achj", "new.achj", ["--op", "rename-chain Walk to=Run updateSequences=true", .. project]);
+
+        r.Code.ShouldNotBe(0);
+        (r.Out + r.Err).ShouldContain(project.Length == 0 ? "Leave out updateSequences to rename only in the new file, or leave out --out" : "leave out --project");
+        (Raw("hero.achj"), Raw("a.seqj")).ShouldBe((animation, sequence));
+        Directory.GetFiles(PathOf(".")).Order().ToArray().ShouldBe(files);
+    }
+
+    [Theory]
     [InlineData(1, "already exists. Delete it or give --out another name", "taken.achj", Move)]
     [InlineData(1, "is already there. Give --out another folder or name", "hero.achj", Move)]
     [InlineData(1, "--out must be an existing folder or a path ending in .achj", "new.achx", Move)]
@@ -157,6 +175,15 @@ public class EditOutTests : InlineBatchTests
         }
         (await Rendered("--chain=Walk", "--frame=1", "--bounds=-11,-8,20,20", "--scale=2", $"--out={PathOf("a")}"))
             .ShouldBe(await Rendered("--chain", "Walk", "--frame", "1", "--bounds", "-11,-8,20,20", "--scale", "2", "--out", PathOf("b")));
+    }
+
+    [Fact]
+    public async Task SchemaWithAnEqualsSign_SaysHowToWriteIt()
+    {
+        var r = await Run("--schema=render");
+
+        r.Code.ShouldBe(2);
+        r.Err.ShouldContain("write --schema render.");
     }
 
     [Theory]

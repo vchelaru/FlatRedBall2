@@ -158,6 +158,7 @@ public static class CliApp
 
                 string? joined = null;
                 if (a.IndexOf('=') is var equals and > 0) (a, joined) = (a[..equals], a[(equals + 1)..]);
+                if (name is null && joined is not null && CliCommands.Find(a) is not null) return Bad($"{a} takes no equals sign; write {a} {joined}.");
                 var option = CliCommands.FindOption(a);
                 bool needsValue = option?.Needs is not null, missing = needsValue && (joined is null ? i + 1 >= args.Length : joined.Length == 0);
                 string value = !needsValue || missing ? "" : joined ?? args[++i];
