@@ -38,6 +38,7 @@ internal static class TsxOpPolicy
                 "set-chain-locked" => "Locking is editor state that a Tiled .tsx cannot store, so set-chain-locked has no effect on the file.",
                 "set-unit" => "A Tiled .tsx stores durations in milliseconds and has no time unit setting.",
                 "import-chain" or "import-frames" => $"{name} works between .achx/.achj files, not into a Tiled .tsx.",
+                "fit-region-to-pixels" => "A Tiled animation frame is whole tiles, so its region cannot follow the art; choose the tile with set-frame-region.",
                 "set-frame-texture" => "A Tiled tileset has one image, so a frame's texture cannot change.",
                 _ => $"{TsxEdit.Stores}, so {name} cannot be kept in a .tsx (the editor disables it for tilesets too).",
             });

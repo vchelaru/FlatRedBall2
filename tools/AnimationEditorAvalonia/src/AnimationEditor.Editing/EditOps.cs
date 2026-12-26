@@ -213,6 +213,12 @@ public static class EditOps
             new("width", "integer", false, "Width; the left edge stays.", Relative: true),
             new("height", "integer", false, "Height; the top edge stays.", Relative: true),
         ]),
+        new("fit-region-to-pixels", "Sets a frame's region to the bounds of the connected visible pixels (alpha above 0) of its texture, as the editor's Magic Wand does. Without x and y each frame starts from the visible pixel nearest the middle of its current region, and a warning says when the new region leaves out visible pixels of the old one or reaches outside it. The offset stays, and a sprite is drawn centered on it, so follow with justify-offsets-bottom to put the feet back on the ground.",
+        [
+            new("frame", "string", true, "Frame address: Chain/frameIndex."),
+            new("x", "integer", false, "Texture pixel to start from, with y."),
+            new("y", "integer", false, "Texture pixel to start from, with x."),
+        ]),
         new("set-frame-offset", "Sets a frame's relative offset, which moves its sprite. Give x, y or both; an omitted axis is left as it is. The frame's shapes stay where they are, because a shape's position is relative to the entity and not to the sprite; withShapes=true moves them too.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
@@ -515,7 +521,7 @@ public static class EditOps
     /// succeeded and no check error code has more errors than before, saves once. Otherwise nothing is written, and a texture an op
     /// already copied is put back as it was. An empty or no-change batch writes nothing either, so the file stays byte-identical.
     /// </summary>
-    /// <param name="pixels">Reads the textures' pixels; without it fit-rect-to-pixels fails.</param>
+    /// <param name="pixels">Reads the textures' pixels; without it the ops that read pixels fail.</param>
     public static async Task<EditRunResult> ApplyAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null)
     {
         EditRunResult run;
@@ -768,6 +774,8 @@ public static class EditOps
                     PropertyEdit.SetFrameLength(session.ProjectManager, session.Commands, chain, frame, Number(op, "length")!.Value)));
             case "set-frame-region":
                 return Task.FromResult(SetFrameRegion(session, op));
+            case "fit-region-to-pixels":
+                return Task.FromResult(FitRegionToPixels(session, op, pixels));
             case "set-frame-offset":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) =>
                     PropertyEdit.SetFrameOffset(session.Commands, chain, frame, Number(op, "x"), Number(op, "y"), OptionalFlag(op, "withShapes") == true)));
@@ -799,7 +807,7 @@ public static class EditOps
                     ShapeEdit.MatchFrameSize(session.Commands, session.ObjectFinder, rect)));
             case "fit-rect-to-pixels":
                 return Task.FromResult(WithShape<AARectSave>(doc, op, "rect", rect => pixels is null
-                    ? Fail("Reading a texture's pixels is not available here.", EditErrorCode.Refused)
+                    ? NoPixels
                     : ShapeEdit.FitRectToPixels(session.ProjectManager, session.Commands, session.ObjectFinder, rect, pixels)));
             case "set-circle":
                 return Task.FromResult(WithShape<CircleSave>(doc, op, "circle", circle =>
@@ -985,6 +993,17 @@ public static class EditOps
         }
         return WithFrame(session.Document, op, (chain, frame) =>
             PropertyEdit.SetFrameRegion(session.ProjectManager, session.Commands, chain, frame, edit));
+    }
+
+    private static readonly EditResult NoPixels = Fail("Reading a texture's pixels is not available here.", EditErrorCode.Refused);
+
+    private static EditResult FitRegionToPixels(EditSession session, EditOp op, ITexturePixels? pixels)
+    {
+        if (pixels is null) return NoPixels;
+        var (x, y) = (Integer(op, "x"), Integer(op, "y"));
+        if (x is null != y is null) return Fail("Give both x and y, or neither to start from the middle of each frame.", EditErrorCode.InvalidValue);
+        return WithFrame(session.Document, op, (chain, frame) => PropertyEdit.FitRegionToPixels(
+            session.ProjectManager, session.Commands, chain, frame, x is { } px && y is { } py ? (px, py) : null, pixels));
     }
 
     private static (FramePixelRegion? Region, string? Error) ParseRegion(string text)

@@ -146,9 +146,7 @@ public static class ShapeEdit
         string address = $"{chain.Name}/{chain.Frames.IndexOf(frame)}";
         if (PropertyEdit.CheckRegionSize(commands, chain, frame) is { } bad) return bad;
 
-        var folder = Path.GetDirectoryName(projectManager.FileName) ?? string.Empty;
-        var texture = TexturePathHelper.ResolveDisplayPath(frame.TextureName ?? string.Empty, folder);
-        if (!File.Exists(texture)) return Fail(EditErrorCode.TextureNotFound, $"Could not load image: {texture}");
+        if (FrameTextureEdit.FindTexture(projectManager, address, frame, out var texture) is { } missing) return missing;
 
         int left = FrameDisplayValues.GetPixelX(frame), top = FrameDisplayValues.GetPixelY(frame);
         int width = FrameDisplayValues.GetPixelWidth(frame), height = FrameDisplayValues.GetPixelHeight(frame);
