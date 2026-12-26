@@ -111,7 +111,7 @@ public static class PropertyEdit
         if (FrameRegion.IsUnset(frame, commands.GetTextureSize))
             return Fail(EditErrorCode.UnsupportedFile,
                 $"The size of frame {Address(chain, frame)} is unknown: it shows its whole texture, whose size could not be read "
-                + $"({(string.IsNullOrEmpty(frame.TextureName) ? "no texture" : frame.TextureName)}). Use a PNG that exists.");
+                + $"({(string.IsNullOrEmpty(frame.TextureName) ? "no texture" : frame.TextureName)}). Use an image that exists.");
         return frame.RightCoordinate > frame.LeftCoordinate && frame.BottomCoordinate > frame.TopCoordinate
             ? null
             : Fail(EditErrorCode.InvalidValue, $"The region of frame {Address(chain, frame)} has no size; set it with set-frame-region.");
@@ -135,8 +135,8 @@ public static class PropertyEdit
     }
 
     /// <summary>
-    /// Sets the pixel rectangle of the texture one frame shows. The size comes from the texture's PNG header,
-    /// so the frame's texture must be a PNG that exists next to (or at the stored path of) the animation file.
+    /// Sets the pixel rectangle of the texture one frame shows. The size comes from the texture,
+    /// so the frame's texture must be an image that exists next to (or at the stored path of) the animation file.
     /// </summary>
     public static EditResult SetFrameRegion(
         IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FramePixelRegion region) =>
@@ -156,9 +156,8 @@ public static class PropertyEdit
 
         if (FrameTextureEdit.FindTexture(projectManager, Address(chain, frame), frame, out var absolute) is { } missing) return missing;
 
-        var size = TextureCoordinateConverter.TryReadPngSize(absolute);
-        if (size is null)
-            return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
+        var size = commands.GetTextureSize(absolute);
+        if (size is null) return FrameTextureEdit.UnknownSize("A region", absolute);
 
         var region = new FramePixelRegion(
             edit.X ?? FrameDisplayValues.GetPixelX(frame), edit.Y ?? FrameDisplayValues.GetPixelY(frame),

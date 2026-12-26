@@ -174,6 +174,14 @@ public class EditRollbackTests : IDisposable
         Snapshot().ShouldBe(before);
     }
 
+    private sealed class AnyImage : ITexturePixels
+    {
+        public bool CanDecode(string absolutePath) => true;
+        public (int Width, int Height)? ReadSize(string absolutePath) => null;
+        public bool TryFindVisible(string absolutePath, PixelBounds region, out PixelBounds? visible) => throw new NotSupportedException();
+        public VisiblePixels? ReadVisible(string absolutePath) => throw new NotSupportedException();
+    }
+
     // An op without the value it reads stands for any op that throws.
     [Fact]
     public async Task Apply_AnOpThrowsAfterACopy_LeavesTheFolderAsItWas()
@@ -185,7 +193,7 @@ public class EditRollbackTests : IDisposable
             new { op = "set-frame-texture", frame = "Idle/0", texture = _far, copy = "overwrite" } } })).Ops![0];
         var throwing = new EditOp(1, EditOps.Specs.First(s => s.Name == "import-chain"), new Dictionary<string, string>());
 
-        await Should.ThrowAsync<KeyNotFoundException>(() => EditOps.ApplyAsync(session, [copy, throwing]));
+        await Should.ThrowAsync<KeyNotFoundException>(() => EditOps.ApplyAsync(session, [copy, throwing], new AnyImage()));
 
         Snapshot().ShouldBe(before);
     }

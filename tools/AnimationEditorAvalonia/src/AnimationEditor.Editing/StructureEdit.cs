@@ -261,7 +261,7 @@ public static class StructureEdit
     /// <summary>
     /// Appends a frame showing <paramref name="absoluteTexture"/>, stored relative to the .achx. The file must
     /// exist and pass <paramref name="probe"/>. Without <paramref name="region"/> the frame shows the whole texture, whose
-    /// size must be readable; a region needs the texture's size, which is only known for PNG files. Without <paramref name="length"/> the
+    /// size must be readable, with a region or without. Without <paramref name="length"/> the
     /// frame gets the default length of the file's own time unit; a given length is in that unit and
     /// in <see cref="PropertyEdit.SetFrameLength"/>'s range.
     /// </summary>
@@ -277,9 +277,8 @@ public static class StructureEdit
 
         if (region is { } r)
         {
-            var read = TextureCoordinateConverter.TryReadPngSize(absoluteTexture);
-            if (read is null)
-                return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
+            var read = commands.GetTextureSize(absoluteTexture);
+            if (read is null) return FrameTextureEdit.UnknownSize("A region", absoluteTexture);
             if (PropertyEdit.CheckInside(r, read.Value) is { } outside) return outside;
         }
         else if (FrameTextureEdit.CheckTexture(projectManager, commands, absoluteTexture, probe) is { } refused)
@@ -308,7 +307,7 @@ public static class StructureEdit
     /// Appends a frame for each cell of a sprite sheet grid (#1811), row by row from the top-left, starting at
     /// cell <paramref name="start"/> and taking <paramref name="count"/> cells (null: to the end of the grid). Cells are
     /// <paramref name="cellWidth"/> by <paramref name="cellHeight"/> pixels, on a .tsx spaced by the tileset's margin and
-    /// spacing; the whole grid must lie inside the PNG texture. Everything is validated before the first frame is added. Each frame goes through
+    /// spacing; the whole grid must lie inside the texture. Everything is validated before the first frame is added. Each frame goes through
     /// <see cref="AddFrame"/>, so the texture checks, stored path and length rules are the same.
     /// </summary>
     public static EditResult AddFramesGrid(
@@ -320,9 +319,8 @@ public static class StructureEdit
             return Fail(EditErrorCode.InvalidValue, "cellWidth, cellHeight, columns and rows must all be greater than zero.");
         if (FrameTextureEdit.CheckImage(absoluteTexture, probe) is { } notAnImage) return notAnImage;
 
-        var size = TextureCoordinateConverter.TryReadPngSize(absoluteTexture);
-        if (size is null)
-            return Fail(EditErrorCode.UnsupportedFile, "A grid needs the texture's size, which is only read from PNG files.");
+        var size = commands.GetTextureSize(absoluteTexture);
+        if (size is null) return FrameTextureEdit.UnknownSize("A grid", absoluteTexture);
         // A .tsx's cells follow the tileset's margin and spacing; any other sheet's touch, starting at 0.
         var (margin, spacing) = projectManager.TsxTileGrid is { } grid ? (grid.Margin, grid.Spacing) : (0, 0);
         long strideX = (long)cellWidth + spacing, strideY = (long)cellHeight + spacing;

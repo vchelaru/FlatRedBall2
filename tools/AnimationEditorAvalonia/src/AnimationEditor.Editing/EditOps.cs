@@ -142,11 +142,11 @@ public static class EditOps
         [
             new("chain", "string", true, "Chain name."),
             new("texture", "string", true, "Texture path, relative to the animation file or absolute."),
-            new("region", "string", false, "Pixel rectangle of the texture to show, as x,y,width,height. PNG textures only."),
+            new("region", "string", false, "Pixel rectangle of the texture to show, as x,y,width,height."),
             new("length", "number", false, "Frame length in the file's own time unit (see describe), in set-frame-length's range. Default: that unit's default length."),
             new("copy", "string", false, CopyDescription, CopyValues),
         ]),
-        new("add-frames-grid", "Appends one frame per cell of a sprite sheet grid, row by row from the top-left. The texture must be an existing PNG and the whole grid must lie inside it. On a .tsx the cells follow the tileset's margin and spacing.",
+        new("add-frames-grid", "Appends one frame per cell of a sprite sheet grid, row by row from the top-left. The texture must be an existing PNG, JPEG, GIF or BMP image and the whole grid must lie inside it. On a .tsx the cells follow the tileset's margin and spacing.",
         [
             new("chain", "string", true, "Chain name."),
             new("texture", "string", true, "Texture path, relative to the animation file or absolute."),
@@ -218,7 +218,7 @@ public static class EditOps
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("length", "number", true, "New length in the file's time unit.", Relative: true),
         ]),
-        new("set-frame-region", "Sets the pixel rectangle of the texture a frame shows: all of it with region, or only the parts given with x, y, width and height (x=+16 on Walk/* moves every frame one 16-pixel cell to the right). The frame's texture must be an existing PNG and the rectangle must lie inside it. On a .tsx a new width or height applies to every frame of the chain, since they share one size.",
+        new("set-frame-region", "Sets the pixel rectangle of the texture a frame shows: all of it with region, or only the parts given with x, y, width and height (x=+16 on Walk/* moves every frame one 16-pixel cell to the right). The frame's texture must exist and the rectangle must lie inside it. On a .tsx a new width or height applies to every frame of the chain, since they share one size.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("region", "string", false, RegionDescription + " Not together with x, y, width or height."),
@@ -580,7 +580,7 @@ public static class EditOps
     /// succeeded and no check error code has more errors than before, saves once. Otherwise nothing is written, and a texture an op
     /// already copied is put back as it was. An empty or no-change batch writes nothing either unless a bound token's value changed, so the file stays byte-identical.
     /// </summary>
-    /// <param name="pixels">Reads the textures' pixels; without it the ops that read pixels fail.</param>
+    /// <param name="pixels">Decodes the textures; without it the ops that set a texture or read pixels fail.</param>
     /// <param name="projectFolder">Where to look for the sequences a renamed or deleted chain breaks; without it, only beside the file.</param>
     public static async Task<EditRunResult> ApplyAsync(
         EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null, string? projectFolder = null)
@@ -602,7 +602,8 @@ public static class EditOps
     private static async Task<EditRunResult> ApplyAllAsync(
         EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels, string? projectFolder)
     {
-        var before = CheckReport.Run(session.Document, session.Path);
+        session.Commands.DecodedTextureSize = pixels is null ? null : pixels.ReadSize;
+        var before = CheckReport.Run(session.Document, session.Path, session.Commands.DecodedTextureSize);
         // Opening gave bound fields their tokens' new values, so the document differs from the file before any op.
         var changed = session.Rebaked.Select(c => AddressOf(session.Document, c.Owner)).ToList();
         var warnings = new List<string>();
@@ -661,7 +662,7 @@ public static class EditOps
             }
         }
 
-        var after = CheckReport.Run(session.Document, session.Path);
+        var after = CheckReport.Run(session.Document, session.Path, session.Commands.DecodedTextureSize);
         var added = CheckReport.NewErrors(before, after);
         if (added.Count > 0)
             return new EditRunResult(
@@ -799,7 +800,7 @@ public static class EditOps
                     : Fail(shape.Error!, shape.Code));
             }
             case "set-frame-texture":
-                return Task.FromResult(SetFrameTexture(session, op));
+                return Task.FromResult(pixels is null ? NoPixels : SetFrameTexture(session, op, pixels));
             case "clear-frame-texture":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) => PropertyEdit.ClearFrameTexture(session.Commands, chain, frame)));
             case "add-chain":
@@ -825,9 +826,9 @@ public static class EditOps
             case "sort-chains":
                 return Task.FromResult(StructureEdit.SortChains(session.ProjectManager, session.Commands));
             case "add-frame":
-                return Task.FromResult(AddFrame(session, op));
+                return Task.FromResult(pixels is null ? NoPixels : AddFrame(session, op, pixels));
             case "add-frames-grid":
-                return Task.FromResult(AddFramesGrid(session, op));
+                return Task.FromResult(pixels is null ? NoPixels : AddFramesGrid(session, op, pixels));
             case "delete-frame":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) => StructureEdit.DeleteFrame(session.Commands, chain, frame)));
             case "duplicate-frame" when op.Values.ContainsKey("to") || op.Values.ContainsKey("index"):
@@ -987,7 +988,7 @@ public static class EditOps
             : TsxEdit.ClearChainOwnerTile(session.ProjectManager, session.Commands, chain);
     }
 
-    private static EditResult SetFrameTexture(EditSession session, EditOp op) => WithFrame(session.Document, op, (chain, frame) =>
+    private static EditResult SetFrameTexture(EditSession session, EditOp op, ITextureProbe probe) => WithFrame(session.Document, op, (chain, frame) =>
     {
         // Before the texture is resolved, since that may copy the file.
         if (chain.IsLocked) return StructureEdit.LockedFail(chain);
@@ -995,7 +996,7 @@ public static class EditOps
         var resolved = ResolveTexture(session, op);
         return resolved.AbsolutePath is null
             ? resolved.Result
-            : FrameTextureEdit.SetResolved(session.ProjectManager, session.Commands, [frame], resolved.AbsolutePath, new HeaderTextureProbe());
+            : FrameTextureEdit.SetResolved(session.ProjectManager, session.Commands, [frame], resolved.AbsolutePath, probe);
     });
 
     /// <summary>The op's texture as an absolute path inside the project, after applying its <c>copy</c> choice.</summary>
@@ -1025,7 +1026,7 @@ public static class EditOps
         }
     }
 
-    private static EditResult AddFrame(EditSession session, EditOp op)
+    private static EditResult AddFrame(EditSession session, EditOp op, ITextureProbe probe)
     {
         var chain = EditAddress.ResolveChain(session.Document, op.Values["chain"]);
         if (!chain.Ok) return Fail(chain.Error!, chain.Code);
@@ -1046,10 +1047,10 @@ public static class EditOps
         if (resolved.AbsolutePath is null) return resolved.Result;
 
         return StructureEdit.AddFrame(
-            session.ProjectManager, session.Commands, chain.Value!, resolved.AbsolutePath, region, length, new HeaderTextureProbe());
+            session.ProjectManager, session.Commands, chain.Value!, resolved.AbsolutePath, region, length, probe);
     }
 
-    private static EditResult AddFramesGrid(EditSession session, EditOp op)
+    private static EditResult AddFramesGrid(EditSession session, EditOp op, ITextureProbe probe)
     {
         var chain = EditAddress.ResolveChain(session.Document, op.Values["chain"]);
         if (!chain.Ok) return Fail(chain.Error!, chain.Code);
@@ -1060,7 +1061,7 @@ public static class EditOps
         return StructureEdit.AddFramesGrid(
             session.ProjectManager, session.Commands, chain.Value!, resolved.AbsolutePath,
             Integer(op, "cellWidth")!.Value, Integer(op, "cellHeight")!.Value, Integer(op, "columns")!.Value, Integer(op, "rows")!.Value,
-            Integer(op, "start") ?? 0, Integer(op, "count"), Number(op, "frameLength"), new HeaderTextureProbe());
+            Integer(op, "start") ?? 0, Integer(op, "count"), Number(op, "frameLength"), probe);
     }
 
     private static EditResult DuplicateFramesTo(EditSession session, EditOp op)
@@ -1101,7 +1102,7 @@ public static class EditOps
             PropertyEdit.SetFrameRegion(session.ProjectManager, session.Commands, chain, frame, edit));
     }
 
-    private static readonly EditResult NoPixels = Fail("Reading a texture's pixels is not available here.", EditErrorCode.Refused);
+    private static readonly EditResult NoPixels = Fail("Reading a texture is not available here.", EditErrorCode.Refused);
 
     private static EditResult FitRegionToPixels(EditSession session, EditOp op, ITexturePixels? pixels)
     {

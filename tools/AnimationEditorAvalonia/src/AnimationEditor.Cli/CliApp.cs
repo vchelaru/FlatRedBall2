@@ -1,5 +1,6 @@
 using AnimationEditor.App.Services;
 using AnimationEditor.Editing;
+using AnimationEditor.Views.Services;
 
 namespace AnimationEditor.Cli;
 
@@ -276,7 +277,7 @@ public static class CliApp
             {
                 var read = AnimationFileReader.Read(file);
                 if (read.Document is null) return Failed(read.Error!);
-                report = CheckReport.Run(read.Document, file);
+                report = CheckReport.Run(read.Document, file, SkiaFileDecoder.ReadSize);
                 if (read.Issues is { Count: > 0 })
                     report = new CheckReport([.. report.Issues, .. read.Issues]);
             }

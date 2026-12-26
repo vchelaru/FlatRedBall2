@@ -221,15 +221,18 @@ public class PropertyEditTests : IDisposable
     }
 
     [Fact]
-    public void SetFrameRegion_NonPngTexture_Fails()
+    public void SetFrameRegion_NonPngTexture_NeedsTheHostToReadItsSize()
     {
         File.WriteAllBytes(Path.Combine(_folder, "sheet.bmp"), [0x42, 0x4D, 0, 0, 0, 0, 0, 0, 0, 0]);
         F(0).TextureName = "sheet.bmp";
 
         var r = PropertyEdit.SetFrameRegion(_g.ProjectManager, _g.Commands, _walk, F(0), new FramePixelRegion(0, 0, 4, 4));
 
-        r.Success.ShouldBeFalse();
-        r.Errors[0].ShouldContain("PNG");
+        r.HasError(EditErrorCode.UnsupportedFile).ShouldBeTrue();
+        r.Errors[0].ShouldContain("sheet.bmp");
+
+        _g.Commands.DecodedTextureSize = _ => (8, 8);
+        PropertyEdit.SetFrameRegion(_g.ProjectManager, _g.Commands, _walk, F(0), new FramePixelRegion(0, 0, 4, 4)).Success.ShouldBeTrue();
     }
 
     [Fact]

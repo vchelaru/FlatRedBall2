@@ -22,7 +22,8 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
     public bool Ok => !Errors.Any();
 
     /// <summary>Checks <paramref name="doc"/>; <paramref name="filePath"/> is the file it came from, which relative textures resolve against.</summary>
-    public static CheckReport Run(AnimationChainListSave doc, string filePath)
+    /// <param name="decodedSize">Reads the size of a texture that is not a PNG; without it, regions on those are not checked.</param>
+    public static CheckReport Run(AnimationChainListSave doc, string filePath, Func<string, (int Width, int Height)?>? decodedSize = null)
     {
         var issues = new List<CheckIssue>();
         var folder = Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? string.Empty;
@@ -48,7 +49,7 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
                 if (!string.IsNullOrEmpty(frame.TextureName))
                 {
                     if (!textures.TryGetValue(frame.TextureName, out var texture))
-                        textures[frame.TextureName] = texture = Texture.Read(frame.TextureName, folder);
+                        textures[frame.TextureName] = texture = Texture.Read(frame.TextureName, folder, decodedSize);
                     texture.Frames.Add($"{chain.Name}/{f}");
                     if (RegionProblem(frame, doc.CoordinateType, texture.Size) is { } problem)
                         issues.Add(new(CheckSeverity.Warning, "region-outside-texture", $"Frame {chain.Name}/{f}: {problem}"));
@@ -104,7 +105,7 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
             .Where(t => !File.Exists(Path.Combine(folder, t)));
     }
 
-    // Why the frame's region cannot be drawn, or null when it can or the texture's size is unknown (not a PNG).
+    // Why the frame's region cannot be drawn, or null when it can or the texture's size is unknown.
     private static string? RegionProblem(AnimationFrameSave frame, TextureCoordinateType type, (int W, int H)? size)
     {
         if (size is not { W: > 0, H: > 0 } s || !FrameSourceRect.TryResolve(frame, type, _ => s, out var r)) return null;
@@ -112,15 +113,15 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
         return $"the region {r.X},{r.Y},{r.Width},{r.Height} is not inside the {s.W}x{s.H} texture '{frame.TextureName}'.";
     }
 
-    /// <summary>One texture the document names: whether it is there, its size when it is a PNG, and the frames using it.</summary>
+    /// <summary>One texture the document names: whether it is there, its size when it can be read, and the frames using it.</summary>
     private sealed record Texture(bool Exists, (int W, int H)? Size)
     {
         public List<string> Frames { get; } = [];
 
-        public static Texture Read(string name, string folder)
+        public static Texture Read(string name, string folder, Func<string, (int Width, int Height)?>? decodedSize)
         {
             var path = Path.Combine(folder, name); // an absolute name stays absolute
-            return File.Exists(path) ? new(true, TextureCoordinateConverter.TryReadPngSize(path)) : new(false, null);
+            return File.Exists(path) ? new(true, TextureCoordinateConverter.TryReadPngSize(path) ?? decodedSize?.Invoke(path)) : new(false, null);
         }
     }
 

@@ -7,9 +7,12 @@ public readonly record struct PixelBounds(int Left, int Top, int Right, int Bott
 /// <param name="IsVisible">Whether the pixel at x, y is visible. Only for a pixel inside the image.</param>
 public sealed record VisiblePixels(int Width, int Height, Func<int, int, bool> IsVisible);
 
-/// <summary>Reads image pixels for edits that depend on the art. Implemented by the caller, since this project has no image decoder.</summary>
-public interface ITexturePixels
+/// <summary>Decodes images for the edit ops: whether a texture is usable, its size and its pixels. Implemented by the caller, since this project has no image decoder.</summary>
+public interface ITexturePixels : ITextureProbe
 {
+    /// <summary>The image's size, or null when it cannot be read.</summary>
+    (int Width, int Height)? ReadSize(string absolutePath);
+
     /// <summary>
     /// Finds the smallest rectangle holding every pixel of <paramref name="region"/> that is not fully transparent, in image
     /// pixels. <paramref name="visible"/> is null when there is none. False when the image cannot be decoded.

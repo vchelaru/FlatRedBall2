@@ -45,7 +45,13 @@ public class StructureEditTests : IDisposable
     }
 
     private EditResult AddFrame(string path, FramePixelRegion? region = null, float? length = null) =>
-        StructureEdit.AddFrame(_g.ProjectManager, _g.Commands, _walk, path, region, length, new HeaderTextureProbe());
+        StructureEdit.AddFrame(_g.ProjectManager, _g.Commands, _walk, path, region, length, new HeaderProbe());
+
+    // Any file that starts like a PNG or a BMP.
+    private sealed class HeaderProbe : ITextureProbe
+    {
+        public bool CanDecode(string absolutePath) => File.ReadAllBytes(absolutePath) is [0x89 or 0x42, ..];
+    }
 
     // ---- chains ----
 
@@ -244,15 +250,19 @@ public class StructureEditTests : IDisposable
     }
 
     [Fact]
-    public void AddFrame_RegionOnNonPng_Fails()
+    public void AddFrame_RegionOnANonPng_NeedsTheHostToReadItsSize()
     {
         var path = Path.Combine(_folder, "d.bmp");
         File.WriteAllBytes(path, [0x42, 0x4D, 0, 0, 0, 0, 0, 0, 0, 0]);
 
         var r = AddFrame(path, new FramePixelRegion(0, 0, 4, 4));
 
-        r.Success.ShouldBeFalse();
+        r.HasError(EditErrorCode.UnsupportedFile).ShouldBeTrue();
         _walk.Frames.Count.ShouldBe(3);
+
+        _g.Commands.DecodedTextureSize = _ => (8, 8);
+        AddFrame(path, new FramePixelRegion(0, 0, 4, 4)).Success.ShouldBeTrue();
+        AddFrame(path, new FramePixelRegion(0, 0, 9, 4)).HasError(EditErrorCode.InvalidValue).ShouldBeTrue();
     }
 
     [Theory]
