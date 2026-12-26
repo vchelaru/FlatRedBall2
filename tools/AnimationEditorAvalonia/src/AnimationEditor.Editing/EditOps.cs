@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using AnimationEditor.Core.Tokens;
@@ -203,10 +204,14 @@ public static class EditOps
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("length", "number", true, "New length in the file's time unit.", Relative: true),
         ]),
-        new("set-frame-region", "Sets the pixel rectangle of the texture a frame shows. The frame's texture must be an existing PNG and the rectangle must lie inside it.",
+        new("set-frame-region", "Sets the pixel rectangle of the texture a frame shows: all of it with region, or only the parts given with x, y, width and height (x=+16 on Walk/* moves every frame one 16-pixel cell to the right). The frame's texture must be an existing PNG and the rectangle must lie inside it. On a .tsx a new width or height applies to every frame of the chain, since they share one size.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
-            new("region", "string", true, RegionDescription),
+            new("region", "string", false, RegionDescription + " Not together with x, y, width or height."),
+            new("x", "integer", false, "Left edge; the width stays.", Relative: true),
+            new("y", "integer", false, "Top edge; the height stays.", Relative: true),
+            new("width", "integer", false, "Width; the left edge stays.", Relative: true),
+            new("height", "integer", false, "Height; the top edge stays.", Relative: true),
         ]),
         new("set-frame-offset", "Sets a frame's relative offset, which moves its sprite. Give x, y or both; an omitted axis is left as it is. The frame's shapes stay where they are, because a shape's position is relative to the entity and not to the sprite; withShapes=true moves them too.",
         [
@@ -666,6 +671,13 @@ public static class EditOps
         {
             "set-chain-length" => WithChain(doc, op, chain => Take(chain.Frames.Sum(f => f.FrameLength))),
             "set-frame-length" => WithFrame(doc, op, (_, frame) => Take(frame.FrameLength)),
+            "set-frame-region" => WithFrame(doc, op, (_, frame) => Take(field.Name switch
+            {
+                "x" => FrameDisplayValues.GetPixelX(frame),
+                "y" => FrameDisplayValues.GetPixelY(frame),
+                "width" => FrameDisplayValues.GetPixelWidth(frame),
+                _ => FrameDisplayValues.GetPixelHeight(frame),
+            })),
             "set-frame-offset" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.RelativeX : frame.RelativeY)),
             "set-frame-scale" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.ScaleX : frame.ScaleY)),
             "set-frame-color" => WithFrame(doc, op, Color),
@@ -962,17 +974,24 @@ public static class EditOps
 
     private static EditResult SetFrameRegion(EditSession session, EditOp op)
     {
-        var parsed = ParseRegion(op.Values["region"]);
-        if (parsed.Region is null) return Fail(parsed.Error!, EditErrorCode.InvalidValue);
+        var edit = new FrameRegionEdit(Integer(op, "x"), Integer(op, "y"), Integer(op, "width"), Integer(op, "height"));
+        if (op.Values.TryGetValue("region", out var text))
+        {
+            if (edit != default)
+                return Fail("Give either region or x, y, width and height, not both.", EditErrorCode.InvalidValue);
+            var parsed = ParseRegion(text);
+            if (parsed.Region is not { } r) return Fail(parsed.Error!, EditErrorCode.InvalidValue);
+            edit = new FrameRegionEdit(r.X, r.Y, r.Width, r.Height);
+        }
         return WithFrame(session.Document, op, (chain, frame) =>
-            PropertyEdit.SetFrameRegion(session.ProjectManager, session.Commands, chain, frame, parsed.Region.Value));
+            PropertyEdit.SetFrameRegion(session.ProjectManager, session.Commands, chain, frame, edit));
     }
 
     private static (FramePixelRegion? Region, string? Error) ParseRegion(string text)
     {
         var parts = text.Split(',');
         if (parts.Length != 4 || !parts.All(p => int.TryParse(p.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out _) && !p.Trim().StartsWith('+')))
-            return (null, $"The region '{text}' must be four whole pixel numbers: x,y,width,height, all absolute.");
+            return (null, $"The region '{text}' must be four whole pixel numbers: x,y,width,height, all absolute. To change or shift one of them, use its own field on set-frame-region (x=+16).");
         var n = parts.Select(p => int.Parse(p.Trim(), CultureInfo.InvariantCulture)).ToArray();
         return (new FramePixelRegion(n[0], n[1], n[2], n[3]), null);
     }

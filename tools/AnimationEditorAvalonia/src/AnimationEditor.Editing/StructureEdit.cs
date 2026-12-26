@@ -246,10 +246,7 @@ public static class StructureEdit
             var read = TextureCoordinateConverter.TryReadPngSize(absoluteTexture);
             if (read is null)
                 return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
-            var size = read.Value;
-            if (r.X < 0 || r.Y < 0 || r.Width <= 0 || r.Height <= 0 || r.X > size.Width - r.Width || r.Y > size.Height - r.Height)
-                return Fail(EditErrorCode.InvalidValue,
-                    $"The region {r.X},{r.Y},{r.Width},{r.Height} is not inside the {size.Width}x{size.Height} texture.");
+            if (PropertyEdit.CheckInside(r, read.Value) is { } outside) return outside;
         }
         else if (FrameTextureEdit.CheckTexture(projectManager, commands, absoluteTexture, probe) is { } refused)
         {

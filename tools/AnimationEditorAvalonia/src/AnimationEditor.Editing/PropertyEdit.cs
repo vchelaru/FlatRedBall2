@@ -12,6 +12,9 @@ namespace AnimationEditor.Editing;
 /// <summary>Channels to change on a frame's color; a null channel is left as it is.</summary>
 public readonly record struct FrameColorEdit(int? Red = null, int? Green = null, int? Blue = null, int? Alpha = null, ColorOperation? Operation = null);
 
+/// <summary>Parts of a frame's pixel region to change; a null part is left as it is.</summary>
+public readonly record struct FrameRegionEdit(int? X = null, int? Y = null, int? Width = null, int? Height = null);
+
 /// <summary>
 /// Sets chain flags, frame properties and the file's time unit (#1811). Never touches selection; each
 /// change is one undo step. A value already in place is a successful no-op with no
@@ -136,10 +139,20 @@ public static class PropertyEdit
     /// so the frame's texture must be a PNG that exists next to (or at the stored path of) the animation file.
     /// </summary>
     public static EditResult SetFrameRegion(
-        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FramePixelRegion region)
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FramePixelRegion region) =>
+        SetFrameRegion(projectManager, commands, chain, frame, new FrameRegionEdit(region.X, region.Y, region.Width, region.Height));
+
+    /// <summary>
+    /// Sets parts of the pixel rectangle one frame shows: x and y move it and keep its size, width and height keep its top-left
+    /// corner. The resulting rectangle must lie inside the texture. In a .tsx a new size applies to every frame of the chain,
+    /// since they share one, and every frame that changed is in <see cref="EditResult.ChangedItems"/>.
+    /// </summary>
+    public static EditResult SetFrameRegion(
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FrameRegionEdit edit)
     {
         var check = CheckFrame(chain, frame);
         if (check is not null) return check;
+        if (edit == default) return Fail(EditErrorCode.InvalidValue, "A region edit needs x, y, width, height or several of them.");
 
         var folder = string.IsNullOrEmpty(projectManager.FileName) ? string.Empty : Path.GetDirectoryName(projectManager.FileName) ?? string.Empty;
         var absolute = TexturePathHelper.ResolveDisplayPath(frame.TextureName ?? string.Empty, folder);
@@ -150,14 +163,29 @@ public static class PropertyEdit
         if (size is null)
             return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
 
-        var (w, h) = size.Value;
-        if (region.X < 0 || region.Y < 0 || region.Width <= 0 || region.Height <= 0 || region.X > w - region.Width || region.Y > h - region.Height)
-            return Fail(EditErrorCode.InvalidValue,
-                $"The region {region.X},{region.Y},{region.Width},{region.Height} is not inside the {w}x{h} texture.");
+        var region = new FramePixelRegion(
+            edit.X ?? FrameDisplayValues.GetPixelX(frame), edit.Y ?? FrameDisplayValues.GetPixelY(frame),
+            edit.Width ?? FrameDisplayValues.GetPixelWidth(frame), edit.Height ?? FrameDisplayValues.GetPixelHeight(frame));
+        if (CheckInside(region, size.Value) is { } outside) return outside;
 
-        var before = Coordinates(frame);
-        commands.SetFramePixelRegion([frame], region.X, region.Y, region.Width, region.Height);
-        return Coordinates(frame) == before ? Ok() : Ok(Address(chain, frame));
+        var before = chain.Frames.Select(Coordinates).ToList();
+        commands.SetFramePixelRegion([frame], Whole(edit.X), Whole(edit.Y), Whole(edit.Width), Whole(edit.Height));
+        return Ok([.. chain.Frames.Where((f, i) => Coordinates(f) != before[i]).Select(f => Address(chain, f))]);
+
+        static NumericEdit? Whole(int? value) => value is { } v ? (NumericEdit)v : null;
+    }
+
+    /// <summary>Why a region does not fit a texture of <paramref name="size"/>, with the values that would; null when it fits.</summary>
+    internal static EditResult? CheckInside(FramePixelRegion region, (int Width, int Height) size)
+    {
+        var (w, h) = size;
+        if (region.X >= 0 && region.Y >= 0 && region.Width > 0 && region.Height > 0 && region.X <= w - region.Width && region.Y <= h - region.Height)
+            return null;
+        var allowed = region.Width > 0 && region.Height > 0 && region.Width <= w && region.Height <= h
+            ? $"At that size x can be 0 to {w - region.Width} and y 0 to {h - region.Height}."
+            : $"The width can be 1 to {w} and the height 1 to {h}.";
+        return Fail(EditErrorCode.InvalidValue,
+            $"The region {region.X},{region.Y},{region.Width},{region.Height} is not inside the {w}x{h} texture. {allowed}");
     }
 
     /// <summary>
