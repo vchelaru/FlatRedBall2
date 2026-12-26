@@ -54,7 +54,7 @@ The scaffold must be *valid and runnable* — the game should build and play imm
 
 - **Zero is a silent failure.** If code calls `GenerateCollisionFromClass("Ladder")` but the TMX has no ladder tiles, the game builds and runs but the feature can't be tested. No error, just absent behavior — the worst kind of bug, because the user sees a working game and assumes the feature is broken.
 - **Many is AI doing level design.** More than one instance means AI is making placement decisions — pacing, spacing, challenge, layout — which is human work. Do not author a 60×30 "demo level" with platforms and gaps arranged to showcase mechanics; place one tile of each referenced class and stop.
-- **If you find yourself reaching for a loop, a procedural generator, or an external tool (Python, shell scripts) to produce tile data, stop.** You have crossed from scaffolding into authoring. The scaffold should be small enough to type by hand in under a minute.
+- **If you find yourself reaching for a loop, a procedural generator, or a script to produce tile data, stop.** You have crossed from scaffolding into authoring. A few `tmxcli` commands are enough for a scaffold (see the `tmx` skill).
 
 Concrete examples of "one of each":
 
@@ -113,7 +113,7 @@ Do not bury this in a summary. The user needs to know exactly which files to ope
 ## Anti-Patterns
 
 - **Hardcoding level geometry in C#** instead of a TMX — the human now has to edit code to move a platform.
-- **Authoring a full level in the scaffold** (platforms, gaps, challenge arrangements) instead of placing one of each referenced tile class. Violates the one-of-each rule above. If you're generating tile CSV with a loop or an external script, you have already failed the rule.
+- **Authoring a full level in the scaffold** (platforms, gaps, challenge arrangements) instead of placing one of each referenced tile class. Violates the one-of-each rule above. If you're generating tile data with a loop or a script, you have already failed the rule.
 - **Hardcoding `PlatformerValues` in C#** (`new PlatformerValues { MaxSpeedX = 150f, ... }`) instead of a `player.platformer.json` — every tuning pass is a recompile. Use `PlatformerConfig.FromJson(...).ApplyTo(behavior)` instead.
 - **Hardcoding `TopDownValues` in C#** (`new TopDownValues { MaxSpeed = 150f, ... }`) instead of a `player.topdown.json` — same reasoning. Use `TopDownConfig.FromJson(...).ApplyTo(behavior)` instead.
 - **Generating sprites procedurally "to avoid needing art"** — it is almost always better to use a shape placeholder and have the human drop real art in later.

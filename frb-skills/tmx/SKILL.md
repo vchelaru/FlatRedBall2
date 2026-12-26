@@ -1,45 +1,24 @@
 ---
 name: tmx
-description: "TMX map file creation and editing for FlatRedBall2. Use when creating or modifying Tiled .tmx level files, placing collision tiles, resizing maps, or adding layers. Covers the base template, StandardTileset tile IDs, layer conventions, and CSV tile data format."
+description: "Tiled .tmx levels in FlatRedBall2, made and edited with tmxcli. Triggers: creating or resizing a level, placing collision tiles, slopes, spawn markers, adding layers or tilesets, base.tmx, StandardTileset, GameplayLayer, tile classes."
 ---
 
 # TMX Map Files in FlatRedBall2
 
-> TMX files are a human-edited content format — AI should scaffold a minimal valid TMX and tell the user to open it in Tiled for real level design. Do not try to author detailed levels in XML.
+Create and edit maps with `tmxcli`. Never write tile data by hand. This skill covers what FlatRedBall2 does with a map; loading one in a screen is in the `levels` skill, and reloading an edited one while the game runs is in `content-hot-reload`.
 
-TMX files are the standard level format. A base template and standard tileset live in `.claude/templates/Tiled/`.
+Scaffold a small valid map with one of each tile class and marker the code uses, then tell the user to open it in Tiled and design the level. Build a full level only when the user asks for one.
 
-## Hot-reload — see `content-hot-reload` skill
+## Getting tmxcli
 
-`TileMap.TryReloadFrom(path)` applies tile-data changes (cell GID/flip changes) in place; structural changes (resize, layer set, tilesets, object layers) return `false` so the caller falls back to `RestartScreen(RestartMode.HotReload)`. Hand-authored mutations to a TSC after `GenerateCollisionFromClass` / `GenerateCollisionFromProperty` (e.g. `tsc.AddPolygonTileAtCell(...)` to extend the generated collision) are **wiped** on in-place reload — those live in `CustomInitialize`, which only re-runs on a full screen restart.
+- **Windows:** unzip https://github.com/vchelaru/tmxcli/releases/latest/download/tmxcli-win-x64.zip and call `tmxcli.exe` by its full path.
+- **macOS, Linux:** clone https://github.com/vchelaru/tmxcli, run `dotnet build src -c Release` (.NET 10 SDK), and call `src/bin/Release/net10.0/tmxcli`.
 
-## Tile animations
+Read its guide before the first edit: `SKILL.md` in the zip, or `.claude/skills/tmxcli/SKILL.md` in its repo. `tmxcli <command> --help` has every option.
 
-Tiled tile animations advance automatically for maps added with `Screen.Add(tileMap)` (scaled by `TimeScale`, frozen while paused). A `TileMap` never added to a screen does not animate.
+## Starting files
 
-## Tint and fade layers at runtime
-
-`TileMapLayer.Color` and `Alpha` tint and fade one layer; Tiled's `tintcolor` and `opacity` seed them. Loop `map.Layers` to fade a whole map. `Alpha` lives in the tint's alpha channel (MonoGame.Extended's own `Opacity` double-applies on its non-premultiplied blend, so FRB2 keeps it at 1), and `Color` ignores its own alpha channel.
-
-## Communication convention — reference tiles by numeric ID
-
-When discussing a tile (its polygon, class, position, collision shape, etc.), always refer to it by its numeric **tile ID** — e.g., "tile ID 11's polygon" rather than "the slope triangle". The ID is the unambiguous handle that matches the `.tsx` file and Tiled's editor; descriptions alone are ambiguous when multiple tiles have similar shapes.
-
-## Setup — Copying Template Files
-
-When a game needs a TMX level, copy these three files into the game's content directory:
-
-1. `base.tmx` → rename to the level name (e.g., `Level1.tmx`)
-2. `StandardTileset.tsx` → copy alongside the `.tmx`
-3. `StandardTilesetIcons.png` → copy alongside the `.tsx`
-
-The `.tmx` references the `.tsx` by relative path (`source="StandardTileset.tsx"`), so they must be in the same directory.
-
-**Referenced paths are case-sensitive once deployed.** The `.tmx`'s `<tileset source>` and the `.tsx`'s `<image source>` reach `TitleContainer.OpenStream` with their casing unchanged (`TileMap.DefaultTmxLoader`). A casing mismatch loads fine on Windows and on macOS's default filesystem, then fails on Linux and on case-sensitive web hosts, so match each path's casing to the file on disk.
-
-## .csproj — Copy Tiled Files to Output
-
-TMX files are loaded at runtime by `TileMap` (through `TitleContainer`), not the content pipeline. All Tiled files must be copied to the output directory. Add this to the `.csproj`:
+`base.tmx`, `StandardTileset.tsx` and `StandardTilesetIcons.png` belong together in the game's `Content/Tiled/`. Projects made with `dotnet new frb2-desktop` or `frb2-multiplatform` have them there already and copy `Content/` to the output. In the engine repo they are in `.claude/templates/Tiled/`. In any other project, copy them from [that folder on GitHub](https://github.com/vchelaru/FlatRedBall2/tree/main/.claude/templates/Tiled) and add this to the `.csproj`:
 
 ```xml
 <ItemGroup>
@@ -47,147 +26,84 @@ TMX files are loaded at runtime by `TileMap` (through `TitleContainer`), not the
 </ItemGroup>
 ```
 
-This covers `.tmx`, `.tsx`, and `.png` files in the `Content/Tiled/` directory.
+`base.tmx` is 30×20 cells of 16×16 pixels with one layer, `GameplayLayer`: a room with solid walls and an empty inside.
 
-## Base Template
+**Match the casing of file names exactly** in `<tileset source>` and `<image source>`. A mismatch loads on Windows and macOS, then fails on Linux and most web hosts. tmxcli doesn't report it.
 
-`base.tmx` provides:
-- 30×30 map, 16×16 pixel tiles
-- StandardTileset as the only tileset (firstgid="1")
-- One layer: `GameplayLayer` — a walled room (solid border, empty interior)
+## Commands for common jobs
 
-## StandardTileset Tile IDs
+Cells are `x,y` from the top left, starting at 0. Edit commands take the input and output path, which may be the same file.
 
-Read `.claude/templates/Tiled/StandardTileset.tsx` for the full list of tile IDs and their Classes. The tileset's `firstgid` is 1, so **GID in CSV = tile id + 1**. GID 0 means empty (no tile). GID 1 is `SolidCollision` — used in virtually every game as the primary wall/floor/ceiling tile.
+| Job | Command |
+|---|---|
+| New level | `tmxcli new-map Level1.tmx --like base.tmx --size 60,34 --keep-border` |
+| Make a level bigger, walls included | `tmxcli insert Level1.tmx Level1.tmx --columns 10 --at 15` (or `--rows`) |
+| Place tiles by class | `tmxcli set Level1.tmx Level1.tmx --layer GameplayLayer --box 10,20,6,1 --type JumpThroughCollision` |
+| Place one exact tile, flipped | `tmxcli set Level1.tmx Level1.tmx --layer GameplayLayer --at 29,32 --tile StandardTileset:11 --flip H` |
+| Add an art tileset | `tmxcli map-tileset Level1.tmx Level1.tmx --add Cave.tsx` |
+| Add an art layer | `tmxcli layer Level1.tmx Level1.tmx --add Background --below GameplayLayer` |
+| Add an object layer | `tmxcli layer Level1.tmx Level1.tmx --add Entities --objects` |
+| Place a spawn marker | `tmxcli object Level1.tmx Level1.tmx --add tile --group Entities --cell 4,32 --tile StandardTileset:29` |
+| Paint a hill like one at `10,14`, collision included | `tmxcli block Level1.tmx Level1.tmx --like 10,14,4,5 --box 3,14,4,5` |
+| Draw terrain of any shape | `tmxcli terrain` on the art tileset once, then `tmxcli paint` |
+| List tile ids and classes | `tmxcli tileset StandardTileset.tsx` |
+| Check the result | `tmxcli render Level1.tmx look.png --collision --grid --type Ladder`, then look at the picture; `tmxcli objects Level1.tmx`; `tmxcli check Level1.tmx` |
 
-Tiles fall into two categories:
-- **Collision tiles** (e.g., `SolidCollision`, `JumpThroughCollision`) — place on tile layers, consumed by `GenerateCollisionFromClass`. Hand-drawn rectangle/polygon `<object>`s on an object layer with a matching Class are matched too (see "Collision from an object layer" below) — useful for a boundary shape that doesn't align to the stamp grid.
-- **Entity marker tiles** (e.g., `Coin`, `PlayerSpawn`, `Boss`, `BreakableCollision`) — place on object layers for precise per-entity placement, or paint them on regular tile layers for grid-aligned bulk spawns (e.g., rows of breakable bricks). Either way, `map.CreateEntities()` finds both and by default removes the source after spawning, so one Tiled source becomes exactly one runtime object (opt out with `removeSourceTiles: false`). Any object shape can be a marker, not just tile objects — a bare `<point>` or rectangle with a matching Class spawns too. See the `levels` skill for the API and the call-order rule.
+- `resize` adds empty cells at the edge and leaves the old wall standing inside the room. Use `insert` for a walled level.
+- `render --collision` and `check` cover classes that end in `Collision` or have a shape. Add others the game collides with, such as `--type Ladder`. Collision objects on object layers aren't drawn; `objects` lists them.
+- While `GameplayLayer` is hidden and there is no art yet, `check` lists every wall as collision without terrain. That is expected.
 
-## Layer Conventions
+## Tile classes
 
-- **GameplayLayer** (required) — collision/gameplay tiles using StandardTileset. **All collision classes share this one layer.** Solid tiles, ladders, fences, jump-through platforms, spikes, etc. all go into `GameplayLayer` — do NOT create a separate layer per class (`LadderLayer`, `FenceLayer`, …). `GenerateCollisionFromClass("Ladder")` filters by tile Class within any layer it scans; splitting into per-class layers is redundant and breaks the convention games rely on.
-- **Do not rename or remove `GameplayLayer`.** The base template ships with it already populated (a walled arena); game code and downstream tooling assume it's present.
-- **The template's border walls are part of the scaffold — keep them.** Add new tiles inside the open interior, not on the border where solids already live. Stripping the walls is a silent way to break the "player doesn't fall off the world" guarantee the base template provides for free.
-- Additional visual layers are game-specific. Add them above or below GameplayLayer as needed. Visual layers use a separate art tileset (not StandardTileset).
+Refer to a tile by its **tile ID**, the number Tiled and tmxcli show, when talking about its shape or class.
 
-## CSV Tile Data Format
+- **Collision classes** (`SolidCollision`, `JumpThroughCollision`, `Ladder`) go on tile layers. `GenerateCollisionFromClass` turns them into shapes.
+- **Entity classes** (`Coin`, `PlayerSpawn`, `Boss`, `BreakableCollision`) go on an object layer, or are painted on a tile layer for rows of them. `CreateEntities` spawns one entity from each and removes the source. The `levels` skill has the call order when one class feeds both.
 
-Tile data is CSV-encoded, row-major, left-to-right, top-to-bottom. Each row has `width` comma-separated GIDs. There are `height` rows total.
+Several tiles can share a class. For walls use `--tile StandardTileset:0`, the plain `SolidCollision` block; `--type SolidCollision` fails once the map uses a second tile of that class. `Coin` is on 28 and 97, so pass one with `--tile`; 97 is the one with a picture. **Tiles 28 (`Coin`) and 29 (`PlayerSpawn`) are fully transparent**, so neither Tiled nor `render` shows them. Tell the user where such a marker is.
+
+## Layers
+
+- **Keep the name `GameplayLayer`.** The engine puts that layer at Z = 0 and spaces the other tile layers 1 apart in file order, so entities at Z = 0 are drawn level with it.
+- **All collision classes share `GameplayLayer`.** Don't add a layer per class; `GenerateCollisionFromClass("Ladder")` already filters by class.
+- **Keep the border walls** from the template, so the player can't leave the level. Add tiles inside them.
+- **Art goes on its own layers** with its own tileset. Once there is art, hide the collision with `tmxcli layer ... --hide GameplayLayer`; hidden layers still make collision.
+
+`TileMapLayer.Color` and `Alpha` tint and fade one layer at runtime, starting from Tiled's `tintcolor` and `opacity`. Loop over `map.Layers` to fade the whole map.
+
+Tile animations play for maps added with `Screen.Add(tileMap)`. They follow `TimeScale` and stop while paused.
+
+## Slopes and partial tiles
+
+A tile without a shape collides as a full cell. `tmxcli tile` gives it another shape, in every map that uses the tileset:
 
 ```
-GID,GID,GID,...,GID,
-GID,GID,GID,...,GID,
-...
-GID,GID,GID,...,GID
+tmxcli tile Cave.tsx Cave.tsx --id 20 --type SolidCollision --polygon "0,12 16,8 16,16 0,16"
+tmxcli tile Cave.tsx Cave.tsx --id 21 --type SolidCollision --shape bottom-half
 ```
 
-> **Gotcha:** Every row ends with a trailing comma EXCEPT the last row. Match this exactly.
+- StandardTileset has slopes on tiles 11, 12 and 13, and half blocks on 76, 107, 109 and 140. Flips and rotations carry over to the collision, so one slope tile serves all directions.
+- Points are pixels from the tile's top-left corner with Y down. The engine converts them to its Y-up world.
+- **Fill the solid part below the slope**, down to y=16. A thin wedge such as `0,12 16,8 0,16` leaves a hole at the bottom right that things pass through.
+- For platformer floors, set `SlopeMode = PlatformerFloor` on the player's **collision relationship** (see `collision-relationships` and `platformer-movement`).
+- A tile can have several rectangles, but a second polygon throws at load. Ellipses and polylines are ignored, so a tile with only those collides as a full cell.
+- Neighboring shapes whose sides line up act as one surface. Where a short shape meets a taller full block, the block's side stays solid.
 
-## Common Operations
+## Collision from an object layer
 
-### Resize the map
+`GenerateCollisionFromClass` and `GenerateCollisionFromProperty` also use **rectangles and polygons** drawn on object layers, for walls that don't follow the grid. They skip tile objects, and passing `layerName` skips object layers altogether.
 
-Change `width` and `height` on both the `<map>` element and every `<layer>` element. Regenerate CSV data to match the new dimensions.
-
-### Place tiles
-
-Modify CSV values in the GameplayLayer. Row 0 is the top of the map. Use the GID table above.
-
-### Add a visual layer
-
-Add a new `<layer>` element. Increment the `id` and update `nextlayerid` on `<map>`. If the layer uses a different tileset, add a `<tileset>` element with the next available `firstgid`.
-
-```xml
-<layer id="2" name="Background" width="30" height="30">
- <data encoding="csv">
-0,0,0,...
- </data>
-</layer>
+```
+tmxcli object Level1.tmx Level1.tmx --add rectangle --group Entities --cell 6,30 --size 32,16 --type SolidCollision
 ```
 
-### Author a slope tile (polygon collision)
+- They can be any size and span many cells.
+- tmxcli can't rotate objects; rotate them in Tiled. Tiled rotates an object around its own `x,y` position, so a rotated shape isn't where rotating around its center would put it.
 
-Slope collision is defined on a tileset tile via an `<objectgroup>` containing one `<polygon>`. `TileMapCollisions` converts any such polygon to a local-space `Polygon` prototype (centered on the cell, Y-up) and emits it via `TileShapes.AddPolygonTileAtCell` instead of a rect. For platformer floor slopes, set `SlopeMode = PlatformerFloor` on the **player's collision relationship** (not on the collection) — see the `collision-relationships` and `platformer-movement` skills.
+Generated shapes move with `TileMap.X`, `Y` and `CenterOn`. To list them, use `TileShapes.Rectangles` and `TileShapes.Polygons`, with `.ToList()` if the loop adds or removes shapes.
 
-```xml
-<tile id="11" type="SolidCollision">
- <objectgroup draworder="index" id="2">
-  <object id="1" x="0" y="0">
-   <polygon points="0,0 16,16 0,16"/>
-  </object>
- </objectgroup>
-</tile>
-```
+## Entities from objects
 
-Points are pixels in tile-local space, **Y-down** (Tiled's convention — origin at tile top-left, `y` increases downward). **FlatRedBall2 uses Y-up** in world space, so the two conventions disagree. You do NOT need to convert — `TileMapCollisions` does the Y-flip and cell-centering for you. Write polygons using Tiled's native coords. The example above is a lower-left triangle inside a 16×16 tile. `StandardTileset.tsx` ships with several slope tiles already authored this way (tile ids 11, 12, 13, 107).
-
-**Polygon authoring — fill the cell, not just the surface.** A slope polygon needs the walking surface AND the solid mass below it, typically as a 4-point shape with the base on y=16 and a side on x=0 or x=16. Don't author a thin wedge triangle (e.g., `(0,12) (16,8) (0,16)`) — the walking edge `(0,12)→(16,8)` is correct but the hypotenuse back to the bottom-left leaves the bottom-right of the cell empty, so collision fails for anything approaching from below or from the right. For a gentle up-slope use a trapezoid like `(0,12) (16,8) (16,16) (0,16)`.
-
-Tile flip flags (H, V, diagonal — the flip buttons in Tiled's editor, also applied when rotating a tile) are honored: a flipped or rotated slope tile emits the transformed polygon. You can author a single slope variant in the tileset and orient it freely in the map.
-
-**Hand-authoring flipped tiles in CSV data** — Tiled's flip flags are packed into the high bits of the GID:
-
-| Flip | Bit mask (hex) | Decimal |
-|------|----------------|---------|
-| Horizontal | `0x80000000` | `2147483648` |
-| Vertical | `0x40000000` | `1073741824` |
-| Diagonal | `0x20000000` | `536870912` |
-
-OR the appropriate mask(s) with the base GID. Example: tile ID 11 (GID 12) flipped horizontally → `12 + 2147483648 = 2147483660`. If you author TMX through the Tiled editor, this encoding is automatic. If you hand-edit CSV data, you must OR the bits yourself.
-
-### Sub-cell rectangles
-
-A tileset tile can also carry one or more `<object>` elements with no child shape — plain Tiled rectangles. These emit as `AARect`s placed inside the cell (not the default full-cell rect). Use them for spikes, half-height platforms, or any box that doesn't fill the whole tile.
-
-```xml
-<tile id="20" type="SolidCollision">
- <objectgroup draworder="index" id="2">
-  <object id="1" x="0" y="8" width="16" height="8"/>  <!-- bottom half of the tile -->
- </objectgroup>
-</tile>
-```
-
-Multiple rects per tile are fine (e.g., two separate spike-rects). Rects and polygons can coexist on the same tile — both emit. Tile flip flags (H, V, diagonal) are honored for rects the same way they are for polygons.
-
-Adjacent sub-cell rects participate in `SolidSides` seam suppression: if two sub-cell rects share an aligned, overlapping face (e.g., two bottom-half curbs in neighbor cells), or if a sub-cell rect's face aligns with a full-cell neighbor tile's face, the sub-cell rect's face is suppressed. When a sub-cell rect fully covers the adjacent full-cell tile's face (endpoints coincide), the matching face on the full-cell tile is suppressed as well, so a mover crossing the seam sees one clean surface. Partial coverage (e.g., a short spike next to a tall wall) leaves the full-cell face live so the exposed portion still repositions correctly. A sub-cell rect face that is fully covered by an axis-aligned polygon edge along the shared cell boundary (e.g., a slope polygon's vertical back-edge meeting a half-height rect) is also suppressed on the rect side so the mover doesn't snag at the seam; the polygon side is not modified.
-
-**Current limitations:**
-- `<ellipse>` and polyline collision objects are ignored — only `<polygon>` and plain `<object>` rectangles are honored.
-- Only one `<polygon>` per tile is supported. Authoring a second polygon on the same tile throws `InvalidOperationException` at load time — merge the shapes into a single polygon in Tiled instead. (Rectangles have no such limit.)
-
-### Collision from an object layer
-
-`GenerateCollisionFromClass`/`GenerateCollisionFromProperty` (the all-layers form, i.e. no `layerName` argument) also match `<object>` rectangles and polygons on any object layer whose own Class/property matches — not just tile objects. Passing an explicit `layerName` restricts the scan to a single **tile** layer and skips object layers entirely.
-
-- **Rectangles** support any position, size, and `rotation` that's an exact multiple of 90 — the rect stays axis-aligned (just reoriented/swapped) and is clipped against the grid, so it can span any number of cells and doesn't need to be grid-aligned at all. This is the recommended way to author a hand-drawn collision boundary that doesn't match the tile grid (a wall, a boss-arena floor, an irregular pit).
-- **Rotated rectangles at other angles, and all polygons,** are converted to a polygon. One that fits within a single cell is positioned relative to whichever grid cell contains its center (same convention as a tileset tile's sub-cell `<object>`s). One whose bounds span multiple cells (a large diagonal wall, a wide slope) is registered as a free-floating shape instead, so it's still found by broad-phase collision queries regardless of which cell the querying shape occupies — no size limit. Tiled rotates around the object's own `(x,y)`, not its bounding-box center, so don't assume a rotated shape's world position matches a naive center-based mental model.
-
-### Generated shapes follow the map
-
-Shapes from `GenerateCollisionFromClass`/`GenerateCollisionFromProperty` move with `TileMap.X`/`Y`/`CenterOn`, so set the map's position freely. To enumerate what was generated, use the live `TileShapes.Rectangles` and `TileShapes.Polygons` instead of scanning `GetTileAtCell`; call `.ToList()` first if the loop adds or removes shapes.
-
-### Reading object-layer data directly (no entity, no collision)
-
-`TileMap.GetObjectLayerData(layerName)` returns each object's world-space rect (or, for polygons, `ObjectLayerEntry.Points`), Class, tile GlobalId, and merged properties — for object layers used purely as data markers (a Water zone's bounds, Coast tile terrain/side properties) rather than `CreateEntities` spawns or collision generation. Rotation is ignored for every shape here; use `GenerateCollisionFromClass`/`GenerateCollisionFromProperty` if you need rotation-aware collision instead.
-
-### Add an object layer for entity spawns
-
-Object layers hold spawn markers. A tile object references a tile from the tileset via its GID and inherits that tile's Class; any other shape (`<point>`, `<ellipse>`, a bare rectangle, a `<polygon>`) needs the `class` attribute set on the `<object>` itself. Tiled before 1.9 spelled this attribute `type`; the loader reads `type=` and `class=` into the same Class (the StandardTileset still uses `type=`), so neither spelling needs migrating. Add an `<objectgroup>` after the tile layers:
-
-```xml
-<objectgroup id="2" name="Entities">
- <object id="1" gid="29" x="160" y="128" width="16" height="16"/>
- <object id="2" gid="30" x="32" y="320" width="16" height="16"/>
-</objectgroup>
-```
-
-**Tile object positioning:** For tile objects, Tiled uses the **bottom-left** corner as the anchor, with Y-down from the map's top-left. The engine converts this to world space automatically. `width` and `height` should match the tile size (typically 16×16). Update `nextlayerid` and `nextobjectid` on `<map>` accordingly.
-
-### Add a tileset
-
-Add before the first `<layer>`. The `firstgid` must not overlap with existing tilesets. StandardTileset has 1024 tiles (firstgid=1), so the next tileset should use `firstgid="1025"`.
-
-```xml
-<tileset firstgid="1025" source="MyArtTileset.tsx"/>
-```
+- A tile object takes its class from its tile. Any other shape, such as a point or rectangle, needs `--type` on the object itself. Tiled's `type` and `class` attributes both work.
+- `--prop Worth:int=50` sets a custom property, which `CreateEntities` copies to the entity's `Worth` property. The type must match (see `levels`).
+- `TileMap.GetObjectLayerData(layerName)` reads objects as plain data: place, size, class, points and properties. It ignores rotation.

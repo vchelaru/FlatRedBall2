@@ -91,7 +91,7 @@ See the `tmx` skill for how to author the polygon on the tileset tile.
 
 ## Collision from Hand-Drawn Object-Layer Shapes
 
-For a collision boundary that doesn't match the tile grid (an irregular wall, a boss-arena floor), draw a rectangle or polygon directly on an object layer with a matching Class instead of stamping tiles — `GenerateCollisionFromClass`/`GenerateCollisionFromProperty` pick these up too. Rectangles support any position, size, and 90-degree-multiple rotation (clipped across however many cells they span); polygons and other-angle rotated rectangles must fit within roughly one cell. See the `tmx` skill's "Collision from an object layer" section for the full capability split and the rotation-pivot gotcha.
+For a collision boundary that doesn't match the tile grid (an irregular wall, a boss-arena floor), draw a rectangle or polygon directly on an object layer with a matching Class instead of stamping tiles — `GenerateCollisionFromClass`/`GenerateCollisionFromProperty` pick these up too. Rectangles support any position, size, and 90-degree-multiple rotation (clipped across however many cells they span); polygons and rectangles at other angles can be any size too. See the `tmx` skill's "Collision from an object layer" section for the command and the rotation-pivot gotcha.
 
 ## Spawning Entities from Object Layers or Painted Tile Layers
 
