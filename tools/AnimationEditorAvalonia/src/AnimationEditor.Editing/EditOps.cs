@@ -357,6 +357,8 @@ public static class EditOps
         [
             new("unit", "string", true, "The new time unit.", UnitValues),
         ]),
+        new(ConvertUv, "Converts a legacy file that stores frame regions as fractions of the texture (UV) to pixels, as the editor offers when it opens one. Such a file takes no edit without this op; the other ops of the batch then work in pixels, wherever this one stands. Every texture must exist, since its size is needed. Nothing changes in a file that already uses pixels.",
+            []),
         new("bind-token", "Binds a number field to a design token: the field takes the token's value now and again whenever an edit finds the token changed, and other ops cannot change it. The first binding to a token file adds the file to the animation's list.",
         [
             new("item", "string", true, "Frame or shape address, or a selector of either."),
@@ -377,6 +379,9 @@ public static class EditOps
 
     private const string CopyDescription =
         "What to do when the texture is outside the animation file's folder: keep references it in place (default), copy copies it next to the file, overwrite copies over a different same-named file.";
+
+    /// <summary>The op that lets a legacy UV file be opened; pass <see cref="EditSession.OpenAsync"/> whether a batch has it.</summary>
+    public const string ConvertUv = "convert-uv-to-pixels";
 
     /// <summary>A minimal valid one-line ops file, shown first in <c>--schema</c> and in the wrong-shape error.</summary>
     public const string ExampleFile = "{\"ops\":[{\"op\":\"rename-chain\",\"chain\":\"Walk\",\"to\":\"Run\"}]}";
@@ -527,12 +532,14 @@ public static class EditOps
     /// already copied is put back as it was. An empty or no-change batch writes nothing either unless a bound token's value changed, so the file stays byte-identical.
     /// </summary>
     /// <param name="pixels">Reads the textures' pixels; without it fit-rect-to-pixels fails.</param>
-    public static async Task<EditRunResult> ApplyAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null)
+    /// <param name="projectFolder">Where to look for the sequences a renamed or deleted chain breaks; without it, only beside the file.</param>
+    public static async Task<EditRunResult> ApplyAsync(
+        EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null, string? projectFolder = null)
     {
         EditRunResult run;
         try
         {
-            run = await ApplyAllAsync(session, ops, pixels);
+            run = await ApplyAllAsync(session, ops, pixels, projectFolder);
         }
         catch
         {
@@ -543,7 +550,8 @@ public static class EditOps
         return notRestored.Count == 0 ? run : run with { Result = run.Result with { Warnings = [.. run.Result.Warnings, .. notRestored] } };
     }
 
-    private static async Task<EditRunResult> ApplyAllAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels)
+    private static async Task<EditRunResult> ApplyAllAsync(
+        EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels, string? projectFolder)
     {
         var before = CheckReport.Run(session.Document, session.Path);
         // Opening gave bound fields their tokens' new values, so the document differs from the file before any op.
@@ -557,7 +565,8 @@ public static class EditOps
                 warnings.Add($"Token file '{file.Path}' was not found, so the fields bound to it keep their stored values.");
 
         var tsxBefore = session.IsNativeTsx ? TsxOpPolicy.Take(session) : null;
-        var chainsBefore = BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
+        // No sequence can play a .tsx.
+        var chainsBefore = session.IsNativeTsx ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
 
         // The editor's commands put a token-bound value back after changing it, which is not what the op was asked for.
         var kept = new List<KeptBoundValue>();
@@ -626,9 +635,13 @@ public static class EditOps
 
         // A .tsx save leaves out what a tileset cannot hold (a chain with no frames), so the document says nothing about the saved file.
         if (!session.IsNativeTsx) warnings.AddRange(CheckReport.RaisedWarnings(before, after));
+        IReadOnlyList<string> notes = [];
         if (chainsBefore is not null)
-            warnings.AddRange(BrokenSequenceBlocks.Warnings(session.Document, session.Path, chainsBefore));
-        return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()), []);
+        {
+            (var broken, notes) = BrokenSequenceBlocks.Find(session.Document, session.Path, chainsBefore, projectFolder);
+            warnings.AddRange(broken);
+        }
+        return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()) { Notes = notes }, []);
     }
 
     /// <summary><c>Walk/0 RelativeX is bound to the token {Boss:Eye.Spread}</c>.</summary>
@@ -861,6 +874,8 @@ public static class EditOps
                         OptionalFlag(op, "alpha") == true, OptionalFlag(op, "operation") == true))));
             case "set-chain-owner-tile":
                 return Task.FromResult(WithChain(doc, op, c => SetOwnerTile(session, op, c)));
+            case ConvertUv:
+                return Task.FromResult(new EditResult(session.ConvertedFromUv ? ["regions"] : [], [], []));
             case "set-unit":
                 return Task.FromResult(PropertyEdit.SetTimeUnit(session.ProjectManager, session.Commands,
                     op.Values["unit"] == "millisecond" ? TimeMeasurementUnit.Millisecond : TimeMeasurementUnit.Second));

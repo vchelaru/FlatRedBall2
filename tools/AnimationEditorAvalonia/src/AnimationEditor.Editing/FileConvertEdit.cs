@@ -19,23 +19,19 @@ public static class FileConvertEdit
     public static EditResult Convert(string path, string to)
     {
         to = to.ToLowerInvariant();
-        if (to is not ("achj" or "achx"))
-            return Fail(EditErrorCode.InvalidValue, $"Unknown target format '{to}': use achj or achx.");
-
-        var ext = Path.GetExtension(path).ToLowerInvariant();
-        if (ext != ".achx" && ext != ".achj")
-            return Fail(EditErrorCode.UnsupportedFile, $"Only .achx and .achj files can be converted: {path}");
-        if (!File.Exists(path))
-            return Fail(EditErrorCode.NotFound, $"File not found: {path}");
-        if (ext == "." + to)
-            return Fail(EditErrorCode.AlreadyExists, $"{Path.GetFileName(path)} is already an .{to} file.");
+        if (Check(path, to) is { } bad) return bad;
 
         if (to == "achj")
         {
             var batch = AchxToAchjBatch.Convert([path]);
             return batch.Skipped.Any()
                 ? Fail(EditErrorCode.AlreadyExists, $"{Path.GetFileName(Path.ChangeExtension(path, ".achj"))} already exists; remove it first.")
-                : batch.Result;
+                : batch.Result.Success
+                    ? batch.Result with
+                    {
+                        Notes = [$"A sequence that plays {Path.GetFileName(path)} still does. To point it at the .achj, delete the .achj and convert again with --project <folder>."],
+                    }
+                    : batch.Result;
         }
 
         var target = Path.ChangeExtension(path, ".achx");
@@ -49,7 +45,7 @@ public static class FileConvertEdit
             if (loss.Difference is { } difference)
                 return Fail(EditErrorCode.WouldLoseData, Refusal(Path.GetFileName(path), difference));
             list.Save(target);
-            return new EditResult([target], [], Warnings(Path.GetFileName(path), loss).ToList());
+            return new EditResult([target], [], Warnings(Path.GetFileName(path), loss.Drops).ToList());
         }
         catch (Exception ex)
         {
@@ -58,11 +54,25 @@ public static class FileConvertEdit
         }
     }
 
+    /// <summary>Why the file at <paramref name="path"/> cannot be converted to <paramref name="to"/> whatever it holds, or null.</summary>
+    internal static EditResult? Check(string path, string to)
+    {
+        if (to is not ("achj" or "achx"))
+            return Fail(EditErrorCode.InvalidValue, $"Unknown target format '{to}': use achj or achx.");
+
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext != ".achx" && ext != ".achj")
+            return Fail(EditErrorCode.UnsupportedFile, $"Only .achx and .achj files can be converted: {path}");
+        if (!File.Exists(path))
+            return Fail(EditErrorCode.NotFound, $"File not found: {path}");
+        return ext == "." + to ? Fail(EditErrorCode.AlreadyExists, $"{Path.GetFileName(path)} is already an .{to} file.") : null;
+    }
+
     internal static string Refusal(string name, ConversionDifference difference) =>
         $"{name} is not converted: {difference.What}{(difference.Where is null ? "" : $" ({difference.Where})")} would not be kept. Remove or change it first.";
 
-    internal static IEnumerable<string> Warnings(string name, ConversionLoss loss) =>
-        ConversionDrop.Describe(loss.Drops).Select(notKept => $"{name}: {notKept}.");
+    internal static IEnumerable<string> Warnings(string name, IReadOnlyList<ConversionDrop> drops) =>
+        ConversionDrop.Describe(drops).Select(notKept => $"{name}: {notKept}.");
 
     private static EditResult Fail(EditErrorCode code, string message) => new([], [message], [], [code]);
 }

@@ -38,7 +38,7 @@ public static class EditJson
     }
 
     /// <summary>
-    /// <c>{"success","changed":[],"sequence"?,"errors":[{"op"?,"code","message"}],"warnings":[]}</c>. <paramref name="errorOps"/>
+    /// <c>{"success","changed":[],"sequence"?,"errors":[{"op"?,"code","message"}],"warnings":[],"notes"?:[]}</c>. <paramref name="errorOps"/>
     /// is parallel to the errors and may be null.
     /// </summary>
     public static void WriteResult(Utf8JsonWriter w, EditResult result, IReadOnlyList<int?>? errorOps = null)
@@ -62,6 +62,12 @@ public static class EditJson
         w.WriteStartArray("warnings");
         foreach (var warning in result.Warnings) w.WriteStringValue(warning);
         w.WriteEndArray();
+        if (result.Notes.Count > 0)
+        {
+            w.WriteStartArray("notes");
+            foreach (var note in result.Notes) w.WriteStringValue(note);
+            w.WriteEndArray();
+        }
         w.WriteEndObject();
     }
 
