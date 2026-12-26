@@ -87,7 +87,7 @@ Invoke these with the Skill tool when working on specific topics:
 - `skills-writer` — **Load before editing any skill's `SKILL.md`.** Map-and-landmines philosophy, the 20% damped-growth rule (incl. landmine/bimodal-fission/converging-pull exceptions), the cut test, and the approval-before-writing gate
 - `content-boundary` — **AI/human split of labor.** Load before adding levels/UI/sprites/tunable values, or when designing engine APIs — defines what AI scaffolds vs what the human authors
 - `levels` — Level data layout and progression
-- `tmx` — TMX map file creation/editing: base template, StandardTileset tile IDs, layer conventions, CSV data
+- `tmx` — Making and editing TMX maps with `tmxcli`: base template, StandardTileset classes, layer conventions, slopes, spawn markers
 - `top-down-movement` — Top-down movement with `TopDownBehavior`/`TopDownValues`, 4/8-way directions, speed multiplier
 - `grid-movement` — Tile-by-tile grid movement (Pokémon/dungeon-crawler/roguelike): one key = one tile, input gate during tween, pre-move collision check
 - `path-and-pathfollower` — `Path` (line/arc segments, rendering) and `PathFollower` (entity movement, FaceDirection, waypoint events)
