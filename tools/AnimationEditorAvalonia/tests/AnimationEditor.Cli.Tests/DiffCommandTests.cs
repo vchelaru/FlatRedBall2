@@ -55,7 +55,7 @@ public class DiffCommandTests : InlineBatchTests
     [Fact]
     public async Task AFrameAddedInTheMiddle_DoesNotChangeTheLaterOnes()
     {
-        await Ok("hero.achj", "duplicate-frame Walk/0 to=Walk index=1", "set-frame-region Walk/1 x=1", "delete-chain Idle", "add-chain Run", "duplicate-frame Walk/0 to=Run");
+        await Ok("hero.achj", "duplicate-frame Walk/0 to=Walk index=1", "set-frame-region Walk/1 x=1", "delete-chain Idle", "add-chain Run", "duplicate-frame Walk/0 to=Run", "set-frame-region Run/0 x=2");
 
         (await Diff()).ShouldBe([
             "Walk/1: frame added",
@@ -185,9 +185,9 @@ public class DiffCommandTests : InlineBatchTests
         await Ok("hero.achj", "set-frame-length Walk/0-1 length=0.5", "set-frame-length Run/0-1 length=0.5", "set-chain-loop * value=false", "set-frame-offset Run/0 x=2");
 
         (await Diff()).ShouldBe([
-            "Walk, Idle, Run: loop true -> false",
+            "Walk, Run, Idle: loop true -> false",
             "Walk/0-1, Run/1: length 0.1 -> 0.5; no pixels changed",
-            "Run/0: offset.x 0 -> 2; length 0.1 -> 0.5; 16 pixels changed",
+            "Run/0: length 0.1 -> 0.5; offset.x 0 -> 2; 16 pixels changed",
             "4 frame(s) changed, 1 of them look different; 0 added, 0 removed."], ignoreOrder: true);
     }
 
@@ -250,7 +250,7 @@ public class DiffCommandTests : InlineBatchTests
     [Fact]
     public async Task AMirroredChain_IsNoRename()
     {
-        await Ok("hero.achj", "flip-chain Walk", "rename-chain Walk to=WalkLeft");
+        await Ok("hero.achj", "flip-chain Walk axis=horizontal", "rename-chain Walk to=WalkLeft");
 
         (await Diff()).ShouldContain("Walk: chain removed (3 frames)");
     }

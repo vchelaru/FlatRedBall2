@@ -22,7 +22,7 @@ internal sealed class FolderComparison : IComparison
     public static FolderComparison Load(string before, string after)
     {
         var (old, @new) = (FilesOf(before, after), FilesOf(after, before));
-        return new(old.Keys.Union(@new.Keys, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
+        return new(old.Keys.Union(@new.Keys).Order(StringComparer.OrdinalIgnoreCase)
             .Select(file => !old.TryGetValue(file, out var o) ? new Entry(file, "added") : !@new.TryGetValue(file, out var n) ? new Entry(file, "removed") : Compare(file, o, n)).ToList());
     }
 
@@ -34,7 +34,7 @@ internal sealed class FolderComparison : IComparison
         bool holdsOther = inOther.StartsWith(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         return ProjectFileSearch.Under(folder, f => Path.GetExtension(f).ToLowerInvariant() is ".achx" or ".achj" or ".seqj" or ".tsx").Files
             .Where(f => !holdsOther || !f.StartsWith(inOther, StringComparison.OrdinalIgnoreCase))
-            .ToDictionary(f => Path.GetRelativePath(folder, f).Replace('\\', '/'), StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(f => Path.GetRelativePath(folder, f).Replace('\\', '/'));
     }
 
     private static Entry Compare(string file, string before, string after)
