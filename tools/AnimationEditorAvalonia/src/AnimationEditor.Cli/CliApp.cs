@@ -303,7 +303,7 @@ public static class CliApp
             {
                 var read = AnimationFileReader.Read(file);
                 if (read.Document is null) return Failed(read.Error!);
-                report = CheckReport.Run(read.Document, file, SkiaFileDecoder.ReadSize);
+                report = CheckReport.Run(read.Document, file);
                 if (read.Issues is { Count: > 0 })
                     report = new CheckReport([.. report.Issues, .. read.Issues]);
             }

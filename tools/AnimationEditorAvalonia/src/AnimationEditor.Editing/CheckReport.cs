@@ -22,8 +22,7 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
     public bool Ok => !Errors.Any();
 
     /// <summary>Checks <paramref name="doc"/>; <paramref name="filePath"/> is the file it came from, which relative textures resolve against.</summary>
-    /// <param name="decodedSize">Reads the size of a texture that is not a PNG; without it, regions on those are not checked.</param>
-    public static CheckReport Run(AnimationChainListSave doc, string filePath, Func<string, (int Width, int Height)?>? decodedSize = null)
+    public static CheckReport Run(AnimationChainListSave doc, string filePath)
     {
         var issues = new List<CheckIssue>();
         var folder = Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? string.Empty;
@@ -49,7 +48,7 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
                 if (!string.IsNullOrEmpty(frame.TextureName))
                 {
                     if (!textures.TryGetValue(frame.TextureName, out var texture))
-                        textures[frame.TextureName] = texture = Texture.Read(frame.TextureName, folder, decodedSize);
+                        textures[frame.TextureName] = texture = Texture.Read(frame.TextureName, folder);
                     texture.Frames.Add($"{chain.Name}/{f}");
                     if (RegionProblem(frame, doc.CoordinateType, texture.Size) is { } problem)
                         issues.Add(new(CheckSeverity.Warning, "region-outside-texture", $"Frame {chain.Name}/{f}: {problem}"));
@@ -118,10 +117,10 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
     {
         public List<string> Frames { get; } = [];
 
-        public static Texture Read(string name, string folder, Func<string, (int Width, int Height)?>? decodedSize)
+        public static Texture Read(string name, string folder)
         {
             var path = Path.Combine(folder, name); // an absolute name stays absolute
-            return File.Exists(path) ? new(true, TextureCoordinateConverter.TryReadPngSize(path) ?? decodedSize?.Invoke(path)) : new(false, null);
+            return File.Exists(path) ? new(true, ImageFileSize.Read(path)) : new(false, null);
         }
     }
 

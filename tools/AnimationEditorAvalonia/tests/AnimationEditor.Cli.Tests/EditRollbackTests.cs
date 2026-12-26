@@ -177,7 +177,6 @@ public class EditRollbackTests : IDisposable
     private sealed class AnyImage : ITexturePixels
     {
         public bool CanDecode(string absolutePath) => true;
-        public (int Width, int Height)? ReadSize(string absolutePath) => null;
         public bool TryFindVisible(string absolutePath, PixelBounds region, out PixelBounds? visible) => throw new NotSupportedException();
         public VisiblePixels? ReadVisible(string absolutePath) => throw new NotSupportedException();
     }

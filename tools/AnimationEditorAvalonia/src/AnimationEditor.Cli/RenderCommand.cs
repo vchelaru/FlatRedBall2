@@ -118,7 +118,7 @@ internal static class RenderCommand
     {
         if (FileComparison.Load(before, after, chain, "render --before", out var error) is not { } comparison) return Failed(RenderPlanner.CodeOf(error!), error!);
         var pairs = comparison.Frames.Where(f => chain is not null || f.Differs).ToList();
-        if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
+        if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [.. comparison.Warnings, chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
 
         var plan = new RenderPlan(RenderPlanner.FileName(Path.GetFileNameWithoutExtension(after)), [],
             pairs.SelectMany(p => new[] { p.BeforeLabel, p.AfterLabel }).ToList(), pairs.SelectMany(p => new[] { p.Before, p.After }).ToList(), comparison.ResolveTexture, []);
@@ -126,7 +126,7 @@ internal static class RenderCommand
         try
         {
             var sheet = StillImageRenderer.RenderSheet(plan.Frames, plan.Labels, plan.ResolveTexture, options, group: 2);
-            return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], []);
+            return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], comparison.Warnings);
         }
         catch (InvalidOperationException ex)
         {
@@ -208,7 +208,7 @@ internal static class RenderCommand
     /// <summary>Why the texture at <paramref name="path"/> cannot be drawn, or null when it can. A sentence when it needs no more said.</summary>
     internal static (EditErrorCode Code, string Message)? TextureProblem(string path, string name) =>
         !File.Exists(path) ? (EditErrorCode.TextureNotFound, $"Texture '{name}' not found")
-        : SkiaFileDecoder.ReadSize(path) is not var (width, height) ? (EditErrorCode.TextureUndecodable, $"Texture '{name}' could not be read as an image")
+        : ImageFileSize.Read(path) is not var (width, height) ? (EditErrorCode.TextureUndecodable, $"Texture '{name}' could not be read as an image")
         : ImageSizeLimit.Exceeds(width, height) ? (EditErrorCode.TextureUndecodable, ImageSizeLimit.Describe(name, width, height))
         : null;
 

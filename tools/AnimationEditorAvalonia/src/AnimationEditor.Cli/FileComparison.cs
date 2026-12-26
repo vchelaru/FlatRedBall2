@@ -9,7 +9,7 @@ using FlatRedBall2.AnimationEditorCommon;
 namespace AnimationEditor.Cli;
 
 /// <summary>A frame of both files (or of one, when it was added or removed) as it is drawn when it starts, and what differs.</summary>
-/// <param name="Pixels">How many pixels differ as drawn at 1x; null for an added or removed frame, and when a texture could not be read.</param>
+/// <param name="Pixels">How many pixels differ as drawn at 1x; null for an added or removed frame, and when a texture could not be read or the pictures are too large to draw.</param>
 internal sealed record ComparedFrame(FramePair Pair, ExportTimelineFrame Before, ExportTimelineFrame After, int? Pixels)
 {
     public bool Differs => Pair.Before is null || Pair.After is null || Pair.Fields.Count > 0 || Pixels > 0;
@@ -17,7 +17,7 @@ internal sealed record ComparedFrame(FramePair Pair, ExportTimelineFrame Before,
     public string BeforeLabel => Pair.Before is { } frame ? $"{FramePair.AddressOf(frame)} BEFORE" : $"{Pair.Address} BEFORE: none";
 
     public string AfterLabel => Pair.After is not { } frame ? $"{Pair.Address} AFTER: removed"
-        : $"{FramePair.AddressOf(frame)} AFTER: " + (Pair.Before is null ? "added" : Pixels > 0 ? $"{Pixels} px changed" : "looks the same");
+        : $"{FramePair.AddressOf(frame)} AFTER: " + (Pair.Before is null ? "added" : Pixels switch { null => "pixels not compared", 0 => "looks the same", { } n => $"{n} px changed" });
 }
 
 /// <summary>Two animation files compared, in their fields and as drawn (<c>diff</c> and <c>render --before</c>).</summary>
@@ -45,10 +45,12 @@ internal sealed class FileComparison
     public static FileComparison? Load(string before, string after, string? chain, string command, out string? error)
     {
         if ((error = RenderPlanner.CheckChainFile(before, command) ?? RenderPlanner.CheckChainFile(after, command)) is not null) return null;
-        AnimationChainListSave oldList, newList;
+        EditorAnimationFile oldFile, newFile;
         // In pixels, so files that store their regions differently compare.
-        try { (oldList, newList) = (AnimationFileLoader.Load(before).List, AnimationFileLoader.Load(after).List); }
+        try { (oldFile, newFile) = (AnimationFileLoader.Load(before), AnimationFileLoader.Load(after)); }
         catch (Exception ex) { error = $"Could not read the files: {ex.Message}"; return null; }
+
+        var (oldList, newList) = (oldFile.List, newFile.List);
 
         List<string>? only = null;
         if (chain is not null)
@@ -58,7 +60,7 @@ internal sealed class FileComparison
             if (!expanded.Ok) { error = expanded.Error + NameHints.For(chain, all.AnimationChains.Select(c => c.Name).Distinct(), "chains"); return null; }
             only = expanded.Targets!.ToList();
         }
-        var data = AnimationCompare.Run(oldList, newList, only);
+        var data = AnimationCompare.Run(oldFile, newFile, only);
 
         var ofOldFile = oldList.AnimationChains.SelectMany(c => c.Frames).ToHashSet<object>(ReferenceEqualityComparer.Instance);
         string? Resolve(AnimationFrameSave frame) => RenderPlanner.TextureOf(ofOldFile.Contains(frame) ? before : after, frame);
@@ -76,14 +78,20 @@ internal sealed class FileComparison
         var pairs = data.Chains.SelectMany(c => c.Frames).Select(p => new ComparedFrame(p, Draw(p.Before, oldList), Draw(p.After, newList), null)).ToList();
         // Both textures are looked at, so each one that is missing is named.
         var countable = pairs.Where(p => p.Pair is { Before: { } o, After: { } n } && Readable(o) & Readable(n)).ToList();
+        var warnings = problems.Values.OfType<string>().Select(p => $"{p}, so the pixels of the frames that use it were not compared.").ToList();
         IReadOnlyList<int> counts;
         try { counts = StillImageRenderer.CountChangedPixels(countable.Select(p => (p.Before, p.After)).ToList(), Resolve); }
-        catch (InvalidOperationException ex) { error = ex.Message; return null; }
+        catch (InvalidOperationException ex)
+        {
+            // The renderer's advice, to lower the scale, is no help here: pixels are counted at 1x.
+            counts = [];
+            warnings.Add($"No pixels were compared: {ex.Message.Split(" Lower the scale")[0]} Compare fewer frames with --chain.");
+        }
 
         var drawn = new Dictionary<object, ComparedFrame>(ReferenceEqualityComparer.Instance);
         foreach (var pair in pairs) drawn[pair.Pair] = pair;
         foreach (var (pair, count) in countable.Zip(counts)) drawn[pair.Pair] = pair with { Pixels = count };
-        return new(data, drawn, Resolve, problems.Values.OfType<string>().Select(p => $"{p}, so the pixels of the frames that use it were not compared.").ToList());
+        return new(data, drawn, Resolve, warnings);
     }
 
     private IEnumerable<(ChainPair Chain, List<ComparedFrame> Frames)> Changed => _data.Chains

@@ -227,7 +227,7 @@ public static class EditOps
             new("width", "integer", false, "Width; the left edge stays.", Relative: true),
             new("height", "integer", false, "Height; the top edge stays.", Relative: true),
         ]),
-        new("replace-region", "Moves every frame that shows one box of a texture to another box, in every chain of the file, for art that moved on its sheet or to another one. Offsets, flips and shapes stay. A note says how many frames changed in which chains. Fails when no frame shows the box, and when frames of several textures show it and fromTexture does not say which.",
+        new("replace-region", "Moves every frame that shows one box of a texture to another box, in every chain of the file, for art that moved on its sheet or to another one. Offsets, flips and shapes stay. A note says how many frames changed in which chains. In a .tsx the new box has the size of the old one, since the frames of a chain share theirs. Fails when no frame shows the box, and when frames of several textures show it and fromTexture does not say which.",
         [
             new("from", "string", true, "Pixel rectangle the frames show now, as x,y,width,height. All four must match."),
             new("to", "string", true, "Pixel rectangle to show instead, as x,y,width,height. Must lie inside the texture."),
@@ -610,8 +610,7 @@ public static class EditOps
     private static async Task<EditRunResult> ApplyAllAsync(
         EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels, string? projectFolder)
     {
-        session.Commands.DecodedTextureSize = pixels is null ? null : pixels.ReadSize;
-        var before = CheckReport.Run(session.Document, session.Path, session.Commands.DecodedTextureSize);
+        var before = CheckReport.Run(session.Document, session.Path);
         // Opening gave bound fields their tokens' new values, so the document differs from the file before any op.
         var changed = session.Rebaked.Select(c => AddressOf(session.Document, c.Owner)).ToList();
         var warnings = new List<string>();
@@ -672,7 +671,7 @@ public static class EditOps
             }
         }
 
-        var after = CheckReport.Run(session.Document, session.Path, session.Commands.DecodedTextureSize);
+        var after = CheckReport.Run(session.Document, session.Path);
         var added = CheckReport.NewErrors(before, after);
         if (added.Count > 0)
             return new EditRunResult(
@@ -1124,6 +1123,9 @@ public static class EditOps
         var folder = Path.GetDirectoryName(session.Path) ?? string.Empty;
         var found = PropertyEdit.FramesShowing(session.Document, folder, from.Value, op.Values.GetValueOrDefault("fromTexture"));
         if (found.Frames is null) return found.Error!;
+        if (session.IsNativeTsx && (to.Value.Width, to.Value.Height) != (from.Value.Width, from.Value.Height))
+            return Fail($"The frames of a chain in a .tsx share one size, so replace-region cannot change it. Give to a box of {from.Value.Width}x{from.Value.Height}, "
+                + $"or resize a whole chain with set-frame-region {FramePair.AddressOf(found.Frames[0])} region={op.Values["to"]}.", EditErrorCode.NotSupportedInTsx);
 
         string? texture = null;
         if (op.Values.ContainsKey("texture"))

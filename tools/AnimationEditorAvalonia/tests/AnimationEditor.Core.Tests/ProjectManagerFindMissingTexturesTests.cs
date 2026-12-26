@@ -58,6 +58,16 @@ public class ProjectManagerFindMissingTexturesTests : IDisposable
         Assert.Empty(missing);
     }
 
+    // The editor refuses a UV file whose textures are listed here, so one on a BMP opens.
+    [Fact]
+    public void FindMissingTextures_ABmp_IsNotMissing()
+    {
+        byte[] header = [0x42, 0x4D, .. new byte[12], 40, 0, 0, 0, 64, 0, 0, 0, 32, 0, 0, 0, .. new byte[28]];
+        File.WriteAllBytes(Path.Combine(_dir.Path, "hero.bmp"), header);
+
+        Assert.Empty(new ProjectManager().FindMissingTextures(MakeAcls("hero.bmp"), _dir.Path));
+    }
+
     [Fact]
     public void FindMissingTextures_OneMissing_ReturnsItsName()
     {

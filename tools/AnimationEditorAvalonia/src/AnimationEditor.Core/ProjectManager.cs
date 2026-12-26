@@ -228,8 +228,8 @@ namespace AnimationEditor.Core
 
         /// <summary>
         /// Resolves <paramref name="textureName"/> (relative to the loaded .achx's directory, or
-        /// absolute) to its pixel size by reading the PNG header. Returns <c>null</c> when the name
-        /// is empty or the PNG can't be read.
+        /// absolute) to its pixel size from the image's header. Returns <c>null</c> when the name
+        /// is empty or the image can't be read.
         /// </summary>
         public (int Width, int Height)? GetTextureSizeInPixels(string textureName)
         {
@@ -242,7 +242,7 @@ namespace AnimationEditor.Core
                 ? textureName
                 : System.IO.Path.Combine(dir, textureName);
 
-            return TextureCoordinateConverter.TryReadPngSize(path);
+            return ImageFileSize.Read(path);
         }
 
 
@@ -411,7 +411,7 @@ namespace AnimationEditor.Core
                     ? frame.TextureName
                     : System.IO.Path.Combine(achxDirectory, frame.TextureName);
 
-                if (TextureCoordinateConverter.TryReadPngSize(path) == null)
+                if (ImageFileSize.Read(path) == null)
                     missing.Add(frame.TextureName);
             }
 

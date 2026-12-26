@@ -63,6 +63,37 @@ public class DiffCommandTests : InlineBatchTests
             "0 frame(s) changed, 0 of them look different; 2 added, 1 removed."]);
     }
 
+    [Theory]
+    [InlineData]
+    [InlineData("--chain", "Walk")]
+    public async Task AnotherUnit_IsOneChange_AndLengthsAreComparedAsTimes(params string[] chain)
+    {
+        await Ok("old.achj", "set-frame-length Walk/1 length=0.0333");
+        File.Copy(PathOf("old.achj"), PathOf("hero.achj"), true);
+        await Ok("hero.achj", "set-unit unit=millisecond");
+        (await Diff(chain)).ShouldBe(["unit Second -> Millisecond", "0 frame(s) changed, 0 of them look different; 0 added, 0 removed."]);
+
+        // The new file's unit, so both sides of a change can be compared.
+        await Ok("hero.achj", "set-frame-length Walk/0 length=250");
+        (await Diff(chain))[1].ShouldBe("Walk/0: length 100 -> 250; looks the same");
+
+        await Ok("hero.achj", "set-frame-length Walk/0 length=100", "duplicate-frame Walk/0 to=Walk index=1", "set-frame-region Walk/1 x=1");
+        (await Diff(chain)).ShouldBe(["unit Second -> Millisecond", "Walk/1: frame added", "0 frame(s) changed, 0 of them look different; 1 added, 0 removed."]);
+    }
+
+    [Fact]
+    public async Task PicturesTooLargeToDraw_AreAWarning_AndTheFieldsAreStillCompared()
+    {
+        await Ok("hero.achj", "set-frame-offset Walk/0 x=100000");
+
+        var lines = await Diff();
+
+        lines[0].ShouldBe("Walk/0: offset.x 0 -> 100000");
+        lines[1].ShouldStartWith("warning: No pixels were compared: ");
+        lines[1].ShouldEndWith("Compare fewer frames with --chain.");
+        lines[1].ShouldNotContain("scale");
+    }
+
     [Fact]
     public async Task ArtThatChanged_ShowsWhenNoFieldDid()
     {
@@ -180,6 +211,16 @@ public class DiffCommandTests : InlineBatchTests
         Directory.Exists(PathOf("out")).ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task RenderBefore_SaysWhichPixelsWereNotCompared()
+    {
+        File.Delete(PathOf("sheet.png"));
+
+        var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--out", PathOf("out"));
+
+        r.Err.ShouldContain("sheet.png' not found, so the pixels of the frames that use it were not compared.");
+    }
+
     // ---- describe --pixels ----
 
     [Fact]
@@ -217,7 +258,9 @@ public class DiffCommandTests : InlineBatchTests
             """);
 
         (await Run("describe", PathOf("uv.achj"), "--pixels")).Out.ShouldContain("pixels x -6 to -2, y 8 to 12");
-        (await Run("diff", PathOf("uv.achj"), PathOf("hero.achj"), "--chain", "Walk")).Out.ShouldNotContain("region");
+        var diff = (await Run("diff", PathOf("uv.achj"), PathOf("hero.achj"), "--chain", "Walk")).Out;
+        diff.ShouldNotContain("region");
+        diff.ShouldStartWith("coordinateType UV -> Pixel");
     }
 
     [Fact]

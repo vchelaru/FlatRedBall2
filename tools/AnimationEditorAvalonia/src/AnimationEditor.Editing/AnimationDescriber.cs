@@ -368,7 +368,7 @@ public static class AnimationDescriber
     private static double Seconds(AnimationChainListSave doc, AnimationChainSave chain) => Math.Round(AnimationEditor.Core.Rendering.ChainClock.TotalLength(chain, AnimationEditor.Core.Utilities.FrameLengthUnit.Of(doc)), 6);
 
     // The number as the file writes it, so two values that differ never print the same.
-    private static string Num(float v)
+    internal static string Num(float v)
     {
         var text = v.ToString("R", CultureInfo.InvariantCulture);
         if (text.Contains('E') && decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var plain) && plain != 0)

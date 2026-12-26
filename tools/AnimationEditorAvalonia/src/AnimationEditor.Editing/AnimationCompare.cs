@@ -1,4 +1,6 @@
 using System.Text.Json;
+using AnimationEditor.Core.IO;
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Editing;
@@ -33,14 +35,16 @@ public sealed record AnimationComparison(IReadOnlyList<FieldChange> File, IReadO
 /// </summary>
 public static class AnimationCompare
 {
-    /// <param name="only">The chain names to compare; null for all, and the file's own settings.</param>
-    public static AnimationComparison Run(AnimationChainListSave before, AnimationChainListSave after, IReadOnlyCollection<string>? only = null)
+    /// <param name="only">The chain names to compare; null for all, and the order of the chains.</param>
+    public static AnimationComparison Run(EditorAnimationFile oldFile, EditorAnimationFile newFile, IReadOnlyCollection<string>? only = null)
     {
-        var (oldValues, newValues) = (Values(before), Values(after));
-        var file = new List<FieldChange>();
+        var (before, after) = (oldFile.List, newFile.List);
+        // Lengths in the new file's unit, so a file whose unit changed compares by how long its frames play.
+        var unit = FrameLengthUnit.Of(after);
+        var (oldValues, newValues) = (Values(oldFile, unit), Values(newFile, unit));
+        var file = Differences(oldValues.File, newValues.File);
         if (only is null)
         {
-            file.AddRange(Differences(oldValues.File, newValues.File));
             var (oldOrder, newOrder) = (Shared(before, after), Shared(after, before));
             if (!oldOrder.SequenceEqual(newOrder)) file.Add(new("chain order", string.Join(", ", oldOrder), string.Join(", ", newOrder)));
         }
@@ -92,11 +96,13 @@ public static class AnimationCompare
         IReadOnlyDictionary<AnimationFrameSave, Dictionary<Key, string>> Frames);
 
     // Read from what describe --json writes, so a field added there is compared too.
-    private static FileValues Values(AnimationChainListSave doc)
+    private static FileValues Values(EditorAnimationFile source, FrameLengthUnit unit)
     {
+        var doc = source.List;
         using var json = JsonDocument.Parse(EditJson.Render(w => AnimationDescriber.WriteJson(w, doc, "")));
         var file = new Dictionary<Key, string>();
-        foreach (var name in new[] { "coordinateType", "unit" }) Add(file, name, json.RootElement.GetProperty(name));
+        file[new(null, "coordinateType")] = source.OnDiskCoordinateType.ToString();
+        Add(file, "unit", json.RootElement.GetProperty("unit"));
 
         var chains = new Dictionary<AnimationChainSave, Dictionary<Key, string>>(ReferenceEqualityComparer.Instance);
         var frames = new Dictionary<AnimationFrameSave, Dictionary<Key, string>>(ReferenceEqualityComparer.Instance);
@@ -105,10 +111,25 @@ public static class AnimationCompare
             // The chain's length follows from its frames.
             chains[chain] = [];
             foreach (var p in element.EnumerateObject().Where(p => p.Name is not ("name" or "length" or "frames"))) Add(chains[chain], p.Name, p.Value);
-            foreach (var (frame, values) in chain.Frames.Zip(element.GetProperty("frames").EnumerateArray())) frames[frame] = FrameValues(values);
+            foreach (var (frame, values) in chain.Frames.Zip(element.GetProperty("frames").EnumerateArray()))
+            {
+                var fields = frames[frame] = FrameValues(values);
+                fields[new(null, "length")] = AnimationDescriber.Num(unit.Convert(frame.FrameLength, FrameLengthUnit.Of(doc)));
+                if (!source.UnsizedRegions.TryGetValue(frame, out var uv)) continue;
+                foreach (var part in RegionParts) fields.Remove(part);
+                fields[WholeRegion] = $"UV {AnimationDescriber.Num(uv.Left)},{AnimationDescriber.Num(uv.Top)},{AnimationDescriber.Num(uv.Right)},{AnimationDescriber.Num(uv.Bottom)}";
+            }
         }
         return new(file, chains, frames);
     }
+
+    // A UV region whose texture's size can't be read is one value, and so is the region it is compared with.
+    private static readonly Key WholeRegion = new(null, "region");
+    private static readonly Key[] RegionParts = [new(null, "region.x"), new(null, "region.y"), new(null, "region.width"), new(null, "region.height")];
+
+    private static IReadOnlyDictionary<Key, string> WithWholeRegion(IReadOnlyDictionary<Key, string> values) =>
+        !values.ContainsKey(RegionParts[0]) ? values
+        : new Dictionary<Key, string>(values.Where(v => !RegionParts.Contains(v.Key))) { [WholeRegion] = string.Join(",", RegionParts.Select(p => values[p])) };
 
     private static Dictionary<Key, string> FrameValues(JsonElement frame)
     {
@@ -142,6 +163,8 @@ public static class AnimationCompare
 
     private static List<FieldChange> Differences(IReadOnlyDictionary<Key, string> before, IReadOnlyDictionary<Key, string> after)
     {
+        if (before.ContainsKey(WholeRegion) || after.ContainsKey(WholeRegion)) (before, after) = (WithWholeRegion(before), WithWholeRegion(after));
+
         // A shape or event only one side has is one change, not one for each of its fields.
         var (oldItems, newItems) = (Items(before), Items(after));
         var changes = oldItems.Except(newItems).Select(i => new FieldChange(i, Whole(before, i), null))

@@ -22,12 +22,18 @@ public sealed record DrawnPixels(DrawnBox? Box, string? Problem = null)
     public static IReadOnlyDictionary<AnimationFrameSave, DrawnPixels> Read(AnimationChainListSave doc, string path, ITexturePixels pixels)
     {
         // Same frames, with the regions in pixels.
-        var inPixels = doc.CoordinateType == TextureCoordinateType.UV ? AnimationFileLoader.Load(path).List : doc;
+        var loaded = doc.CoordinateType == TextureCoordinateType.UV ? AnimationFileLoader.Load(path) : null;
+        var inPixels = loaded?.List ?? doc;
         var folder = Path.GetDirectoryName(Path.GetFullPath(path)) ?? string.Empty;
         var result = new Dictionary<AnimationFrameSave, DrawnPixels>(ReferenceEqualityComparer.Instance);
         foreach (var (chain, source) in inPixels.AnimationChains.Zip(doc.AnimationChains))
             for (int i = 0; i < chain.Frames.Count; i++)
-                result[source.Frames[i]] = Read(chain, i, FrameLengthUnit.Of(inPixels), folder, pixels);
+            {
+                var drawn = Read(chain, i, FrameLengthUnit.Of(inPixels), folder, pixels);
+                result[source.Frames[i]] = drawn.Problem is null && loaded?.UnsizedRegions.ContainsKey(chain.Frames[i]) == true
+                    ? new(null, $"the size of texture '{chain.Frames[i].TextureName}' could not be read")
+                    : drawn;
+            }
         return result;
     }
 

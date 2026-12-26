@@ -78,4 +78,17 @@ public class ReplaceRegionTests : InlineBatchTests
         (await Ok("tiles.tsx", "replace-region 32,0,16,16 to=0,16,16,16")).ShouldBe(["Walk/2"]);
         (await Fails("tiles.tsx", "NotSupportedInTsx", "replace-region 0,0,16,16 to=16,0,16,16 texture=other.png")).ShouldContain("leave out texture");
     }
+
+    // Frames of a tileset's chain share one size, so a new one would reach frames that do not show the box.
+    [Fact]
+    public async Task ATileset_RefusesAnotherSize()
+    {
+        var before = File.ReadAllText(PathOf("tiles.tsx"));
+
+        var message = await Fails("tiles.tsx", "NotSupportedInTsx", "replace-region 32,0,16,16 to=0,0,16,32");
+
+        message.ShouldContain("Give to a box of 16x16");
+        message.ShouldContain("set-frame-region Walk/2 region=0,0,16,32");
+        File.ReadAllText(PathOf("tiles.tsx")).ShouldBe(before);
+    }
 }

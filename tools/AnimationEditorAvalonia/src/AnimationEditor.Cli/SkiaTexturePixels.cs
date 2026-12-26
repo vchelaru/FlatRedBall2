@@ -21,8 +21,6 @@ internal sealed class SkiaTexturePixels : ITexturePixels, IDisposable
         return problem;
     }
 
-    public (int Width, int Height)? ReadSize(string absolutePath) => SkiaFileDecoder.ReadSize(absolutePath);
-
     public bool TryFindVisible(string absolutePath, PixelBounds region, out PixelBounds? visible)
     {
         visible = null;
