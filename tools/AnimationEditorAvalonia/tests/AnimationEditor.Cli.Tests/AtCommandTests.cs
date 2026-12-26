@@ -166,7 +166,7 @@ public class AtCommandTests : IDisposable
     [Fact]
     public async Task Chain_Json_HasSampledColorFlipsEventsAndShapes_AndNoTrack()
     {
-        var r = await _w.RunAsync("at", WriteChains("fx.achx"), "--chain", "walk", "--time", "0.05,0.15", "--json");
+        var r = await _w.RunAsync("at", WriteChains("fx.achx"), "--chain", "Walk", "--time", "0.05,0.15", "--json");
 
         r.Code.ShouldBe(0, r.Err);
         using var doc = JsonDocument.Parse(r.Out);

@@ -355,12 +355,6 @@ public static class RenderPlanner
             return -1;
         }
         int found = names.ToList().FindIndex(n => n == name);
-        if (found < 0)
-        {
-            // Names may differ only by case, so a name in another case is used only when it can mean one item.
-            var inAnyCase = Enumerable.Range(0, names.Count).Where(i => string.Equals(names[i], name, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (inAnyCase.Count == 1) found = inAnyCase[0];
-        }
         if (found >= 0) return found;
         if (EditSelectors.IsGlob(name) && names.Where(n => EditSelectors.GlobMatches(name, n)).Distinct().ToList() is { Count: > 0 } matches)
         {
