@@ -80,10 +80,17 @@ public class TokenOpsTests : InlineBatchTests
     [InlineData("property=RelativeX token=\"\" file=Boss.tokens.json", "InvalidValue", "token=Token.Path")]
     [InlineData("property=RelativeX token=Eye.Spread} file=Boss.tokens.json", "InvalidValue", "token=Token.Path")]
     [InlineData("property=RelativeX token=Boss:", "InvalidValue", "token=Alias:Token.Path")]
-    [InlineData("property=RelativeX token=Eye.Spread file=//server/share/Boss.tokens.json", "UnsupportedFile", "network")]
     [InlineData("property=RelativeX token=Boss:Eye.Spread", "NotFound", "No token file has the alias 'Boss'")]
     public async Task BindToken_ThatCannotResolve_Fails(string fields, string code, string says) =>
         (await Fails("hero.achj", code, "bind-token Walk/0 " + fields)).ShouldContain(says);
+
+    /// <summary>Two leading slashes name a server only on Windows; elsewhere this is a local path that does not exist.</summary>
+    [Fact]
+    public async Task BindToken_FileOnANetworkPath_Fails()
+    {
+        var (code, says) = OperatingSystem.IsWindows() ? ("UnsupportedFile", "network") : ("NotFound", "Token file not found: /server/share/Boss.tokens.json");
+        (await Fails("hero.achj", code, "bind-token Walk/0 property=RelativeX token=Eye.Spread file=//server/share/Boss.tokens.json")).ShouldContain(says);
+    }
 
     [Fact]
     public async Task BindToken_TakesTheFormDescribePrints()
