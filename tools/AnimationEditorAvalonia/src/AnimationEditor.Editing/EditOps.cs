@@ -581,6 +581,7 @@ public static class EditOps
                 var result = await ApplyOneAsync(session, target.Op, pixels);
                 if (!result.Success) return TargetFailed(result, target.Target);
                 changed.AddRange(result.ChangedItems);
+                warnings.AddRange(result.Warnings);
                 if (kept.Count > 0) return TargetFailed(BoundValueFail(session, kept[0]), target.Target);
             }
         }
@@ -613,15 +614,21 @@ public static class EditOps
         return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()), []);
     }
 
+    /// <summary><c>Walk/0 RelativeX is bound to the token {Boss:Eye.Spread}</c>.</summary>
+    internal static string BoundTo(AnimationChainListSave doc, KeptBoundValue kept)
+    {
+        var (chain, frame) = doc.AnimationChains.SelectMany(c => c.Frames, (c, f) => (c, f))
+            .First(x => ReferenceEquals(x.f, kept.Owner) || x.f.ShapesSave?.Shapes.Contains(kept.Owner) == true);
+        var address = $"{chain.Name}/{chain.Frames.IndexOf(frame)}" + (kept.Owner is ShapeSave shape ? $"/{EditAddress.TypeName(shape)}/{shape.Name}" : "");
+        return $"{address} {kept.Property} is bound to the token {TokenBindings.Find(kept.Owner, kept.Property)!.ReferenceText}";
+    }
+
     private static EditResult BoundValueFail(EditSession session, KeptBoundValue kept)
     {
         var doc = session.Document;
-        var frame = kept.Owner as AnimationFrameSave ?? session.ObjectFinder.GetAnimationFrameContaining((ShapeSave)kept.Owner)!;
-        var chain = doc.AnimationChains.First(c => c.Frames.Contains(frame));
-        var address = $"{chain.Name}/{chain.Frames.IndexOf(frame)}" + (kept.Owner is ShapeSave shape ? $"/{EditAddress.TypeName(shape)}/{shape.Name}" : "");
         var token = TokenBindings.Find(kept.Owner, kept.Property)!;
         var file = doc.TokenFiles.FirstOrDefault(f => f.Alias == token.Alias)?.Path ?? $"the token file '{token.Alias}'";
-        return Fail($"{address} {kept.Property} is bound to the token {token.ReferenceText}, so this op cannot change it. "
+        return Fail($"{BoundTo(doc, kept)}, so this op cannot change it. "
             + $"Change {token.Path} in {file}, which the next edit of this file picks up, or unbind the field in the AnimationEditor.", EditErrorCode.TokenBound);
     }
 

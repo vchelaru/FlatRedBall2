@@ -55,6 +55,7 @@ public class BoundValueTests : InlineBatchTests
     [InlineData("set-rect Walk/0/rect/Hit x=9", "Walk/0/rect/Hit", "X")]
     [InlineData("set-shape-common Walk/0/rect/Hit x=9", "Walk/0/rect/Hit", "X")]
     [InlineData("match-frame-size Walk/0/rect/Hit", "Walk/0/rect/Hit", "X")]
+    [InlineData("fit-rect-to-pixels Walk/0/rect/Hit", "Walk/0/rect/Hit", "X")]
     [InlineData("set-circle Walk/0/circle/Foot radius=9", "Walk/0/circle/Foot", "Radius")]
     [InlineData("set-polygon Walk/0/polygon/Zone points=[[1,1],[8,0],[0,8]]", "Walk/0/polygon/Zone", "Points[0].X")]
     [InlineData("set-polygon Walk/0/polygon/Zone points=[[1,1],[8,0],[8,8],[0,8]]", "Walk/0/polygon/Zone", "Points[0].X")]
@@ -72,6 +73,40 @@ public class BoundValueTests : InlineBatchTests
         await Fails("bound.achj", "TokenBound", "set-frame-scale Walk/0 x=2 y=2");
         await Ok("bound.achj", "set-frame-scale Walk/0 x=1 y=2");
     }
+
+    [Theory]
+    [InlineData("import-chain * from=bound.achj")]
+    [InlineData("import-frames Walk/0 from=bound.achj to=Run")]
+    public async Task ImportThatConvertsABoundLength_Fails(string op)
+    {
+        WriteEmpty("ms.achj", TimeMeasurementUnit.Millisecond);
+        var message = await Fails("ms.achj", "TokenBound", op);
+        message.ShouldContain("bound.achj: Walk/0 FrameLength is bound to the token {Boss:FrameLength}");
+
+        WriteEmpty("s.achj", TimeMeasurementUnit.Second);
+        await Ok("s.achj", op);
+        Raw("s.achj").ShouldContain("{Boss:FrameLength}");
+    }
+
+    [Theory]
+    [InlineData("import-chain * from=bound.achj")]
+    [InlineData("import-frames Walk/0 from=bound.achj to=Run")]
+    public async Task ImportWhoseTokenFileIsMissing_WarnsNamingItsPath(string op)
+    {
+        WriteEmpty("s.achj", TimeMeasurementUnit.Second);
+        File.Delete(PathOf("Boss.tokens.json"));
+
+        var (o, e) = (new StringWriter(), new StringWriter());
+        (await CliApp.RunAsync(["edit", PathOf("s.achj"), "--op", op], o, e)).ShouldBe(0, e.ToString());
+
+        o.ToString().ShouldContain("'Boss.tokens.json' was not found");
+    }
+
+    private void WriteEmpty(string file, TimeMeasurementUnit unit) => Write(file, new AnimationChainListSave
+    {
+        CoordinateType = TextureCoordinateType.Pixel, TimeMeasurementUnit = unit,
+        AnimationChains = { new AnimationChainSave { Name = "Run" } },
+    }.ToJsonString());
 
     [Fact]
     public async Task ListedTokenFileMissing_WarnsNamingItsPath()
