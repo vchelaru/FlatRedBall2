@@ -36,12 +36,12 @@ public sealed record AnimationComparison(IReadOnlyList<FieldChange> File, IReadO
 public static class AnimationCompare
 {
     /// <param name="only">The chain names to compare; null for all, and the order of the chains.</param>
-    public static AnimationComparison Run(EditorAnimationFile oldFile, EditorAnimationFile newFile, IReadOnlyCollection<string>? only = null)
+    public static AnimationComparison Run(string oldPath, EditorAnimationFile oldFile, string newPath, EditorAnimationFile newFile, IReadOnlyCollection<string>? only = null)
     {
         var (before, after) = (oldFile.List, newFile.List);
         // Lengths in the new file's unit, so a file whose unit changed compares by how long its frames play.
         var unit = FrameLengthUnit.Of(after);
-        var (oldValues, newValues) = (Values(oldFile, unit), Values(newFile, unit));
+        var (oldValues, newValues) = (Values(oldPath, oldFile, unit), Values(newPath, newFile, unit));
         var file = Differences(oldValues.File, newValues.File);
         if (only is null)
         {
@@ -96,13 +96,15 @@ public static class AnimationCompare
         IReadOnlyDictionary<AnimationFrameSave, Dictionary<Key, string>> Frames);
 
     // Read from what describe --json writes, so a field added there is compared too.
-    private static FileValues Values(EditorAnimationFile source, FrameLengthUnit unit)
+    private static FileValues Values(string path, EditorAnimationFile source, FrameLengthUnit unit)
     {
         var doc = source.List;
-        using var json = JsonDocument.Parse(EditJson.Render(w => AnimationDescriber.WriteJson(w, doc, "")));
+        using var json = JsonDocument.Parse(EditJson.Render(w => AnimationDescriber.WriteJson(w, doc, path)));
         var file = new Dictionary<Key, string>();
         file[new(null, "coordinateType")] = source.OnDiskCoordinateType.ToString();
         Add(file, "unit", json.RootElement.GetProperty("unit"));
+        if (json.RootElement.TryGetProperty("tokenFiles", out var tokenFiles))
+            foreach (var tokens in tokenFiles.EnumerateArray()) Add(file, $"tokenFile.{tokens.GetProperty("alias").GetString()}", tokens.GetProperty("path"));
 
         var chains = new Dictionary<AnimationChainSave, Dictionary<Key, string>>(ReferenceEqualityComparer.Instance);
         var frames = new Dictionary<AnimationFrameSave, Dictionary<Key, string>>(ReferenceEqualityComparer.Instance);
@@ -155,7 +157,11 @@ public static class AnimationCompare
 
     private static void Add(Dictionary<Key, string> values, string name, JsonElement value, string? item = null)
     {
-        if (value.ValueKind == JsonValueKind.Object)
+        if (name == "tokens")
+            // What the field is bound to. The token's value is the token file's, and the field's own is compared already.
+            foreach (var token in value.EnumerateArray())
+                Add(values, token.TryGetProperty("property", out var property) ? $"token.{property.GetString()}" : "token", token.GetProperty("token"), item);
+        else if (value.ValueKind == JsonValueKind.Object)
             foreach (var p in value.EnumerateObject()) Add(values, $"{name}.{p.Name}", p.Value, item);
         else
             values[new(item, name)] = value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText().ReplaceLineEndings("").Replace(" ", "");

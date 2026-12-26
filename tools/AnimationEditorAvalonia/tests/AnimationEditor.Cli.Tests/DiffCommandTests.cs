@@ -82,6 +82,20 @@ public class DiffCommandTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task ATokenBinding_IsAChange()
+    {
+        Write("Boss.tokens.json", """{ "Eye": { "Spread": { "$type": "number", "$value": 24 } } }""");
+        await Ok("hero.achj", "bind-token Walk/0 property=RelativeX token=Eye.Spread file=Boss.tokens.json",
+            "bind-token Walk/2/rect/Hitbox property=ScaleX token=Eye.Spread file=Boss.tokens.json");
+
+        var lines = await Diff("--chain", "Walk");
+
+        lines[0].ShouldBe("tokenFile.Boss none -> Boss.tokens.json");
+        lines[1].ShouldStartWith("Walk/0: offset.x 0 -> 24; token.RelativeX none -> {Boss:Eye.Spread}; ");
+        lines[2].ShouldContain("rect/Hitbox.token.ScaleX none -> {Boss:Eye.Spread}");
+    }
+
+    [Fact]
     public async Task PicturesTooLargeToDraw_AreAWarning_AndTheFieldsAreStillCompared()
     {
         await Ok("hero.achj", "set-frame-offset Walk/0 x=100000");

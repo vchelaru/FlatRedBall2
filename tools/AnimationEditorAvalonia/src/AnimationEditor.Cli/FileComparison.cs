@@ -60,7 +60,7 @@ internal sealed class FileComparison
             if (!expanded.Ok) { error = expanded.Error + NameHints.For(chain, all.AnimationChains.Select(c => c.Name).Distinct(), "chains"); return null; }
             only = expanded.Targets!.ToList();
         }
-        var data = AnimationCompare.Run(oldFile, newFile, only);
+        var data = AnimationCompare.Run(before, oldFile, after, newFile, only);
 
         var ofOldFile = oldList.AnimationChains.SelectMany(c => c.Frames).ToHashSet<object>(ReferenceEqualityComparer.Instance);
         string? Resolve(AnimationFrameSave frame) => RenderPlanner.TextureOf(ofOldFile.Contains(frame) ? before : after, frame);
