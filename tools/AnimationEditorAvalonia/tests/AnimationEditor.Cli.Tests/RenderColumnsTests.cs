@@ -166,6 +166,24 @@ public class RenderColumnsTests : InlineBatchTests
     }
 
     [Theory]
+    [InlineData("empty.achj", "--columns", "--frame", "0")]
+    [InlineData("empty.achj", "--columns", "--at", "0")]
+    [InlineData("empty.achj", "empty2.achj", "--frame", "0")]
+    [InlineData("noframes.achj", "--columns", "--frame", "0")]
+    [InlineData("noframes.achj", "empty.achj")]
+    public async Task NoFramesAnywhere_IsNothingToDraw(params string[] args)
+    {
+        await Ok("hero.achj", "delete-chain *");
+        foreach (var file in new[] { "empty.achj", "empty2.achj", "noframes.achj" }) File.Copy(PathOf("hero.achj"), PathOf(file));
+        await Ok("noframes.achj", "add-chain Walk");
+
+        var r = await Run(["render", .. args.Select(a => a.Contains('.') ? PathOf(a) : a), "--out", PathOf("out")]);
+
+        r.Code.ShouldBe(1, r.Out + r.Err);
+        r.Err.ShouldContain("Nothing to draw: the chains have no frames.");
+    }
+
+    [Theory]
     [InlineData(2, "give the old one as another file", "hero.achj", "b/b.achj", "--before", "c/c.achj")]
     [InlineData(2, "--gif is for one file without --columns", "hero.achj", "--columns", "--gif")]
     [InlineData(2, "a.seqj is a sequence file", "hero.achj", "a.seqj")]

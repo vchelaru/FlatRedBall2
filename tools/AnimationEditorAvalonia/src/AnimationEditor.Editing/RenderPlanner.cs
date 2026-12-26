@@ -96,6 +96,7 @@ public static class RenderPlanner
         var textureOf = new Dictionary<AnimationFrameSave, string?>(ReferenceEqualityComparer.Instance);
         int FramesIn(int file, string name) => chainsOf[file].AnimationChains.FirstOrDefault(c => c.Name == name)?.Frames.Count ?? 0;
         bool byFile = files.Count > 1;
+        if (names.All(name => Enumerable.Range(0, files.Count).All(file => FramesIn(file, name) == 0))) { error = "Nothing to draw: the chains have no frames."; return null; }
 
         // The frame indexes to draw as rows for these chains, item by item, so one written twice is drawn twice. A column may lack some.
         List<int>? indexes = null;
@@ -148,7 +149,6 @@ public static class RenderPlanner
             cells.Clear();
         }
         if (!byFile && cells.Count > 0) AddRows(cells, IndexesOf(names), "");
-        if (rows.Count == 0) { error = "Nothing to draw: the chains have no frames."; return null; }
 
         if (byFile)
             for (int file = 0; file < files.Count; file++)

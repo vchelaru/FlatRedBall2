@@ -8,6 +8,9 @@ namespace AnimationEditor.Editing;
 /// <summary>A field two files store differently; null on the side that does not have it.</summary>
 public sealed record FieldChange(string Field, string? Before, string? After)
 {
+    /// <summary>The shape, event or group of fields it belongs to: <c>rect/Hurt</c>, <c>offset</c>, <c>length</c>.</summary>
+    public string Subject { get; init; } = Field.Split('.')[0];
+
     public override string ToString() => $"{Field} {Before ?? "none"} -> {After ?? "none"}";
 }
 
@@ -21,68 +24,127 @@ public sealed record FramePair(FrameRef? Before, FrameRef? After, IReadOnlyList<
 }
 
 /// <summary>A chain that is in either file, with every frame of it. One of the chains is null when it was added or removed.</summary>
-public sealed record ChainPair(string Name, AnimationChainSave? Before, AnimationChainSave? After, IReadOnlyList<FieldChange> Fields, IReadOnlyList<FramePair> Frames);
+public sealed record ChainPair(string Name, AnimationChainSave? Before, AnimationChainSave? After, IReadOnlyList<FieldChange> Fields, IReadOnlyList<FramePair> Frames)
+{
+    /// <summary>True when the chain has another name in the new file. No file says so: it is told from the frames.</summary>
+    public bool Renamed => Before is not null && After is not null && Before.Name != After.Name;
+
+    /// <summary>True for a rename told from the pictures only, because the frames differ in something else.</summary>
+    public bool Guessed { get; init; }
+}
 
 /// <summary>What differs between two animation files, in the values <c>describe</c> shows.</summary>
 /// <param name="File">Differences in the file's own settings and the order of its chains.</param>
 /// <param name="Chains">Every chain of the new file in its order, then the ones that are gone.</param>
 /// <param name="SameData">True when the files hold the same data, also what <c>describe</c> does not show.</param>
-public sealed record AnimationComparison(IReadOnlyList<FieldChange> File, IReadOnlyList<ChainPair> Chains, bool SameData);
+public sealed record AnimationComparison(IReadOnlyList<FieldChange> File, IReadOnlyList<ChainPair> Chains, bool SameData)
+{
+    /// <summary>Old and new chain names that could be renames of each other in more than one way, so none is taken for one.</summary>
+    public IReadOnlyList<(IReadOnlyList<string> Before, IReadOnlyList<string> After)> Unclear { get; init; } = [];
+}
 
 /// <summary>
-/// Compares two animation files: chains by name, frames in order. Frames at the start and the end of a chain that are the same in both
+/// Compares two animation files: chains by name, then the ones left over by their frames, for a chain that was renamed; frames in order. Frames at the start and the end of a chain that are the same in both
 /// are matched first, so a frame added in the middle does not make every later one count as changed.
 /// </summary>
 public static class AnimationCompare
 {
+    /// <param name="pictureOf">Identifies what a frame shows of its texture: equal for equal pixels, empty when there are none to see, null when it cannot be read.</param>
     /// <param name="only">The chain names to compare; null for all, and the order of the chains.</param>
-    public static AnimationComparison Run(string oldPath, EditorAnimationFile oldFile, string newPath, EditorAnimationFile newFile, IReadOnlyCollection<string>? only = null)
+    public static AnimationComparison Run(string oldPath, EditorAnimationFile oldFile, string newPath, EditorAnimationFile newFile,
+        Func<FrameRef, string?> pictureOf, IReadOnlyCollection<string>? only = null)
     {
         var (before, after) = (oldFile.List, newFile.List);
         // Lengths in the new file's unit, so a file whose unit changed compares by how long its frames play.
         var unit = FrameLengthUnit.Of(after);
         var (oldValues, newValues) = (Values(oldPath, oldFile, unit), Values(newPath, newFile, unit));
         var file = Differences(oldValues.File, newValues.File);
+        var (renames, unclear) = Renames(before, oldValues, after, newValues, pictureOf);
         if (only is null)
         {
-            var (oldOrder, newOrder) = (Shared(before, after), Shared(after, before));
+            var (oldNames, names) = (before.AnimationChains.Select(c => renames.FirstOrDefault(r => r.Value.Old == c).Key?.Name ?? c.Name).ToList(), after.AnimationChains.Select(c => c.Name).ToList());
+            var (oldOrder, newOrder) = (oldNames.Where(names.Contains).Distinct().ToList(), names.Where(oldNames.Contains).Distinct().ToList());
             if (!oldOrder.SequenceEqual(newOrder)) file.Add(new("chain order", string.Join(", ", oldOrder), string.Join(", ", newOrder)));
         }
 
         var gone = before.AnimationChains.ToList();
+        gone.RemoveAll(c => renames.Values.Any(r => r.Old == c));
         var chains = new List<ChainPair>();
-        foreach (var chain in after.AnimationChains.Where(Wanted))
+        foreach (var chain in after.AnimationChains)
         {
-            var old = gone.FirstOrDefault(c => c.Name == chain.Name);
+            var rename = renames.GetValueOrDefault(chain);
+            var old = rename.Old ?? gone.FirstOrDefault(c => c.Name == chain.Name);
             if (old is not null) gone.Remove(old);
+            if (!Wanted(chain) && !(old is not null && Wanted(old))) continue;
             chains.Add(new(chain.Name, old, chain,
                 old is null ? [] : Differences(oldValues.Chains[old], newValues.Chains[chain]),
-                old is null ? chain.Frames.Select(f => new FramePair(null, new(chain, f), [])).ToList() : Pair(old, oldValues, chain, newValues)));
+                old is null ? chain.Frames.Select(f => new FramePair(null, new(chain, f), [])).ToList() : Pair(old, oldValues, chain, newValues)) { Guessed = rename.Guessed });
         }
         chains.AddRange(gone.Where(Wanted).Select(c => new ChainPair(c.Name, c, null, [], c.Frames.Select(f => new FramePair(new(c, f), null, [])).ToList())));
-        return new(file, chains, before.ToJsonString() == after.ToJsonString());
+        return new(file, chains, before.ToJsonString() == after.ToJsonString())
+        {
+            Unclear = unclear.Where(u => only is null || u.Before.Concat(u.After).Any(only.Contains)).ToList(),
+        };
 
         bool Wanted(AnimationChainSave chain) => only is null || only.Contains(chain.Name);
-        static List<string> Shared(AnimationChainListSave of, AnimationChainListSave with) =>
-            of.AnimationChains.Select(c => c.Name).Where(n => with.AnimationChains.Any(c => c.Name == n)).Distinct().ToList();
+    }
+
+    // For each new chain that was renamed, the old one: the chains only one file names, matched when their frames are the same in
+    // everything, then (a guess) when they show the same pictures in the same order. More than one fit on either side is no match.
+    private static (Dictionary<AnimationChainSave, (AnimationChainSave Old, bool Guessed)> Renames, List<(IReadOnlyList<string> Before, IReadOnlyList<string> After)> Unclear) Renames(
+        AnimationChainListSave before, FileValues oldValues, AnimationChainListSave after, FileValues newValues,
+        Func<FrameRef, string?> pictureOf)
+    {
+        static List<AnimationChainSave> OnlyIn(AnimationChainListSave of, AnimationChainListSave other) =>
+            of.AnimationChains.Where(c => c.Frames.Count > 0 && other.AnimationChains.All(o => o.Name != c.Name)).ToList();
+        var (gone, added) = (OnlyIn(before, after), OnlyIn(after, before));
+        var renames = new Dictionary<AnimationChainSave, (AnimationChainSave Old, bool Guessed)>(ReferenceEqualityComparer.Instance);
+        var unclear = new List<(IReadOnlyList<string>, IReadOnlyList<string>)>();
+        foreach (bool guess in new[] { false, true })
+        {
+            if (gone.Count == 0 || added.Count == 0) break;
+            string? Frames(AnimationChainSave chain, FileValues values) => guess ? Pictures(chain)
+                : string.Join("\n", chain.Frames.Select(f => string.Join("|", values.Frames[f].Select(v => $"{v.Key}={v.Value}").Order(StringComparer.Ordinal))));
+            var byFrames = added.ToLookup(c => Frames(c, newValues));
+            foreach (var old in gone.GroupBy(c => Frames(c, oldValues)).Where(g => g.Key is not null).ToList())
+            {
+                var fits = byFrames[old.Key].ToList();
+                if (fits.Count == 0) continue;
+                if (old.Count() == 1 && fits.Count == 1) renames[fits[0]] = (old.First(), guess);
+                else if (guess) unclear.Add((old.Select(c => c.Name).ToList(), fits.Select(c => c.Name).ToList()));
+            }
+            gone.RemoveAll(c => renames.Values.Any(r => r.Old == c));
+            added.RemoveAll(renames.ContainsKey);
+        }
+        return (renames, unclear);
+
+        // Null when a picture cannot be read, or there is none to see in any frame: that says nothing about which chain it was.
+        string? Pictures(AnimationChainSave chain)
+        {
+            var pictures = chain.Frames.Select(f => pictureOf(new(chain, f))).ToList();
+            return pictures.Contains(null) || pictures.All(p => p!.Length == 0) ? null
+                : string.Join("\n", chain.Frames.Zip(pictures, (f, p) => p!.Length == 0 ? "" : $"{p} {f.FlipHorizontal} {f.FlipVertical} {f.FlipDiagonal}"));
+        }
     }
 
     private static List<FramePair> Pair(AnimationChainSave old, FileValues oldValues, AnimationChainSave chain, FileValues newValues)
     {
         List<FieldChange> Changes(int o, int n) => Differences(oldValues.Frames[old.Frames[o]], newValues.Frames[chain.Frames[n]]);
 
-        int most = Math.Min(old.Frames.Count, chain.Frames.Count), start = 0, end = 0;
-        while (start < most && Changes(start, start).Count == 0) start++;
-        while (end < most - start && Changes(old.Frames.Count - 1 - end, chain.Frames.Count - 1 - end).Count == 0) end++;
+        return Align(old.Frames.Count, chain.Frames.Count, (o, n) => Changes(o, n).Count == 0).Select(p => new FramePair(
+            p.Old is { } o ? new(old, old.Frames[o]) : null, p.New is { } n ? new(chain, chain.Frames[n]) : null,
+            p is { Old: { } i, New: { } j } ? Changes(i, j) : [])).ToList();
+    }
 
-        var pairs = new List<FramePair>();
-        for (int i = 0; i < Math.Max(old.Frames.Count, chain.Frames.Count) - end; i++)
-        {
-            FrameRef? o = i < old.Frames.Count - end ? new(old, old.Frames[i]) : null, n = i < chain.Frames.Count - end ? new(chain, chain.Frames[i]) : null;
-            pairs.Add(new(o, n, o is null || n is null ? [] : Changes(i, i)));
-        }
-        for (int i = end; i > 0; i--) pairs.Add(new(new(old, old.Frames[^i]), new(chain, chain.Frames[^i]), []));
-        return pairs;
+    /// <summary>Which item of an old list became which of a new one, in order: the same ones at both ends first, then by position. Null for one added or removed.</summary>
+    internal static IEnumerable<(int? Old, int? New)> Align(int oldCount, int newCount, Func<int, int, bool> same)
+    {
+        int most = Math.Min(oldCount, newCount), start = 0, end = 0;
+        while (start < most && same(start, start)) start++;
+        while (end < most - start && same(oldCount - 1 - end, newCount - 1 - end)) end++;
+
+        for (int i = 0; i < Math.Max(oldCount, newCount) - end; i++) yield return (i < oldCount - end ? i : null, i < newCount - end ? i : null);
+        for (int i = end; i > 0; i--) yield return (oldCount - i, newCount - i);
     }
 
     /// <param name="Item">The shape (<c>rect/Hurt</c>) or event (<c>event/0</c>) the field is of; null for the file's, chain's or frame's own.</param>
@@ -173,11 +235,11 @@ public static class AnimationCompare
 
         // A shape or event only one side has is one change, not one for each of its fields.
         var (oldItems, newItems) = (Items(before), Items(after));
-        var changes = oldItems.Except(newItems).Select(i => new FieldChange(i, Whole(before, i), null))
-            .Concat(newItems.Except(oldItems).Select(i => new FieldChange(i, null, Whole(after, i)))).ToList();
+        var changes = oldItems.Except(newItems).Select(i => new FieldChange(i, Whole(before, i), null) { Subject = i })
+            .Concat(newItems.Except(oldItems).Select(i => new FieldChange(i, null, Whole(after, i)) { Subject = i })).ToList();
         var shared = before.Keys.Union(after.Keys).Where(k => k.Item is not { } item || oldItems.Contains(item) && newItems.Contains(item));
         changes.InsertRange(0, shared.Where(k => before.GetValueOrDefault(k) != after.GetValueOrDefault(k))
-            .Select(k => new FieldChange(k.ToString(), before.GetValueOrDefault(k), after.GetValueOrDefault(k))));
+            .Select(k => new FieldChange(k.ToString(), before.GetValueOrDefault(k), after.GetValueOrDefault(k)) { Subject = k.Item ?? k.Field.Split('.')[0] }));
         if (changes.Count == 0 && !oldItems.SequenceEqual(newItems))
             changes.Add(new("shape order", string.Join(", ", oldItems), string.Join(", ", newItems)));
         return changes;

@@ -153,6 +153,12 @@ Walk/0: offset.x 0 -> 3; 150 pixels changed
 1 frame(s) changed, 1 of them look different; 0 added, 0 removed.
 ```
 
+An animation that was renamed is compared with its old self. To compare every animation, sequence and design token file of two folders, give the folders:
+
+```bash
+aecli diff old/Animations Animations
+```
+
 To see the frames, draw them as before and after pairs in one image, `preview/hero_before_after.png`:
 
 ```bash
@@ -169,7 +175,7 @@ With one file and `--columns`, each animation gets a column.
 
 ## Find Other Operations
 
-`aecli schema` lists every edit operation with its fields and allowed values. To see only part of the list, name an operation or a file type, such as `aecli schema set-rect` or `aecli schema seqj`. `aecli help` lists the commands, and `aecli render --help` explains one of them.
+`aecli schema` lists every edit operation with its fields and allowed values. To see only part of the list, name an operation, a word in its name or a file type, such as `aecli schema set-rect`, `aecli schema polygon` or `aecli schema seqj`. `aecli schema syntax` explains how to select several frames at once and write relative values. `aecli help` lists the commands, and `aecli render --help` explains one of them.
 
 ## Use aecli with an AI Agent
 

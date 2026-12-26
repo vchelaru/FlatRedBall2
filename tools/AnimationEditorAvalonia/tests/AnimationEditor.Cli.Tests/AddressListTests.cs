@@ -68,11 +68,4 @@ public class AddressListTests : InlineBatchTests
         (await Describe("hero.achj")).ShouldContain("Walk/2/rect/Hitbox  at 1,2 scale 4x6 size 8x12");
         (await Run("describe", PathOf("hero.achj"), "--json")).Out.ShouldMatch("\"scaleY\": ?6,\\s*\"width\": ?8,\\s*\"height\": ?12");
     }
-
-    [Fact]
-    public async Task Schema_ForAnimationOps_LeavesOutTheSequenceRules()
-    {
-        (await Run("--schema", "set-frame-*,import-frames")).Out.ShouldNotContain(Editing.SequenceOps.AddressSyntax);
-        (await Run("--schema", "rename-*")).Out.ShouldContain(Editing.SequenceOps.AddressSyntax);
-    }
 }

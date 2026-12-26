@@ -4,6 +4,7 @@ using AnimationEditor.Core.IO;
 using AnimationEditor.Editing;
 using AnimationEditor.Views.Export;
 using AnimationEditor.Views.Services;
+using FilePath = AnimationEditor.Core.Paths.FilePath;
 
 namespace AnimationEditor.Cli;
 
@@ -30,7 +31,7 @@ internal static class RenderCommand
     {
         string file = files[0];
         bool columns = files.Count > 1 || values.ContainsKey("--columns");
-        if (!values.TryGetValue("--out", out var outDir)) return Usage("render needs --out <dir>.");
+        if (!values.TryGetValue("--out", out var outDir)) return Usage("render needs --out <dir>, or --out <picture.png> for one picture.");
 
         bool grid = values.ContainsKey("--grid"), shapes = values.ContainsKey("--shapes"), sheet = values.ContainsKey("--sheet");
         int scale = 4;
@@ -115,7 +116,7 @@ internal static class RenderCommand
             ? [.. plan.Warnings, "the sheet shows only time 0; give the times to draw with --at (0,0.5,1)."]
             : plan.Warnings;
         var named = images.Pngs.Select((png, i) => ((sheet ? plan.Name + "_sheet" : plan.Stems[i]) + ".png", png)).ToList();
-        return Write(outDir, named, warnings);
+        return Write(outDir, named, warnings, file);
     }
 
     // The options a still takes that mean nothing for a whole-chain animation.
@@ -133,7 +134,7 @@ internal static class RenderCommand
         try
         {
             var image = StillImageRenderer.RenderColumns(plan.Frames, columns.Titles, plan.Labels, plan.ResolveTexture, options);
-            return Write(outDir, [(plan.Name + "_columns.png", image.Pngs[0])], plan.Warnings);
+            return Write(outDir, [(plan.Name + "_columns.png", image.Pngs[0])], plan.Warnings, [.. files]);
         }
         catch (InvalidOperationException ex)
         {
@@ -146,7 +147,7 @@ internal static class RenderCommand
     {
         if (FileComparison.Load(before, after, chain, "render --before", out var error) is not { } comparison) return Failed(RenderPlanner.CodeOf(error!), error!);
         var pairs = comparison.Frames.Where(f => chain is not null || f.Differs).ToList();
-        if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [.. comparison.Warnings, chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
+        if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [.. comparison.Renames, .. comparison.Warnings, chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
 
         var plan = new RenderPlan(RenderPlanner.FileName(Path.GetFileNameWithoutExtension(after)), [],
             pairs.SelectMany(p => new[] { p.BeforeLabel, p.AfterLabel }).ToList(), pairs.SelectMany(p => new[] { p.Before, p.After }).ToList(), comparison.ResolveTexture, []);
@@ -154,7 +155,7 @@ internal static class RenderCommand
         try
         {
             var sheet = StillImageRenderer.RenderSheet(plan.Frames, plan.Labels, plan.ResolveTexture, options, group: 2);
-            return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], comparison.Warnings);
+            return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], [.. comparison.Renames, .. comparison.Warnings], before, after);
         }
         catch (InvalidOperationException ex)
         {
@@ -169,7 +170,7 @@ internal static class RenderCommand
             return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
         if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
 
-        return Encode(() => AnimatedImageRenderers.Render(format, [source], plan.ResolveTexture, 1f, options), plan.Name + "." + format.Extension, outDir);
+        return Encode(() => AnimatedImageRenderers.Render(format, [source], plan.ResolveTexture, 1f, options), plan.Name + "." + format.Extension, outDir, file);
     }
 
     // One pass of the sequence, each image frame composed as render --at composes that time, at the format's default frame rate.
@@ -179,10 +180,10 @@ internal static class RenderCommand
             return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
         if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
 
-        return Encode(() => AnimatedImageRenderers.Render(format, plan.Frames, plan.ResolveTexture, 1f, options), plan.Stems[0] + "." + format.Extension, outDir);
+        return Encode(() => AnimatedImageRenderers.Render(format, plan.Frames, plan.ResolveTexture, 1f, options), plan.Stems[0] + "." + format.Extension, outDir, file);
     }
 
-    private static RenderOutcome Encode(Func<byte[]> render, string fileName, string outDir)
+    private static RenderOutcome Encode(Func<byte[]> render, string fileName, string outDir, string file)
     {
         byte[] image;
         try
@@ -193,22 +194,38 @@ internal static class RenderCommand
         {
             return Failed(EditErrorCode.Unspecified, ex.Message);
         }
-        return Write(outDir, [(fileName, image)], []);
+        return Write(outDir, [(fileName, image)], [], file);
     }
 
-    private static RenderOutcome Write(string outDir, IReadOnlyList<(string Name, byte[] Bytes)> images, IReadOnlyList<string> warnings)
+    private static readonly string[] PictureExtensions = [".png", ".gif", ".webp", ".jpg", ".jpeg", ".bmp"];
+
+    // Every texture of the file, or of the files a sequence file plays.
+    private static IEnumerable<string> ArtOf(string file) => SequenceFileReader.IsSequenceFile(file)
+        ? (SequenceFileReader.Read(file).Document?.Sources ?? []).SelectMany(source => ArtOf(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, source)))
+        : (AnimationFileReader.Read(file).Document?.AnimationChains ?? []).SelectMany(c => c.Frames).Select(f => RenderPlanner.TextureOf(file, f)).OfType<string>();
+
+    /// <param name="outDir">The folder, or for a single picture its file.</param>
+    /// <param name="drawn">The files the pictures are of, whose own art is never replaced.</param>
+    private static RenderOutcome Write(string outDir, IReadOnlyList<(string Name, byte[] Bytes)> images, IReadOnlyList<string> warnings, params string[] drawn)
     {
+        var extension = Path.GetExtension(outDir).ToLowerInvariant();
+        if (PictureExtensions.Contains(extension) && !Directory.Exists(outDir))
+        {
+            var kind = Path.GetExtension(images[0].Name);
+            if (images.Count > 1) return Usage($"--out {outDir} is one picture, and this draws {images.Count}; add --sheet for one picture, or give --out a folder.");
+            if (extension != kind) return Usage($"--out {outDir} is a {extension}, and this draws a {kind}; give it that extension, or give --out a folder.");
+            images = [(Path.GetFileName(outDir), images[0].Bytes)];
+            outDir = Path.GetDirectoryName(Path.GetFullPath(outDir))!;
+        }
         try
         {
+            var files = images.Select(i => Path.GetFullPath(Path.Combine(outDir, i.Name))).ToList();
+            var replaced = files.Where(File.Exists).Select(f => Path.GetFileName(f)).ToList();
+            if (replaced.Count > 0 && drawn.SelectMany(ArtOf).Select(p => new FilePath(p)).ToHashSet() is var art && files.Find(f => art.Contains(new FilePath(f))) is { } own)
+                return Failed(EditErrorCode.Refused, $"{own} is art of the file being drawn, so it was not replaced. Give --out another name or folder.");
             Directory.CreateDirectory(outDir);
-            var files = new List<string>();
-            foreach (var (name, bytes) in images)
-            {
-                var path = Path.GetFullPath(Path.Combine(outDir, name));
-                File.WriteAllBytes(path, bytes);
-                files.Add(path);
-            }
-            return new RenderOutcome(files, []) { Warnings = warnings };
+            foreach (var (path, image) in files.Zip(images)) File.WriteAllBytes(path, image.Bytes);
+            return new RenderOutcome(files, []) { Warnings = replaced.Count == 0 ? warnings : [.. warnings, $"replaced {string.Join(", ", replaced)} (already there). To keep both, give another --out."] };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
