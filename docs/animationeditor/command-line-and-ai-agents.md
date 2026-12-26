@@ -61,6 +61,22 @@ aecli edit hero.achj --op "rename-chain Walk to=Run" --project .
 
 Each `.seqj` file that still plays the old name is listed as a warning. Without `--project`, only the folder that contains the animation file is searched.
 
+## Reuse and Move Sequence Files
+
+To copy a sequence from another `.seqj` file, use `import-sequence`. The animation files it plays are added to the list of sources:
+
+```bash
+aecli edit level2.seqj --op "import-sequence Attack from=level1.seqj"
+```
+
+`import-track` and `import-block` copy smaller pieces the same way.
+
+A `.seqj` file stores its sources as relative paths, so moving it with a file manager can leave it unable to find them. `aecli move` updates the paths, and `aecli copy` does the same for a copy:
+
+```bash
+aecli move level1.seqj --to levels
+```
+
 ## Convert .achx Files to .achj
 
 Give `convert` a file or a folder to convert, and your project's folder:
