@@ -57,6 +57,18 @@ public static class TokenFileFinder
         return found.Values.ToList();
     }
 
+    /// <summary>
+    /// Full paths of the existing token files <paramref name="document"/> itself lists: all that resolving its references
+    /// needs. The rest of <see cref="Find"/> only offers files to bind to.
+    /// </summary>
+    public static IReadOnlyList<string> FindListed(TokenDocument document) =>
+        document.Save.TokenFiles
+            .Where(f => !string.IsNullOrEmpty(f.Path) && (document.Folder is { Length: > 0 } || TexturePathHelper.IsAbsolute(f.Path)))
+            .Select(document.FullPathOf)
+            .Where(path => IsTokenFile(path) && File.Exists(path))
+            .DistinctBy(path => new FilePath(path))
+            .ToList();
+
     /// <summary>Whether <paramref name="path"/> names a token file.</summary>
     public static bool IsTokenFile(string path) => path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);
 

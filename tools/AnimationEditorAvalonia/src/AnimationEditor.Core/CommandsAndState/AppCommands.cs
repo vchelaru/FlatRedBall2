@@ -117,6 +117,12 @@ namespace AnimationEditor.Core.CommandsAndState
         /// </summary>
         public bool AutosaveOnChange { get; set; } = true;
 
+        /// <summary>
+        /// When false, only the token files the document lists are loaded. Searching the project folder for more is for the
+        /// token picker, which a headless caller (the CLI) does not have, and takes minutes in a large folder.
+        /// </summary>
+        public bool SearchesProjectFolder { get; init; } = true;
+
         // ── Chain lock (#1032) ────────────────────────────────────────────────────
         // A locked chain's frame/shape *content* cannot be edited (add/delete/move/duplicate/
         // flip/reorder frames; add/delete/move/resize/duplicate shapes; any property edit on a
