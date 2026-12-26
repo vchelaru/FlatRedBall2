@@ -76,9 +76,9 @@ namespace AnimationEditor.Core.CommandsAndState
 
         // The command already raised its events (and saved) with the values it wrote, before the undo manager put the
         // bound ones back.
-        private void OnBoundValuesKept(IReadOnlyList<object> owners)
+        private void OnBoundValuesKept(IReadOnlyList<Tokens.KeptBoundValue> kept)
         {
-            foreach (var owner in owners)
+            foreach (var owner in kept.Select(k => k.Owner).Distinct())
                 if ((owner as AnimationFrameSave ?? (owner is ShapeSave shape ? _objectFinder.GetAnimationFrameContaining(shape) : null)) is { } frame)
                     RefreshTreeNode(frame);
             _events.RaiseAnimationChainsChanged();

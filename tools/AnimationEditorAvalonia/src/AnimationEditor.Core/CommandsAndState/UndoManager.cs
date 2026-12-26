@@ -91,7 +91,7 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         private object? CaptureTsx(IUndoableCommand cmd) => cmd.EditsAnimations ? projectManager?.CaptureTsxState() : null;
 
         /// <inheritdoc cref="IUndoManager.BoundValuesKept"/>
-        public event Action<IReadOnlyList<object>>? BoundValuesKept;
+        public event Action<IReadOnlyList<KeptBoundValue>>? BoundValuesKept;
 
         private TokenLockGuard? CaptureLocks(IUndoableCommand cmd, bool withDocument) =>
             cmd.EditsAnimations && !cmd.WritesBoundValues && projectManager?.AnimationChainListSave is { } save
@@ -101,8 +101,8 @@ namespace AnimationEditor.Core.CommandsAndState.Commands
         // True when a bound value had changed and was written back.
         private bool KeepBoundValues(TokenLockGuard? locks)
         {
-            if (locks?.Restore() is not { Count: > 0 } owners) return false;
-            BoundValuesKept?.Invoke(owners);
+            if (locks?.Restore() is not { Count: > 0 } kept) return false;
+            BoundValuesKept?.Invoke(kept);
             return true;
         }
 

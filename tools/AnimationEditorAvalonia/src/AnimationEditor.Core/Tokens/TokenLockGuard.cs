@@ -4,6 +4,9 @@ using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Core.Tokens;
 
+/// <summary>A bound field a command changed and that was written back.</summary>
+public sealed record KeptBoundValue(object Owner, string Property);
+
 /// <summary>
 /// The bound values of a document before an edit, so the edit can be undone where it touched one: a bound value
 /// changes only through binding or re-baking. <c>UndoManager</c> wraps every other command's do, undo and redo in one.
@@ -38,18 +41,18 @@ public sealed class TokenLockGuard
     }
 
     /// <summary>
-    /// Writes back every bound value that changed and returns the owners it wrote to. A polygon whose point count
+    /// Writes back every bound value that changed and returns the fields it wrote to. A polygon whose point count
     /// changed keeps its new points: <c>Points[i]</c> names another vertex once one is inserted or deleted.
     /// </summary>
-    public IReadOnlyList<object> Restore()
+    public IReadOnlyList<KeptBoundValue> Restore()
     {
-        var restored = new List<object>();
+        var restored = new List<KeptBoundValue>();
         foreach (var field in _bound)
         {
             if (field.Property.StartsWith("Points[") && PointCount(field.Owner) != field.PointCount) continue;
             if (TokenProperties.Get(field.Owner, field.Property) == field.Value) continue;
             TokenProperties.Set(field.Owner, field.Property, field.Value);
-            if (!restored.Contains(field.Owner)) restored.Add(field.Owner);
+            restored.Add(new KeptBoundValue(field.Owner, field.Property));
         }
         return restored;
     }
