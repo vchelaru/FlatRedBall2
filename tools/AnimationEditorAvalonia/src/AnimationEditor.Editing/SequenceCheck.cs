@@ -7,7 +7,7 @@ namespace AnimationEditor.Editing;
 /// Errors, which a game would trip on: missing-source (a library source whose file is missing or unreadable, or a block
 /// using a source not in the library), missing-chain, missing-reference-target, reference-cycle, duplicate-sequence-name,
 /// duplicate-track-name. Warnings, which are legal but suspect: continuous-ignored (a continuous reference track whose target cannot carry across the wrap), cut-short (the next block on the track starts before
-/// this one reaches its length), unreachable-block (the next block starts at the same time, so this one never plays) missing-texture (a source names a texture that is not there), and a source's stale-token and broken-token.
+/// this one reaches its length), unreachable-block (the next block starts at the same time, so this one never plays), missing-texture (a source names a texture that is not there), and a source's stale-token and broken-token.
 /// </summary>
 public static class SequenceCheck
 {

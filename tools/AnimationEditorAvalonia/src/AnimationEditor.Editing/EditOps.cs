@@ -625,8 +625,8 @@ public static class EditOps
                 warnings.Add($"Token file '{file.Path}' was not found, so the fields bound to it keep their stored values.");
 
         var tsxBefore = session.IsNativeTsx ? TsxOpPolicy.Take(session) : null;
-        // No sequence can play a .tsx.
-        var chainsBefore = session.IsNativeTsx ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
+        // No sequence can play a .tsx, and none plays a new file.
+        var chainsBefore = session.IsNativeTsx || session.OutPath is not null ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
         var sequenceFiles = new Lazy<SequenceFiles>(() => new SequenceFiles(session.Path, projectFolder));
         var renames = new ChainRenames(session.Document.AnimationChains);
 
@@ -645,6 +645,11 @@ public static class EditOps
                 return new EditRunResult(
                     new EditResult([], [$"op {op.Index} ({op.Spec.Name}): {refused.Errors[0]}"], warnings, refused.ErrorCodes),
                     [op.Index]);
+
+            // The sequences play the original, which keeps its names.
+            if (session.OutPath is not null && op.Spec.Name == "rename-chain" && OptionalFlag(op, "updateSequences") == true)
+                return FailedOp(warnings, op, "", Fail("updateSequences and --out do not go together: the .seqj files play the original, which keeps the old name. "
+                    + "Leave out updateSequences to rename only in the new file, or leave out --out to rename in the original and its .seqj files.", EditErrorCode.InvalidValue));
 
             var expansion = SelectorExpander.Expand(session.Document, op);
             if (expansion.Ops is null)
@@ -690,7 +695,7 @@ public static class EditOps
                 new EditResult([], unwritable.Errors, warnings, unwritable.ErrorCodes),
                 unwritable.Errors.Select(_ => (int?)null).ToList());
 
-        if (changed.Count == 0)
+        if (changed.Count == 0 && session.OutPath is null)
             return new EditRunResult(new EditResult([], [], warnings), []);
 
         var renamed = renames.Changed;
@@ -707,6 +712,7 @@ public static class EditOps
         if (!save.Success)
             return new EditRunResult(new EditResult([], save.Errors, warnings, save.ErrorCodes), save.Errors.Select(_ => (int?)null).ToList());
         session.Rollback.Forget();
+        notes.AddRange(save.Notes);
 
         // A .tsx save leaves out what a tileset cannot hold (a chain with no frames), so the document says nothing about the saved file.
         if (!session.IsNativeTsx) warnings.AddRange(CheckReport.RaisedWarnings(before, after));

@@ -20,12 +20,8 @@ public static class SequenceFileEdit
             return Fail(EditErrorCode.UnsupportedFile, $"Only .seqj files can be copied or moved: {path}. To copy animations into another file use edit with import-chain.");
         if (!File.Exists(path)) return Fail(EditErrorCode.NotFound, $"File not found: {path}");
         path = Path.GetFullPath(path);
-        var target = Path.GetFullPath(Directory.Exists(to) ? Path.Combine(to, Path.GetFileName(path)) : to);
-        if (!SequenceFileReader.IsSequenceFile(target))
-            return Fail(EditErrorCode.InvalidValue, $"--to must be an existing folder or a path ending in .seqj: {to}");
-        if (new FilePath(target) == new FilePath(path))
-            return Fail(EditErrorCode.InvalidValue, $"{path} is already there. Give --to another folder or name.");
-        if (File.Exists(target)) return Fail(EditErrorCode.AlreadyExists, $"{target} already exists. Delete it or give --to another name.");
+        var (target, refused) = NewFileSave.Resolve(path, to, "--to");
+        if (target is null) return refused!;
 
         SequenceListSave save;
         try { save = SequenceListSave.FromFile(path); }
@@ -33,30 +29,20 @@ public static class SequenceFileEdit
         var before = save.Sources.ToList();
         var unreachable = SequenceSourcePaths.Rebase(save, new FilePath(path).GetDirectoryContainingThis(), new FilePath(target).GetDirectoryContainingThis());
         if (unreachable.Count > 0)
-            return Fail(EditErrorCode.Refused, $"{unreachable[0]} is on a different drive, so {target} could not point to it. Pick a folder on the same drive as the sources.");
+            return Unreachable(unreachable[0], target);
 
-        var rollback = new FileRollback();
-        rollback.Remember(target);
-        rollback.Remember(path);
-        try
+        var notes = NewFileSave.Rewritten("Source", before, save.Sources).ToList();
+        if (move) notes.Add("Code that loads the file by its old path is not changed.");
+        return NewFileSave.Write(path, target, move ? "move" : "copy", () =>
         {
-            // Saving over a copy keeps the line endings of the original.
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(path, target);
-            File.SetAttributes(target, FileAttributes.Normal);
             save.Save(target);
             if (move) File.Delete(path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            rollback.Restore();
-            return Fail(EditErrorCode.IoFailed, $"Could not {(move ? "move" : "copy")} {Path.GetFileName(path)}: {ex.Message}");
-        }
-
-        var notes = before.Zip(save.Sources).Where(pair => pair.First != pair.Second).Select(pair => $"Source {pair.First} is now {pair.Second}.").ToList();
-        if (move) notes.Add("Code that loads the file by its old path is not changed.");
-        return new EditResult([target], [], []) { Notes = notes };
+            return new EditResult([target], [], []) { Notes = notes };
+        });
     }
+
+    internal static EditResult Unreachable(string source, string target) => Fail(EditErrorCode.Refused,
+        $"{source} is on a different drive, so {target} could not point to it. Pick a folder on the same drive as the sources.");
 
     private static EditResult Fail(EditErrorCode code, string message) => new([], [message], [], [code]);
 }

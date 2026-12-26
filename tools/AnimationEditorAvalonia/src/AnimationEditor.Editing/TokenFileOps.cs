@@ -1,9 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
-using AnimationEditor.Core.Conversions;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Tokens;
-using FlatRedBall2.AnimationEditorCommon;
 using TokenFileDocument = AmberIndex.TokenDocument;
 using AmberErrorKind = AmberIndex.TokenErrorKind;
 
@@ -63,27 +61,11 @@ public static class TokenFileOps
             if (document.Version != before) changed.Add(op.Values["token"]);
         }
 
-        var rollback = new FileRollback();
-        if (changed.Count > 0)
-        {
-            if (AchxConversionPlan.WriteProtection(path) is { } reason) return Failed(EditErrorCode.IoFailed, $"{name} cannot be changed: {reason}");
-            rollback.Remember(path);
-            try { AtomicFile.Write(path, document.Save); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Failed(EditErrorCode.IoFailed, $"Could not save {name}: {ex.Message}"); }
-        }
-
-        // The animation files read their tokens from disk, so the token file goes first.
         var folder = projectFolder is null ? Path.GetDirectoryName(path)! : Path.GetFullPath(projectFolder);
         var search = ProjectFileSearch.Under(folder, AchxFolderScanner.IsAchxPath, around: [path]);
-        EditResult updated;
-        int unreadable;
-        try { (updated, unreadable) = await TokenRefresh.UpdateAsync(search.Files, file => TokenRefresh.NameIn(folder, file), rollback, path); }
-        catch
-        {
-            rollback.Restore();
-            throw;
-        }
-        if (!updated.Success) return new EditRunResult(TokenRefresh.WithRestored(updated, rollback), updated.Errors.Select(_ => (int?)null).ToList());
+        var (updated, unreadable) = await TokenRefresh.UpdateAsync(
+            search.Files, file => TokenRefresh.NameIn(folder, file), new UnsavedTokenFile(path, document.ToUtf8Bytes(), changed.Count > 0));
+        if (!updated.Success) return new EditRunResult(updated, updated.Errors.Select(_ => (int?)null).ToList());
 
         var looked = TokenRefresh.SearchNote(search, unreadable) + (projectFolder is null ? " Add --project <folder> to look in the whole project." : "");
         return new EditRunResult(updated with { ChangedItems = [.. changed.Distinct(), .. updated.ChangedItems], Notes = [.. updated.Notes, looked] }, []);
@@ -94,6 +76,7 @@ public static class TokenFileOps
         string token = op.Values["token"];
         double value = double.Parse(op.Values["value"], NumberStyles.Float, CultureInfo.InvariantCulture);
         var description = op.Values.GetValueOrDefault("description");
+        if (!NumberFields.InRange(value)) return (EditErrorCode.InvalidValue, $"value is out of range: valid values are {NumberFields.RangeText}.");
 
         if (op.Spec.Name == "add-token")
         {

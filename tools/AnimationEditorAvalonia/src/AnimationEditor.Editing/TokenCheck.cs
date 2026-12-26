@@ -1,5 +1,7 @@
 using System.Globalization;
 using AnimationEditor.Core.Tokens;
+using AnimationEditor.Core.Rendering;
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Editing;
@@ -45,11 +47,29 @@ public static class TokenCheck
         from issue in Run(chains, sources.FullPath(source))
         select issue with { Message = $"Source '{source}': {issue.Message}" };
 
-    /// <summary>What bringing the file up to date would change, from the token files as they are on disk.</summary>
-    internal static TokenRebakeResult Plan(AnimationChainListSave doc, string path)
+    /// <summary>What bringing the file up to date would change, from the token files as they are on disk or, for <paramref name="unsaved"/>, are about to be.</summary>
+    internal static TokenRebakeResult Plan(AnimationChainListSave doc, string path, UnsavedTokenFile? unsaved = null)
     {
         var document = new TokenDocument(doc, Path.GetFullPath(path));
-        return TokenRebaker.Plan(document, TokenLibrary.Load(TokenFileFinder.FindListed(document)));
+        return TokenRebaker.Plan(document, unsaved is null
+            ? TokenLibrary.Load(TokenFileFinder.FindListed(document))
+            : TokenLibrary.Load(TokenFileFinder.FindListed(document), unsaved.Path, unsaved.Content));
+    }
+
+    /// <summary>Why a bound field cannot hold its token's value, by the ranges the ops that set the field have; null when it can.</summary>
+    internal static string? OutOfRange(AnimationChainListSave doc, TokenRebakeChange change)
+    {
+        string address = EditOps.AddressOf(doc, change.Owner);
+        double value = change.NewValue;
+        var reason = (change.Owner, change.Property) switch
+        {
+            (AnimationFrameSave, "FrameLength") => PropertyEdit.CheckLength(FrameLengthUnit.Of(doc), (float)value, address)?.Errors[0],
+            (AnimationFrameSave, "Red" or "Green" or "Blue") when value is < -255 or > 255 => "valid values are -255 to 255.",
+            (AnimationFrameSave, "Alpha") when value is < 0 or > 255 => "valid values are 0 to 255.",
+            (AARectSave, "ScaleX" or "ScaleY") or (CircleSave, "Radius") when !(value > 0) => "it must be greater than zero.",
+            _ => NumberFields.InRange(value) ? null : $"valid values are {NumberFields.RangeText}.",
+        };
+        return reason is null ? null : $"{address} {change.Property} cannot be {Num(value)}, the value of {change.Reference.ReferenceText}: {reason}";
     }
 
     internal static string BrokenText(AnimationChainListSave doc, IReadOnlyList<ResolvedTokenReference> broken) =>

@@ -26,8 +26,10 @@ internal static class RenderCommand
     /// </summary>
     private const uint StillBackground = 0x8094C0;
 
-    public static RenderOutcome Run(string file, IReadOnlyDictionary<string, string> values)
+    public static RenderOutcome Run(IReadOnlyList<string> files, IReadOnlyDictionary<string, string> values)
     {
+        string file = files[0];
+        bool columns = files.Count > 1 || values.ContainsKey("--columns");
         if (!values.TryGetValue("--out", out var outDir)) return Usage("render needs --out <dir>.");
 
         bool grid = values.ContainsKey("--grid"), shapes = values.ContainsKey("--shapes"), sheet = values.ContainsKey("--sheet");
@@ -42,6 +44,9 @@ internal static class RenderCommand
         if (values.TryGetValue("--background", out var bg) && !TryParseBackground(bg, out transparent, out background))
             return Usage("--background must be 'transparent', a name (black, white, gray) or #RRGGBB.");
 
+        if (columns && NotForColumns.FirstOrDefault(values.ContainsKey) is { } other)
+            return Usage(other == "--before" ? "--before takes one file; to see several side by side, give the old one as another file: render <old> <new> ..."
+                : $"{other} is for one file without --columns, which draws one image with a column per file or chain.");
         if (gif && webp) return Usage("give --gif or --webp, not both.");
         if (gif || webp)
         {
@@ -77,6 +82,9 @@ internal static class RenderCommand
             if (!TryParseList(atText, s => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d >= 0 && double.IsFinite(d) ? d : null, out times))
                 return Usage("--at must be a comma list of times in seconds, 0 or more (0,2.15,4.2).");
         }
+        if (columns)
+            return RenderColumns(files, values.GetValueOrDefault("--chain"), times, values.GetValueOrDefault("--frame"), new StillRenderOptions(scale, transparent, background, grid, bounds, shapes), outDir);
+
         bool isSequence = SequenceFileReader.IsSequenceFile(file);
         // A sheet with no frames named shows the whole chain, since one tile is no contact sheet.
         if (!values.TryGetValue("--frame", out var frames) && sheet && times is null && !isSequence) frames = "*";
@@ -112,6 +120,26 @@ internal static class RenderCommand
 
     // The options a still takes that mean nothing for a whole-chain animation.
     private static readonly string[] StillOnly = ["--frame", "--at", "--pass", "--sheet", "--shapes", "--grid", "--bounds", "--before"];
+
+    private static readonly string[] NotForColumns = ["--gif", "--webp", "--before", "--sequence", "--pass"];
+
+    // One image with a column per file, or per chain of the only file, and a row per frame or time.
+    private static RenderOutcome RenderColumns(IReadOnlyList<string> files, string? chain, IReadOnlyList<double>? times, string? frames, StillRenderOptions options, string outDir)
+    {
+        if (RenderPlanner.PlanColumns(files, chain, times, frames, out var error, out var usage) is not { } columns)
+            return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
+        var plan = columns.Plan;
+        if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
+        try
+        {
+            var image = StillImageRenderer.RenderColumns(plan.Frames, columns.Titles, plan.Labels, plan.ResolveTexture, options);
+            return Write(outDir, [(plan.Name + "_columns.png", image.Pngs[0])], plan.Warnings);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Failed(EditErrorCode.Unspecified, ex.Message);
+        }
+    }
 
     // One sheet of BEFORE and AFTER tiles, a pair for each frame that differs, or for each frame of the chains asked for.
     private static RenderOutcome RenderPairs(string before, string after, string? chain, StillRenderOptions options, string outDir)

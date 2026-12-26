@@ -37,6 +37,7 @@ public class FrameLengthUnitGuardTests
         "Editing/EditOps.cs", // reads the raw value a relative edit starts from; both are in the file's unit
         "Editing/CheckReport.cs", // only compares the raw value with zero
         "Editing/TsxOpPolicy.cs", // only compares the raw value before and after the ops
+        "Editing/TokenCheck.cs", // range-checks via FrameLengthUnit
         "Core/Tokens/TokenProperties.cs", // a number token is unitless: it sets the stored length in the file's own unit
         "Core/Tokens/TokenRebakeNotice.cs", // names the field "Length"; the values are listed as stored, in the file's own unit
         "App/MainWindow.Tokens.cs", // only names the stored property a token binds; the value goes through TokenProperties

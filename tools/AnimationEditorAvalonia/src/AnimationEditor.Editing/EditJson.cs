@@ -177,6 +177,7 @@ public static class EditJson
         "--frame takes zero-based indexes as a frame address does: a number, a list, a range or all of them (0 | 0,2 | 1-3 | *); default 0, or every frame with --sheet. --sequence/--chain may be left out when the file has only one. " +
         "Options: --scale <1-16> (default 4), --background transparent|black|white|gray|#RRGGBB (default #8094C0, which shows both dark outlines and light art; --gif and --webp default to transparent), " +
         "--bounds auto|x,y,w,h (auto fits every sprite of every image so frames line up; x,y is the lower-left corner in offset units, Y up), --grid (origin axes and a 16-unit grid), --shapes (draw the shapes), --sheet (one <name>_sheet.png with every image as a labelled tile; <name> is the file's when several chains are drawn), --before <old file> (one <file>_before_after.png with a BEFORE and an AFTER tile for every frame that differs, or for every frame of --chain; not with --at or --frame). " +
+        "Several files, or one file with --columns, make one <first file>_columns.png: a column per file (per chain with --columns), titled, and a row per frame (of --chain, or every chain; --frame or --at pick the rows). Every cell is drawn as in the game, cropped the same, and many rows continue in a block at the right. " +
         "Prints each written path; --json gives {success, files:[...], errors:[{code,message}], warnings}. Exit codes as the other commands; an unknown name carries a Did-you-mean.";
 
     /// <summary>The <c>at</c> command is not an op either.</summary>

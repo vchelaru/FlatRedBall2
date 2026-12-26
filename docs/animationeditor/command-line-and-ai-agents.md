@@ -66,6 +66,12 @@ To play the animation in a game, see [Animations in MonoGame](api/loading-and-dr
 
 An edit that fails leaves the file unchanged and says what to correct.
 
+To keep the original and write the result to a new file, add `--out`. The new file can be in another folder, where it still finds its textures:
+
+```bash
+aecli edit hero.achj --op "set-frame-region */* y=+32" --out variants/hero2.achj
+```
+
 ## Change Design Tokens
 
 A design token is a named number that many frames and shapes can share. Tokens are stored in a `.tokens.json` file. To change one everywhere, edit the token file and give your project's folder:
@@ -152,6 +158,14 @@ To see the frames, draw them as before and after pairs in one image, `preview/he
 ```bash
 aecli render hero.achj --before old.achj --out preview
 ```
+
+To see several files side by side, name them all. The image, `preview/old_columns.png`, has a column for each file and a row for each frame:
+
+```bash
+aecli render old.achj hero.achj hero2.achj --out preview
+```
+
+With one file and `--columns`, each animation gets a column.
 
 ## Find Other Operations
 

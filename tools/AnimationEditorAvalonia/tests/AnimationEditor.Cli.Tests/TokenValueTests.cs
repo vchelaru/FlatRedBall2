@@ -227,6 +227,100 @@ public class TokenValueTests : InlineBatchTests
         Raw("hero.achx").ShouldBe(achx);
     }
 
+    [Theory]
+    [InlineData("Walk/2/rect/*", "ScaleX", "0")]
+    [InlineData("Walk/2/rect/*", "ScaleY", "-3")]
+    [InlineData("Walk/2/circle/Ring", "Radius", "0")]
+    [InlineData("Walk/0", "Alpha", "300")]
+    [InlineData("Walk/0", "Red", "-256")]
+    [InlineData("Walk/0", "FrameLength", "-1")]
+    [InlineData("Walk/0", "RelativeX", "1e300")]
+    public async Task SetToken_ToANumberABoundFieldCannotHold_IsRefusedBeforeAnythingIsWritten(string address, string property, string value)
+    {
+        await Ok("hero.achj", "add-shape Walk/2 type=circle name=Ring");
+        await Ok("hero.achj", $"bind-token {address} property={property} token=Eye.Drop file={Tokens}");
+        var before = Raw("hero.achj");
+        CliOutput r;
+        // On Windows no write can get through while this is open, so one that comes before the check fails with IoFailed.
+        using (File.Open(PathOf(Tokens), FileMode.Open, FileAccess.Read, FileShare.Read))
+            r = await Run("edit", PathOf(Tokens), "--json", "--op", $"set-token Eye.Drop value={value}");
+
+        r.Code.ShouldNotBe(0);
+        r.Out.ShouldContain(value == "1e300" ? "value" : property);
+        r.Out.ShouldNotContain("IoFailed");
+        Raw(Tokens).ShouldBe(TokenText);
+        Raw("hero.achj").ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task SetToken_FrameLengthOfAMillisecondFile_IsCheckedInMilliseconds()
+    {
+        await Ok("hero.achj", "set-unit millisecond", $"bind-token Walk/0 property=FrameLength token=Eye.Spread file={Tokens}");
+
+        await Ok(Tokens, "set-token Eye.Spread value=500");
+
+        Frames("hero.achj", "Walk")[0].FrameLength.ShouldBe(500);
+        (await Fails(Tokens, "InvalidValue", "set-token Eye.Spread value=0.1")).ShouldContain("milliseconds");
+    }
+
+    [Fact]
+    public async Task RefreshTokens_Folder_ALaterFileFails_PutsTheWrittenOnesBack()
+    {
+        await Bind();
+        await Bind("hero.achx");
+        Write("z.achx", Raw("hero.achx").Replace("<CoordinateType>Pixel", "<CoordinateType>UV"));
+        SetByHand("24", "30");
+        var (achj, achx) = (Raw("hero.achj"), Raw("hero.achx"));
+
+        var r = await Run("refresh-tokens", PathOf("."), "--json");
+
+        r.Code.ShouldBe(1);
+        r.Out.ShouldContain("z.achx");
+        Raw("hero.achj").ShouldBe(achj);
+        Raw("hero.achx").ShouldBe(achx);
+    }
+
+    [Theory]
+    [InlineData("Boss.tokens.json", "not a token file")]
+    [InlineData("bad.achj", "{")]
+    public async Task RefreshTokens_WithAWarningAndNothingToUpdate_DoesNotSayAllIsWell(string broken, string text)
+    {
+        await Bind();
+        Write(broken, text);
+
+        var r = await Run("refresh-tokens", PathOf("."));
+
+        r.Out.ShouldContain("warning:");
+        r.Out.ShouldContain("Nothing was updated; see the warnings.");
+        r.Out.ShouldNotContain("No changes");
+    }
+
+    [Fact]
+    public async Task SetToken_WithOut_IsRefused()
+    {
+        await Bind();
+        var before = Raw("hero.achj");
+
+        var r = await Run("edit", PathOf(Tokens), "--op", "set-token Eye.Spread value=30", "--out", PathOf("Copy.tokens.json"));
+
+        r.Code.ShouldBe(2);
+        r.Err.ShouldContain("stay bound to the original");
+        Raw(Tokens).ShouldBe(TokenText);
+        Raw("hero.achj").ShouldBe(before);
+        File.Exists(PathOf("Copy.tokens.json")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Render_TwoFiles_WarnsAboutTheSecondOne()
+    {
+        await MakeStale("hero.achx");
+
+        var r = await Run("render", PathOf("hero.achj"), PathOf("hero.achx"), "--chain", "Walk", "--out", PathOf("out"));
+
+        r.Code.ShouldBe(0, r.Err);
+        r.Err.ShouldContain(Says);
+    }
+
     [Fact]
     public async Task SetToken_Description_ChangesIt()
     {
@@ -236,6 +330,8 @@ public class TokenValueTests : InlineBatchTests
 
     [Theory]
     [InlineData("set-token Eye.Spred value=1", "NotFound", "Eye.Spread")]
+    [InlineData("set-token Eye.Spread value=1e300", "InvalidValue", "out of range")]
+    [InlineData("add-token Eye.Size value=-1e300", "InvalidValue", "out of range")]
     [InlineData("set-token Tint value=1", "InvalidValue", "number")]
     [InlineData("add-token Eye.Spread value=1", "AlreadyExists", "set-token")]
     public async Task TokenOps_ThatCannotApply_LeaveEveryFileAsItWas(string op, string code, string says) =>

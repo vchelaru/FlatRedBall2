@@ -31,6 +31,7 @@ public static class StillImageRenderer
     private const int SheetGap = 8;
     private const float LabelSize = 12f;
     private const int LabelStrip = 20;
+    private const int TallestBlock = 1000;
     private static readonly SKColor SheetBackground = new(32, 32, 32);
 
     /// <exception cref="InvalidOperationException">Nothing drawable, or the result would be too large.</exception>
@@ -57,24 +58,92 @@ public static class StillImageRenderer
         // A tile is as wide as its label at least, or neighboring labels run into each other.
         int tileWidth = Math.Max(rendered.Width, (int)Math.Ceiling(labels.Select(l => font.MeasureText(l)).DefaultIfEmpty(0f).Max()));
         var (columns, rows, width, height) = SheetLayout(rendered.Frames.Count, tileWidth, rendered.Height, group);
+        return ComposeSheet(width, height, "Lower --scale.", (canvas, text) =>
+        {
+            for (int i = 0; i < rendered.Frames.Count; i++)
+            {
+                float x = SheetGap + (i % columns) * (tileWidth + SheetGap);
+                float y = SheetGap + (i / columns) * (rendered.Height + LabelStrip + SheetGap);
+                DrawTile(canvas, rendered, i, x, y);
+                canvas.DrawText(i < labels.Count ? labels[i] : "", x, y + rendered.Height + LabelSize + 3f, SKTextAlign.Left, font, text);
+            }
+        });
+    }
+
+    /// <summary>
+    /// <paramref name="frames"/>, row by row, in one PNG with a column for each of <paramref name="titles"/>, which are written at the
+    /// top, and a row for each of <paramref name="rowLabels"/>, written at the left. A frame with nothing in it is marked "none". Without
+    /// bounds, what is empty in every frame is cut off.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Nothing drawable, or the image would be too large.</exception>
+    public static StillImages RenderColumns(
+        IReadOnlyList<ExportTimelineFrame> frames, IReadOnlyList<string> titles, IReadOnlyList<string> rowLabels,
+        Func<AnimationFrameSave, string?> resolveTexturePath, StillRenderOptions options)
+    {
+        const string none = "none";
+        var rendered = RenderFrames(frames, resolveTexturePath, options);
+        var shown = options.Bounds is null
+            ? DrawnArea(options.Grid ? RenderFrames(frames, resolveTexturePath, options with { Grid = false }) : rendered, options)
+            : SKRectI.Create(rendered.Width, rendered.Height);
+        using var font = new SKFont { Size = LabelSize };
+        int Widest(IEnumerable<string> texts) => (int)Math.Ceiling(texts.Max(t => font.MeasureText(t)));
+        int columnWidth = Math.Max(shown.Width, Widest(titles.Append(none))) + SheetGap, rowHeight = Math.Max(shown.Height, LabelStrip) + SheetGap;
+        int left = SheetGap + Widest(rowLabels) + SheetGap, top = SheetGap + LabelStrip, blockWidth = left + titles.Count * columnWidth;
+
+        // Rows continue in another block at the right, with its own titles, when they would make a strip too tall to look at.
+        int blocks = 1, blockRows;
+        while (top + (blockRows = (rowLabels.Count + blocks - 1) / blocks) * rowHeight > Math.Max(TallestBlock, blocks * blockWidth) && blockRows > 1) blocks++;
+
+        return ComposeSheet(blocks * blockWidth, top + blockRows * rowHeight, "Lower --scale, or draw fewer rows with --chain or --frame.", (canvas, text) =>
+        {
+            for (int i = 0; i < frames.Count; i++)
+            {
+                int row = i / titles.Count, column = i % titles.Count, blockLeft = row / blockRows * blockWidth;
+                float x = blockLeft + left + column * columnWidth, y = top + row % blockRows * rowHeight, baseline = y + (shown.Height + LabelSize) / 2f;
+                if (row % blockRows == 0) canvas.DrawText(titles[column], x, SheetGap + LabelSize, SKTextAlign.Left, font, text);
+                if (column == 0) canvas.DrawText(rowLabels[row], blockLeft + SheetGap, baseline, SKTextAlign.Left, font, text);
+                if (frames[i].Layers.Count > 0) DrawTile(canvas, rendered, i, x, y, shown);
+                else canvas.DrawText(none, x, baseline, SKTextAlign.Left, font, text);
+            }
+        });
+    }
+
+    // The part of the canvas something is drawn on in any frame, with one source pixel around it; all of it when nothing is.
+    private static SKRectI DrawnArea(RenderedAnimation rendered, StillRenderOptions options)
+    {
+        int left = rendered.Width, top = rendered.Height, right = 0, bottom = 0;
+        foreach (var frame in rendered.Frames)
+            for (int i = 0; i < frame.Rgba.Length; i += 4)
+            {
+                var p = frame.Rgba.AsSpan(i, 4);
+                if (options.Transparent ? p[3] == 0 : (uint)(p[0] << 16 | p[1] << 8 | p[2]) == (options.BackgroundArgb & 0xFFFFFF)) continue;
+                int x = i / 4 % rendered.Width, y = i / 4 / rendered.Width;
+                (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x + 1), Math.Max(bottom, y + 1));
+            }
+        var all = SKRectI.Create(rendered.Width, rendered.Height);
+        return right == 0 ? all : SKRectI.Intersect(all, SKRectI.Inflate(new SKRectI(left, top, right, bottom), options.Scale, options.Scale));
+    }
+
+    private static void DrawTile(SKCanvas canvas, RenderedAnimation rendered, int index, float x, float y, SKRectI? part = null)
+    {
+        var rgba = rendered.Frames[index].Rgba;
+        using var tile = new SKBitmap(new SKImageInfo(rendered.Width, rendered.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        System.Runtime.InteropServices.Marshal.Copy(rgba, 0, tile.GetPixels(), rgba.Length);
+        using var tileImage = SKImage.FromBitmap(tile);
+        var source = part ?? SKRectI.Create(rendered.Width, rendered.Height);
+        canvas.DrawImage(tileImage, source, SKRect.Create(x, y, source.Width, source.Height), new SKSamplingOptions(SKFilterMode.Nearest));
+    }
+
+    private static StillImages ComposeSheet(int width, int height, string whenTooLarge, Action<SKCanvas, SKPaint> draw)
+    {
         if (width > MaxDimension || height > MaxDimension || (long)width * height > MaxSheetPixels)
             throw new InvalidOperationException(
-                $"The contact sheet would be {width} x {height} pixels (limit {MaxDimension} per side, {MaxSheetPixels / 1_000_000} million in all). Lower --scale.");
+                $"The contact sheet would be {width} x {height} pixels (limit {MaxDimension} per side, {MaxSheetPixels / 1_000_000} million in all). {whenTooLarge}");
 
         using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
-        var canvas = surface.Canvas;
-        canvas.Clear(SheetBackground);
+        surface.Canvas.Clear(SheetBackground);
         using var text = new SKPaint { Color = SKColors.White, IsAntialias = true };
-        for (int i = 0; i < rendered.Frames.Count; i++)
-        {
-            float x = SheetGap + (i % columns) * (tileWidth + SheetGap);
-            float y = SheetGap + (i / columns) * (rendered.Height + LabelStrip + SheetGap);
-            using var tile = new SKBitmap(new SKImageInfo(rendered.Width, rendered.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
-            System.Runtime.InteropServices.Marshal.Copy(rendered.Frames[i].Rgba, 0, tile.GetPixels(), rendered.Frames[i].Rgba.Length);
-            using var tileImage = SKImage.FromBitmap(tile);
-            canvas.DrawImage(tileImage, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
-            canvas.DrawText(i < labels.Count ? labels[i] : "", x, y + rendered.Height + LabelSize + 3f, SKTextAlign.Left, font, text);
-        }
+        draw(surface.Canvas, text);
 
         using var readback = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
         if (!surface.ReadPixels(readback.Info, readback.GetPixels(), readback.RowBytes, 0, 0))
