@@ -68,8 +68,23 @@ public static class StructureEdit
             if (check is not null) return check;
         }
 
+        if (flip != ChainFlip.None && BoundValueAFlipChanges(source, flip) is { } bound)
+            return Fail(EditErrorCode.TokenBound, $"{EditOps.BoundTo(projectManager.AnimationChainListSave!, bound)}, and the mirrored copy needs another value. "
+                + "Unbind the field in the AnimationEditor first, or duplicate without flip.");
+
         var copy = commands.DuplicateChain(source, flip, newName);
         return copy is null ? Fail(EditErrorCode.Refused, $"Could not duplicate chain '{source.Name}'.") : Ok(copy.Name);
+    }
+
+    // A copy keeps the bindings, so a mirrored value would be put back by the next open.
+    private static KeptBoundValue? BoundValueAFlipChanges(AnimationChainSave source, ChainFlip flip)
+    {
+        var owners = TokenOwners.All(new AnimationChainListSave { AnimationChains = [source] }).Select(o => o.Owner);
+        var mirrored = TokenOwners.All(new AnimationChainListSave { AnimationChains = [AppCommands.CloneChainWithFlip(source, flip)] }).Select(o => o.Owner);
+        return owners.Zip(mirrored).SelectMany(pair => TokenProperties.Of(pair.First)
+                .Where(p => TokenBindings.Find(pair.First, p) is not null && TokenProperties.Get(pair.First, p) != TokenProperties.Get(pair.Second, p))
+                .Select(p => new KeptBoundValue(pair.First, p)))
+            .FirstOrDefault();
     }
 
     /// <summary>

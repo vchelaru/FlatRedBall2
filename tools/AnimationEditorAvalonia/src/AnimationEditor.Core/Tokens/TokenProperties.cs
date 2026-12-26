@@ -97,7 +97,7 @@ public static class TokenProperties
     }
 
     // "Points[3].X"
-    private static bool TryPoint(string property, out int index, out bool isX)
+    internal static bool TryPoint(string property, out int index, out bool isX)
     {
         index = -1;
         isX = property.EndsWith("].X", StringComparison.Ordinal);

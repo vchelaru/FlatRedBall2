@@ -34,6 +34,14 @@ public class BoundValueTests : InlineBatchTests
         save.TokenFiles.Add(new TokenFileSave { Alias = "Boss", Path = "Boss.tokens.json" });
         save.AnimationChains.Add(new AnimationChainSave { Name = "Walk", Frames = { frame } });
         Write("bound.achj", save.ToJsonString());
+
+        // A 48x32 sheet with one sprite at x 18-25, y 18-25, for the ops that read pixels.
+        using var art = new SkiaSharp.SKBitmap(48, 32);
+        art.Erase(SkiaSharp.SKColors.Transparent);
+        for (int i = 0; i < 64; i++) art.SetPixel(18 + i % 8, 18 + i / 8, SkiaSharp.SKColors.Red);
+        for (int i = 0; i < 16; i++) art.SetPixel(2 + i % 4, 2 + i / 4, SkiaSharp.SKColors.Red);
+        using var png = art.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(PathOf("sheet.png"), png.ToArray());
     }
 
     private static string Name(string property) => property.Replace("[", "").Replace("]", "").Replace(".", "");
@@ -59,6 +67,12 @@ public class BoundValueTests : InlineBatchTests
     [InlineData("set-circle Walk/0/circle/Foot radius=9", "Walk/0/circle/Foot", "Radius")]
     [InlineData("set-polygon Walk/0/polygon/Zone points=[[1,1],[8,0],[0,8]]", "Walk/0/polygon/Zone", "Points[0].X")]
     [InlineData("set-polygon Walk/0/polygon/Zone points=[[1,1],[8,0],[8,8],[0,8]]", "Walk/0/polygon/Zone", "Points[0].X")]
+    [InlineData("set-frame-region Walk/0 x=+1", "Walk/0", "LeftCoordinate")]
+    [InlineData("fit-region-to-pixels Walk/0 x=20 y=20", "Walk/0", "LeftCoordinate")]
+    [InlineData("flip-chain Walk axis=horizontal", "Walk/0", "RelativeX")]
+    [InlineData("flip-chain Walk axis=vertical", "Walk/0", "RelativeY")]
+    [InlineData("flip-polygon Walk/0/polygon/Zone axis=horizontal", "Walk/0/polygon/Zone", "Points[0].X")]
+    [InlineData("set-polygon-point Walk/0/polygon/Zone index=0 x=9", "Walk/0/polygon/Zone", "Points[0].X")]
     public async Task SettingABoundValue_FailsNamingTheToken(string op, string target, string property)
     {
         var message = await Fails("bound.achj", "TokenBound", op);
@@ -66,6 +80,99 @@ public class BoundValueTests : InlineBatchTests
         message.ShouldContain($"{target} {property} is bound to the token {{Boss:{Name(property)}}}");
         message.ShouldContain("Boss.tokens.json");
     }
+
+    [Theory]
+    [InlineData("Walk/0", "RelativeX")]
+    [InlineData("Walk/0/rect/Hit", "X")]
+    [InlineData("Walk/0/polygon/Zone", "Points[0].X")]
+    public async Task DuplicatingFlipped_AChainWithABoundX_FailsNamingTheField(string target, string property)
+    {
+        var frame = Frames("bound.achj", "Walk")[0];
+        frame.TokenReferences.RemoveAll(r => target != "Walk/0" || !r.StartsWith(property));
+        var shape = frame.ShapesSave!.Shapes.OfType<ShapeSave>().FirstOrDefault(s => s.Name == target.Split('/')[^1]);
+        frame.ShapesSave = new ShapesSave();
+        if (shape is not null) frame.ShapesSave.Add(shape);
+        WriteBound(frame);
+
+        var message = await Fails("bound.achj", "TokenBound", "duplicate-chain Walk flip=horizontal name=Left");
+
+        message.ShouldContain($"{target} {property} is bound to the token");
+        message.ShouldContain("Unbind the field in the AnimationEditor");
+        await Ok("bound.achj", "duplicate-chain Walk flip=vertical name=Down", "duplicate-chain Walk"); // X keeps its value in these
+    }
+
+    /// <summary>The first or the second point is 7,0 with its X bound to a token of 7.</summary>
+    [Theory]
+    [InlineData(0, "add-polygon-point Walk/0/polygon/Zone x=1 y=1 index=0", "Points[1].X")]
+    [InlineData(0, "add-polygon-point Walk/0/polygon/Zone x=1 y=1 index=1", "Points[0].X")]
+    [InlineData(0, "add-polygon-point Walk/0/polygon/Zone x=1 y=1", "Points[0].X")]
+    [InlineData(1, "delete-polygon-point Walk/0/polygon/Zone index=0", "Points[0].X")]
+    [InlineData(1, "delete-polygon-point Walk/0/polygon/Zone index=2", "Points[1].X")]
+    public async Task APointsBinding_FollowsItsPoint(int bound, string op, string property)
+    {
+        WriteZone(bound, new() { X = bound == 0 ? 7 : 1 }, new() { X = bound == 0 ? 8 : 7 }, new() { Y = 8 }, new() { X = 3, Y = 9 });
+
+        await Ok("bound.achj", op);
+        await Ok("bound.achj", "add-chain Other"); // an open writes the token's value into whatever point the reference names
+
+        Zone.TokenReferences.ShouldBe([$"{property} = {{Boss:Points0X}}"]);
+        Zone.Points.ShouldContain(p => p.X == 7 && p.Y == 0);
+        Zone.Points.Count(p => p.X == 7).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeletingABoundPoint_DropsItsBinding_AndSaysSo(bool closed)
+    {
+        Vector2Save[] points = [new() { X = 7 }, new() { X = 8 }, new() { Y = 8 }, new() { X = 3, Y = 9 }, .. closed ? [new Vector2Save { X = 7 }] : Array.Empty<Vector2Save>()];
+        WriteZone(0, points);
+        if (closed) WriteZone(Zone, "Points[0].X", "Points[4].X");
+
+        var warnings = await Warnings("bound.achj", "delete-polygon-point Walk/0/polygon/Zone index=0");
+
+        warnings.ShouldHaveSingleItem().ShouldContain("Points[0].X");
+        warnings[0].ShouldContain("{Boss:Points0X}");
+        Zone.TokenReferences.ShouldBeEmpty();
+        Zone.Points[0].X.ShouldBe(8);
+        Zone.Points[^1].X.ShouldBe(closed ? 8 : 3);
+    }
+
+    [Fact]
+    public async Task AddingAPointBeforeTheFirst_OfAClosedOutline_KeepsTheBindingOnTheOldFirstPointOnly()
+    {
+        WriteZone(0, new() { X = 7 }, new() { X = 8 }, new() { Y = 8 }, new() { X = 7 });
+        WriteZone(Zone, "Points[0].X", "Points[3].X");
+
+        await Ok("bound.achj", "add-polygon-point Walk/0/polygon/Zone x=1 y=1 index=0");
+        await Ok("bound.achj", "add-chain Other");
+
+        Zone.TokenReferences.ShouldBe(["Points[1].X = {Boss:Points0X}"]);
+        Zone.Points.Select(p => (p.X, p.Y)).ShouldBe([(1, 1), (7, 0), (8, 0), (0, 8), (1, 1)]);
+    }
+
+    private PolygonSave Zone => Frames("bound.achj", "Walk")[0].ShapesSave!.PolygonSaves.Single();
+
+    private void WriteZone(int bound, params Vector2Save[] points)
+    {
+        var zone = new PolygonSave { Name = "Zone", Points = [.. points] };
+        WriteZone(zone, $"Points[{bound}].X");
+    }
+
+    private void WriteZone(PolygonSave zone, params string[] bound)
+    {
+        zone.TokenReferences.Clear();
+        zone.TokenReferences.AddRange(bound.Select(p => $"{p} = {{Boss:Points0X}}"));
+        var frame = new AnimationFrameSave { TextureName = "sheet.png", FrameLength = 0.1f, RightCoordinate = 16, BottomCoordinate = 16, ShapesSave = new ShapesSave() };
+        frame.ShapesSave.Add(zone);
+        WriteBound(frame);
+    }
+
+    private void WriteBound(AnimationFrameSave frame) => Write("bound.achj", new AnimationChainListSave
+    {
+        CoordinateType = TextureCoordinateType.Pixel, TimeMeasurementUnit = TimeMeasurementUnit.Second,
+        AnimationChains = { new AnimationChainSave { Name = "Walk", Frames = { frame } } }, TokenFiles = { new TokenFileSave { Alias = "Boss", Path = "Boss.tokens.json" } },
+    }.ToJsonString());
 
     [Fact]
     public async Task SettingABoundAndAnUnboundValue_FailsWhole()

@@ -12,7 +12,11 @@ namespace AnimationEditor.Core.CommandsAndState.Commands;
 internal sealed class SetPolygonPointsCommand : IUndoableCommand
 {
     /// <summary>One polygon's before/after point lists.</summary>
-    public sealed record Entry(AnimationFrameSave? Frame, PolygonSave Polygon, List<Vector2Save> Before, List<Vector2Save> After);
+    public sealed record Entry(AnimationFrameSave? Frame, PolygonSave Polygon, List<Vector2Save> Before, List<Vector2Save> After)
+    {
+        /// <summary>The token references before and after, when points are added or removed and so change their index.</summary>
+        public (List<string> Before, List<string> After)? References { get; init; }
+    }
 
     private readonly IReadOnlyList<Entry> _entries;
     private readonly IAppCommands _commands;
@@ -37,12 +41,12 @@ internal sealed class SetPolygonPointsCommand : IUndoableCommand
     {
         if (_entries.All(e => SamePoints(e.Before, e.After)))
             return false;
-        Apply(e => e.After);
+        Apply(e => e.After, r => r.After);
         return true;
     }
 
-    public void Undo() => Apply(e => e.Before);
-    public void Redo() => Apply(e => e.After);
+    public void Undo() => Apply(e => e.Before, r => r.Before);
+    public void Redo() => Apply(e => e.After, r => r.After);
 
     public IUndoableCommand? CoalesceWith(IUndoableCommand previous)
     {
@@ -62,13 +66,18 @@ internal sealed class SetPolygonPointsCommand : IUndoableCommand
     private static bool SamePoints(List<Vector2Save> a, List<Vector2Save> b) =>
         a.Count == b.Count && a.Zip(b).All(p => p.First.X == p.Second.X && p.First.Y == p.Second.Y);
 
-    private void Apply(System.Func<Entry, List<Vector2Save>> pick)
+    private void Apply(System.Func<Entry, List<Vector2Save>> pick, System.Func<(List<string> Before, List<string> After), List<string>> pickReferences)
     {
         foreach (var entry in _entries)
         {
             entry.Polygon.Points.Clear();
             foreach (var point in pick(entry))
                 entry.Polygon.Points.Add(new Vector2Save { X = point.X, Y = point.Y });
+            if (entry.References is { } references)
+            {
+                entry.Polygon.TokenReferences.Clear();
+                entry.Polygon.TokenReferences.AddRange(pickReferences(references));
+            }
             if (entry.Frame is not null) _commands.RefreshTreeNode(entry.Frame);
         }
         _commands.RefreshAnimationFrameDisplay();

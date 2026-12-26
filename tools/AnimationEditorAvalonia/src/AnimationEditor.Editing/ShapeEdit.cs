@@ -1,5 +1,6 @@
 using AnimationEditor.Core;
 using AnimationEditor.Core.CommandsAndState;
+using AnimationEditor.Core.Tokens;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Rendering;
@@ -271,7 +272,13 @@ public static class ShapeEdit
         if (count <= 3)
             return Fail(EditErrorCode.InvalidValue, $"'{polygon.Name}' has {count} points and a polygon needs 3; move the point with set-polygon-point, or remove the polygon with delete-shape.");
 
-        return EditPoints(owner.Chain!, owner.Frame!, polygon, () => commands.DeletePolygonVertex(polygon, index));
+        var bound = polygon.TokenReferences.Select(text => TokenBindings.TryParse(text, out var r) ? r : null)
+            .Where(r => r is { Property: { } p } && p.StartsWith($"Points[{index}].", StringComparison.Ordinal)).ToList();
+        var result = EditPoints(owner.Chain!, owner.Frame!, polygon, () => commands.DeletePolygonVertex(polygon, index));
+        return bound.Count == 0 ? result : result with
+        {
+            Warnings = [.. result.Warnings, $"{result.ChangedItems[0]}: the deleted point was bound to a token ({string.Join(", ", bound.Select(r => $"{r!.Property} to {r.ReferenceText}"))}), and its binding is gone with it."],
+        };
     }
 
     /// <summary>

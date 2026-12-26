@@ -99,6 +99,25 @@ public static class TokenBindings
             .Select(x => x.Usage)
             .ToList();
 
+    /// <summary>
+    /// The polygon's references once a point is inserted at, or removed from, <paramref name="index"/>: a binding stays with its
+    /// point, and one of a removed point is dropped. A closed outline's repeated last point belongs to the first one, so an edit
+    /// at index 0, which gives it another position, drops its bindings.
+    /// </summary>
+    public static List<string> AfterPointEdit(PolygonSave polygon, int index, bool inserted)
+    {
+        int closing = index == 0 && PolygonVertices.IsClosed(polygon) ? polygon.Points.Count - 1 : -1;
+        var result = new List<string>();
+        foreach (var text in polygon.TokenReferences)
+        {
+            if (!TryParse(text, out var r) || !TokenProperties.TryPoint(r.Property!, out int point, out bool isX) || point < index)
+                result.Add(text);
+            else if (point != closing && (inserted || point != index))
+                result.Add(new TokenReference($"Points[{(inserted ? point + 1 : point - 1)}].{(isX ? "X" : "Y")}", r.Alias, r.Path).ToString());
+        }
+        return result;
+    }
+
     /// <summary>The <c>TokenReferences</c> list of a frame or shape; null for anything else.</summary>
     public static List<string>? ReferencesOf(object owner) => owner switch
     {

@@ -1884,7 +1884,7 @@ namespace AnimationEditor.Core.CommandsAndState
         // through FlipCommand.FlipFrame, the same code an in-place flip runs. Shared by
         // DuplicateChain (single) and DuplicateChains (batch) so right-click Duplicate's
         // Original/Flip submenu items behave identically whether one or many chains are selected.
-        private static AnimationChainSave CloneChainWithFlip(AnimationChainSave source, ChainFlip flip)
+        internal static AnimationChainSave CloneChainWithFlip(AnimationChainSave source, ChainFlip flip)
         {
             var copy = AnimationCloneHelper.CloneChain(source);
             foreach (var frame in copy.Frames)
@@ -2821,6 +2821,12 @@ namespace AnimationEditor.Core.CommandsAndState
             int count = PolygonVertices.Count(polygon);
             foreach (var peer in peers.Where(p => PolygonVertices.Count(p) == count))
                 entries.Add(Edited(_objectFinder.GetAnimationFrameContaining(peer), peer, peerEdit));
+
+            if (op != VertexOp.Move)
+                entries = entries.Select(e => e with
+                {
+                    References = (new List<string>(e.Polygon.TokenReferences), TokenBindings.AfterPointEdit(e.Polygon, index, op == VertexOp.Insert)),
+                }).ToList();
 
             string target = entries.Count == 1 ? ShapeUndoLabel.Format(polygon) : $"{entries.Count} Polygons";
             string description = op switch
