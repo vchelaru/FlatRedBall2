@@ -109,8 +109,9 @@ public static class StructureEdit
                 $"The file already has chains named {Quoted(clashes)}; rename them, or import one chain at a time with name=<new name>.");
 
         if (AdaptImported(projectManager, source, sourcePath, chains) is { } unconvertible) return unconvertible;
-        commands.PasteChains(chains, document.AnimationChains.Count, TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), chains));
-        return Ok([.. chains.Select(c => c.Name)]);
+        var tokenFiles = TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), chains);
+        commands.PasteChains(chains, document.AnimationChains.Count, tokenFiles);
+        return Ok([.. chains.Select(c => c.Name)]) with { Warnings = MissingTokenFiles(source, sourceName, tokenFiles) };
     }
 
     /// <summary>
@@ -133,9 +134,17 @@ public static class StructureEdit
 
         var frames = picked.Frames.Select(f => f.Frame).ToList();
         if (AdaptImported(projectManager, source, sourcePath, [new AnimationChainSave { Frames = frames }]) is { } unconvertible) return unconvertible;
-        commands.PasteFrames(to, frames, slot, TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), frames));
-        return Ok([.. Enumerable.Range(slot, frames.Count).Select(i => $"{to.Name}/{i}")]);
+        var tokenFiles = TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), frames);
+        commands.PasteFrames(to, frames, slot, tokenFiles);
+        return Ok([.. Enumerable.Range(slot, frames.Count).Select(i => $"{to.Name}/{i}")])
+            with { Warnings = MissingTokenFiles(source, Path.GetFileName(sourcePath), tokenFiles) };
     }
+
+    // The paste leaves a token file that does not exist out of the receiving file's list, so nothing later reports it.
+    private static List<string> MissingTokenFiles(AnimationChainListSave source, string sourceName, List<TokenFileSave> carried) =>
+        carried.Where(f => !File.Exists(f.Path))
+            .Select(f => $"{sourceName}: token file '{source.TokenFiles.First(t => t.Alias == f.Alias).Path}' was not found, so the imported fields bound to it keep their stored values.")
+            .ToList();
 
     /// <summary>Reads the file to import from, or says why it cannot be.</summary>
     /// <param name="what">What is imported, to start the message with.</param>
@@ -160,12 +169,24 @@ public static class StructureEdit
     private static EditResult? AdaptImported(
         IProjectManager projectManager, AnimationChainListSave source, string sourcePath, List<AnimationChainSave> chains)
     {
+        var sourceName = Path.GetFileName(sourcePath);
+        var names = chains.Select(c => RenameEdit.CheckAddressable("Chain", c.Name))
+            .Concat(chains.SelectMany(c => c.Frames).SelectMany(f => f.ShapesSave?.Shapes.OfType<ShapeSave>() ?? []).Select(s => RenameEdit.CheckAddressable("Shape", s.Name)));
+        if (names.FirstOrDefault(f => f is not null) is { } unreachable) return Fail(unreachable.CodeAt(0), $"{sourceName}: {unreachable.Errors[0]}");
+
         // Only the chains that come along need their textures to convert a UV file.
+        var all = source.AnimationChains;
         source.AnimationChains = chains;
+        var bound = TokenLockGuard.Capture(source, withDocument: false);
         try { AnimationFileLoader.ConvertToEditorCoordinates(source, new FilePath(sourcePath)); }
         catch (InvalidOperationException ex) { return Fail(EditErrorCode.UnsupportedFile, $"{Path.GetFileName(sourcePath)}: {ex.Message}"); }
 
         ClipboardPayload.Retarget(chains, Path.GetDirectoryName(sourcePath)!, FrameLengthUnit.Of(source), FrameLengthUnit.Of(projectManager.AnimationChainListSave));
+        if (bound?.Restore() is [var converted, ..])
+        {
+            source.AnimationChains = all;
+            return Fail(EditErrorCode.TokenBound, $"{sourceName}: {EditOps.BoundTo(source, converted)}, and importing it into this file would convert its units. Unbind the field first.");
+        }
         var folder = Path.GetDirectoryName(projectManager.FileName) ?? string.Empty;
         foreach (var frame in chains.SelectMany(c => c.Frames))
             frame.TextureName = TexturePathHelper.NormalizeStoredTextureName(frame.TextureName, folder);

@@ -149,6 +149,17 @@ public class TokenOpsTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task Edit_AfterATokenChanged_AppliesItEvenWhenTheOpChangesNothing()
+    {
+        await Ok("hero.achj", BindSpread);
+        WriteTokens(30);
+
+        (await Ok("hero.achj", BindSpread)).ShouldBe(["Walk/0"]);
+
+        Frames("hero.achj", "Walk")[0].RelativeX.ShouldBe(30);
+    }
+
+    [Fact]
     public async Task Describe_ShowsTheTokensCurrentValueAndWhatIsBroken()
     {
         await Ok("hero.achj", BindSpread, "bind-token Walk/2/rect/Hitbox property=X token=Boss:Eye.Drop");

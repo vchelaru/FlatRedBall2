@@ -39,6 +39,8 @@ Ops cover renaming, texture changes, and structure: `add-chain`, `delete-chain`,
 
 **Copy elsewhere.** `duplicate-frame` takes `to` (chain) and `index`; `duplicate-shape` and `duplicate-frame-event` take `to` (a frame selector: `duplicate-shape Walk/0/rect/Hitbox to=Walk/1-7`). A shape name already in a target frame, the source frame included, fails the batch. To move, duplicate then delete in one batch. `import-chain <chain or glob> from=<file>` appends chains of another `.achx`/`.achj`, textures referenced in place and lengths converted; taken names fail the batch, and `name` renames a single copy. Check errors the chains have in their source (a missing texture) fail the batch; fix the source, or set the texture in the same batch. `import-frames <frame selector> from=<file> to=<chain>` brings only chosen frames, as one block; `add-chain` first to build a new chain from pieces.
 
+**Design tokens.** `bind-token <frame or shape selector> property=RelativeX token=Eye.Spread file=Boss.tokens.json` makes a number field follow a token; `unbind-token` and `remove-token-file` undo it and keep the number. `property` is the stored field name (`RelativeX`, not `x`), and region edges are bound one by one. Binding lists the file under an alias, and the last unbind drops it. `describe` shows each binding with the token's current value.
+
 ## Landmines
 
 - `set-frame-offset` and `justify-offsets-bottom` move the sprite only. Shapes are placed relative to the entity, so they stay put; `set-frame-offset ... withShapes=true` moves both.
@@ -52,7 +54,7 @@ Ops cover renaming, texture changes, and structure: `add-chain`, `delete-chain`,
 - `set-frame-region` needs the frame's texture to exist and be a PNG. `set-frame-flip` sets flags (not a toggle) and mirrors the offset and shapes like the editor. `set-frame-color` only sets; `clear-frame-color` returns parts to inherited.
 - Frame indexes shift after `delete-frame`, `duplicate-frame` and `add-frame`; address later frames of the same batch by their new index.
 
-- A field bound to a design token (`tokenReferences` in the file) keeps the token's value: any op that would change it fails with `TokenBound`, naming the token and its file. Change the token there; the next `edit` of the animation picks it up. A listed token file that is not found is a warning, and its fields keep their stored values.
+- A field bound to a design token (`tokenReferences` in the file) keeps the token's value: any op that would change it fails with `TokenBound`, naming the token and its file. Change the token there and run any `edit` on the animation, which writes the new value even when its ops change nothing, or free the field with `unbind-token`. A listed token file that is not found is a warning, and its fields keep their stored values.
 - Ops apply in order, so after `rename-chain` later ops must use the new name.
 - A batch that renames or deletes a chain warns once per `.seqj` in the same folder (not subfolders), naming the blocks that now play a missing chain (`Run/Body/0 'Walk'`). It changes no `.seqj`; fix the blocks with `set-block-chain` or `delete-block`.
 - A file that already has check errors can still be edited, including one with a missing texture: regions are pixels, so `set-frame-texture` to a PNG of any size keeps them.

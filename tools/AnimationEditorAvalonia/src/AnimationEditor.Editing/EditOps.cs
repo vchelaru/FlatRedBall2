@@ -524,7 +524,7 @@ public static class EditOps
     /// <summary>
     /// Applies <paramref name="ops"/> to <paramref name="session"/>'s document in order and, only if every op
     /// succeeded and no check error code has more errors than before, saves once. Otherwise nothing is written, and a texture an op
-    /// already copied is put back as it was. An empty or no-change batch writes nothing either, so the file stays byte-identical.
+    /// already copied is put back as it was. An empty or no-change batch writes nothing either unless a bound token's value changed, so the file stays byte-identical.
     /// </summary>
     /// <param name="pixels">Reads the textures' pixels; without it fit-rect-to-pixels fails.</param>
     public static async Task<EditRunResult> ApplyAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null)
@@ -546,7 +546,8 @@ public static class EditOps
     private static async Task<EditRunResult> ApplyAllAsync(EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels)
     {
         var before = CheckReport.Run(session.Document, session.Path);
-        var changed = new List<string>();
+        // Opening gave bound fields their tokens' new values, so the document differs from the file before any op.
+        var changed = session.Rebaked.Select(c => AddressOf(session.Document, c.Owner)).ToList();
         var warnings = new List<string>();
         if (!before.Ok)
             warnings.Add($"The file already had {before.Errors.Count()} check error(s) before the edit.");
@@ -597,6 +598,7 @@ public static class EditOps
                 var result = await ApplyOneAsync(session, target.Op, pixels);
                 if (!result.Success) return TargetFailed(result, target.Target);
                 changed.AddRange(result.ChangedItems);
+                warnings.AddRange(result.Warnings);
                 if (kept.Count > 0) return TargetFailed(BoundValueFail(session, kept[0]), target.Target);
             }
         }
@@ -629,15 +631,26 @@ public static class EditOps
         return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()), []);
     }
 
+    /// <summary><c>Walk/0 RelativeX is bound to the token {Boss:Eye.Spread}</c>.</summary>
+    internal static string BoundTo(AnimationChainListSave doc, KeptBoundValue kept)
+    {
+        return $"{AddressOf(doc, kept.Owner)} {kept.Property} is bound to the token {TokenBindings.Find(kept.Owner, kept.Property)!.ReferenceText}";
+    }
+
+    /// <summary>The address of a frame or shape of <paramref name="doc"/>.</summary>
+    private static string AddressOf(AnimationChainListSave doc, object owner)
+    {
+        var (chain, frame) = doc.AnimationChains.SelectMany(c => c.Frames, (c, f) => (c, f))
+            .First(x => ReferenceEquals(x.f, owner) || x.f.ShapesSave?.Shapes.Contains(owner) == true);
+        return $"{chain.Name}/{chain.Frames.IndexOf(frame)}" + (owner is ShapeSave shape ? $"/{EditAddress.TypeName(shape)}/{shape.Name}" : "");
+    }
+
     private static EditResult BoundValueFail(EditSession session, KeptBoundValue kept)
     {
         var doc = session.Document;
-        var frame = kept.Owner as AnimationFrameSave ?? session.ObjectFinder.GetAnimationFrameContaining((ShapeSave)kept.Owner)!;
-        var chain = doc.AnimationChains.First(c => c.Frames.Contains(frame));
-        var address = $"{chain.Name}/{chain.Frames.IndexOf(frame)}" + (kept.Owner is ShapeSave shape ? $"/{EditAddress.TypeName(shape)}/{shape.Name}" : "");
         var token = TokenBindings.Find(kept.Owner, kept.Property)!;
         var file = doc.TokenFiles.FirstOrDefault(f => f.Alias == token.Alias)?.Path ?? $"the token file '{token.Alias}'";
-        return Fail($"{address} {kept.Property} is bound to the token {token.ReferenceText}, so this op cannot change it. "
+        return Fail($"{BoundTo(doc, kept)}, so this op cannot change it. "
             + $"Change {token.Path} in {file}, which the next edit of this file picks up, or unbind the field with unbind-token.", EditErrorCode.TokenBound);
     }
 
