@@ -6,7 +6,7 @@ namespace AnimationEditor.Editing;
 
 public enum CheckSeverity { Error, Warning }
 
-/// <param name="Code">Stable kebab-case identifier: missing-texture, duplicate-chain-name, duplicate-shape-name, unnamed-shape, shape-name-two-kinds, unit-undefined, region-outside-texture, empty-chain, zero-length-frame, texture-case.</param>
+/// <param name="Code">Stable kebab-case identifier: missing-texture, duplicate-chain-name, duplicate-shape-name, unnamed-shape, shape-name-two-kinds, unit-undefined, region-outside-texture, empty-chain, zero-length-frame, stale-token, broken-token, texture-case.</param>
 public sealed record CheckIssue(CheckSeverity Severity, string Code, string Message);
 
 /// <summary>
@@ -93,6 +93,7 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
                     $"Texture '{name}' is '{onDisk}' on disk, so it is not found where file names are case-sensitive (frames: {shown})."));
         }
 
+        issues.AddRange(TokenCheck.Run(doc, filePath));
         return new CheckReport(issues);
     }
 

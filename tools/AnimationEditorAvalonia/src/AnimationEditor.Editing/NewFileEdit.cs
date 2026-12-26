@@ -1,11 +1,12 @@
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Paths;
+using AnimationEditor.Core.Tokens;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Editing;
 
 /// <summary>
-/// Creates new empty animation and sequence files (#1811). The format follows the path's
+/// Creates new empty animation, sequence and design-token files (#1811). The format follows the path's
 /// extension (<c>.achx</c> XML or <c>.achj</c> JSON for animation files). Never opens the file or
 /// touches selection; <see cref="EditResult.ChangedItems"/> holds the created path. IO failures
 /// come back as errors, never exceptions.
@@ -22,10 +23,21 @@ public static class NewFileEdit
         var name = new FilePath(path).NoPath;
         if (new FilePath(path).Extension == "tsx")
             return Failed(name, "aecli does not create Tiled tilesets; author the .tsx in Tiled, then describe and edit it here.", EditErrorCode.UnsupportedFile);
+        if (!AchxFolderScanner.IsAchxPath(path))
+            return Failed(name, $"aecli makes .achx, .achj, .seqj and {TokenFileFinder.Extension} files, so give it one of those extensions.", EditErrorCode.UnsupportedFile);
+        return Create(path, stream => NewAnimationFileWriter.WriteEmpty(stream, name));
+    }
+
+    /// <summary>Writes a design-token file with no tokens at <paramref name="path"/>; like <see cref="CreateAnimationFile"/>, never overwrites.</summary>
+    public static EditResult CreateTokenFile(string path) => Create(path, AmberIndex.TokenDocument.Create().Save);
+
+    private static EditResult Create(string path, Action<Stream> write)
+    {
+        var name = new FilePath(path).NoPath;
         try
         {
             using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-            NewAnimationFileWriter.WriteEmpty(stream, name);
+            write(stream);
             return Created(path);
         }
         catch (IOException) when (File.Exists(path))

@@ -46,9 +46,9 @@ internal static class BrokenSequenceBlocks
         return (warnings, [files.Value.Note(files.Value.Paths.Count - read)]);
     }
 
-    /// <summary>What a search for sequences read, and what it left out.</summary>
-    internal static string SearchNote(ProjectFileSearch search, int unreadable) =>
-        $"Read {search.Files.Count - unreadable} .seqj file(s) in {string.Join(" and ", search.Folders.Select(f => f.WithSubfolders ? f.Path : $"{f.Path} (not its subfolders)"))}"
+    /// <summary>What a search for <paramref name="kind"/> files read, and what it left out.</summary>
+    internal static string SearchNote(ProjectFileSearch search, int unreadable, string kind = ".seqj") =>
+        $"Read {search.Files.Count - unreadable} {kind} file(s) in {string.Join(" and ", search.Folders.Select(f => f.WithSubfolders ? f.Path : $"{f.Path} (not its subfolders)"))}"
         + (unreadable > 0 ? $"; {unreadable} more could not be read, run check on them" : "")
         + (search.SkippedCheckouts > 0 ? $"; {search.SkippedCheckouts} other checkout(s) inside were left out" : "") + ".";
 }

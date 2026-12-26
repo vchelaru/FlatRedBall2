@@ -58,6 +58,15 @@ public sealed class TokenLibrary
     /// <summary>Reads each of <paramref name="paths"/> (full paths) from disk.</summary>
     public static TokenLibrary Load(IEnumerable<string> paths) => new(new TokenReferenceContext(AppContext.BaseDirectory), paths);
 
+    /// <summary>Reads each of <paramref name="paths"/> from disk, except <paramref name="unsavedPath"/>, which holds <paramref name="unsaved"/>.</summary>
+    internal static TokenLibrary Load(IEnumerable<string> paths, string unsavedPath, byte[] unsaved)
+    {
+        var key = new FilePath(unsavedPath);
+        return new(new TokenReferenceContext(AppContext.BaseDirectory, fullPath => new FilePath(fullPath) == key
+            ? new MemoryStream(unsaved)
+            : new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)), paths);
+    }
+
     // In-memory files, for tests. A null Json is a file that has gone missing since it was found.
     internal static TokenLibrary FromText(IEnumerable<(string Path, string? Json)> files)
     {

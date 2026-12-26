@@ -68,9 +68,10 @@ public static class AnimationDescriber
         only is null ? doc.AnimationChains : doc.AnimationChains.Where(c => only.Contains(c.Name));
 
     public static void WriteJson(Utf8JsonWriter w, AnimationChainListSave doc, string path, IReadOnlyDictionary<AnimationChainSave, uint>? ownerTiles = null,
-        IReadOnlyCollection<string>? only = null, bool summary = false, IReadOnlyDictionary<AnimationFrameSave, DrawnPixels>? pixels = null)
+        IReadOnlyCollection<string>? only = null, bool summary = false, IReadOnlyDictionary<AnimationFrameSave, DrawnPixels>? pixels = null, IReadOnlyList<string>? warnings = null)
     {
         w.WriteStartObject();
+        w.WriteWarnings(warnings);
         w.WriteString("file", Path.GetFileName(path));
         w.WriteString("coordinateType", doc.CoordinateType.ToString());
         w.WriteString("unit", doc.TimeMeasurementUnit.ToString());
