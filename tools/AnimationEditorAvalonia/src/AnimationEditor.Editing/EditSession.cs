@@ -19,7 +19,7 @@ public sealed record EditSessionOpen(EditSession? Session, EditResult Result);
 /// </summary>
 public sealed class EditSession
 {
-    private readonly ProjectManager _projectManager = new();
+    private readonly ProjectManager _projectManager = new() { SearchesProjectFolder = false };
     private readonly AppCommands _commands;
 
     public string Path { get; }
@@ -47,7 +47,7 @@ public sealed class EditSession
         var io = new IoManager(appState, System.IO.Path.Combine(System.IO.Path.GetTempPath(), "aecli-recovery.achx"));
         ObjectFinder = new ObjectFinder(_projectManager);
         Undo = new UndoManager(_projectManager);
-        _commands = new AppCommands(_projectManager, selected, events, io, ObjectFinder, Undo) { AutosaveOnChange = false };
+        _commands = new AppCommands(_projectManager, selected, events, io, ObjectFinder, Undo) { AutosaveOnChange = false, SearchesProjectFolder = false };
     }
 
     /// <summary>
