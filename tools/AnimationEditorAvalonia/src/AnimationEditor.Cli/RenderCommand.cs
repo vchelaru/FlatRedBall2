@@ -216,7 +216,7 @@ internal static class RenderCommand
             var files = images.Select(i => Path.GetFullPath(Path.Combine(outDir, i.Name))).ToList();
             var replaced = files.Where(File.Exists).Select(f => Path.GetFileName(f)).ToList();
             foreach (var (path, image) in files.Zip(images)) File.WriteAllBytes(path, image.Bytes);
-            return new RenderOutcome(files, []) { Warnings = replaced.Count == 0 ? warnings : [.. warnings, $"replaced {string.Join(", ", replaced)}, which was there already. To keep both, give another --out."] };
+            return new RenderOutcome(files, []) { Warnings = replaced.Count == 0 ? warnings : [.. warnings, $"replaced {string.Join(", ", replaced)} (already there). To keep both, give another --out."] };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

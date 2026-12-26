@@ -16,7 +16,7 @@ public class RenderOutputTests : InlineBatchTests
         var r = await Render("out", "--frame", "0-1");
 
         r.Code.ShouldBe(0);
-        r.Err.ShouldContain("replaced Walk_frame0.png, which was there already. To keep both, give another --out.");
+        r.Err.ShouldContain("replaced Walk_frame0.png (already there). To keep both, give another --out.");
         r.Out.ShouldNotContain("replaced");
     }
 

@@ -219,7 +219,7 @@ public class MissingContentTests : IDisposable
         using var doc = JsonDocument.Parse(json.Out);
         doc.RootElement.GetProperty("success").GetBoolean().ShouldBeTrue();
         doc.RootElement.GetProperty("files").GetArrayLength().ShouldBe(2);
-        doc.RootElement.GetProperty("warnings").EnumerateArray().Select(w => w.GetString()).ShouldBe([message]);
+        doc.RootElement.GetProperty("warnings").EnumerateArray().Select(w => w.GetString()).ShouldBe([message, "replaced Boss_0.png, Boss_9.png (already there). To keep both, give another --out."]);
     }
 
     // Within the slack before the end the sprites are already hidden, so the time is past the end too.
