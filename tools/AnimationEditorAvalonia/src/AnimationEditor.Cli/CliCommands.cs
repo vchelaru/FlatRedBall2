@@ -47,6 +47,8 @@ internal static class CliCommands
     private static readonly CliOption Project = new("--project", "--project needs a folder.", false,
         "--project finds the sequences that play an .achx/.achj; editing a .seqj breaks no other file, so leave it out.");
 
+    private const string CopyNeeds = "--to needs a folder or a new .seqj path.";
+
     private static readonly CliCommand[] All =
     [
         new("describe", true, Chain, Sequence, Track, Flag("--summary"), Json),
@@ -54,6 +56,8 @@ internal static class CliCommands
         new("new", true, Json),
         new("convert", true, new CliOption("--to", "--to needs achj or achx."),
             new CliOption("--project", "--project needs a folder."), Flag("--recycle"), Json),
+        new("copy", true, new CliOption("--to", CopyNeeds), Json),
+        new("move", true, new CliOption("--to", CopyNeeds), Json),
         new("edit", true, new CliOption("--ops", "--ops needs a file."),
             new CliOption("--op", "--op needs an operation, e.g. --op \"set-frame-offset Walk/0 x=4\"."), Project, Json),
         new("render", true, Value("--out"),

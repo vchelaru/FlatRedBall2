@@ -141,4 +141,18 @@ public class SequenceImportTests : IDisposable
         save.Sequences[0].Tracks.Select(t => t.Name).ShouldBe(["Body", "Shadow"]);
         save.Sequences[0].Tracks[1].Chains.Select(b => (b.Chain, b.Start)).ShouldBe([("Idle", 0d), ("Walk", first), ("Idle", second)]);
     }
+
+    [Fact]
+    public void SortSequences_OrdersByName()
+    {
+        Applied("sort-sequences").Sequences.Select(s => s.Name).ShouldBe(["Rest", "Run"]);
+    }
+
+    [Theory]
+    [InlineData("hero.achj", 1, "villain.achj,hero.achj")]
+    [InlineData("villain.achj", 0, "villain.achj,hero.achj")]
+    public void ReorderSource_EndsAtTheIndex(string source, int index, string expected)
+    {
+        Applied($"add-source villain.achj|reorder-source {source} index={index}").Sources.ShouldBe(expected.Split(','));
+    }
 }

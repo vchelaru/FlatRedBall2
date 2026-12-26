@@ -27,8 +27,8 @@ public class SequenceOpsTests : IDisposable
         [
             "add-sequence", "rename-sequence", "delete-sequence", "reorder-sequence", "set-sequence-loop", "duplicate-sequence", "duplicate-track",
             "add-track", "rename-track", "delete-track", "reorder-track", "set-track-continuous", "set-track-visible", "add-reference-track",
-            "add-source", "remove-source", "replace-source",
-            "import-sequence", "import-track", "import-block",
+            "add-source", "remove-source", "replace-source", "reorder-source",
+            "sort-sequences", "import-sequence", "import-track", "import-block",
             "add-block", "set-block-start", "set-block-length", "set-block-end", "set-block-chain", "delete-block", "duplicate-block", "move-block",
         ], ignoreOrder: true);
     }

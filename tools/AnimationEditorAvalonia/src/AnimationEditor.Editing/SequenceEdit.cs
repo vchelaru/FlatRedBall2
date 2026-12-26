@@ -104,6 +104,13 @@ public static partial class SequenceEdit
         return made.Errors.Count > 0 ? Fail(EditErrorCode.WouldCycle, made.Errors[0]) : Ok(made.Names[0]);
     }
 
+    /// <summary>Orders the sequences by name, ignoring case, as the editor's Sort Alphabetically does.</summary>
+    public static EditResult SortSequences(SequenceDocument doc, IUndoManager undo)
+    {
+        undo.SealCoalescing();
+        return doc.SortSequences(undo) ? Ok([.. doc.Save.Sequences.Select(s => s.Name)]) : Ok();
+    }
+
     // ---- tracks ----
 
     /// <summary>
@@ -261,6 +268,19 @@ public static partial class SequenceEdit
         undo.SealCoalescing();
         var errors = doc.AddSources(undo, [full]);
         return errors.Count > 0 ? Fail(EditErrorCode.Refused, errors[0]) : Ok(doc.Save.Sources[^1]);
+    }
+
+    /// <summary>Moves a source (named as listed in the file) so it ends up at zero-based <paramref name="index"/> of the library.</summary>
+    public static EditResult ReorderSource(SequenceDocument doc, IUndoManager undo, string source, int index)
+    {
+        var listed = FindSource(doc, source);
+        if (listed is null) return NoSuchSource(source);
+        var count = doc.Save.Sources.Count;
+        if (index < 0 || index >= count) return OutOfRange(index, count, "source");
+        int from = doc.Save.Sources.IndexOf(listed);
+
+        undo.SealCoalescing();
+        return doc.MoveSources(undo, [from], index > from ? index + 1 : index) ? Ok(listed) : Ok();
     }
 
     /// <summary>Removes an unused source (named as listed in the file) from the library.</summary>

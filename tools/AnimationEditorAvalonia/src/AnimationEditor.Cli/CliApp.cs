@@ -19,6 +19,8 @@ public static class CliApp
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
           convert <file|folder> --to achj --project <folder> [--recycle] [--json]  also point the project's sequences at the .achj; a folder converts every .achx in it
               --recycle  then move the .achx files to the Recycle Bin; without it they stay
+          copy <file.seqj> --to <folder|new.seqj> [--json]  copy a sequence file and rewrite its source paths for the new folder; never overwrites
+          move <file.seqj> --to <folder|new.seqj> [--json]  the same, and delete the original
           edit <file> --ops <ops.json> [--json]  apply an ordered operations file; writes nothing unless all succeed
           edit <file> --op "<op> <address> key=value ..." [--op ...] [--json]   same, inline (see --schema); --ops - reads the file from stdin
               --project <folder>  after a chain is renamed or deleted, look for the sequences it breaks in the whole project, not only beside the file
@@ -85,6 +87,8 @@ public static class CliApp
                 return parsed.Value("--project") is { } root
                     ? cli.ConvertProject(file, root, parsed.Has("--recycle") ? recycle ?? RecycleUnattended : null)
                     : cli.Convert(file, parsed.Value("--to")!);
+            case "copy" or "move":
+                return parsed.Value("--to") is { } to ? cli.CopySequenceFile(file, to, move: command.Name == "move") : cli.Usage($"{command.Name} needs --to <folder or new .seqj>.");
             case "render": return cli.Render(file, parsed.Values);
             case "at": return cli.At(file, parsed.Values);
             default: throw new InvalidOperationException($"'{command.Name}' is in CliCommands but has no handler.");
@@ -367,6 +371,12 @@ public static class CliApp
         {
             var result = FileConvertEdit.Convert(file, to);
             return Report(result, null, $"Created {result.ChangedItems.FirstOrDefault()}");
+        }
+
+        public int CopySequenceFile(string file, string to, bool move)
+        {
+            var result = SequenceFileEdit.CopyTo(file, to, move);
+            return Report(result, null, result.Success ? $"{(move ? "Moved" : "Copied")} {Path.GetFileName(file)} to {result.ChangedItems[0]}." : null);
         }
 
         public int ConvertProject(string path, string project, Func<string, string?>? recycle)

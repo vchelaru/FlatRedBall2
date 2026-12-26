@@ -26,7 +26,7 @@ public class RelativeValueTests : InlineBatchTests
         ["reorder-sequence"] = "Run", ["duplicate-track"] = "Run/Body to=Rest", ["add-track"] = "Run", ["reorder-track"] = "Run/Body",
         ["add-reference-track"] = "Run target=Rest", ["add-block"] = "Run/Body chain=Walk", ["set-block-start"] = "Run/Body/0",
         ["set-block-length"] = "Run/Body/0", ["set-block-end"] = "Run/Body/0", ["duplicate-block"] = "Run/Body/0", ["move-block"] = "Run/Body/0",
-        ["import-track"] = "Run/Body from=other.seqj to=Rest", ["import-block"] = "Run/Body/0 from=other.seqj to=Run/Body",
+        ["import-track"] = "Run/Body from=other.seqj to=Rest", ["import-block"] = "Run/Body/0 from=other.seqj to=Run/Body", ["reorder-source"] = "hero.achx",
     };
 
     private static TheoryData<string, string, string> FieldsWhere(Func<OpField, bool> match)

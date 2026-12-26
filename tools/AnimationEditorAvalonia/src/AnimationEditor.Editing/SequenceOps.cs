@@ -46,6 +46,7 @@ public static class SequenceOps
             new("sequence", "string", true, SequenceAddressDescription),
             new("index", "integer", true, "Final zero-based position, 0 to sequence count - 1."),
         ]),
+        new("sort-sequences", "Orders the sequences by name, ignoring case, as the editor's Sort Alphabetically does.", []),
         new("import-sequence", "Appends copies of sequences of another .seqj. The sources they use join this file's library with paths from its folder. A name this file already has fails the batch. A track that plays another sequence plays the one of that name in this file, so import that one first or with it.",
         [
             new("sequence", "string", true, "Sequence name in the source file, or a glob."),
@@ -123,6 +124,11 @@ public static class SequenceOps
         new("add-source", "Adds an .achx or .achj to the source library. The file must exist.",
         [
             new("path", "string", true, "Path relative to the .seqj, or absolute."),
+        ]),
+        new("reorder-source", "Moves a source so it ends up at the given position in the library. Blocks are not affected.",
+        [
+            new("source", "string", true, "Source as listed in the file."),
+            new("index", "integer", true, "Final zero-based position, 0 to source count - 1."),
         ]),
         new("remove-source", "Removes a source from the library. Fails with SourceInUse while blocks use it.",
         [
@@ -316,9 +322,11 @@ public static class SequenceOps
             case "rename-sequence": return SequenceEdit.RenameSequence(doc, undo, v["sequence"], v["to"]);
             case "delete-sequence": return SequenceEdit.DeleteSequence(doc, undo, v["sequence"]);
             case "reorder-sequence": return SequenceEdit.ReorderSequence(doc, undo, v["sequence"], OptInt("index")!.Value);
+            case "sort-sequences": return SequenceEdit.SortSequences(doc, undo);
             case "import-sequence": return SequenceEdit.ImportSequences(doc, undo, From(), v["sequence"], Opt("name"));
             case "import-track": return SequenceEdit.ImportTracks(doc, undo, From(), v["track"], v["to"], Opt("name"), OptInt("index"));
             case "import-block": return SequenceEdit.ImportBlocks(doc, undo, From(), v["block"], v["to"], v.ContainsKey("start") ? Num("start") : null);
+            case "reorder-source": return SequenceEdit.ReorderSource(doc, undo, v["source"], OptInt("index")!.Value);
             case "set-sequence-loop": return SequenceEdit.SetSequenceLoop(doc, undo, target, Flag("value"));
             case "duplicate-sequence": return SequenceEdit.DuplicateSequence(doc, undo, v["sequence"], Opt("name"));
             case "duplicate-track": return SequenceEdit.CopyTrack(doc, undo, v["track"], v["to"], OptInt("index"));
