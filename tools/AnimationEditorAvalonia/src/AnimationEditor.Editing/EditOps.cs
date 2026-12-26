@@ -4,6 +4,7 @@ using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
+using AnimationEditor.Core.Tokens;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Editing;
@@ -80,12 +81,12 @@ public static class EditOps
 
     public static IReadOnlyList<OpSpec> Specs { get; } =
     [
-        new("rename-chain", "Renames a chain. The new name must be unique in the file.",
+        new("rename-chain", "Renames a chain. The new name must be unique in the file and cannot contain '/'.",
         [
             new("chain", "string", true, "Chain name."),
             new("to", "string", true, "New chain name."),
         ]),
-        new("rename-shape", "Renames a rect, circle or polygon. The new name must be unique in its frame.",
+        new("rename-shape", "Renames a rect, circle or polygon. The new name must be unique in its frame and cannot contain '/'.",
         [
             new("shape", "string", true, "Shape address: Chain/frameIndex/rect|circle|polygon/name."),
             new("to", "string", true, "New shape name."),
@@ -533,9 +534,17 @@ public static class EditOps
         var warnings = new List<string>();
         if (!before.Ok)
             warnings.Add($"The file already had {before.Errors.Count()} check error(s) before the edit.");
+        var tokens = new TokenDocument(session.Document, session.Path);
+        foreach (var file in session.Document.TokenFiles)
+            if (!File.Exists(tokens.FullPathOf(file)))
+                warnings.Add($"Token file '{file.Path}' was not found, so the fields bound to it keep their stored values.");
 
         var tsxBefore = session.IsNativeTsx ? TsxOpPolicy.Take(session) : null;
         var chainsBefore = BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
+
+        // The editor's commands put a token-bound value back after changing it, which is not what the op was asked for.
+        var kept = new List<KeptBoundValue>();
+        session.Undo.BoundValuesKept += kept.AddRange;
 
         foreach (var op in ops)
         {
@@ -572,6 +581,8 @@ public static class EditOps
                 var result = await ApplyOneAsync(session, target.Op, pixels);
                 if (!result.Success) return TargetFailed(result, target.Target);
                 changed.AddRange(result.ChangedItems);
+                warnings.AddRange(result.Warnings);
+                if (kept.Count > 0) return TargetFailed(BoundValueFail(session, kept[0]), target.Target);
             }
         }
 
@@ -601,6 +612,24 @@ public static class EditOps
         if (chainsBefore is not null)
             warnings.AddRange(BrokenSequenceBlocks.Warnings(session.Document, session.Path, chainsBefore));
         return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()), []);
+    }
+
+    /// <summary><c>Walk/0 RelativeX is bound to the token {Boss:Eye.Spread}</c>.</summary>
+    internal static string BoundTo(AnimationChainListSave doc, KeptBoundValue kept)
+    {
+        var (chain, frame) = doc.AnimationChains.SelectMany(c => c.Frames, (c, f) => (c, f))
+            .First(x => ReferenceEquals(x.f, kept.Owner) || x.f.ShapesSave?.Shapes.Contains(kept.Owner) == true);
+        var address = $"{chain.Name}/{chain.Frames.IndexOf(frame)}" + (kept.Owner is ShapeSave shape ? $"/{EditAddress.TypeName(shape)}/{shape.Name}" : "");
+        return $"{address} {kept.Property} is bound to the token {TokenBindings.Find(kept.Owner, kept.Property)!.ReferenceText}";
+    }
+
+    private static EditResult BoundValueFail(EditSession session, KeptBoundValue kept)
+    {
+        var doc = session.Document;
+        var token = TokenBindings.Find(kept.Owner, kept.Property)!;
+        var file = doc.TokenFiles.FirstOrDefault(f => f.Alias == token.Alias)?.Path ?? $"the token file '{token.Alias}'";
+        return Fail($"{BoundTo(doc, kept)}, so this op cannot change it. "
+            + $"Change {token.Path} in {file}, which the next edit of this file picks up, or unbind the field in the AnimationEditor.", EditErrorCode.TokenBound);
     }
 
     /// <summary>The run's result when an op failed: each error prefixed with the op and <paramref name="where"/>.</summary>
@@ -662,14 +691,14 @@ public static class EditOps
             {
                 var chain = EditAddress.ResolveChain(doc, op.Values["chain"]);
                 return Task.FromResult(chain.Ok
-                    ? RenameEdit.RenameChain(session.ProjectManager, session.Commands, chain.Value!, op.Values["to"])
+                    ? RenameEdit.CheckAddressable("Chain", op.Values["to"]) ?? RenameEdit.RenameChain(session.ProjectManager, session.Commands, chain.Value!, op.Values["to"])
                     : Fail(chain.Error!, chain.Code));
             }
             case "rename-shape":
             {
                 var shape = EditAddress.ResolveShape(doc, op.Values["shape"]);
                 return Task.FromResult(shape.Ok
-                    ? RenameEdit.RenameShape(session.Commands, session.ObjectFinder, shape.Value!, op.Values["to"])
+                    ? RenameEdit.CheckAddressable("Shape", op.Values["to"]) ?? RenameEdit.RenameShape(session.Commands, session.ObjectFinder, shape.Value!, op.Values["to"])
                     : Fail(shape.Error!, shape.Code));
             }
             case "set-frame-texture":
@@ -765,7 +794,15 @@ public static class EditOps
                     ShapeEdit.SetCircle(session.Commands, session.ObjectFinder, circle, Number(op, "x"), Number(op, "y"), Number(op, "radius"))));
             case "set-polygon":
                 return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon =>
-                    ShapeEdit.SetPolygon(session.Commands, session.ObjectFinder, polygon, Number(op, "x"), Number(op, "y"), Points(op))));
+                {
+                    var bound = TokenProperties.Of(polygon).Where(p => TokenBindings.Find(polygon, p) is not null)
+                        .Select(p => (Property: p, Value: TokenProperties.Get(polygon, p))).ToList();
+                    var result = ShapeEdit.SetPolygon(session.Commands, session.ObjectFinder, polygon, Number(op, "x"), Number(op, "y"), Points(op));
+                    // The editor's guard leaves a new number of points alone, but the next re-bake would move the bound one back.
+                    return result.Success && bound.FirstOrDefault(b => TokenProperties.Get(polygon, b.Property) != b.Value).Property is { } property
+                        ? BoundValueFail(session, new KeptBoundValue(polygon, property))
+                        : result;
+                }));
             case "set-shape-common":
                 return Task.FromResult(WithShape<ShapeSave>(doc, op, "shape", shape =>
                     ShapeEdit.SetCommon(session.Commands, session.ObjectFinder, shape, Number(op, "x"), Number(op, "y"))));

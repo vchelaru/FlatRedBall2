@@ -52,6 +52,7 @@ Ops cover renaming, texture changes, and structure: `add-chain`, `delete-chain`,
 - `set-frame-region` needs the frame's texture to exist and be a PNG. `set-frame-flip` sets flags (not a toggle) and mirrors the offset and shapes like the editor. `set-frame-color` only sets; `clear-frame-color` returns parts to inherited.
 - Frame indexes shift after `delete-frame`, `duplicate-frame` and `add-frame`; address later frames of the same batch by their new index.
 
+- A field bound to a design token (`tokenReferences` in the file) keeps the token's value: any op that would change it fails with `TokenBound`, naming the token and its file. Change the token there; the next `edit` of the animation picks it up. A listed token file that is not found is a warning, and its fields keep their stored values.
 - Ops apply in order, so after `rename-chain` later ops must use the new name.
 - A batch that renames or deletes a chain warns once per `.seqj` in the same folder (not subfolders), naming the blocks that now play a missing chain (`Run/Body/0 'Walk'`). It changes no `.seqj`; fix the blocks with `set-block-chain` or `delete-block`.
 - A file that already has check errors can still be edited, including one with a missing texture: regions are pixels, so `set-frame-texture` to a PNG of any size keeps them.

@@ -15,6 +15,13 @@ namespace AnimationEditor.Editing;
 public static class RenameEdit
 {
     /// <summary>
+    /// Why ops cannot use <paramref name="newName"/>, or null. An op address splits on '/', so no later op could reach the item.
+    /// The editor selects items by clicking and allows it.
+    /// </summary>
+    internal static EditResult? CheckAddressable(string what, string newName) =>
+        newName.Contains('/') ? Fail(EditErrorCode.InvalidAddress, $"{what} name '{newName}' cannot contain '/'.") : null;
+
+    /// <summary>
     /// Empty fails with <see cref="EditErrorCode.EmptyName"/>, except that in a native-tsx project it
     /// reverts the chain to its auto "ID:{tileId}" name. A name another chain holds fails with
     /// <see cref="EditErrorCode.DuplicateName"/>; one XML cannot store with <see cref="EditErrorCode.InvalidValue"/>.
