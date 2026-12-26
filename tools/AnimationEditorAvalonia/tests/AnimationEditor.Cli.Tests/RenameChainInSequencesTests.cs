@@ -116,6 +116,50 @@ public class RenameChainInSequencesTests : IDisposable
         Text("a.seqj").ShouldBe(Sequence("T", "T"));
     }
 
+    /// <summary>Walk's name is freed and another chain takes it: a rename of that one leaves the blocks that played Walk alone.</summary>
+    [Theory]
+    [InlineData("Run", "delete-chain Walk", "rename-chain Idle to=Walk updateSequences=true")]
+    [InlineData("Run", "rename-chain Walk to=Old", "rename-chain Idle to=Walk updateSequences=true")]
+    [InlineData("Run", "delete-chain Walk", "rename-chain Idle to=Walk")]
+    [InlineData("Idle", "delete-chain Walk", "duplicate-chain Idle name=Walk")]
+    [InlineData("Idle", "delete-chain Walk", "add-chain Walk")]
+    [InlineData("Idle", "delete-chain Walk", "import-chain Walk from=hero.achj")]
+    public async Task AFreedNameTakenByAnotherChain_IsNotFollowed(string idle, params string[] ops)
+    {
+        _w.Write("a.seqj", Sequence());
+
+        var r = await Edit(null, [.. ops, "rename-chain Walk to=Run updateSequences=true"]);
+
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        Text("a.seqj").ShouldBe(Sequence("Walk", idle));
+        Items(r, "warnings").ShouldContain("a.seqj now has 2 block(s) playing a chain that hero.achx no longer has: Walk/Body/0 'Walk', Run/Body/0 'Walk'.");
+    }
+
+    [Fact]
+    public async Task ARenameWithoutTheOptionThenOneWithIt_UpdatesFromTheNameOnDisk()
+    {
+        _w.Write("a.seqj", Sequence());
+        await Edit(null, "rename-chain Walk to=T", "rename-chain T to=Run updateSequences=true");
+        Text("a.seqj").ShouldBe(Sequence("Run"));
+    }
+
+    [Fact]
+    public async Task AMinifiedFile_StaysMinified()
+    {
+        static string Minified(string walk) => JsonSerializer.Serialize(JsonDocument.Parse(Sequence(walk)));
+        _w.Write("a.seqj", Minified("Walk"));
+        await Edit(null, Rename);
+        Text("a.seqj").ShouldBe(Minified("Stroll"));
+    }
+
+    [Fact]
+    public async Task AnEscapedName_IsFound()
+    {
+        _w.Write("a.seqj", Sequence("W\\u0061lk"));
+        await Edit(null, Rename);
+        Text("a.seqj").ShouldBe(Sequence("Stroll"));
+    }
+
     [Fact]
     public async Task ARenameWithoutTheOption_OnlyWarns()
     {

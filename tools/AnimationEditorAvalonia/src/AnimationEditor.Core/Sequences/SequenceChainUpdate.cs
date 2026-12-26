@@ -10,19 +10,21 @@ using System.Text.Json;
 namespace AnimationEditor.Core.Sequences;
 
 /// <summary>What the chains an animation file had are called after some renames, for the sequences that play them.</summary>
-/// <param name="chains">The names in the file before the first rename. A block playing any other name was broken already and is not followed.</param>
-public sealed class ChainRenames(IEnumerable<string> chains)
+/// <remarks>Follows the chain and not its name, which another chain can take once it is free.</remarks>
+/// <param name="chains">The chains in the file before the first edit. A block playing any other was broken already and is not followed.</param>
+public sealed class ChainRenames(IEnumerable<AnimationChainSave> chains)
 {
-    private readonly Dictionary<string, string> _names = chains.Distinct().ToDictionary(name => name);
+    private readonly List<(AnimationChainSave Chain, string Name)> _before = chains.Select(chain => (chain, chain.Name)).ToList();
+    private readonly Dictionary<string, string> _changed = new();
 
     /// <summary>Old name to new name, of the chains whose name changed.</summary>
-    public IReadOnlyDictionary<string, string> Changed => _names.Where(pair => pair.Key != pair.Value).ToDictionary();
+    public IReadOnlyDictionary<string, string> Changed => _changed.Where(pair => pair.Key != pair.Value).ToDictionary();
 
-    /// <summary>The chain now called <paramref name="from"/> becomes <paramref name="to"/>.</summary>
-    public void Add(string from, string to)
+    /// <summary>The sequences that play <paramref name="chain"/> are to play it by the name it has now.</summary>
+    public void Add(AnimationChainSave chain)
     {
-        foreach (var (name, now) in _names.ToList())
-            if (now == from) _names[name] = to;
+        foreach (var (before, name) in _before)
+            if (before == chain) _changed[name] = chain.Name;
     }
 }
 

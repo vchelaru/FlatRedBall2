@@ -619,7 +619,7 @@ public static class EditOps
         // No sequence can play a .tsx.
         var chainsBefore = session.IsNativeTsx ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
         var sequenceFiles = new Lazy<SequenceFiles>(() => new SequenceFiles(session.Path, projectFolder));
-        var renames = new ChainRenames(chainsBefore ?? []);
+        var renames = new ChainRenames(session.Document.AnimationChains);
 
         // The editor's commands put a token-bound value back after changing it, which is not what the op was asked for.
         var kept = new List<KeptBoundValue>();
@@ -663,7 +663,7 @@ public static class EditOps
                 warnings.AddRange(result.Warnings);
                 if (kept.Count > 0) return TargetFailed(BoundValueFail(session, kept[0]), target.Target);
                 if (op.Spec.Name == "rename-chain" && OptionalFlag(op, "updateSequences") == true)
-                    renames.Add(op.Values["chain"], op.Values["to"].Trim());
+                    renames.Add(session.Document.AnimationChains.First(chain => chain.Name == op.Values["to"].Trim()));
             }
         }
 
