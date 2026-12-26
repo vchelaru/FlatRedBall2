@@ -2,6 +2,7 @@ using AnimationEditor.Core;
 using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.CommandsAndState.Commands;
 using AnimationEditor.Core.IO;
+using AnimationEditor.Core.Tokens;
 using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Editing;
@@ -29,6 +30,9 @@ public sealed class EditSession
 
     /// <summary>The files a batch wrote before its save, put back when it fails.</summary>
     public FileRollback Rollback { get; } = new();
+
+    /// <summary>The bound fields that opening the file set to their tokens' new values; the document differs from the file by these.</summary>
+    public IReadOnlyList<TokenRebakeChange> Rebaked { get; private set; } = [];
 
     /// <summary>The loaded document, in the editor's in-memory (pixel) representation.</summary>
     public AnimationChainListSave Document => _projectManager.AnimationChainListSave!;
@@ -64,6 +68,7 @@ public sealed class EditSession
         var session = new EditSession(System.IO.Path.GetFullPath(path));
         string? loadError = null;
         bool askedAboutUv = false;
+        session._commands.TokensRebaked += result => session.Rebaked = result.Changes;
         session._commands.LoadFailed += (_, ex) => loadError = ex.Message;
         session._commands.ConfirmAsync = (_, _) =>
         {

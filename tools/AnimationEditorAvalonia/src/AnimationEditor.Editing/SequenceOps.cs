@@ -16,12 +16,13 @@ public static class SequenceOps
         + "A track that plays other sequences has one block per clip, in list order. "
         + "Selectors: set-sequence-loop takes a glob over sequence names (R*, *); set-track-continuous, set-track-visible and delete-track take a track name, glob or index selector "
         + "(Run/*, Run/Sh*, Run/0-1, Run/0,2, R*/Body); set-block-start, set-block-length, set-block-end, set-block-chain and delete-block take the same track part and a block index selector "
-        + "(Run/Body/*, Run/*/0, Run/Body/0-1). Every other op takes one exact address. A selector matching nothing is NoMatch, an index past the end is "
+        + "(Run/Body/*, Run/*/0, Run/Body/0-1). import-sequence, import-track and import-block take them for the source file, within one sequence or track. Every other op takes one exact address. A selector matching nothing is NoMatch, an index past the end is "
         + "IndexOutOfRange, and any failing target fails the whole batch and nothing is written. delete-block and delete-track run from the highest index down. "
         + "Sources are named as listed in the file (relative to the .seqj). Times and lengths are seconds. A block with no length set plays one cycle of its chain (one run of the played sequence for a clip) and follows edits to it; a set length keeps the block's end. "
         + "Tracks draw in list order, index 0 in front; add-track and add-reference-track insert at index (default 0, the front).";
 
     private const string SequenceAddressDescription = "Sequence name.";
+    private const string ImportFromDescription = "Source .seqj, relative to this file or absolute. Not this file itself";
     private const string TrackAddressDescription = "Track address: Sequence/TrackName or Sequence/index.";
     private const string BlockAddressDescription = "Block address: Sequence/Track/index (zero-based). On a reference track each clip is a block, in list order.";
 
@@ -44,6 +45,28 @@ public static class SequenceOps
         [
             new("sequence", "string", true, SequenceAddressDescription),
             new("index", "integer", true, "Final zero-based position, 0 to sequence count - 1."),
+        ]),
+        new("sort-sequences", "Orders the sequences by name, ignoring case, as the editor's Sort Alphabetically does.", []),
+        new("import-sequence", "Appends copies of sequences of another .seqj. The sources they use join this file's library with paths from its folder. A name this file already has fails the batch. A track that plays another sequence plays the one of that name in this file, so import that one first or with it.",
+        [
+            new("sequence", "string", true, "Sequence name in the source file, or a glob."),
+            new("from", "string", true, ImportFromDescription + " (use duplicate-sequence)."),
+            new("name", "string", false, "Name of the copy, for a single sequence. Default: its name in the source file."),
+        ]),
+        new("import-track", "Copies tracks of another .seqj, with their blocks, into a sequence of this one. The sources they use join this file's library with paths from its folder. A name the sequence already has fails the batch. A track that plays another sequence plays the one of that name in this file, so import that one first.",
+        [
+            new("track", "string", true, "Track address in the source file, or a selector within one sequence (Run/*)."),
+            new("from", "string", true, ImportFromDescription + " (use duplicate-track)."),
+            new("to", "string", true, "Destination sequence."),
+            new("name", "string", false, "Name of the copy, for a single track. Default: its name in the source file."),
+            new("index", "integer", false, "Zero-based position in the destination, 0 to its track count. Default 0 (front)."),
+        ]),
+        new("import-block", "Copies chain blocks of another .seqj to a chain track of this one, where they become the last blocks and keep their lengths. The sources they use join this file's library with paths from its folder.",
+        [
+            new("block", "string", true, "Block address in the source file, or a selector within one track (Run/Body/*)."),
+            new("from", "string", true, ImportFromDescription + " (use duplicate-block)."),
+            new("to", "string", true, "Destination track address."),
+            new("start", "number", false, "Seconds from the sequence start for the earliest block, 0 or more; the others keep their distance from it. Default: the starts in the source file."),
         ]),
         new("set-sequence-loop", "Turns looping on or off for a sequence. Off, it stops at its end and holds its final pose.",
         [
@@ -101,6 +124,11 @@ public static class SequenceOps
         new("add-source", "Adds an .achx or .achj to the source library. The file must exist.",
         [
             new("path", "string", true, "Path relative to the .seqj, or absolute."),
+        ]),
+        new("reorder-source", "Moves a source so it ends up at the given position in the library. Blocks are not affected.",
+        [
+            new("source", "string", true, "Source as listed in the file."),
+            new("index", "integer", true, "Final zero-based position, 0 to source count - 1."),
         ]),
         new("remove-source", "Removes a source from the library. Fails with SourceInUse while blocks use it.",
         [
@@ -175,6 +203,7 @@ public static class SequenceOps
         var original = doc.Save.ToJsonString();
         var changed = new List<string>();
         var warnings = new List<string>();
+        var notes = new List<string>();
         if (!before.Ok)
             warnings.Add($"The file already had {before.Errors.Count()} check error(s) before the edit.");
 
@@ -201,6 +230,8 @@ public static class SequenceOps
                 var result = ApplyOne(session, absolute, target);
                 if (!result.Success) return TargetFailed(result, target);
                 changed.AddRange(result.ChangedItems);
+                warnings.AddRange(result.Warnings);
+                notes.AddRange(result.Notes);
             }
         }
 
@@ -217,7 +248,7 @@ public static class SequenceOps
 
         var save = session.Save();
         return save.Success
-            ? new EditRunResult(new EditResult(changed.Distinct().ToList(), [], [.. warnings, .. CheckReport.RaisedWarnings(before, after)]), [])
+            ? new EditRunResult(new EditResult(changed.Distinct().ToList(), [], [.. warnings, .. CheckReport.RaisedWarnings(before, after)]) { Notes = notes }, [])
             : new EditRunResult(new EditResult([], save.Errors, warnings), save.Errors.Select(_ => (int?)null).ToList());
     }
 
@@ -290,6 +321,11 @@ public static class SequenceOps
             case "rename-sequence": return SequenceEdit.RenameSequence(doc, undo, v["sequence"], v["to"]);
             case "delete-sequence": return SequenceEdit.DeleteSequence(doc, undo, v["sequence"]);
             case "reorder-sequence": return SequenceEdit.ReorderSequence(doc, undo, v["sequence"], OptInt("index")!.Value);
+            case "sort-sequences": return SequenceEdit.SortSequences(doc, undo);
+            case "import-sequence": return SequenceEdit.ImportSequences(doc, undo, v["from"], v["sequence"], Opt("name"));
+            case "import-track": return SequenceEdit.ImportTracks(doc, undo, v["from"], v["track"], v["to"], Opt("name"), OptInt("index"));
+            case "import-block": return SequenceEdit.ImportBlocks(doc, undo, v["from"], v["block"], v["to"], v.ContainsKey("start") ? Num("start") : null);
+            case "reorder-source": return SequenceEdit.ReorderSource(doc, undo, v["source"], OptInt("index")!.Value);
             case "set-sequence-loop": return SequenceEdit.SetSequenceLoop(doc, undo, target, Flag("value"));
             case "duplicate-sequence": return SequenceEdit.DuplicateSequence(doc, undo, v["sequence"], Opt("name"));
             case "duplicate-track": return SequenceEdit.CopyTrack(doc, undo, v["track"], v["to"], OptInt("index"));

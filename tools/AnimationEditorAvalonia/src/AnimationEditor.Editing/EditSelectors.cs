@@ -27,6 +27,9 @@ public static class EditSelectors
     /// <summary>True when <paramref name="indexText"/> is anything but a single plain number.</summary>
     public static bool IsIndexSelector(string indexText) => indexText.Length == 0 || !indexText.All(char.IsAsciiDigit);
 
+    /// <summary>True when <paramref name="address"/> has a shape address's four parts, for an op that takes a frame or a shape.</summary>
+    public static bool IsShapeAddress(string address) => address.Count(c => c == '/') == 3;
+
     public static SelectorExpansion ExpandChains(AnimationChainListSave doc, string pattern)
     {
         if (pattern.Length == 0) return Fail("A chain address cannot be empty.", EditErrorCode.InvalidAddress);
@@ -160,13 +163,13 @@ internal sealed record ExpandedOp(EditOp Op, string? Target);
 internal static class SelectorExpander
 {
     private static readonly HashSet<string> ChainOps = ["delete-chain", "set-chain-loop", "set-chain-pingpong", "set-chain-reverse", "set-chain-locked", "set-chain-owner-tile",
-        "set-chain-length", "invert-frame-order", "justify-offsets-bottom"];
+        "set-chain-length", "invert-frame-order", "flip-chain", "justify-offsets-bottom"];
 
     private static readonly HashSet<string> FrameOps =
     [
-        "set-frame-length", "set-frame-region", "set-frame-offset", "set-frame-color", "set-frame-flip", "set-frame-texture",
+        "set-frame-length", "set-frame-region", "set-frame-offset", "set-frame-scale", "set-frame-color", "set-frame-flip", "set-frame-texture",
         "delete-frame", "duplicate-frame", "add-frame-event", "set-frame-keyframe", "set-frame-keyframe-curve",
-        "clear-frame-color", "add-shape",
+        "clear-frame-color", "clear-frame-texture", "add-shape", "fit-region-to-pixels",
     ];
 
     /// <summary>Frame ops that shift the indexes after the target, so targets run from the highest index down.</summary>
@@ -176,9 +179,13 @@ internal static class SelectorExpander
 
     private static readonly HashSet<string> ShapeOps =
     [
-        "delete-shape", "duplicate-shape", "set-rect", "match-frame-size", "fit-rect-to-pixels", "set-circle", "set-polygon", "set-shape-common",
+        "delete-shape", "duplicate-shape", "rename-shape", "set-rect", "match-frame-size", "fit-rect-to-pixels", "set-circle", "set-polygon", "set-shape-common",
+        "flip-polygon", "add-polygon-point", "set-polygon-point", "delete-polygon-point",
         "set-shape-keyframe", "set-shape-keyframe-curve",
     ];
+
+    /// <summary>Ops whose <c>item</c> is a frame or a shape.</summary>
+    private static readonly HashSet<string> ItemOps = ["bind-token", "unbind-token"];
 
     /// <summary>The op itself when it names one thing, otherwise one op per target. Failure is a message and code.</summary>
     public static (IReadOnlyList<ExpandedOp>? Ops, string? Error, EditErrorCode Code) Expand(AnimationChainListSave doc, EditOp op)
@@ -209,14 +216,38 @@ internal static class SelectorExpander
             }
         }
 
-        if (ShapeOps.Contains(name))
+        if (ShapeOps.Contains(name) && IsShapeSelector(op.Values["shape"]))
+            return Build(op, "shape", EditSelectors.ExpandShapes(doc, op.Values["shape"]), t => t);
+
+        if (ItemOps.Contains(name))
         {
-            var parts = op.Values["shape"].Split('/');
-            if (parts.Length == 4 && (IsFrameSelector($"{parts[0]}/{parts[1]}") || EditSelectors.IsGlob(parts[3])))
-                return Build(op, "shape", EditSelectors.ExpandShapes(doc, op.Values["shape"]), t => t);
+            if (IsShapeSelector(op.Values["item"])) return Build(op, "item", EditSelectors.ExpandShapes(doc, op.Values["item"]), t => t);
+            if (IsFrameSelector(op.Values["item"])) return Build(op, "item", EditSelectors.ExpandFrames(doc, op.Values["item"]), t => t);
         }
 
-        return ([new ExpandedOp(op, null)], null, EditErrorCode.Unspecified);
+        return OneAddressProblem(doc, op) is { } problem
+            ? (null, problem, EditErrorCode.InvalidAddress)
+            : ([new ExpandedOp(op, null)], null, EditErrorCode.Unspecified);
+    }
+
+    /// <summary>Says that the op takes one exact address when it was given a selector; null when its addresses are fine.</summary>
+    private static string? OneAddressProblem(AnimationChainListSave doc, EditOp op)
+    {
+        // These read the address in another file, or as one block of frames.
+        bool addressIsSelector = op.Spec.Name is "import-chain" or "import-frames" or "duplicate-frame";
+        foreach (var (field, what) in new[] { ("chain", "chain name"), ("frame", "frame address"), ("shape", "shape address") })
+            if (!addressIsSelector && op.Values.TryGetValue(field, out var address) && IsSelector(address))
+                return $"{op.Spec.Name} takes one exact {what}, not a selector such as '{address}'; give one op for each.";
+        return op.Spec.Name is "import-frames" or "duplicate-frame" && op.Values.TryGetValue("to", out var to) && IsSelector(to)
+            ? $"The to of {op.Spec.Name} is one exact chain name, not a selector such as '{to}'; give one op for each."
+            : null;
+
+        bool IsSelector(string address)
+        {
+            var parts = address.Split('/');
+            return EditSelectors.IsGlob(parts[0]) && !doc.AnimationChains.Any(c => c.Name == parts[0])
+                || parts.Length > 1 && EditSelectors.IsIndexSelector(parts[1]);
+        }
     }
 
     /// <summary>The frames a frame address or frame selector names, in selector order.</summary>
@@ -238,6 +269,12 @@ internal static class SelectorExpander
             frames.Add(new FrameRef(EditAddress.ResolveChain(doc, one.Split('/')[0]).Value!, frame.Value!));
         }
         return (frames, null, EditErrorCode.Unspecified);
+    }
+
+    private static bool IsShapeSelector(string address)
+    {
+        var parts = address.Split('/');
+        return parts.Length == 4 && (IsFrameSelector($"{parts[0]}/{parts[1]}") || EditSelectors.IsGlob(parts[3]));
     }
 
     private static bool IsFrameSelector(string address)

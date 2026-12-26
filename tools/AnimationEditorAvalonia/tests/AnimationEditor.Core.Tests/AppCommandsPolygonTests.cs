@@ -128,6 +128,24 @@ public class AppCommandsPolygonTests
     }
 
     [Fact]
+    public void AddingAndDeletingAPoint_MovesTheTokenBindings_AndUndoMovesThemBack()
+    {
+        var (ctx, frame) = FrameWithNoShapes();
+        var polygon = AddPolygon(ctx, frame);
+        polygon.TokenReferences.AddRange(["X = {T:a}", "Points[1].X = {T:b}", "Points[2].Y = {T:c}"]);
+
+        ctx.AppCommands.InsertPolygonVertex(polygon, 2, 9f, 0f);
+        polygon.TokenReferences.ShouldBe(["X = {T:a}", "Points[1].X = {T:b}", "Points[3].Y = {T:c}"]);
+
+        ctx.AppCommands.DeletePolygonVertex(polygon, 1);
+        polygon.TokenReferences.ShouldBe(["X = {T:a}", "Points[2].Y = {T:c}"]);
+
+        ctx.UndoManager.Undo();
+        ctx.UndoManager.Undo();
+        polygon.TokenReferences.ShouldBe(["X = {T:a}", "Points[1].X = {T:b}", "Points[2].Y = {T:c}"]);
+    }
+
+    [Fact]
     public void CommitPolygonPoints_AfterALiveDrag_UndoRestoresTheSnapshot()
     {
         var (ctx, frame) = FrameWithNoShapes();

@@ -8,7 +8,8 @@ namespace AnimationEditor.Core.CommandsAndState;
 /// about the entity origin (0,0) — the same space shape offsets live in at runtime
 /// (the runtime mirrors only the sprite and applies shape offsets verbatim, so the editor
 /// bakes the mirror into the data). Negation is its own exact inverse, so re-applying the
-/// same flip restores the original offsets with no rounding drift.
+/// same flip restores the original offsets with no rounding drift. It is written as a subtraction from 0 so that
+/// an offset of 0 stays 0: a negated 0 is saved as "-0", a changed line in the file for a shape that did not move.
 /// <para>
 /// Shared by <see cref="Commands.FlipCommand"/> (in-place flip) and the duplicate-with-flip
 /// path in <c>AppCommands.DuplicateChains</c> so both use identical logic.
@@ -22,24 +23,24 @@ public static class ShapeFlip
         switch (shape)
         {
             case AARectSave r:
-                if (flipHorizontal) r.X = -r.X;
-                if (flipVertical)   r.Y = -r.Y;
+                if (flipHorizontal) r.X = 0f - r.X;
+                if (flipVertical)   r.Y = 0f - r.Y;
                 break;
             case CircleSave c:
-                if (flipHorizontal) c.X = -c.X;
-                if (flipVertical)   c.Y = -c.Y;
+                if (flipHorizontal) c.X = 0f - c.X;
+                if (flipVertical)   c.Y = 0f - c.Y;
                 break;
             case PolygonSave p:
                 // Mirror the origin and every vertex so the polygon outline flips too.
                 if (flipHorizontal)
                 {
-                    p.X = -p.X;
-                    foreach (var pt in p.Points) pt.X = -pt.X;
+                    p.X = 0f - p.X;
+                    foreach (var pt in p.Points) pt.X = 0f - pt.X;
                 }
                 if (flipVertical)
                 {
-                    p.Y = -p.Y;
-                    foreach (var pt in p.Points) pt.Y = -pt.Y;
+                    p.Y = 0f - p.Y;
+                    foreach (var pt in p.Points) pt.Y = 0f - pt.Y;
                 }
                 break;
         }
@@ -69,16 +70,16 @@ public static class ShapeFlip
         switch (shape)
         {
             case AARectSave r:
-                (r.X, r.Y) = negate ? (-r.Y, -r.X) : (r.Y, r.X);
+                (r.X, r.Y) = negate ? (0f - r.Y, 0f - r.X) : (r.Y, r.X);
                 (r.ScaleX, r.ScaleY) = (r.ScaleY, r.ScaleX);
                 break;
             case CircleSave c:
-                (c.X, c.Y) = negate ? (-c.Y, -c.X) : (c.Y, c.X);
+                (c.X, c.Y) = negate ? (0f - c.Y, 0f - c.X) : (c.Y, c.X);
                 break;
             case PolygonSave p:
-                (p.X, p.Y) = negate ? (-p.Y, -p.X) : (p.Y, p.X);
+                (p.X, p.Y) = negate ? (0f - p.Y, 0f - p.X) : (p.Y, p.X);
                 foreach (var pt in p.Points)
-                    (pt.X, pt.Y) = negate ? (-pt.Y, -pt.X) : (pt.Y, pt.X);
+                    (pt.X, pt.Y) = negate ? (0f - pt.Y, 0f - pt.X) : (pt.Y, pt.X);
                 break;
         }
     }

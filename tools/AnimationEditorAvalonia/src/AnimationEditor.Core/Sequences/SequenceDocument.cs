@@ -430,11 +430,12 @@ public sealed class SequenceDocument : ISequenceChainLookup
     /// pasted copy of a sequence copied with it. The sources they use join this file's source list when not already there,
     /// all as one undo entry.
     /// </summary>
-    public SequencePasteResult PasteSequences(IUndoManager undo, SequenceClipboardContent content)
+    /// <param name="insertAtSlot">Where the block goes instead, 0 to the number of sequences.</param>
+    public SequencePasteResult PasteSequences(IUndoManager undo, SequenceClipboardContent content, int? insertAtSlot = null)
     {
         if (content.Sequences.Count == 0) return new SequencePasteResult(Array.Empty<string>(), Array.Empty<string>());
         var selected = SelectedIndices;
-        int insertAt = (selected.Count > 0 ? selected.Max() : Save.Sequences.Count - 1) + 1;
+        int insertAt = insertAtSlot ?? (selected.Count > 0 ? selected.Max() : Save.Sequences.Count - 1) + 1;
         var used = Save.Sequences.Select(s => s.Name).ToList();
         var names = new List<string>();
         foreach (var sequence in content.Sequences)

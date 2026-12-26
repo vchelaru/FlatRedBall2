@@ -28,6 +28,9 @@ internal sealed class SkiaTexturePixels : ITexturePixels, IDisposable
         return true;
     }
 
+    public VisiblePixels? ReadVisible(string absolutePath) =>
+        Load(absolutePath) is { } bitmap ? new VisiblePixels(bitmap.Width, bitmap.Height, (x, y) => bitmap.GetPixel(x, y).Alpha > 0) : null;
+
     private SKBitmap? Load(string path)
     {
         // An op of the same batch may have copied another image over this path.

@@ -16,6 +16,8 @@ public class OptionValidationTests : IDisposable
         ["check"] = ["--json"],
         ["new"] = ["--json"],
         ["convert"] = ["--to", "--project", "--recycle", "--json"],
+        ["copy"] = ["--to", "--json"],
+        ["move"] = ["--to", "--json"],
         ["edit"] = ["--ops", "--op", "--project", "--json"],
         ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--json"],
         ["at"] = ["--time", "--sequence", "--track", "--chain", "--pass", "--shapes-only", "--json"],
@@ -49,6 +51,7 @@ public class OptionValidationTests : IDisposable
         "--schema" or "--version" or "help" => [command],
         "new" => ["new", _w.PathOf("fresh.achx")],
         "convert" => ["convert", _w.PathOf("only.achx"), "--to", "achj"],
+        "copy" or "move" => [command, _w.PathOf("spare.seqj"), "--to", _w.PathOf("moved.seqj")],
         "edit" => ["edit", _w.PathOf("hero.achx"), "--op", "set-chain-loop Walk value=false"],
         "render" => ["render", _w.PathOf("hero.achx"), "--chain", "Walk", "--out", _w.PathOf("out")],
         "at" => ["at", _w.PathOf("hero.achx"), "--chain", "Walk", "--time", "0"],
@@ -154,6 +157,24 @@ public class OptionValidationTests : IDisposable
         var r = await _w.RunAsync(command, _w.PathOf("hero.achx"), option);
 
         r.Code.ShouldBe(2);
+        r.Err.ShouldContain(expected);
+    }
+
+    // As a script passes for a variable that is not set.
+    [Theory]
+    [InlineData("copy needs --to", "copy", "spare.seqj", "--to", "")]
+    [InlineData("move needs --to", "move", "spare.seqj", "--to", "")]
+    [InlineData("--project needs a folder", "convert", "hero.achx", "--to", "achj", "--project", "")]
+    [InlineData("--project needs a folder", "edit", "hero.achx", "--op", "delete-chain Walk", "--project", "")]
+    [InlineData("convert needs a file", "convert", "", "--to", "achj", "--project", ".")]
+    public async Task EmptyPath_SaysWhatItNeeds(string expected, params string[] args)
+    {
+        WriteSequence();
+        if (args[1].Length > 0) args[1] = _w.PathOf(args[1]);
+
+        var r = await _w.RunAsync(args);
+
+        r.Code.ShouldBe(2, r.Out + r.Err);
         r.Err.ShouldContain(expected);
     }
 

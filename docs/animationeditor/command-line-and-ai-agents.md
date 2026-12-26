@@ -51,6 +51,20 @@ If the animation uses only part of a sheet, add `start` and `count` to `add-fram
 
 To play the animation in a game, see [Animations in MonoGame](api/loading-and-drawing-achx-animations.md).
 
+## Edit an Existing Animation
+
+`aecli edit` changes one frame, or many at once. `Walk/0` is the first frame of Walk, and `Walk/*` is every frame.
+
+| Command | Result |
+| --- | --- |
+| `aecli edit hero.achj --op "set-frame-region Walk/* y=+32"` | Every frame shows the next row of the sheet. |
+| `aecli edit hero.achj --op "fit-region-to-pixels Walk/*"` | Each frame's region fits its sprite, as with the Magic Wand. |
+| `aecli edit hero.achj --op "duplicate-chain WalkRight flip=horizontal"` | WalkLeft is added as a mirrored copy of WalkRight. |
+| `aecli edit hero.achj --op "rename-shape */*/rect/Hurt to=Body"` | The rectangle Hurt is renamed to Body in every frame that has it. |
+| `aecli edit hero.achj --op "sort-chains"` | The animations are sorted by name. |
+
+An edit that fails leaves the file unchanged and says what to correct.
+
 ## Edit Animations Used by Sequences
 
 A `.seqj` file plays animations by name, so renaming or deleting an animation can leave a sequence with nothing to play. To find those sequences, give `edit` your project's folder with `--project`:
@@ -60,6 +74,22 @@ aecli edit hero.achj --op "rename-chain Walk to=Run" --project .
 ```
 
 Each `.seqj` file that still plays the old name is listed as a warning. Without `--project`, only the folder that contains the animation file is searched.
+
+## Reuse and Move Sequence Files
+
+To copy a sequence from another `.seqj` file, use `import-sequence`. The animation files it plays are added to the list of sources:
+
+```bash
+aecli edit level2.seqj --op "import-sequence Attack from=level1.seqj"
+```
+
+`import-track` and `import-block` copy smaller pieces the same way.
+
+A `.seqj` file stores its sources as relative paths, so moving it with a file manager can leave it unable to find them. `aecli move` updates the paths, and `aecli copy` does the same for a copy:
+
+```bash
+aecli move level1.seqj --to levels
+```
 
 ## Convert .achx Files to .achj
 
