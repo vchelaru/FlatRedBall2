@@ -18,10 +18,12 @@ Read its guide before the first edit: `SKILL.md` in the zip, or `.claude/skills/
 
 ## Starting files
 
-`base.tmx`, `StandardTileset.tsx` and `StandardTilesetIcons.png` belong together in the game's `Content/Tiled/`. Projects made with `dotnet new frb2-desktop` or `frb2-multiplatform` have them there already and copy `Content/` to the output. In the engine repo they are in `.claude/templates/Tiled/`. In any other project, copy them in and add this to the `.csproj`:
+`base.tmx`, `StandardTileset.tsx` and `StandardTilesetIcons.png` belong together in the game's `Content/Tiled/`. Projects made with `dotnet new frb2-desktop` or `frb2-multiplatform` have them there already and copy `Content/` to the output. In the engine repo they are in `.claude/templates/Tiled/`. In any other project, copy them from [that folder on GitHub](https://github.com/vchelaru/FlatRedBall2/tree/main/.claude/templates/Tiled) and add this to the `.csproj`:
 
 ```xml
-<Content Include="Content/Tiled/**" CopyToOutputDirectory="PreserveNewest" />
+<ItemGroup>
+  <Content Include="Content/Tiled/**" CopyToOutputDirectory="PreserveNewest" />
+</ItemGroup>
 ```
 
 `base.tmx` is 30×20 cells of 16×16 pixels with one layer, `GameplayLayer`: a room with solid walls and an empty inside.
@@ -49,6 +51,7 @@ Cells are `x,y` from the top left, starting at 0. Edit commands take the input a
 
 - `resize` adds empty cells at the edge and leaves the old wall standing inside the room. Use `insert` for a walled level.
 - `render --collision` and `check` cover classes that end in `Collision` or have a shape. Add others the game collides with, such as `--type Ladder`. Collision objects on object layers aren't drawn; `objects` lists them.
+- While `GameplayLayer` is hidden and there is no art yet, `check` lists every wall as collision without terrain. That is expected.
 
 ## Tile classes
 
@@ -57,7 +60,7 @@ Refer to a tile by its **tile ID**, the number Tiled and tmxcli show, when talki
 - **Collision classes** (`SolidCollision`, `JumpThroughCollision`, `Ladder`) go on tile layers. `GenerateCollisionFromClass` turns them into shapes.
 - **Entity classes** (`Coin`, `PlayerSpawn`, `Boss`, `BreakableCollision`) go on an object layer, or are painted on a tile layer for rows of them. `CreateEntities` spawns one entity from each and removes the source. The `levels` skill has the call order when one class feeds both.
 
-Several tiles can share a class. Tile 0 is the plain `SolidCollision` block. `Coin` is on 28 and 97, so pass one with `--tile`; 97 is the one with a picture. **Tiles 28 (`Coin`) and 29 (`PlayerSpawn`) are fully transparent**, so neither Tiled nor `render` shows them. Tell the user where such a marker is.
+Several tiles can share a class. For walls use `--tile StandardTileset:0`, the plain `SolidCollision` block; `--type SolidCollision` fails once the map uses a second tile of that class. `Coin` is on 28 and 97, so pass one with `--tile`; 97 is the one with a picture. **Tiles 28 (`Coin`) and 29 (`PlayerSpawn`) are fully transparent**, so neither Tiled nor `render` shows them. Tell the user where such a marker is.
 
 ## Layers
 
@@ -75,8 +78,8 @@ Tile animations play for maps added with `Screen.Add(tileMap)`. They follow `Tim
 A tile without a shape collides as a full cell. `tmxcli tile` gives it another shape, in every map that uses the tileset:
 
 ```
-tmxcli tile StandardTileset.tsx StandardTileset.tsx --id 20 --type SolidCollision --polygon "0,12 16,8 16,16 0,16"
-tmxcli tile StandardTileset.tsx StandardTileset.tsx --id 21 --type SolidCollision --shape bottom-half
+tmxcli tile Cave.tsx Cave.tsx --id 20 --type SolidCollision --polygon "0,12 16,8 16,16 0,16"
+tmxcli tile Cave.tsx Cave.tsx --id 21 --type SolidCollision --shape bottom-half
 ```
 
 - StandardTileset has slopes on tiles 11, 12 and 13, and half blocks on 76, 107, 109 and 140. Flips and rotations carry over to the collision, so one slope tile serves all directions.
@@ -95,7 +98,7 @@ tmxcli object Level1.tmx Level1.tmx --add rectangle --group Entities --cell 6,30
 ```
 
 - They can be any size and span many cells.
-- Tiled rotates an object around its own `x,y` position, so a rotated shape isn't where rotating around its center would put it.
+- tmxcli can't rotate objects; rotate them in Tiled. Tiled rotates an object around its own `x,y` position, so a rotated shape isn't where rotating around its center would put it.
 
 Generated shapes move with `TileMap.X`, `Y` and `CenterOn`. To list them, use `TileShapes.Rectangles` and `TileShapes.Polygons`, with `.ToList()` if the loop adds or removes shapes.
 
