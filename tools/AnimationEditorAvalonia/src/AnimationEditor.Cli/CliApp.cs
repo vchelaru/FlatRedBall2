@@ -1,5 +1,7 @@
 using AnimationEditor.App.Services;
 using AnimationEditor.Editing;
+using AnimationEditor.Views.Services;
+using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Cli;
 
@@ -13,7 +15,9 @@ public static class CliApp
 {
     private const string Usage = """
         usage: aecli <command> [options]
-          describe <file> [--chain|--sequence|--track <glob>] [--summary] [--json]  chains, frames and shapes of an .achx/.achj; sequences, tracks and blocks of a .seqj
+          describe <file> [--chain|--sequence|--track <glob>] [--summary] [--pixels] [--json]  chains, frames and shapes of an .achx/.achj; sequences, tracks and blocks of a .seqj
+              --pixels adds where each frame's visible pixels are drawn (offset units, Y up), with offset, scale and flips applied
+          diff <old> <new> [--chain <name|glob>] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files; exit 0 either way
           check <file> [--json]                  validate; exit 1 on errors
           new <file> [--json]                    create an empty .achx/.achj/.seqj
           convert <file> --to achj|achx [--json] write the other format next to it; never overwrites, keeps the source, warns about everything the other format does not keep
@@ -28,6 +32,7 @@ public static class CliApp
               --frame is zero-based; default 0, or every frame with --sheet (one image with a tile per frame or time)
               --scale <1-16>  --background transparent|black|white|gray|#RRGGBB  --bounds auto|x,y,w,h  --grid  --shapes  --sheet  [--json]
               --gif | --webp  one animated image of a whole chain, as the editor exports it, or one pass of a sequence; takes --chain or --sequence, --scale, --background
+              --before <old file>  one sheet of BEFORE and AFTER pairs: every frame that differs from the old file, or every frame of --chain
           at <file.seqj> --time 0,4.2 [--sequence <name>] [--track <glob>] [--pass <n>] [--shapes-only] [--json]  per visible track at each time: active chain, frame, sampled offset and color, flips, the frame's events and its shapes (position, size)
           at <file.achx|.achj> --time 0,0.3 [--chain <name>] [--shapes-only] [--json]  the same for one chain (its loop, ping-pong and reverse apply). An event fires when its frame is entered; a time inside the frame lists it but does not mean it fires then
           --schema [<op|glob>,...|achj|seqj|tsx] [--json]   the edit operations and their fields: all, some, or those of one file type; also written: aecli schema
@@ -60,6 +65,7 @@ public static class CliApp
         }
 
         if (parsed.File is not { Length: > 0 } file) return cli.Usage($"{command.Name} needs a file.");
+        if (command.TakesSecond && parsed.Second is not { Length: > 0 }) return cli.Usage($"{command.Name} needs two files: the old one, then the new one.");
         if (command.WrongKind(file, parsed.Values.Keys) is { } wrongKind) return cli.Usage(wrongKind);
         if (parsed.Value("--project") == "") return cli.Usage(CliCommands.FindOption("--project")!.Needs!);
         if (parsed.Value("--project") is { } project && !Directory.Exists(project))
@@ -68,6 +74,7 @@ public static class CliApp
         switch (command.Name)
         {
             case "describe": return cli.Describe(file, parsed.Values);
+            case "diff": return cli.Diff(file, parsed.Second!, parsed.Value("--chain"));
             case "check": return cli.Check(file);
             case "new": return cli.New(file);
             case "edit":
@@ -113,13 +120,16 @@ public static class CliApp
     // Values holds every option given except --op, which repeats (InlineOps); a flag's value is "".
     private sealed record Arguments(CliCommand? Command, string? File, IReadOnlyDictionary<string, string> Values, IReadOnlyList<string> InlineOps, string? Error)
     {
+        /// <summary>The second file of a command that takes two.</summary>
+        public string? Second { get; private init; }
+
         public bool Has(string option) => Values.ContainsKey(option);
 
         public string? Value(string option) => Values.GetValueOrDefault(option);
 
         public static Arguments Parse(string[] args)
         {
-            string? name = null, file = null;
+            string? name = null, file = null, second = null;
             var values = new Dictionary<string, string>();
             var inline = new List<string>();
             // Every option in order, and beside each the value it took. Two string lists because a struct list costs startup (JIT).
@@ -132,6 +142,7 @@ public static class CliApp
                 {
                     if (name is null) name = a;
                     else if (file is null && CliCommands.Find(name) is not { TakesArgument: false }) file = a;
+                    else if (file is not null && second is null && CliCommands.Find(name) is { TakesSecond: true }) second = a;
                     else return Bad(Refused() ?? $"unexpected argument '{a}'.");
                     continue;
                 }
@@ -149,7 +160,7 @@ public static class CliApp
 
             if (name is null) return Bad("no command given.");
             if (Refused() is { } refused) return Bad(refused);
-            return new Arguments(CliCommands.Find(name), file, values, inline, null);
+            return new Arguments(CliCommands.Find(name), file, values, inline, null) { Second = second };
 
             // The first error the command itself explains: there is no such command, an option it does not take, one of its
             // options taken as the value of another, or an option given twice.
@@ -257,9 +268,25 @@ public static class CliApp
                 only = expanded.Targets!.ToList();
             }
 
+            IReadOnlyDictionary<AnimationFrameSave, DrawnPixels>? pixels = null;
+            if (values.ContainsKey("--pixels"))
+            {
+                if (summary) return Usage("--pixels is about frames, which --summary leaves out; give one of them.");
+                using var reader = new SkiaTexturePixels();
+                pixels = DrawnPixels.Read(read.Document, file, reader);
+            }
+
             stdout.Write(Json
-                ? EditJson.Render(w => AnimationDescriber.WriteJson(w, read.Document, file, read.OwnerTiles, only, summary)) + Environment.NewLine
-                : AnimationDescriber.ToText(read.Document, file, read.OwnerTiles, only, summary));
+                ? EditJson.Render(w => AnimationDescriber.WriteJson(w, read.Document, file, read.OwnerTiles, only, summary, pixels)) + Environment.NewLine
+                : AnimationDescriber.ToText(read.Document, file, read.OwnerTiles, only, summary, pixels));
+            return 0;
+        }
+
+        public int Diff(string before, string after, string? chain)
+        {
+            if (FileComparison.Load(before, after, chain, "diff", out var error) is not { } comparison) return Failed(error!, RenderPlanner.CodeOf(error!));
+            if (Json) stdout.WriteLine(EditJson.Render(comparison.WriteJson));
+            else comparison.WriteText(stdout);
             return 0;
         }
 

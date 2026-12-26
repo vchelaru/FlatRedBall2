@@ -2,6 +2,7 @@ using System.Globalization;
 using AnimationEditor.Core;
 using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.IO;
+using AnimationEditor.Core.Paths;
 using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
@@ -111,7 +112,7 @@ public static class PropertyEdit
         if (FrameRegion.IsUnset(frame, commands.GetTextureSize))
             return Fail(EditErrorCode.UnsupportedFile,
                 $"The size of frame {Address(chain, frame)} is unknown: it shows its whole texture, whose size could not be read "
-                + $"({(string.IsNullOrEmpty(frame.TextureName) ? "no texture" : frame.TextureName)}). Use a PNG that exists.");
+                + $"({(string.IsNullOrEmpty(frame.TextureName) ? "no texture" : frame.TextureName)}). Use an image that exists.");
         return frame.RightCoordinate > frame.LeftCoordinate && frame.BottomCoordinate > frame.TopCoordinate
             ? null
             : Fail(EditErrorCode.InvalidValue, $"The region of frame {Address(chain, frame)} has no size; set it with set-frame-region.");
@@ -135,8 +136,8 @@ public static class PropertyEdit
     }
 
     /// <summary>
-    /// Sets the pixel rectangle of the texture one frame shows. The size comes from the texture's PNG header,
-    /// so the frame's texture must be a PNG that exists next to (or at the stored path of) the animation file.
+    /// Sets the pixel rectangle of the texture one frame shows. The size comes from the texture,
+    /// so the frame's texture must be an image that exists next to (or at the stored path of) the animation file.
     /// </summary>
     public static EditResult SetFrameRegion(
         IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FramePixelRegion region) =>
@@ -156,9 +157,8 @@ public static class PropertyEdit
 
         if (FrameTextureEdit.FindTexture(projectManager, Address(chain, frame), frame, out var absolute) is { } missing) return missing;
 
-        var size = TextureCoordinateConverter.TryReadPngSize(absolute);
-        if (size is null)
-            return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
+        var size = commands.GetTextureSize(absolute);
+        if (size is null) return FrameTextureEdit.UnknownSize("A region", absolute);
 
         var region = new FramePixelRegion(
             edit.X ?? FrameDisplayValues.GetPixelX(frame), edit.Y ?? FrameDisplayValues.GetPixelY(frame),
@@ -171,6 +171,63 @@ public static class PropertyEdit
 
         static NumericEdit? Whole(int? value) => value is { } v ? (NumericEdit)v : null;
     }
+
+    /// <summary>
+    /// The frames whose pixel rectangle is <paramref name="region"/>, or why there are none to pick: no frame shows it, or frames of
+    /// several textures do and <paramref name="texture"/> (relative to <paramref name="folder"/> or absolute; null for any) does not say which.
+    /// </summary>
+    internal static (IReadOnlyList<FrameRef>? Frames, EditResult? Error) FramesShowing(
+        AnimationChainListSave doc, string folder, FramePixelRegion region, string? texture)
+    {
+        string? wanted = texture is null ? null : TexturePathHelper.ResolveDisplayPath(texture, folder);
+        var shown = doc.AnimationChains.SelectMany(c => c.Frames, (chain, frame) => new FrameRef(chain, frame))
+            .Where(f => !string.IsNullOrEmpty(f.Frame.TextureName))
+            .Select(f => (Ref: f, Path: new FilePath(TexturePathHelper.ResolveDisplayPath(f.Frame.TextureName, folder)), Box: Box(f.Frame)))
+            .Where(f => wanted is null || f.Path == new FilePath(wanted)).ToList();
+        var matches = shown.Where(f => f.Box == region).ToList();
+        if (matches.Count == 0)
+        {
+            var boxes = shown.Select(f => f.Box).Distinct().ToList();
+            var known = boxes.Count == 0 ? texture is null ? "No frame of the file has a texture." : "No frame shows that texture."
+                : $"The boxes shown are {string.Join("; ", boxes.Take(8).Select(BoxText))}{(boxes.Count > 8 ? $" and {boxes.Count - 8} more, which aecli describe lists" : "")}.";
+            return (null, Fail(EditErrorCode.NoMatch, $"No frame shows the box {BoxText(region)}{(texture is null ? "" : $" of '{texture}'")}. {known}"));
+        }
+
+        var textures = matches.GroupBy(f => f.Path).Select(g => g.First().Ref.Frame.TextureName).ToList();
+        return textures.Count > 1
+            ? (null, Fail(EditErrorCode.Ambiguous, $"Frames of {textures.Count} textures show the box {BoxText(region)}: {string.Join(", ", textures)}. Give fromTexture=<one of them>, and one op for each to move."))
+            : (matches.Select(f => f.Ref).ToList(), null);
+    }
+
+    /// <summary>
+    /// Makes every one of <paramref name="frames"/> show <paramref name="region"/>, of <paramref name="texture"/> when given (absolute)
+    /// and otherwise of its own. A note says how many frames changed in which chains.
+    /// </summary>
+    internal static EditResult ReplaceRegion(
+        IProjectManager projectManager, IAppCommands commands, IReadOnlyList<FrameRef> frames, FramePixelRegion region, string? texture, ITextureProbe probe)
+    {
+        var changed = new List<string>();
+        foreach (var (chain, frame) in frames)
+        {
+            if (CheckFrame(chain, frame) is { } refused) return refused;
+            var before = frame.TextureName;
+            if (texture is not null && FrameTextureEdit.SetResolved(projectManager, commands, [frame], texture, probe) is { Success: false } unusable) return unusable;
+            var moved = SetFrameRegion(projectManager, commands, chain, frame, region);
+            if (!moved.Success) return moved;
+            changed.AddRange(moved.ChangedItems);
+            if (frame.TextureName != before) changed.Add(Address(chain, frame));
+        }
+        changed = changed.Distinct().ToList();
+        if (changed.Count == 0) return Ok();
+
+        var counts = changed.GroupBy(a => a[..a.LastIndexOf('/')]).Select(g => $"{g.Key} ({g.Count()})");
+        return Ok([.. changed]) with { Notes = [$"{changed.Count} frame(s) now show {BoxText(region)}: {string.Join(", ", counts)}."] };
+    }
+
+    private static FramePixelRegion Box(AnimationFrameSave frame) => new(
+        FrameDisplayValues.GetPixelX(frame), FrameDisplayValues.GetPixelY(frame), FrameDisplayValues.GetPixelWidth(frame), FrameDisplayValues.GetPixelHeight(frame));
+
+    private static string BoxText(FramePixelRegion r) => $"{r.X},{r.Y},{r.Width},{r.Height}";
 
     /// <summary>Takes a frame's texture away, keeping its region for the next one. No change when it has none.</summary>
     public static EditResult ClearFrameTexture(IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame)

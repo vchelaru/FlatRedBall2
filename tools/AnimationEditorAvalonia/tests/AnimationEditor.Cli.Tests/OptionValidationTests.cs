@@ -12,21 +12,22 @@ public class OptionValidationTests : IDisposable
     // What each command takes. A new option is added here too, so every other command is checked to refuse it.
     private static readonly Dictionary<string, string[]> Takes = new()
     {
-        ["describe"] = ["--chain", "--sequence", "--track", "--summary", "--json"],
+        ["describe"] = ["--chain", "--sequence", "--track", "--summary", "--pixels", "--json"],
+        ["diff"] = ["--chain", "--json"],
         ["check"] = ["--json"],
         ["new"] = ["--json"],
         ["convert"] = ["--to", "--project", "--recycle", "--json"],
         ["copy"] = ["--to", "--json"],
         ["move"] = ["--to", "--json"],
         ["edit"] = ["--ops", "--op", "--project", "--json"],
-        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--json"],
+        ["render"] = ["--out", "--sequence", "--chain", "--at", "--frame", "--pass", "--scale", "--background", "--bounds", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--before", "--json"],
         ["at"] = ["--time", "--sequence", "--track", "--chain", "--pass", "--shapes-only", "--json"],
         ["--schema"] = ["--json"],
         ["--version"] = [],
         ["help"] = [],
     };
 
-    private static readonly string[] Flags = ["--json", "--summary", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--shapes-only", "--recycle", "--schema", "--version", "--bogus"];
+    private static readonly string[] Flags = ["--json", "--summary", "--pixels", "--grid", "--shapes", "--sheet", "--gif", "--webp", "--shapes-only", "--recycle", "--schema", "--version", "--bogus"];
 
     private readonly CliWorkspace _w = new("hero.achx", "hero.achj", "sheet.png");
 
@@ -54,6 +55,7 @@ public class OptionValidationTests : IDisposable
         "copy" or "move" => [command, _w.PathOf("spare.seqj"), "--to", _w.PathOf("moved.seqj")],
         "edit" => ["edit", _w.PathOf("hero.achx"), "--op", "set-chain-loop Walk value=false"],
         "render" => ["render", _w.PathOf("hero.achx"), "--chain", "Walk", "--out", _w.PathOf("out")],
+        "diff" => ["diff", _w.PathOf("hero.achx"), _w.PathOf("hero.achj")],
         "at" => ["at", _w.PathOf("hero.achx"), "--chain", "Walk", "--time", "0"],
         _ => [command, _w.PathOf("hero.achx")],
     };

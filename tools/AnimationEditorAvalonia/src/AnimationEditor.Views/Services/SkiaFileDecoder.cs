@@ -44,6 +44,30 @@ public static class SkiaFileDecoder
     }
 
     /// <summary>
+    /// Why the file is not usable as a texture, or null when it is: a PNG, JPEG, GIF or BMP whose every pixel decodes.
+    /// <see cref="DecodeFile(string)"/> is more lenient: it also returns the part of a cut-off image that is there.
+    /// </summary>
+    public static string? TextureProblem(string path)
+    {
+        try
+        {
+            using SKData data = SKData.CreateCopy(File.ReadAllBytes(path));
+            using SKCodec? codec = SKCodec.Create(data);
+            if (codec is null) return "it is damaged or not an image";
+            if (codec.EncodedFormat is not (SKEncodedImageFormat.Png or SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Gif or SKEncodedImageFormat.Bmp))
+                return $"it is a {codec.EncodedFormat} image; save it as a PNG";
+            SKImageInfo info = codec.Info;
+            if (ImageSizeLimit.Exceeds(info.Width, info.Height)) return ImageSizeLimit.Describe(new FilePath(path).NoPath, info.Width, info.Height);
+
+            using var bitmap = new SKBitmap(info);
+            return codec.GetPixels(info, bitmap.GetPixels()) == SKCodecResult.Success
+                ? null
+                : "the file is damaged or cut off; export it again";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ex.Message; }
+    }
+
+    /// <summary>
     /// Like <see cref="DecodeFile(string)"/>, and also explains a failure the user can act on:
     /// <paramref name="error"/> is set for an image too large to decode (see <see cref="ImageSizeLimit"/>),
     /// and null for a missing or unreadable file or a non-image, which callers report their own way.

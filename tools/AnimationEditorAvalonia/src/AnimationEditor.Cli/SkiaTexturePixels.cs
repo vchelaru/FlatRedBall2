@@ -4,10 +4,22 @@ using SkiaSharp;
 
 namespace AnimationEditor.Cli;
 
-/// <summary>Reads texture pixels for the edit ops, keeping the last image decoded since a batch usually works on one sheet.</summary>
+/// <summary>Decodes textures for the edit ops, keeping the last answers since a batch usually works on one sheet.</summary>
 internal sealed class SkiaTexturePixels : ITexturePixels, IDisposable
 {
     private (string Path, DateTime Written, SKBitmap? Bitmap)? _last;
+    private (string Path, DateTime Written, string? Problem)? _lastProblem;
+
+    public bool CanDecode(string absolutePath) => Problem(absolutePath) is null;
+
+    public string? Problem(string absolutePath)
+    {
+        var written = File.GetLastWriteTimeUtc(absolutePath);
+        if (_lastProblem is { } last && last.Path == absolutePath && last.Written == written) return last.Problem;
+        var problem = SkiaFileDecoder.TextureProblem(absolutePath);
+        _lastProblem = (absolutePath, written, problem);
+        return problem;
+    }
 
     public bool TryFindVisible(string absolutePath, PixelBounds region, out PixelBounds? visible)
     {

@@ -61,6 +61,7 @@ To play the animation in a game, see [Animations in MonoGame](api/loading-and-dr
 | `aecli edit hero.achj --op "fit-region-to-pixels Walk/*"` | Each frame's region fits its sprite, as with the Magic Wand. |
 | `aecli edit hero.achj --op "duplicate-chain WalkRight flip=horizontal"` | WalkLeft is added as a mirrored copy of WalkRight. |
 | `aecli edit hero.achj --op "rename-shape */*/rect/Hurt to=Body"` | The rectangle Hurt is renamed to Body in every frame that has it. |
+| `aecli edit hero.achj --op "replace-region 0,0,32,32 to=64,0,32,32"` | Every frame that shows the first box shows the second one instead. |
 | `aecli edit hero.achj --op "sort-chains"` | The animations are sorted by name. |
 
 An edit that fails leaves the file unchanged and says what to correct.
@@ -113,6 +114,25 @@ Older animation files can store frame regions as fractions of the texture. `aecl
 
 ```bash
 aecli edit old.achx --op convert-uv-to-pixels
+```
+
+## Compare Two Versions
+
+`aecli diff` lists the fields that changed between two animation files, and how many pixels of each frame look different:
+
+```bash
+aecli diff old.achj hero.achj
+```
+
+```
+Walk/0: offset.x 0 -> 3; 150 pixels changed
+1 frame(s) changed, 1 of them look different; 0 added, 0 removed.
+```
+
+To see the frames, draw them as before and after pairs in one image, `preview/hero_before_after.png`:
+
+```bash
+aecli render hero.achj --before old.achj --out preview
 ```
 
 ## Find Other Operations

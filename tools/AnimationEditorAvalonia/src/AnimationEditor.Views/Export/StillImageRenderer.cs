@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AnimationEditor.App.Controls;
 using AnimationEditor.App.Theming;
+using AnimationEditor.Core.Diff;
 using AnimationEditor.Core.Export;
 using FlatRedBall2.AnimationEditorCommon;
 using SkiaSharp;
@@ -44,17 +45,18 @@ public static class StillImageRenderer
 
     /// <summary>
     /// All <paramref name="frames"/> in one contact-sheet PNG, in rows, with each <paramref name="labels"/> entry printed under its tile.
+    /// Every <paramref name="group"/> tiles in a row stay side by side.
     /// </summary>
     /// <exception cref="InvalidOperationException">Nothing drawable, or the sheet would be too large (lower the scale).</exception>
     public static StillImages RenderSheet(
         IReadOnlyList<ExportTimelineFrame> frames, IReadOnlyList<string> labels,
-        Func<AnimationFrameSave, string?> resolveTexturePath, StillRenderOptions options)
+        Func<AnimationFrameSave, string?> resolveTexturePath, StillRenderOptions options, int group = 1)
     {
         var rendered = RenderFrames(frames, resolveTexturePath, options);
         using var font = new SKFont { Size = LabelSize };
         // A tile is as wide as its label at least, or neighboring labels run into each other.
         int tileWidth = Math.Max(rendered.Width, (int)Math.Ceiling(labels.Select(l => font.MeasureText(l)).DefaultIfEmpty(0f).Max()));
-        var (columns, rows, width, height) = SheetLayout(rendered.Frames.Count, tileWidth, rendered.Height);
+        var (columns, rows, width, height) = SheetLayout(rendered.Frames.Count, tileWidth, rendered.Height, group);
         if (width > MaxDimension || height > MaxDimension || (long)width * height > MaxSheetPixels)
             throw new InvalidOperationException(
                 $"The contact sheet would be {width} x {height} pixels (limit {MaxDimension} per side, {MaxSheetPixels / 1_000_000} million in all). Lower --scale.");
@@ -80,10 +82,24 @@ public static class StillImageRenderer
         return new StillImages(width, height, [Encode(readback.Bytes, width, height)]);
     }
 
-    /// <summary>Tiles per row (about square, wider tiles first), rows, and the sheet size in pixels.</summary>
-    internal static (int Columns, int Rows, int Width, int Height) SheetLayout(int count, int tileWidth, int tileHeight)
+    /// <summary>How many pixels differ between the two frames of each pair, both drawn at 1x on the same canvas.</summary>
+    /// <exception cref="InvalidOperationException">The images would be too large.</exception>
+    public static IReadOnlyList<int> CountChangedPixels(
+        IReadOnlyList<(ExportTimelineFrame Before, ExportTimelineFrame After)> pairs, Func<AnimationFrameSave, string?> resolveTexturePath)
     {
-        int columns = (int)Math.Ceiling(Math.Sqrt(count));
+        var frames = pairs.SelectMany(p => new[] { p.Before, p.After }).ToList();
+        if (frames.SelectMany(f => f.Layers).All(l => resolveTexturePath(l.Frame) is null)) return new int[pairs.Count];
+
+        var rendered = RenderFrames(frames, resolveTexturePath, new StillRenderOptions(1, true, 0, false, null));
+        ImageData Image(int i) => new(rendered.Width, rendered.Height, rendered.Frames[i].Rgba);
+        return Enumerable.Range(0, pairs.Count)
+            .Select(i => PixelDiff.Compute(Image(i * 2), Image(i * 2 + 1), 0).Bits.Sum(System.Numerics.BitOperations.PopCount)).ToList();
+    }
+
+    /// <summary>Tiles per row (about square, wider tiles first), rows, and the sheet size in pixels.</summary>
+    internal static (int Columns, int Rows, int Width, int Height) SheetLayout(int count, int tileWidth, int tileHeight, int group = 1)
+    {
+        int columns = group * (int)Math.Ceiling(Math.Sqrt(count) / group);
         int rows = (count + columns - 1) / columns;
         return (columns, rows, SheetGap + columns * (tileWidth + SheetGap), SheetGap + rows * (tileHeight + LabelStrip + SheetGap));
     }

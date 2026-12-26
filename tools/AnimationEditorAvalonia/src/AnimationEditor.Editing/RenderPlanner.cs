@@ -96,7 +96,7 @@ public static class RenderPlanner
     }
 
     /// <summary>Why <paramref name="file"/> cannot be read as an .achx/.achj, or null when it can.</summary>
-    internal static string? CheckChainFile(string file, string command)
+    public static string? CheckChainFile(string file, string command)
     {
         var read = AnimationFileReader.Read(file);
         return read.Document is null || Path.GetExtension(file).ToLowerInvariant() == ".tsx"
@@ -221,19 +221,22 @@ public static class RenderPlanner
                     spots.Add((frame, 0, Stem(chain.Name, $"frame{frame}"), $"frame {frame}"));
             }
 
-        var frames = spots.Select(spot =>
-        {
-            var sample = KeyframeSampler.Sample(chain, unit, spot.Frame, spot.Elapsed);
-            var layer = new ExportLayer(chain, chain.Frames[spot.Frame], sample.OffsetX, sample.OffsetY, sample.Color,
-                ExportShapes.Sample(chain, unit, spot.Frame, spot.Elapsed), sample.ScaleX, sample.ScaleY);
-            return new ExportTimelineFrame([layer], 0);
-        }).ToList();
-        string folder = Path.GetDirectoryName(Path.GetFullPath(request.File)) ?? "";
-        string? Resolve(AnimationFrameSave frame) =>
-            string.IsNullOrEmpty(frame.TextureName) ? null
-            : Path.GetFullPath(Path.IsPathRooted(frame.TextureName) ? frame.TextureName : Path.Combine(folder, frame.TextureName));
-        return new RenderPlan(chain.Name, spots.Select(s => s.Stem).ToList(), spots.Select(s => s.Label).ToList(), frames, Resolve, []);
+        var frames = spots.Select(spot => FrameAt(chain, unit, spot.Frame, spot.Elapsed)).ToList();
+        return new RenderPlan(chain.Name, spots.Select(s => s.Stem).ToList(), spots.Select(s => s.Label).ToList(), frames, frame => TextureOf(request.File, frame), []);
     }
+
+    /// <summary>One frame of a chain as it is drawn <paramref name="elapsed"/> into it.</summary>
+    public static ExportTimelineFrame FrameAt(AnimationChainSave chain, FrameLengthUnit unit, int frame, double elapsed)
+    {
+        var sample = KeyframeSampler.Sample(chain, unit, frame, elapsed);
+        return new ExportTimelineFrame([new ExportLayer(chain, chain.Frames[frame], sample.OffsetX, sample.OffsetY, sample.Color,
+            ExportShapes.Sample(chain, unit, frame, elapsed), sample.ScaleX, sample.ScaleY)], 0);
+    }
+
+    /// <summary>The path of a frame's texture, stored relative to <paramref name="file"/>; null when it has none.</summary>
+    public static string? TextureOf(string file, AnimationFrameSave frame) =>
+        string.IsNullOrEmpty(frame.TextureName) ? null
+        : Path.GetFullPath(Path.IsPathRooted(frame.TextureName) ? frame.TextureName : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file)) ?? "", frame.TextureName));
 
     // The index of the named item, or the only one when no name is given; -1 with an error (usage when the request is at fault).
     internal static int Pick(string? name, IReadOnlyList<string> names, string kind, string option, string plural, out string? error, out bool usage)
@@ -270,7 +273,7 @@ public static class RenderPlanner
 
     private static string Stem(string name, string suffix) => FileName($"{name}_{suffix}");
 
-    private static string FileName(string text)
+    public static string FileName(string text)
     {
         var bad = Path.GetInvalidFileNameChars();
         return new string(text.Select(c => Array.IndexOf(bad, c) >= 0 ? '_' : c).ToArray());

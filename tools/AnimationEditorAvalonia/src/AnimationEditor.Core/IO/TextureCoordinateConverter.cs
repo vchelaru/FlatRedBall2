@@ -8,7 +8,7 @@ namespace AnimationEditor.Core.IO;
 
 /// <summary>
 /// Converts frame regions between the pixels the editor keeps in memory and the fractions (UV) of a legacy file,
-/// reading each texture's size from its PNG header so Core needs no image-decode dependency. Pixel files never
+/// reading each texture's size with <see cref="ImageFileSize"/> so Core needs no image-decode dependency. Pixel files never
 /// come through here.
 /// </summary>
 internal static class TextureCoordinateConverter
@@ -18,18 +18,23 @@ internal static class TextureCoordinateConverter
     /// on a texture whose size can't be read has no pixel value, so it becomes <see cref="FrameRegion.Unset"/>; a frame
     /// with no texture is left alone.
     /// </summary>
-    internal static void ToPixels(AnimationChainListSave list, Func<string, (int Width, int Height)?> textureSize)
+    /// <returns>The regions that had no pixel value, as stored.</returns>
+    internal static IReadOnlyDictionary<AnimationFrameSave, FrameRegion> ToPixels(AnimationChainListSave list, Func<string, (int Width, int Height)?> textureSize)
     {
-        if (list.CoordinateType == TextureCoordinateType.Pixel) return;
+        var unsized = new Dictionary<AnimationFrameSave, FrameRegion>(ReferenceEqualityComparer.Instance);
+        if (list.CoordinateType == TextureCoordinateType.Pixel) return unsized;
 
         var sizeOf = Cached(textureSize);
         foreach (var frame in Frames(list))
         {
             if (string.IsNullOrEmpty(frame.TextureName)) continue;
             var region = FrameRegion.Of(frame);
-            (sizeOf(frame.TextureName) is { } size ? ToPixels(region, size) : FrameRegion.Unset).ApplyTo(frame);
+            var size = sizeOf(frame.TextureName);
+            if (size is null) unsized[frame] = region;
+            (size is { } known ? ToPixels(region, known) : FrameRegion.Unset).ApplyTo(frame);
         }
         list.CoordinateType = TextureCoordinateType.Pixel;
+        return unsized;
     }
 
     /// <summary>
@@ -87,14 +92,14 @@ internal static class TextureCoordinateConverter
                 $"Fix or rebuild the missing {Plural.Noun(unsized.Count, "texture")}.");
     }
 
-    /// <summary>Reads sizes of textures named relative to <paramref name="directory"/>; null for an empty name or an unreadable PNG.</summary>
+    /// <summary>Reads sizes of textures named relative to <paramref name="directory"/>; null for an empty name or an unreadable image.</summary>
     internal static Func<string, (int Width, int Height)?> SizesIn(
         string directory, Action<string>? reading = null) => name =>
     {
         if (string.IsNullOrEmpty(name)) return null;
         string path = System.IO.Path.IsPathRooted(name) ? name : System.IO.Path.Combine(directory, name.Replace('\\', '/'));
         reading?.Invoke(path);
-        return TryReadPngSize(path);
+        return ImageFileSize.Read(path);
     };
 
     private static FrameRegion ToPixels(FrameRegion uv, (int Width, int Height) size)
@@ -129,28 +134,4 @@ internal static class TextureCoordinateConverter
 
     private static IEnumerable<AnimationFrameSave> Frames(AnimationChainListSave list) =>
         list.AnimationChains.SelectMany(chain => chain.Frames);
-
-    /// <summary>The size in a PNG's header, or null when the file is missing, not a PNG, or has no area.</summary>
-    internal static (int Width, int Height)? TryReadPngSize(string path)
-    {
-        try
-        {
-            using var fs = System.IO.File.OpenRead(path);
-            System.Span<byte> hdr = stackalloc byte[24];
-            if (fs.Read(hdr) != 24) return null;
-
-            // PNG signature: 89 50 4E 47 0D 0A 1A 0A, then 8 bytes IHDR header,
-            // then width (BE int32) and height (BE int32).
-            if (hdr[0] != 0x89 || hdr[1] != 0x50 || hdr[2] != 0x4E || hdr[3] != 0x47)
-                return null;
-
-            int w = (hdr[16] << 24) | (hdr[17] << 16) | (hdr[18] << 8) | hdr[19];
-            int h = (hdr[20] << 24) | (hdr[21] << 16) | (hdr[22] << 8) | hdr[23];
-            return w > 0 && h > 0 ? (w, h) : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
 }
