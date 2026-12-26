@@ -13,7 +13,7 @@ namespace AnimationEditor.Editing;
 /// writes the file and never reads or sets the document's selection; the caller saves. A failure changes nothing.
 /// <see cref="EditResult.ChangedItems"/> holds the address of the item produced or changed.
 /// </summary>
-public static class SequenceEdit
+public static partial class SequenceEdit
 {
     // ---- sequences ----
 
