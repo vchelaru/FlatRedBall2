@@ -4,6 +4,7 @@ using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
 using AnimationEditor.Core.Rendering;
+using AnimationEditor.Core.Sequences;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using AnimationEditor.Core.Tokens;
@@ -89,6 +90,7 @@ public static class EditOps
         [
             new("chain", "string", true, "Chain name."),
             new("to", "string", true, "New chain name."),
+            new("updateSequences", "boolean", false, "true to also rename it in every .seqj that plays it: those beside the file, or of the whole project with --project <folder>. A .seqj that cannot be read or written fails the batch. Default false, which only warns about them."),
         ]),
         new("rename-shape", "Renames a rect, circle or polygon, in one frame or with a selector in many. The new name must be unique in each frame and cannot contain '/'.",
         [
@@ -589,7 +591,7 @@ public static class EditOps
     /// already copied is put back as it was. An empty or no-change batch writes nothing either unless a bound token's value changed, so the file stays byte-identical.
     /// </summary>
     /// <param name="pixels">Decodes the textures; without it the ops that set a texture or read pixels fail.</param>
-    /// <param name="projectFolder">Where to look for the sequences a renamed or deleted chain breaks; without it, only beside the file.</param>
+    /// <param name="projectFolder">Where to look for the sequences that play a renamed or deleted chain; without it, only beside the file.</param>
     public static async Task<EditRunResult> ApplyAsync(
         EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null, string? projectFolder = null)
     {
@@ -625,6 +627,8 @@ public static class EditOps
         var tsxBefore = session.IsNativeTsx ? TsxOpPolicy.Take(session) : null;
         // No sequence can play a .tsx, and none plays a new file.
         var chainsBefore = session.IsNativeTsx || session.OutPath is not null ? null : BrokenSequenceBlocks.ChainsAtRisk(session.Document, ops);
+        var sequenceFiles = new Lazy<SequenceFiles>(() => new SequenceFiles(session.Path, projectFolder));
+        var renames = new ChainRenames(session.Document.AnimationChains);
 
         // The editor's commands put a token-bound value back after changing it, which is not what the op was asked for.
         var kept = new List<KeptBoundValue>();
@@ -641,6 +645,11 @@ public static class EditOps
                 return new EditRunResult(
                     new EditResult([], [$"op {op.Index} ({op.Spec.Name}): {refused.Errors[0]}"], warnings, refused.ErrorCodes),
                     [op.Index]);
+
+            // The sequences play the original, which keeps its names.
+            if (session.OutPath is not null && op.Spec.Name == "rename-chain" && OptionalFlag(op, "updateSequences") == true)
+                return FailedOp(warnings, op, "", Fail("updateSequences and --out do not go together: the .seqj files play the original, which keeps the old name. "
+                    + "Leave out updateSequences to rename only in the new file, or leave out --out to rename in the original and its .seqj files.", EditErrorCode.InvalidValue));
 
             var expansion = SelectorExpander.Expand(session.Document, op);
             if (expansion.Ops is null)
@@ -668,6 +677,8 @@ public static class EditOps
                 warnings.AddRange(result.Warnings);
                 notes.AddRange(result.Notes);
                 if (kept.Count > 0) return TargetFailed(BoundValueFail(session, kept[0]), target.Target);
+                if (op.Spec.Name == "rename-chain" && OptionalFlag(op, "updateSequences") == true)
+                    renames.Add(session.Document.AnimationChains.First(chain => chain.Name == op.Values["to"].Trim()));
             }
         }
 
@@ -687,6 +698,16 @@ public static class EditOps
         if (changed.Count == 0 && session.OutPath is null)
             return new EditRunResult(new EditResult([], [], warnings), []);
 
+        var renamed = renames.Changed;
+        if (renamed.Count > 0)
+        {
+            var updated = SequenceChainRenameEdit.Run(sequenceFiles.Value, session.Path, renamed, session.Rollback);
+            if (!updated.Success)
+                return new EditRunResult(updated with { Warnings = warnings }, updated.Errors.Select(_ => (int?)null).ToList());
+            changed.AddRange(updated.ChangedItems);
+            notes.AddRange([.. updated.Notes, sequenceFiles.Value.Note(unreadable: 0)]);
+        }
+
         var save = session.Save();
         if (!save.Success)
             return new EditRunResult(new EditResult([], save.Errors, warnings, save.ErrorCodes), save.Errors.Select(_ => (int?)null).ToList());
@@ -697,9 +718,10 @@ public static class EditOps
         if (!session.IsNativeTsx) warnings.AddRange(CheckReport.RaisedWarnings(before, after));
         if (chainsBefore is not null)
         {
-            var (broken, looked) = BrokenSequenceBlocks.Find(session.Document, session.Path, chainsBefore, projectFolder);
+            // An updated block may play a chain that a later op of the batch deleted or renamed.
+            var (broken, looked) = BrokenSequenceBlocks.Find(session.Document, session.Path, chainsBefore.Concat(renamed.Values), sequenceFiles);
             warnings.AddRange(broken);
-            notes.AddRange(looked);
+            notes.AddRange(looked.Except(notes));
         }
         return new EditRunResult(new EditResult(changed.Distinct().ToList(), [], warnings.Concat(save.Warnings).ToList()) { Notes = notes }, []);
     }

@@ -4,6 +4,7 @@ using AnimationEditor.Core.CommandsAndState.Commands;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Tokens;
 using FlatRedBall2.AnimationEditorCommon;
+using FilePath = AnimationEditor.Core.Paths.FilePath;
 
 namespace AnimationEditor.Editing;
 
@@ -110,10 +111,13 @@ public sealed class EditSession
 
         List<string> Textures() => Document.AnimationChains.SelectMany(c => c.Frames).Select(f => f.TextureName ?? "").ToList();
         List<string> TokenFiles() => Document.TokenFiles.Select(f => f.Path).ToList();
+        // The image a .tsx has, which is rewritten in its text only.
+        List<string> images = _projectManager.TsxTileset is { } tileset ? [tileset.ImageFileName] : [];
         var (textures, tokenFiles) = (Textures(), TokenFiles());
         var saved = NewFileSave.Write(Path, OutPath, "copy", () => SaveTo(OutPath));
         return saved.Success
-            ? saved with { Notes = [.. NewFileSave.Rewritten("Texture", textures, Textures()), .. NewFileSave.Rewritten("Token file", tokenFiles, TokenFiles())] }
+            ? saved with { Notes = [.. NewFileSave.Rewritten("Texture", textures, Textures()), .. NewFileSave.Rewritten("Token file", tokenFiles, TokenFiles()), ..
+                NewFileSave.Rewritten("Image", images, images.Select(i => TexturePathHelper.Rebase(i, new FilePath(Path).GetDirectoryContainingThis(), new FilePath(OutPath).GetDirectoryContainingThis())))] }
             : saved;
     }
 

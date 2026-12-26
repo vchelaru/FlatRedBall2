@@ -98,6 +98,35 @@ public class RenderColumnsTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task AFrameOnlyOneFileHas_IsDrawn_InItsOwnRow()
+    {
+        // Red has its block in frames 0 and 3, lime in 0 only.
+        await Ok("hero.achj", "duplicate-frame Walk/0 to=Walk");
+        (string, int)[] Rows(SKBitmap image) => [.. Blocks(image, SKColors.Red).Select(b => ("red", b.Y)), .. Blocks(image, SKColors.Lime).Select(b => ("lime", b.Y))];
+
+        using var both = (await Render(["hero.achj", "b/b.achj"], "--chain", "Walk", "--frame", "3,0", "--bounds=-8,-16,16,32")).Image;
+        var rows = Rows(both);
+        rows.Length.ShouldBe(3);
+        rows[2].ShouldBe(("lime", rows[1].Item2)); // frame 0 is the second row
+        rows[0].Item2.ShouldBeLessThan(rows[1].Item2);
+
+        using var one = (await Render(["hero.achj", "b/b.achj"], "--chain", "Walk", "--frame", "3")).Image;
+        Rows(one).ShouldHaveSingleItem().Item1.ShouldBe("red");
+        // "none" is written in the other column.
+        Enumerable.Range(one.Width * 2 / 3, one.Width / 3).SelectMany(x => Enumerable.Range(28, one.Height - 28).Select(y => one.GetPixel(x, y))).ShouldContain(SKColors.White);
+    }
+
+    [Fact]
+    public async Task AFrameOnlyOneChainHas_IsDrawn_WithColumns()
+    {
+        await Ok("hero.achj", "duplicate-chain Walk name=Other", "duplicate-frame Walk/0 to=Walk");
+
+        using var image = (await Render(["hero.achj"], "--columns", "--frame", "3")).Image;
+
+        Blocks(image, SKColors.Red).ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task ManyRows_ContinueInABlockAtTheRight()
     {
         await Ok("hero.achj", [.. Enumerable.Range(0, 60).Select(_ => "duplicate-frame Walk/0 to=Walk")]);

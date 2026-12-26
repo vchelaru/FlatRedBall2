@@ -94,41 +94,60 @@ public static class RenderPlanner
         }
 
         var textureOf = new Dictionary<AnimationFrameSave, string?>(ReferenceEqualityComparer.Instance);
-        // The chain's images in that file; none when the file does not have it, or it has no frames.
-        RenderPlan? Cell(int file, string name, out string? cellError, out bool cellUsage)
+        int FramesIn(int file, string name) => chainsOf[file].AnimationChains.FirstOrDefault(c => c.Name == name)?.Frames.Count ?? 0;
+        bool byFile = files.Count > 1;
+
+        // The frame indexes to draw as rows for these chains, item by item, so one written twice is drawn twice. A column may lack some.
+        List<int>? indexes = null;
+        if (times is null && frames is not null)
+        {
+            var (longest, longestName) = Enumerable.Range(0, files.Count).SelectMany(file => names.Select(name => (file, name))).MaxBy(c => FramesIn(c.file, c.name));
+            indexes = [];
+            foreach (var item in frames.Split(',', StringSplitOptions.TrimEntries).Where(item => item != "*"))
+            {
+                var parsed = EditSelectors.ParseIndexes(item, FramesIn(longest, longestName), longestName);
+                if (parsed.Indexes is null) { usage = parsed.Code == EditErrorCode.InvalidAddress; error = $"{Path.GetFileName(files[longest])}: {parsed.Error}"; return null; }
+                indexes.AddRange(parsed.Indexes);
+            }
+        }
+        IReadOnlyList<int> IndexesOf(IReadOnlyList<string> group) =>
+            indexes is null || frames!.Contains('*') ? Enumerable.Range(0, group.Max(name => Enumerable.Range(0, files.Count).Max(file => FramesIn(file, name)))).ToList() : indexes;
+
+        // The chain's images in that file; none when the file does not have it, or it has none of the frames.
+        RenderPlan? Cell(int file, string name, IReadOnlyList<int> rowFrames, out string? cellError, out bool cellUsage)
         {
             (cellError, cellUsage) = (null, false);
-            if (chainsOf[file].AnimationChains.FirstOrDefault(c => c.Name == name) is not { Frames.Count: > 0 })
+            var own = rowFrames.Where(i => i < FramesIn(file, name)).ToList();
+            if (times is null ? own.Count == 0 : FramesIn(file, name) == 0)
                 return new RenderPlan(name, [], [], [], _ => null, []);
-            var plan = PlanChain(new RenderRequest(files[file], name, times, times is null ? frames ?? "*" : frames), out cellError, out cellUsage);
+            var plan = PlanChain(new RenderRequest(files[file], name, times, times is null ? string.Join(",", own) : frames), out cellError, out cellUsage);
             if (plan is null) { cellError = $"{Path.GetFileName(files[file])}: {cellError}"; return null; }
             foreach (var layer in plan.Frames.SelectMany(f => f.Layers)) textureOf[layer.Frame] = plan.ResolveTexture(layer.Frame);
             return plan;
         }
 
-        bool byFile = files.Count > 1;
         var rows = new List<(string Label, IReadOnlyList<ExportTimelineFrame> Frames)>();
-        void AddRows(IReadOnlyList<RenderPlan> cells, string prefix)
+        void AddRows(IReadOnlyList<RenderPlan> cells, IReadOnlyList<int> rowFrames, string prefix)
         {
-            var labels = cells.MaxBy(c => c.Labels.Count)!.Labels;
-            for (int row = 0; row < labels.Count; row++)
-                rows.Add((prefix + labels[row], cells.Select(c => row < c.Frames.Count ? c.Frames[row] : new ExportTimelineFrame([], 0)).ToList()));
+            foreach (var label in times is null ? rowFrames.Select(FrameLabel) : cells.MaxBy(c => c.Labels.Count)!.Labels)
+                rows.Add((prefix + label, cells.Select(c => c.Labels.ToList().IndexOf(label) is var at and >= 0 ? c.Frames[at] : new ExportTimelineFrame([], 0)).ToList()));
         }
 
         var warnings = new List<string>();
         var cells = new List<RenderPlan>();
         foreach (var name in names)
         {
+            var rowFrames = IndexesOf(byFile ? [name] : names);
             for (int file = 0; file < files.Count; file++)
             {
-                if (Cell(file, name, out error, out usage) is not { } cell) return null;
+                if (Cell(file, name, rowFrames, out error, out usage) is not { } cell) return null;
                 cells.Add(cell);
             }
             if (!byFile) continue;
-            AddRows(cells, name + " ");
+            AddRows(cells, rowFrames, name + " ");
             cells.Clear();
         }
-        if (!byFile && cells.Count > 0) AddRows(cells, "");
+        if (!byFile && cells.Count > 0) AddRows(cells, IndexesOf(names), "");
         if (rows.Count == 0) { error = "Nothing to draw: the chains have no frames."; return null; }
 
         if (byFile)
@@ -297,12 +316,14 @@ public static class RenderPlanner
                 var parsed = EditSelectors.ParseIndexes(item, chain.Frames.Count, chain.Name);
                 if (parsed.Indexes is null) { usage = parsed.Code == EditErrorCode.InvalidAddress; error = parsed.Error; return null; }
                 foreach (int frame in parsed.Indexes)
-                    spots.Add((frame, 0, Stem(chain.Name, $"frame{frame}"), $"frame {frame}"));
+                    spots.Add((frame, 0, Stem(chain.Name, $"frame{frame}"), FrameLabel(frame)));
             }
 
         var frames = spots.Select(spot => FrameAt(chain, unit, spot.Frame, spot.Elapsed)).ToList();
         return new RenderPlan(chain.Name, spots.Select(s => s.Stem).ToList(), spots.Select(s => s.Label).ToList(), frames, frame => TextureOf(request.File, frame), []);
     }
+
+    private static string FrameLabel(int frame) => $"frame {frame}";
 
     /// <summary>One frame of a chain as it is drawn <paramref name="elapsed"/> into it.</summary>
     public static ExportTimelineFrame FrameAt(AnimationChainSave chain, FrameLengthUnit unit, int frame, double elapsed)

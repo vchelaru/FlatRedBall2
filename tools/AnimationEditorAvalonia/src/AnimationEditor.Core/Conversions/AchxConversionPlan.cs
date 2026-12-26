@@ -185,7 +185,7 @@ public sealed record AchxConversionPlan(
     }
 
     /// <summary>Why a file cannot be replaced, as far as that shows without trying, or null.</summary>
-    private static string? WriteProtection(string path)
+    internal static string? WriteProtection(string path)
     {
         if ((File.GetAttributes(path) & FileAttributes.ReadOnly) != 0) return "The file is read-only.";
         return !OperatingSystem.IsWindows() && (File.GetUnixFileMode(Path.GetDirectoryName(path)!) & UnixFileMode.UserWrite) == 0
