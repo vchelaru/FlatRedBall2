@@ -22,6 +22,8 @@ public sealed class TokenLibrary
     private readonly TokenReferenceContext _context;
     // The alias each file has in _context; unrelated to the aliases a document gives it.
     private readonly Dictionary<FilePath, string> _aliases = new();
+    // Paths _context refuses: a network path, or a character a Windows file name cannot hold.
+    private readonly Dictionary<FilePath, TokenError> _refused = new();
 
     private TokenLibrary(TokenReferenceContext context, IEnumerable<string> paths)
     {
@@ -32,7 +34,12 @@ public sealed class TokenLibrary
             var key = new FilePath(path);
             if (_aliases.ContainsKey(key)) continue;
             var alias = context.SuggestAlias(path);
-            context.AddFile(alias, path);
+            try { context.AddFile(alias, path); }
+            catch (ArgumentException ex)
+            {
+                _refused[key] = new TokenError(TokenErrorKind.UnreadableFile, ex.Message.Split(" (Parameter")[0]);
+                continue;
+            }
             _aliases[key] = alias;
             if (context.TryGetTokenSet(alias, out var tokens)) files.Add(new TokenFile(path, tokens));
         }
@@ -77,6 +84,7 @@ public sealed class TokenLibrary
     /// </summary>
     public double? ResolveNumber(string filePath, TokenReference reference, out TokenError? error)
     {
+        if (_refused.TryGetValue(new FilePath(filePath), out error)) return null;
         if (!_aliases.TryGetValue(new FilePath(filePath), out var alias))
         {
             error = new TokenError(TokenErrorKind.MissingFile, $"Token file '{filePath}' wasn't found.");

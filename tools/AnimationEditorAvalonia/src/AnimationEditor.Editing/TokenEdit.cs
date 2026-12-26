@@ -19,28 +19,39 @@ internal static class TokenEdit
         if (!TokenProperties.Has(owner, property)) return UnknownProperty(address, owner, property);
 
         var document = new TokenDocument(session.Document, session.Path);
-        string path;
+        string path, alias;
+        // Braces are how describe prints a reference to a listed file.
+        if (file is not null && token.StartsWith('{') && TokenReference.TryParse(token, out var full))
+            return Fail(EditErrorCode.InvalidValue, $"{token} already names its file by alias: leave out file, or write token={full.Path}.");
         if (file is not null)
         {
             path = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(session.Path) ?? string.Empty, file));
             if (!TokenFileFinder.IsTokenFile(path)) return Fail(EditErrorCode.UnsupportedFile, $"A token file's name ends in {TokenFileFinder.Extension}: {file}");
+            alias = TokenBindings.AliasFor(document, path);
         }
         else
         {
-            var colon = token.IndexOf(':');
-            if (colon < 0) return Fail(EditErrorCode.InvalidValue, $"Which file is '{token}' in? Give file=<name>{TokenFileFinder.Extension}, or write token=Alias:{token} for a file the animation already lists.");
-            var alias = token[..colon];
-            token = token[(colon + 1)..];
+            if (!TokenReference.TryParse(token.StartsWith('{') ? token : $"{{{token}}}", out var listedToken))
+                return Fail(EditErrorCode.InvalidValue, $"'{token}' does not say which file it is in: write token=Alias:Token.Path for a file the animation already lists, or give file=<name>{TokenFileFinder.Extension}.");
+            alias = listedToken.Alias;
+            token = listedToken.Path;
             if (session.Document.TokenFiles.FirstOrDefault(f => f.Alias == alias) is not { } listed) return UnknownAlias(session.Document, alias);
             path = document.FullPathOf(listed);
         }
-        if (!File.Exists(path)) return Fail(EditErrorCode.NotFound, $"Token file not found: {path}");
+
+        TokenReference reference;
+        try { reference = new TokenReference(property, alias, token); }
+        catch (ArgumentException)
+        {
+            return Fail(EditErrorCode.InvalidValue, $"'{alias}:{token}' is not a token reference: write token=Token.Path, such as Eye.Spread, with no braces or outer spaces.");
+        }
 
         // A file the document does not list yet is not in the session's library.
         var library = session.Commands.Tokens.Get(path) is null ? TokenLibrary.Load([path]) : session.Commands.Tokens;
-        if (library.ResolveNumber(path, new TokenReference(property, TokenBindings.AliasFor(document, path), token), out var error) is not { } value)
+        if (library.ResolveNumber(path, reference, out var error) is not { } value)
             return error!.Kind switch
             {
+                TokenErrorKind.MissingFile => Fail(EditErrorCode.NotFound, $"Token file not found: {path}"),
                 TokenErrorKind.MissingToken => Fail(EditErrorCode.NotFound, $"{Path.GetFileName(path)} has no token '{token}'."
                     + NameHints.For(token, library.Get(path)!.Tokens.GetTokens("number").Select(t => t.Path), "number tokens")),
                 TokenErrorKind.UnreadableFile => Fail(EditErrorCode.UnsupportedFile, error.Message),
@@ -48,7 +59,7 @@ internal static class TokenEdit
             };
 
         if (TokenBindings.Find(owner, property) is { } current && current.Path == token
-            && current.Alias == TokenBindings.AliasFor(document, path) && TokenProperties.Get(owner, property) == TokenProperties.Coerce(owner, property, value))
+            && current.Alias == alias && TokenProperties.Get(owner, property) == TokenProperties.Coerce(owner, property, value))
             return new EditResult([], [], []);
 
         session.Commands.BindToken([owner], property, path, token);
@@ -81,7 +92,7 @@ internal static class TokenEdit
             foreach (var property in properties) session.Commands.UnbindToken([owner], property);
         // A file nothing was bound to: no unbind has dropped it.
         doc.TokenFiles.RemoveAll(f => f.Alias == alias);
-        return new EditResult([$"token file {alias}"], [], []);
+        return new EditResult([$"token file {alias}", .. bound.SelectMany(o => o.Properties, (o, p) => $"{EditOps.AddressOf(doc, o.Owner)} {p}")], [], []);
     }
 
     private static List<string> BoundProperties(object owner, Func<TokenReference, bool> matches) =>

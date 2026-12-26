@@ -75,9 +75,59 @@ public class TokenOpsTests : InlineBatchTests
     [InlineData("property=RelativeX token=Eye.Spread file=Missing.tokens.json", "NotFound", "Missing.tokens.json")]
     [InlineData("property=RelativeX token=Eye.Spread file=hero.achx", "UnsupportedFile", ".tokens.json")]
     [InlineData("property=RelativeX token=Eye.Spread", "InvalidValue", "file=")]
+    [InlineData("property=RelativeX token={Eye.Spread} file=Boss.tokens.json", "InvalidValue", "token=Token.Path")]
+    [InlineData("property=RelativeX token={Boss:Eye.Spread} file=Boss.tokens.json", "InvalidValue", "leave out file")]
+    [InlineData("property=RelativeX token=\"\" file=Boss.tokens.json", "InvalidValue", "token=Token.Path")]
+    [InlineData("property=RelativeX token=Eye.Spread} file=Boss.tokens.json", "InvalidValue", "token=Token.Path")]
+    [InlineData("property=RelativeX token=Boss:", "InvalidValue", "token=Alias:Token.Path")]
+    [InlineData("property=RelativeX token=Eye.Spread file=//server/share/Boss.tokens.json", "UnsupportedFile", "network")]
     [InlineData("property=RelativeX token=Boss:Eye.Spread", "NotFound", "No token file has the alias 'Boss'")]
     public async Task BindToken_ThatCannotResolve_Fails(string fields, string code, string says) =>
         (await Fails("hero.achj", code, "bind-token Walk/0 " + fields)).ShouldContain(says);
+
+    [Fact]
+    public async Task BindToken_TakesTheFormDescribePrints()
+    {
+        await Ok("hero.achj", BindSpread);
+        await Ok("hero.achj", "bind-token Walk/1 property=RelativeX token={Boss:Eye.Spread}");
+        Frames("hero.achj", "Walk")[1].RelativeX.ShouldBe(24);
+    }
+
+    [Fact]
+    public async Task BindToken_FileOutsideTheAnimationsFolder_IsListedByItsRelativePath()
+    {
+        Directory.CreateDirectory(PathOf("sub"));
+        foreach (var png in new[] { "sheet.png", "other.png" }) File.Copy(PathOf(png), PathOf("sub/" + png));
+        Write("sub/hero.achj", Raw("hero.achj"));
+
+        await Ok("sub/hero.achj", "bind-token Walk/0 property=RelativeX token=Eye.Spread file=../Boss.tokens.json");
+
+        Raw("sub/hero.achj").ShouldContain("\"../Boss.tokens.json\"");
+        Frames("sub/hero.achj", "Walk")[0].RelativeX.ShouldBe(24);
+        WriteTokens(30);
+        await Ok("sub/hero.achj", "bind-token Walk/0 property=RelativeX token=Boss:Eye.Spread");
+        Frames("sub/hero.achj", "Walk")[0].RelativeX.ShouldBe(30);
+    }
+
+    [Fact]
+    public async Task BindToken_FrameLengthInAMillisecondFile_IsInMilliseconds()
+    {
+        await Ok("hero.achj", "set-unit millisecond", "bind-token Walk/0 property=FrameLength token=Eye.Spread file=Boss.tokens.json");
+        Frames("hero.achj", "Walk")[0].FrameLength.ShouldBe(24);
+    }
+
+    [Fact]
+    public async Task Describe_TokenFileOnANetworkPath_ShowsTheRestAndSaysWhy()
+    {
+        await Ok("hero.achj", BindSpread);
+        Write("hero.achj", Raw("hero.achj").Replace("\"Boss.tokens.json\"", "\"//server/share/Boss.tokens.json\""));
+
+        var text = await Describe();
+
+        text.ShouldContain("tokens RelativeX={Boss:Eye.Spread} (error: ");
+        text.ShouldContain("network");
+        text.ShouldContain("Walk/2/rect/Hitbox");
+    }
 
     [Fact]
     public async Task TokenOps_LockedChain_Fail()
@@ -122,7 +172,7 @@ public class TokenOpsTests : InlineBatchTests
         await Ok("hero.achj", BindSpread, "bind-token Walk/2/rect/Hitbox property=X token=Boss:Eye.Drop",
             "bind-token Walk/0 property=RelativeY token=Size file=Other.tokens.json");
 
-        await Ok("hero.achj", "remove-token-file Boss");
+        (await Ok("hero.achj", "remove-token-file Boss")).ShouldBe(["token file Boss", "Walk/0 RelativeX", "Walk/2/rect/Hitbox X"]);
 
         Raw("hero.achj").ShouldNotContain("Boss");
         (await Describe()).ShouldContain("tokens RelativeY={Other:Size} 5");

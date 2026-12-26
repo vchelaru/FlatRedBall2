@@ -638,7 +638,7 @@ public static class EditOps
     }
 
     /// <summary>The address of a frame or shape of <paramref name="doc"/>.</summary>
-    private static string AddressOf(AnimationChainListSave doc, object owner)
+    internal static string AddressOf(AnimationChainListSave doc, object owner)
     {
         var (chain, frame) = doc.AnimationChains.SelectMany(c => c.Frames, (c, f) => (c, f))
             .First(x => ReferenceEquals(x.f, owner) || x.f.ShapesSave?.Shapes.Contains(owner) == true);
