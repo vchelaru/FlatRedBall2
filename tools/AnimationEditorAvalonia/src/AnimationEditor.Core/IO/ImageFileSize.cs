@@ -20,16 +20,17 @@ public static class ImageFileSize
             using var stream = File.OpenRead(path);
             Span<byte> h = stackalloc byte[HeaderLength];
             h.Clear();
-            stream.ReadAtLeast(h, HeaderLength, throwOnEndOfStream: false);
+            int read = stream.ReadAtLeast(h, HeaderLength, throwOnEndOfStream: false);
 
-            var (width, height) =
-                h[0] == 0x89 && h[1..4].SequenceEqual("PNG"u8) ? (ReadInt32BigEndian(h[16..]), ReadInt32BigEndian(h[20..]))
-                : h[0] == 0xFF && h[1] == 0xD8 ? Jpeg(stream)
-                : h.StartsWith("GIF8"u8) ? Gif(stream, h)
-                : h.StartsWith("BM"u8) ? Bmp(h)
-                : h.StartsWith("RIFF"u8) && h[8..].StartsWith("WEBP"u8) ? WebP(h)
-                : (0, 0);
-            return width > 0 && height > 0 ? (width, height) : null;
+            // End is where the size's last byte is, since a file cut off inside it would give a wrong one.
+            var ((width, height), end) =
+                h[0] == 0x89 && h[1..4].SequenceEqual("PNG"u8) ? ((ReadInt32BigEndian(h[16..]), ReadInt32BigEndian(h[20..])), 24)
+                : h[0] == 0xFF && h[1] == 0xD8 ? (Jpeg(stream), 0)
+                : h.StartsWith("GIF8"u8) ? (Gif(stream, h), 10)
+                : h.StartsWith("BM"u8) ? (Bmp(h), IsOldBmp(h) ? 22 : 26)
+                : h.StartsWith("RIFF"u8) && h[8..].StartsWith("WEBP"u8) ? (WebP(h), h[12..].StartsWith("VP8L"u8) ? 25 : 30)
+                : ((0, 0), 0);
+            return read >= end && width > 0 && height > 0 ? (width, height) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -74,9 +75,11 @@ public static class ImageFileSize
     }
 
     // A negative height means the rows are stored from the top. The oldest header, 12 bytes long, has 16-bit sizes.
+    private static bool IsOldBmp(ReadOnlySpan<byte> h) => ReadInt32LittleEndian(h[14..]) == 12;
+
     private static (int, int) Bmp(ReadOnlySpan<byte> h)
     {
-        if (ReadInt32LittleEndian(h[14..]) == 12) return (ReadUInt16LittleEndian(h[18..]), ReadUInt16LittleEndian(h[20..]));
+        if (IsOldBmp(h)) return (ReadUInt16LittleEndian(h[18..]), ReadUInt16LittleEndian(h[20..]));
         int height = ReadInt32LittleEndian(h[22..]);
         return (ReadInt32LittleEndian(h[18..]), height == int.MinValue ? 0 : Math.Abs(height));
     }

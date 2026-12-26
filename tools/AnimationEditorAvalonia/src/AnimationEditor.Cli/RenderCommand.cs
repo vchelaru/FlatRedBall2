@@ -208,7 +208,7 @@ internal static class RenderCommand
     /// <summary>Why the texture at <paramref name="path"/> cannot be drawn, or null when it can. A sentence when it needs no more said.</summary>
     internal static (EditErrorCode Code, string Message)? TextureProblem(string path, string name) =>
         !File.Exists(path) ? (EditErrorCode.TextureNotFound, $"Texture '{name}' not found")
-        : ImageFileSize.Read(path) is not var (width, height) ? (EditErrorCode.TextureUndecodable, $"Texture '{name}' could not be read as an image")
+        : SkiaFileDecoder.ReadSize(path) is not var (width, height) ? (EditErrorCode.TextureUndecodable, $"Texture '{name}' could not be read as an image")
         : ImageSizeLimit.Exceeds(width, height) ? (EditErrorCode.TextureUndecodable, ImageSizeLimit.Describe(name, width, height))
         : null;
 

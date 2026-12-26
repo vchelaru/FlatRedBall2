@@ -1,3 +1,5 @@
+using AnimationEditor.Core.IO;
+using AnimationEditor.Views.Services;
 using Shouldly;
 using SkiaSharp;
 using Xunit;
@@ -111,6 +113,7 @@ public class TextureFormatTests : InlineBatchTests
     [Theory]
     [InlineData("art.jpg")]
     [InlineData("rotated.jpg")]
+    [InlineData("progressive.jpg")]
     [InlineData("art.gif")]
     [InlineData("animated.gif")]
     [InlineData("grown.gif")]
@@ -129,8 +132,91 @@ public class TextureFormatTests : InlineBatchTests
         r.Out.ShouldContain("pixels x -8 to 8, y -16 to 16");
     }
 
+    // The size is still in what is left of these files, and there is nothing to draw.
+    [Theory]
+    [InlineData("art.png", 33)]
+    [InlineData("art.jpg", 170)]
+    public async Task AnImageCutOffAfterItsSize_IsRefusedByRender_AndAWarningInDiff(string texture, int length)
+    {
+        var old = Uv("old.achj", texture);
+        File.WriteAllBytes(PathOf(texture), File.ReadAllBytes(PathOf(texture))[..length]);
+        ImageFileSize.Read(PathOf(texture)).ShouldBe((48, 32));
+
+        // Beside a frame that can be drawn, so the picture has something in it.
+        var two = File.ReadAllText(old);
+        int frame = two.IndexOf("{\"textureName");
+        Write("two.achj", two.Insert(frame, two[frame..(two.IndexOf('}', frame) + 1)].Replace(texture, "sheet.png") + ","));
+        var render = await Run("render", PathOf("two.achj"), "--sheet", "--out", PathOf("out"), "--json");
+        render.Code.ShouldBe(1);
+        render.Out.ShouldContain("TextureUndecodable");
+        Directory.Exists(PathOf("out")).ShouldBeFalse();
+
+        var diff = await Run("diff", old, Uv("new.achj", texture, "0.33333334", "0.6666667"));
+        diff.Out.ShouldContain("region.x 0 -> 16");
+        diff.Out.ShouldContain("could not be read as an image, so the pixels of the frames that use it were not compared.");
+        diff.Out.ShouldNotContain("looks the same");
+    }
+
+    // Whatever the length left, a picture that draws nothing is never called readable.
+    [Theory]
+    [InlineData("art.png")]
+    [InlineData("art.jpg")]
+    [InlineData("art.gif")]
+    [InlineData("art.bmp")]
+    public async Task ACutOffImage_IsDrawnInPart_OrRefused(string texture)
+    {
+        var file = Uv("cut.achj", texture);
+        var whole = File.ReadAllBytes(PathOf(texture));
+        for (int length = 0; length < whole.Length; length += length < 100 ? 3 : length < 700 ? 13 : 401)
+        {
+            File.WriteAllBytes(PathOf(texture), whole[..length]);
+            using var drawn = SkiaFileDecoder.DecodeFile(PathOf(texture));
+            (await Run("render", file, "--out", PathOf("out"))).Code.ShouldBe(drawn is null ? 1 : 0, $"{length} bytes");
+        }
+    }
+
+    [Theory]
+    [InlineData("big.png", 24)]
+    [InlineData("big.bmp", 26)]
+    [InlineData("art.png", 24)]
+    [InlineData("art.bmp", 26)]
+    [InlineData("os2.bmp", 22)]
+    [InlineData("art.gif", 10)]
+    [InlineData("alpha.webp", 30)]
+    [InlineData("art.webp", 30)]
+    [InlineData("lossless.webp", 25)]
+    public void AFileCutInsideItsSize_HasNone(string texture, int sizeEnd)
+    {
+        WriteOddImages();
+        // More than one byte of each size matters in these.
+        using (var big = new SKBitmap(300, 301)) Save("big.png", big, SKEncodedImageFormat.Png);
+        File.WriteAllBytes(PathOf("big.bmp"), Bmp(300, 301));
+        var whole = File.ReadAllBytes(PathOf(texture));
+        for (int length = 0; length <= sizeEnd; length++)
+        {
+            File.WriteAllBytes(PathOf("cut"), whole[..length]);
+            ImageFileSize.Read(PathOf("cut")).ShouldBe(length < sizeEnd ? null : texture.StartsWith("big") ? (300, 301) : (48, 32), $"{length} bytes");
+        }
+    }
+
+    // One gray 48x32 picture: every block's brightness is the same as the last one's, which takes one 0 bit.
+    private static byte[] ProgressiveJpeg()
+    {
+        // The thumbnail has a frame header of its own, 9 by 7.
+        byte[] thumbnail = [0xFF, 0xD8, 0xFF, 0xC0, 0, 11, 8, 0, 7, 0, 9, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        byte[] exif = [.. "Exif\0\0MM\0*"u8, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, .. thumbnail];
+        return [0xFF, 0xD8, 0xFF, 0xE1, 0, (byte)(exif.Length + 2), .. exif,
+            0xFF, 0xDB, 0, 67, 0, .. Enumerable.Repeat((byte)1, 64),
+            0xFF, 0xC2, 0, 11, 8, 0, 32, 0, 48, 1, 1, 0x11, 0,
+            0xFF, 0xC4, 0, 20, 0, 1, .. new byte[15], 0,
+            0xFF, 0xDA, 0, 8, 1, 1, 0, 0, 0, 0, 0, 0, 0,
+            0xFF, 0xD9];
+    }
+
     private void WriteOddImages()
     {
+        File.WriteAllBytes(PathOf("progressive.jpg"), ProgressiveJpeg());
+
         // An Exif orientation of 6 asks viewers to turn the picture; the editor and the game draw it as stored.
         var jpeg = File.ReadAllBytes(PathOf("art.jpg"));
         byte[] exif = [0xFF, 0xE1, 0, 34, .. "Exif\0\0MM\0*"u8, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
@@ -156,7 +242,13 @@ public class TextureFormatTests : InlineBatchTests
         File.WriteAllBytes(PathOf("os2.bmp"), [.. bmp[..10], 26, 0, 0, 0, 12, 0, 0, 0, 48, 0, 32, 0, 1, 0, 24, 0, .. bmp[54..]]);
 
         using var art = SKBitmap.Decode(PathOf("art.png"));
-        using (var lossless = art.Encode(SKEncodedImageFormat.Webp, 100)) File.WriteAllBytes(PathOf("lossless.webp"), lossless.ToArray());
+        // Skia puts the picture after a color profile; the plain file holds the picture alone.
+        using (var lossless = art.Encode(SKEncodedImageFormat.Webp, 100))
+        {
+            var webp = lossless.ToArray();
+            var picture = webp[webp.AsSpan().IndexOf("VP8L"u8)..];
+            File.WriteAllBytes(PathOf("lossless.webp"), [.. "RIFF"u8, .. BitConverter.GetBytes(picture.Length + 4), .. "WEBP"u8, .. picture]);
+        }
         art.SetPixel(20, 20, SKColors.Transparent);
         Save("alpha.webp", art, SKEncodedImageFormat.Webp);
     }
