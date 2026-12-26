@@ -182,6 +182,16 @@ public static class FrameTextureEdit
             : Fail(EditErrorCode.TextureUndecodable, $"Could not load image: {absolutePath}");
     }
 
+    /// <summary>Finds the file of a frame's texture, or says why there is none.</summary>
+    internal static EditResult? FindTexture(IProjectManager projectManager, string frameAddress, AnimationFrameSave frame, out string absolutePath)
+    {
+        absolutePath = string.Empty;
+        if (string.IsNullOrEmpty(frame.TextureName))
+            return Fail(EditErrorCode.TextureNotFound, $"Frame {frameAddress} has no texture; give it one with set-frame-texture.");
+        absolutePath = TexturePathHelper.ResolveDisplayPath(frame.TextureName, AchxFolder(projectManager));
+        return File.Exists(absolutePath) ? null : Fail(EditErrorCode.TextureNotFound, $"Could not load image: {absolutePath}");
+    }
+
     private static string AchxFolder(IProjectManager projectManager) =>
         string.IsNullOrEmpty(projectManager.FileName)
             ? string.Empty

@@ -29,6 +29,15 @@ public abstract class InlineBatchTests : IDisposable
         return doc.RootElement.GetProperty("changed").EnumerateArray().Select(c => c.GetString()!).ToArray();
     }
 
+    /// <summary>The batch succeeds; returns its warnings.</summary>
+    protected async Task<string[]> Warnings(string file, params string[] ops)
+    {
+        var r = await Edit(file, ops);
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        using var doc = JsonDocument.Parse(r.Out);
+        return doc.RootElement.GetProperty("warnings").EnumerateArray().Select(c => c.GetString()!).ToArray();
+    }
+
     /// <summary>The batch fails with <paramref name="code"/> and the file is untouched; returns the error message.</summary>
     protected async Task<string> Fails(string file, string code, params string[] ops)
     {
@@ -153,7 +162,7 @@ public class DuplicateToTests : InlineBatchTests
 
     [Theory]
     [InlineData("Walk/0 to=Idel", "NotFound")]
-    [InlineData("Walk/0 to=Idl*", "NotFound")]
+    [InlineData("Walk/0 to=Idl*", "InvalidAddress")]
     [InlineData("Walk/0 to=Idle index=2", "IndexOutOfRange")]
     [InlineData("Walk/0 to=Idle index=-1", "IndexOutOfRange")]
     [InlineData("Walk/3 to=Idle", "IndexOutOfRange")]

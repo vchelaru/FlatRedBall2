@@ -16,8 +16,9 @@ public class RelativeValueTests : InlineBatchTests
     {
         ["reorder-chain"] = "Walk", ["reorder-frame"] = "Walk/0", ["duplicate-frame"] = "Walk/0", ["import-frames"] = "Walk/0 from=hero.achj to=Walk", ["reorder-shape"] = "Walk/2/rect/Hitbox",
         ["add-frame"] = "Walk texture=sheet.png", ["add-frames-grid"] = "Walk texture=sheet.png cellWidth=16 cellHeight=16 columns=1 rows=1",
-        ["set-chain-length"] = "Walk", ["set-frame-length"] = "Walk/0", ["set-frame-offset"] = "Walk/0", ["set-frame-scale"] = "Walk/0", ["set-frame-color"] = "Walk/0",
+        ["set-chain-length"] = "Walk", ["set-frame-length"] = "Walk/0", ["set-frame-offset"] = "Walk/0", ["set-frame-scale"] = "Walk/0", ["set-frame-color"] = "Walk/0", ["set-frame-region"] = "Walk/0", ["fit-region-to-pixels"] = "Walk/0",
         ["set-rect"] = "Walk/2/rect/Hitbox", ["set-circle"] = "Walk/2/circle/Foot", ["set-polygon"] = "Walk/0/polygon/Zone",
+        ["add-polygon-point"] = "Walk/0/polygon/Zone x=1 y=1", ["set-polygon-point"] = "Walk/0/polygon/Zone index=0", ["delete-polygon-point"] = "Walk/0/polygon/Zone",
         ["set-shape-common"] = "Walk/2/rect/Hitbox", ["set-chain-owner-tile"] = "Walk",
     };
 
@@ -73,7 +74,7 @@ public class RelativeValueTests : InlineBatchTests
         Write("run.seqj", save.ToJsonString());
     }
 
-    private static string[] Batch(string file, string op) => file == "run.seqj" ? [op] : [AddPolygon, op];
+    private static string[] Batch(string file, string op) => file == "run.seqj" ? [op] : [AddPolygon, "set-frame-region Walk/0 region=4,4,8,8", op];
 
     private SequenceListSave Sequences => SequenceListSave.FromJsonString(Raw("run.seqj"));
 
@@ -93,7 +94,7 @@ public class RelativeValueTests : InlineBatchTests
     [MemberData(nameof(RelativeFields))]
     public async Task RelativeField_AppliesToTheCurrentValue(string file, string op, string field)
     {
-        var value = field is "red" or "green" or "blue" or "alpha" ? "- 1" : "+0.125";
+        var value = field is "red" or "green" or "blue" or "alpha" ? "- 1" : op.StartsWith("set-frame-region") ? "+1" : "+0.125";
 
         (await Ok(file, Batch(file, $"{op} {field}=\"{value}\""))).ShouldContain(op.Split(' ')[1]);
     }

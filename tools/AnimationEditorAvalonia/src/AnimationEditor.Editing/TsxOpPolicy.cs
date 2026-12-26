@@ -15,7 +15,7 @@ internal static class TsxOpPolicy
     /// <summary>Ops that work on a .tsx; <see cref="EditOps.TsxNote"/> lists them for <c>--schema</c>.</summary>
     public static readonly IReadOnlyList<string> Supported =
     [
-        "rename-chain", "add-chain", "delete-chain", "duplicate-chain", "reorder-chain",
+        "rename-chain", "add-chain", "delete-chain", "duplicate-chain",
         "add-frame", "add-frames-grid", "delete-frame", "duplicate-frame", "reorder-frame",
         "set-frame-length", "set-chain-length", "invert-frame-order", "set-frame-region", "set-chain-owner-tile",
     ];
@@ -37,11 +37,16 @@ internal static class TsxOpPolicy
             {
                 "set-chain-locked" => "Locking is editor state that a Tiled .tsx cannot store, so set-chain-locked has no effect on the file.",
                 EditOps.ConvertUv => "A Tiled .tsx has tiles, not UV regions, so there is nothing to convert.",
+                "reorder-chain" or "sort-chains" => $"A Tiled tile set lists its animations by tile, so {name} cannot change their order.",
                 "set-unit" => "A Tiled .tsx stores durations in milliseconds and has no time unit setting.",
                 "import-chain" or "import-frames" => $"{name} works between .achx/.achj files, not into a Tiled .tsx.",
-                "set-frame-texture" => "A Tiled tileset has one image, so a frame's texture cannot change.",
+                "fit-region-to-pixels" => "A Tiled animation frame is whole tiles, so its region cannot follow the art; choose the tile with set-frame-region.",
+                "set-frame-texture" or "clear-frame-texture" => "A Tiled tileset has one image, so a frame's texture cannot change.",
                 _ => $"{TsxEdit.Stores}, so {name} cannot be kept in a .tsx (the editor disables it for tilesets too).",
             });
+
+        if (name == "duplicate-chain" && op.Values.ContainsKey("flip"))
+            return Fail(EditErrorCode.NotSupportedInTsx, $"{TsxEdit.Stores}, so a copy in a .tsx cannot be flipped; leave out flip.");
 
         if (name is "add-frame" or "add-frames-grid")
         {

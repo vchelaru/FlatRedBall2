@@ -49,6 +49,13 @@ internal static class ChainFlipNaming
         return DirectionWord.Replace(name, m => Word(Apply(transform, Direction(m.Value))));
     }
 
+    /// <summary>
+    /// The name <see cref="Rename"/> gives when it leaves no doubt: <paramref name="name"/> has exactly one direction word and the
+    /// flip changes it. Null otherwise.
+    /// </summary>
+    public static string? ClearName(string name, ChainFlip flip, IReadOnlyList<AnimationFrameSave> sourceFrames) =>
+        DirectionWord.Count(name) == 1 && Rename(name, flip, sourceFrames) is var renamed && renamed != name ? renamed : null;
+
     // The displayed-content transform of toggling `flip` on a frame that starts with these flags.
     private static Matrix TransformOf(ChainFlip flip, bool h, bool v, bool d)
     {

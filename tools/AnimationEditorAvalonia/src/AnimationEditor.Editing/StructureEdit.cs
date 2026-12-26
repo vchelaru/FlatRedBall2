@@ -44,22 +44,47 @@ public static class StructureEdit
 
     /// <summary>
     /// Inserts a copy of <paramref name="source"/> after it. <paramref name="newName"/> null picks the editor's
-    /// numbered name (Walk becomes Walk2); a given name must be non-empty and unused.
+    /// numbered name (Walk becomes Walk2); a given name must be non-empty and unused. A <paramref name="flip"/> flips the copy's
+    /// frames, offsets and shapes, and then null picks the name with its direction word swapped (WalkRight becomes WalkLeft), failing
+    /// when there is not exactly one such word or the name is taken, where the editor would number it.
     /// </summary>
     public static EditResult DuplicateChain(
-        IProjectManager projectManager, IAppCommands commands, AnimationChainSave source, string? newName)
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave source, string? newName, ChainFlip flip = ChainFlip.None)
     {
         if (!Contains(projectManager, source)) return Fail(EditErrorCode.NotFound, $"Chain '{source.Name}' is not in the file.");
 
-        if (newName is not null)
+        if (newName is null && flip != ChainFlip.None)
+        {
+            newName = ChainFlipNaming.ClearName(source.Name, flip, source.Frames);
+            if (newName is null)
+                return Fail(EditErrorCode.InvalidValue, $"'{source.Name}' has no single direction (Left, Right, Up, Down) for this flip to swap; name the copy with name=<new name>.");
+            if (projectManager.AnimationChainListSave!.AnimationChains.Any(c => c.Name == newName))
+                return Fail(EditErrorCode.DuplicateName, $"The flipped copy of '{source.Name}' would be '{newName}', which already exists; name the copy with name=<new name>.");
+        }
+        else if (newName is not null)
         {
             newName = newName.Trim();
             var check = CheckNewChainName(projectManager, newName);
             if (check is not null) return check;
         }
 
-        var copy = commands.DuplicateChain(source, ChainFlip.None, newName);
+        if (flip != ChainFlip.None && BoundValueAFlipChanges(source, flip) is { } bound)
+            return Fail(EditErrorCode.TokenBound, $"{EditOps.BoundTo(projectManager.AnimationChainListSave!, bound)}, and the mirrored copy needs another value. "
+                + "Unbind the field in the AnimationEditor first, or duplicate without flip.");
+
+        var copy = commands.DuplicateChain(source, flip, newName);
         return copy is null ? Fail(EditErrorCode.Refused, $"Could not duplicate chain '{source.Name}'.") : Ok(copy.Name);
+    }
+
+    // A copy keeps the bindings, so a mirrored value would be put back by the next open.
+    private static KeptBoundValue? BoundValueAFlipChanges(AnimationChainSave source, ChainFlip flip)
+    {
+        var owners = TokenOwners.All(new AnimationChainListSave { AnimationChains = [source] }).Select(o => o.Owner);
+        var mirrored = TokenOwners.All(new AnimationChainListSave { AnimationChains = [AppCommands.CloneChainWithFlip(source, flip)] }).Select(o => o.Owner);
+        return owners.Zip(mirrored).SelectMany(pair => TokenProperties.Of(pair.First)
+                .Where(p => TokenBindings.Find(pair.First, p) is not null && TokenProperties.Get(pair.First, p) != TokenProperties.Get(pair.Second, p))
+                .Select(p => new KeptBoundValue(pair.First, p)))
+            .FirstOrDefault();
     }
 
     /// <summary>
@@ -224,6 +249,15 @@ public static class StructureEdit
         return Ok(chain.Name);
     }
 
+    /// <summary>Sorts the chains by name, in the order the editor's Sort Animations Alphabetically gives. The changed items are the chains that moved.</summary>
+    public static EditResult SortChains(IProjectManager projectManager, IAppCommands commands)
+    {
+        if (projectManager.AnimationChainListSave?.AnimationChains is not { } chains) return Fail(EditErrorCode.NotFound, "No animation file is loaded.");
+        var before = chains.ToList();
+        commands.SortAnimationsAlphabetically();
+        return Ok([.. chains.Where((c, i) => !ReferenceEquals(c, before[i])).Select(c => c.Name)]);
+    }
+
     /// <summary>
     /// Appends a frame showing <paramref name="absoluteTexture"/>, stored relative to the .achx. The file must
     /// exist and pass <paramref name="probe"/>. Without <paramref name="region"/> the frame shows the whole texture, whose
@@ -246,10 +280,7 @@ public static class StructureEdit
             var read = TextureCoordinateConverter.TryReadPngSize(absoluteTexture);
             if (read is null)
                 return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
-            var size = read.Value;
-            if (r.X < 0 || r.Y < 0 || r.Width <= 0 || r.Height <= 0 || r.X > size.Width - r.Width || r.Y > size.Height - r.Height)
-                return Fail(EditErrorCode.InvalidValue,
-                    $"The region {r.X},{r.Y},{r.Width},{r.Height} is not inside the {size.Width}x{size.Height} texture.");
+            if (PropertyEdit.CheckInside(r, read.Value) is { } outside) return outside;
         }
         else if (FrameTextureEdit.CheckTexture(projectManager, commands, absoluteTexture, probe) is { } refused)
         {
@@ -384,6 +415,21 @@ public static class StructureEdit
         if (chain.Frames.Count < 2) return Ok();
 
         commands.InvertFrameOrder(chain);
+        return Ok(chain.Name);
+    }
+
+    /// <summary>
+    /// Toggles a flip on every frame, whatever each frame's own flips are, and mirrors the offsets and shapes with it. A chain with
+    /// no frames is unchanged.
+    /// </summary>
+    public static EditResult FlipChain(IAppCommands commands, AnimationChainSave chain, ChainFlip flip)
+    {
+        if (chain.IsLocked) return LockedFail(chain);
+        if (chain.Frames.Count == 0) return Ok();
+
+        if (flip.HasFlag(ChainFlip.Horizontal)) commands.FlipChainHorizontally(chain);
+        if (flip.HasFlag(ChainFlip.Vertical)) commands.FlipChainVertically(chain);
+        if (flip.HasFlag(ChainFlip.Diagonal)) commands.FlipChainDiagonally(chain);
         return Ok(chain.Name);
     }
 

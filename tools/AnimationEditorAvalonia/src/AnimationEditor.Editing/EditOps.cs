@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
+using AnimationEditor.Core.CommandsAndState;
 using AnimationEditor.Core.IO;
 using AnimationEditor.Core.Keyframes;
+using AnimationEditor.Core.Rendering;
 using AnimationEditor.Core.Utilities;
 using FlatRedBall2.Animation;
 using AnimationEditor.Core.Tokens;
@@ -46,6 +48,8 @@ public static class EditOps
     private static readonly IReadOnlyList<string> ChainLengthModeValues = ["proportional", "even"];
     private static readonly IReadOnlyList<string> FrameGroupValues = ["offset", "scale", "color"];
     private static readonly IReadOnlyList<string> ShapeGroupValues = ["offset", "size", "points"];
+    private static readonly IReadOnlyList<string> FlipValues = ["horizontal", "vertical", "diagonal"];
+    private static readonly IReadOnlyList<string> PolygonFlipValues = ["horizontal", "vertical"];
     private static readonly IReadOnlyList<string> CurveValues =
         ["snap", "linear", "ease-in", "ease-out", "ease-in-out", "anticipate", "overshoot", "bounce"];
     private const string EventAddressDescription = "Event address: Chain/frameIndex/event/eventIndex (zero-based).";
@@ -58,8 +62,8 @@ public static class EditOps
         + "or a list of numbers and ranges (Walk/0,3,7 or Walk/0,2-3,6), and the chain may be a glob with * and ? (Walk*/0-2). "
         + "Shape addresses take the same frame selector, and the shape name may be * or a glob (Walk/*/rect/Hitbox). "
         + "Event addresses take the same frame selector, and the event index takes the same forms as a frame index (*/*/event/*, Walk/0/event/1-2). "
-        + "Chain ops delete-chain, set-chain-loop, set-chain-pingpong, set-chain-reverse, set-chain-locked, set-chain-length, invert-frame-order and justify-offsets-bottom take a glob (Walk*, *). "
-        + "Selectors work on every op that addresses a frame, event or shape except reorder-frame, reorder-shape, rename-shape and the add-/duplicate-/reorder-/rename-chain ops; those take one exact address. "
+        + "Chain ops delete-chain, set-chain-loop, set-chain-pingpong, set-chain-reverse, set-chain-locked, set-chain-length, invert-frame-order, flip-chain and justify-offsets-bottom take a glob (Walk*, *). "
+        + "Selectors work on every op that addresses a frame, event or shape except reorder-frame and reorder-shape; those, and the chain ops not listed here, take one exact address. "
         + "A selector expands when its op starts, in chain order then in the order written; delete-frame, duplicate-frame and delete-frame-event run from the highest index down so every index means the state before the op. "
         + "A selector that matches nothing is an error (NoMatch), as is any index past a chain's end. Any failing target fails the whole batch and nothing is written. "
         + "Shape and event selectors skip frames that lack the shape or event. A chain whose name really contains * or ? cannot be addressed by glob.";
@@ -86,9 +90,9 @@ public static class EditOps
             new("chain", "string", true, "Chain name."),
             new("to", "string", true, "New chain name."),
         ]),
-        new("rename-shape", "Renames a rect, circle or polygon. The new name must be unique in its frame and cannot contain '/'.",
+        new("rename-shape", "Renames a rect, circle or polygon, in one frame or with a selector in many. The new name must be unique in each frame and cannot contain '/'.",
         [
-            new("shape", "string", true, "Shape address: Chain/frameIndex/rect|circle|polygon/name."),
+            new("shape", "string", true, "Shape address or selector: Chain/frameIndex/rect|circle|polygon/name, such as */*/rect/Hurt."),
             new("to", "string", true, "New shape name."),
         ]),
         new("set-frame-texture", "Points one frame at a texture file. The file must exist and be a PNG, JPEG, GIF or BMP image.",
@@ -96,6 +100,10 @@ public static class EditOps
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("texture", "string", true, "Texture path, relative to the animation file or absolute."),
             new("copy", "string", false, CopyDescription, CopyValues),
+        ]),
+        new("clear-frame-texture", "Takes a frame's texture away, so it draws nothing. Its region, offset and shapes stay.",
+        [
+            new("frame", "string", true, "Frame address: Chain/frameIndex."),
         ]),
         new("add-chain", "Appends an empty chain. The name must be unique in the file and cannot contain '/'.",
         [
@@ -105,10 +113,11 @@ public static class EditOps
         [
             new("chain", "string", true, "Chain name, or a glob (Walk*) to delete every match."),
         ]),
-        new("duplicate-chain", "Inserts a copy of a chain right after it, frames and shapes included.",
+        new("duplicate-chain", "Inserts a copy of a chain right after it, frames and shapes included. With flip the copy is mirrored as flip-chain does, for the other facing of a walk.",
         [
             new("chain", "string", true, "Chain name."),
-            new("name", "string", false, "Name of the copy, unique in the file. Default: the source name with a number added (Walk becomes Walk2)."),
+            new("name", "string", false, "Name of the copy, unique in the file. Default: the source name with a number added (Walk becomes Walk2). With flip the default is the source name with its direction swapped (WalkRight becomes WalkLeft); it must be given when the name does not have exactly one of Left, Right, Up and Down that the flip swaps, or the swapped name is taken."),
+            new("flip", "string", false, "Flips the copy: horizontal, vertical or diagonal.", FlipValues),
         ]),
         new("import-chain", "Appends copies of chains of another .achx/.achj, at the end, in the source file's order, with everything the chain stores (flags, lock, frames, shapes, events). Textures are referenced where they are and lengths converted to this file's unit; the source file is only read. A name this file already has fails the batch listing every clash, and nothing is written. A check error the chain has in its source (a missing texture, two shapes of one name) fails the batch like any new check error: fix the source first, or set the texture later in the batch. Not for a .tsx.",
         [
@@ -128,6 +137,7 @@ public static class EditOps
             new("chain", "string", true, "Chain name."),
             new("index", "integer", true, "Final zero-based position, 0 to chain count - 1."),
         ]),
+        new("sort-chains", "Sorts the file's chains by name, as the editor's Sort Animations Alphabetically does. Digits are compared as text, so Walk10 comes before Walk2.", []),
         new("add-frame", "Appends a frame to a chain. The texture must exist and be a PNG, JPEG, GIF or BMP image. Shows the whole texture unless region is given.",
         [
             new("chain", "string", true, "Chain name."),
@@ -194,6 +204,11 @@ public static class EditOps
         [
             new("chain", "string", true, "Chain name, or a glob (Walk*)."),
         ]),
+        new("flip-chain", "Flips a whole chain: toggles the flip of every frame, whatever each one's own flips are, and mirrors the frames' offsets and shapes with it. Running it again undoes it. set-frame-flip sets the flags to given values instead. Fails on a locked chain.",
+        [
+            new("chain", "string", true, "Chain name, or a glob (Walk*)."),
+            new("axis", "string", true, "horizontal swaps left and right, vertical swaps top and bottom, diagonal swaps X and Y.", FlipValues),
+        ]),
         new("justify-offsets-bottom", "Sets every frame's relative Y to half its displayed height (its region width under a diagonal flip), so each frame's bottom edge is at y = 0; X is left as it is, and so are the frames' shapes. Fails on a locked chain, or when a frame's region size is unknown (whole texture, size not readable).",
         [
             new("chain", "string", true, "Chain name, or a glob (Walk*)."),
@@ -203,10 +218,20 @@ public static class EditOps
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("length", "number", true, "New length in the file's time unit.", Relative: true),
         ]),
-        new("set-frame-region", "Sets the pixel rectangle of the texture a frame shows. The frame's texture must be an existing PNG and the rectangle must lie inside it.",
+        new("set-frame-region", "Sets the pixel rectangle of the texture a frame shows: all of it with region, or only the parts given with x, y, width and height (x=+16 on Walk/* moves every frame one 16-pixel cell to the right). The frame's texture must be an existing PNG and the rectangle must lie inside it. On a .tsx a new width or height applies to every frame of the chain, since they share one size.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
-            new("region", "string", true, RegionDescription),
+            new("region", "string", false, RegionDescription + " Not together with x, y, width or height."),
+            new("x", "integer", false, "Left edge; the width stays.", Relative: true),
+            new("y", "integer", false, "Top edge; the height stays.", Relative: true),
+            new("width", "integer", false, "Width; the left edge stays.", Relative: true),
+            new("height", "integer", false, "Height; the top edge stays.", Relative: true),
+        ]),
+        new("fit-region-to-pixels", "Sets a frame's region to the bounds of the connected visible pixels (alpha above 0) of its texture, as the editor's Magic Wand does. Without x and y each frame starts from the visible pixel nearest the middle of its current region, and a warning says when the new region leaves out visible pixels of the old one or reaches outside it. The offset stays, and a sprite is drawn centered on it, so follow with justify-offsets-bottom to put the feet back on the ground.",
+        [
+            new("frame", "string", true, "Frame address: Chain/frameIndex."),
+            new("x", "integer", false, "Texture pixel to start from, with y."),
+            new("y", "integer", false, "Texture pixel to start from, with x."),
         ]),
         new("set-frame-offset", "Sets a frame's relative offset, which moves its sprite. Give x, y or both; an omitted axis is left as it is. The frame's shapes stay where they are, because a shape's position is relative to the entity and not to the sprite; withShapes=true moves them too.",
         [
@@ -281,6 +306,30 @@ public static class EditOps
             new("x", "number", false, "Origin X.", Relative: true),
             new("y", "number", false, "Origin Y.", Relative: true),
             new("points", "points", false, "At least 3 points relative to the origin, Y+ up, as [[x,y],[x,y],...]."),
+        ]),
+        new("flip-polygon", "Mirrors a polygon in place, about the center of its own bounds; its origin stays. To mirror it with the sprite, flip the frame or chain.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("axis", "string", true, "horizontal swaps left and right, vertical swaps top and bottom.", PolygonFlipValues),
+        ]),
+        new("add-polygon-point", "Inserts one point into a polygon. Points are numbered from 0 as describe lists them, without the repeated point that closes an outline, which is kept closing.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("x", "number", true, "X, relative to the polygon's origin."),
+            new("y", "number", true, "Y, relative to the polygon's origin, Y+ up."),
+            new("index", "integer", false, "The new point's zero-based position; later points move up by one. Default: after the last point."),
+        ]),
+        new("set-polygon-point", "Moves one point of a polygon. Give x, y or both; an omitted one is left as it is. Points are numbered as for add-polygon-point.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("index", "integer", true, "Zero-based point."),
+            new("x", "number", false, "X, relative to the polygon's origin.", Relative: true),
+            new("y", "number", false, "Y, relative to the polygon's origin, Y+ up.", Relative: true),
+        ]),
+        new("delete-polygon-point", "Removes one point of a polygon; at least 3 must remain. Points are numbered as for add-polygon-point.",
+        [
+            new("shape", "string", true, "Polygon address or selector: Chain/frameIndex/polygon/name, such as Walk/*/polygon/Hurt."),
+            new("index", "integer", true, "Zero-based point."),
         ]),
         new("set-shape-common", "Sets the position every shape type has (rect and circle center, polygon origin). Give at least one; omitted ones are left as they are.",
         [
@@ -531,7 +580,7 @@ public static class EditOps
     /// succeeded and no check error code has more errors than before, saves once. Otherwise nothing is written, and a texture an op
     /// already copied is put back as it was. An empty or no-change batch writes nothing either unless a bound token's value changed, so the file stays byte-identical.
     /// </summary>
-    /// <param name="pixels">Reads the textures' pixels; without it fit-rect-to-pixels fails.</param>
+    /// <param name="pixels">Reads the textures' pixels; without it the ops that read pixels fail.</param>
     /// <param name="projectFolder">Where to look for the sequences a renamed or deleted chain breaks; without it, only beside the file.</param>
     public static async Task<EditRunResult> ApplyAsync(
         EditSession session, IReadOnlyList<EditOp> ops, ITexturePixels? pixels = null, string? projectFolder = null)
@@ -701,9 +750,22 @@ public static class EditOps
         {
             "set-chain-length" => WithChain(doc, op, chain => Take(chain.Frames.Sum(f => f.FrameLength))),
             "set-frame-length" => WithFrame(doc, op, (_, frame) => Take(frame.FrameLength)),
+            "set-frame-region" => WithFrame(doc, op, (_, frame) => Take(field.Name switch
+            {
+                "x" => FrameDisplayValues.GetPixelX(frame),
+                "y" => FrameDisplayValues.GetPixelY(frame),
+                "width" => FrameDisplayValues.GetPixelWidth(frame),
+                _ => FrameDisplayValues.GetPixelHeight(frame),
+            })),
             "set-frame-offset" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.RelativeX : frame.RelativeY)),
             "set-frame-scale" => WithFrame(doc, op, (_, frame) => Take(field.Name == "x" ? frame.ScaleX : frame.ScaleY)),
             "set-frame-color" => WithFrame(doc, op, Color),
+            "set-polygon-point" => WithShape<PolygonSave>(doc, op, "polygon", polygon =>
+            {
+                int index = Integer(op, "index")!.Value;
+                if (ShapeEdit.CheckPoint(polygon, index) is { } bad) return bad;
+                return Take(field.Name == "x" ? polygon.Points[index].X : polygon.Points[index].Y);
+            }),
             _ => field.Name switch
             {
                 "x" => WithShape<ShapeSave>(doc, op, "shape", shape => Take(shape.X)),
@@ -738,13 +800,15 @@ public static class EditOps
             }
             case "set-frame-texture":
                 return Task.FromResult(SetFrameTexture(session, op));
+            case "clear-frame-texture":
+                return Task.FromResult(WithFrame(doc, op, (chain, frame) => PropertyEdit.ClearFrameTexture(session.Commands, chain, frame)));
             case "add-chain":
                 return Task.FromResult(StructureEdit.AddChain(session.ProjectManager, session.Commands, op.Values["name"]));
             case "delete-chain":
                 return Task.FromResult(WithChain(doc, op, c => StructureEdit.DeleteChain(session.ProjectManager, session.Commands, c)));
             case "duplicate-chain":
                 return Task.FromResult(WithChain(doc, op, c =>
-                    StructureEdit.DuplicateChain(session.ProjectManager, session.Commands, c, op.Values.GetValueOrDefault("name"))));
+                    StructureEdit.DuplicateChain(session.ProjectManager, session.Commands, c, op.Values.GetValueOrDefault("name"), Axis(op, "flip"))));
             case "import-chain":
                 return Task.FromResult(StructureEdit.ImportChains(
                     session.ProjectManager, session.Commands,
@@ -758,6 +822,8 @@ public static class EditOps
             case "reorder-chain":
                 return Task.FromResult(WithChain(doc, op, c =>
                     StructureEdit.ReorderChain(session.ProjectManager, session.Commands, c, int.Parse(op.Values["index"], CultureInfo.InvariantCulture))));
+            case "sort-chains":
+                return Task.FromResult(StructureEdit.SortChains(session.ProjectManager, session.Commands));
             case "add-frame":
                 return Task.FromResult(AddFrame(session, op));
             case "add-frames-grid":
@@ -784,6 +850,8 @@ public static class EditOps
                     session.ProjectManager, session.Commands, c, Number(op, "length")!.Value, op.Values.GetValueOrDefault("mode") == "even")));
             case "invert-frame-order":
                 return Task.FromResult(WithChain(doc, op, c => StructureEdit.InvertFrameOrder(session.Commands, c)));
+            case "flip-chain":
+                return Task.FromResult(WithChain(doc, op, c => StructureEdit.FlipChain(session.Commands, c, Axis(op, "axis"))));
             case "justify-offsets-bottom":
                 return Task.FromResult(WithChain(doc, op, c => PropertyEdit.JustifyOffsetsBottom(session.Commands, c)));
             case "set-frame-length":
@@ -791,6 +859,8 @@ public static class EditOps
                     PropertyEdit.SetFrameLength(session.ProjectManager, session.Commands, chain, frame, Number(op, "length")!.Value)));
             case "set-frame-region":
                 return Task.FromResult(SetFrameRegion(session, op));
+            case "fit-region-to-pixels":
+                return Task.FromResult(FitRegionToPixels(session, op, pixels));
             case "set-frame-offset":
                 return Task.FromResult(WithFrame(doc, op, (chain, frame) =>
                     PropertyEdit.SetFrameOffset(session.Commands, chain, frame, Number(op, "x"), Number(op, "y"), OptionalFlag(op, "withShapes") == true)));
@@ -822,7 +892,7 @@ public static class EditOps
                     ShapeEdit.MatchFrameSize(session.Commands, session.ObjectFinder, rect)));
             case "fit-rect-to-pixels":
                 return Task.FromResult(WithShape<AARectSave>(doc, op, "rect", rect => pixels is null
-                    ? Fail("Reading a texture's pixels is not available here.", EditErrorCode.Refused)
+                    ? NoPixels
                     : ShapeEdit.FitRectToPixels(session.ProjectManager, session.Commands, session.ObjectFinder, rect, pixels)));
             case "set-circle":
                 return Task.FromResult(WithShape<CircleSave>(doc, op, "circle", circle =>
@@ -838,6 +908,18 @@ public static class EditOps
                         ? BoundValueFail(session, new KeptBoundValue(polygon, property))
                         : result;
                 }));
+            case "flip-polygon":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon =>
+                    ShapeEdit.FlipPolygon(session.Commands, session.ObjectFinder, polygon, op.Values["axis"] == "horizontal")));
+            case "add-polygon-point":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon => ShapeEdit.AddPolygonPoint(
+                    session.Commands, session.ObjectFinder, polygon, Number(op, "x")!.Value, Number(op, "y")!.Value, Integer(op, "index"))));
+            case "set-polygon-point":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon => ShapeEdit.SetPolygonPoint(
+                    session.Commands, session.ObjectFinder, polygon, Integer(op, "index")!.Value, Number(op, "x"), Number(op, "y"))));
+            case "delete-polygon-point":
+                return Task.FromResult(WithShape<PolygonSave>(doc, op, "polygon", polygon =>
+                    ShapeEdit.DeletePolygonPoint(session.Commands, session.ObjectFinder, polygon, Integer(op, "index")!.Value)));
             case "set-shape-common":
                 return Task.FromResult(WithShape<ShapeSave>(doc, op, "shape", shape =>
                     ShapeEdit.SetCommon(session.Commands, session.ObjectFinder, shape, Number(op, "x"), Number(op, "y"))));
@@ -1006,20 +1088,46 @@ public static class EditOps
 
     private static EditResult SetFrameRegion(EditSession session, EditOp op)
     {
-        var parsed = ParseRegion(op.Values["region"]);
-        if (parsed.Region is null) return Fail(parsed.Error!, EditErrorCode.InvalidValue);
+        var edit = new FrameRegionEdit(Integer(op, "x"), Integer(op, "y"), Integer(op, "width"), Integer(op, "height"));
+        if (op.Values.TryGetValue("region", out var text))
+        {
+            if (edit != default)
+                return Fail("Give either region or x, y, width and height, not both.", EditErrorCode.InvalidValue);
+            var parsed = ParseRegion(text);
+            if (parsed.Region is not { } r) return Fail(parsed.Error!, EditErrorCode.InvalidValue);
+            edit = new FrameRegionEdit(r.X, r.Y, r.Width, r.Height);
+        }
         return WithFrame(session.Document, op, (chain, frame) =>
-            PropertyEdit.SetFrameRegion(session.ProjectManager, session.Commands, chain, frame, parsed.Region.Value));
+            PropertyEdit.SetFrameRegion(session.ProjectManager, session.Commands, chain, frame, edit));
+    }
+
+    private static readonly EditResult NoPixels = Fail("Reading a texture's pixels is not available here.", EditErrorCode.Refused);
+
+    private static EditResult FitRegionToPixels(EditSession session, EditOp op, ITexturePixels? pixels)
+    {
+        if (pixels is null) return NoPixels;
+        var (x, y) = (Integer(op, "x"), Integer(op, "y"));
+        if (x is null != y is null) return Fail("Give both x and y, or neither to start from the middle of each frame.", EditErrorCode.InvalidValue);
+        return WithFrame(session.Document, op, (chain, frame) => PropertyEdit.FitRegionToPixels(
+            session.ProjectManager, session.Commands, chain, frame, x is { } px && y is { } py ? (px, py) : null, pixels));
     }
 
     private static (FramePixelRegion? Region, string? Error) ParseRegion(string text)
     {
         var parts = text.Split(',');
         if (parts.Length != 4 || !parts.All(p => int.TryParse(p.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out _) && !p.Trim().StartsWith('+')))
-            return (null, $"The region '{text}' must be four whole pixel numbers: x,y,width,height, all absolute.");
+            return (null, $"The region '{text}' must be four whole pixel numbers: x,y,width,height, all absolute. To change or shift one of them, use its own field on set-frame-region (x=+16).");
         var n = parts.Select(p => int.Parse(p.Trim(), CultureInfo.InvariantCulture)).ToArray();
         return (new FramePixelRegion(n[0], n[1], n[2], n[3]), null);
     }
+
+    private static ChainFlip Axis(EditOp op, string field) => op.Values.GetValueOrDefault(field) switch
+    {
+        "horizontal" => ChainFlip.Horizontal,
+        "vertical" => ChainFlip.Vertical,
+        "diagonal" => ChainFlip.Diagonal,
+        _ => ChainFlip.None,
+    };
 
     private static bool Flag(EditOp op, string field) => op.Values[field] == "true";
 

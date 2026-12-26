@@ -12,6 +12,9 @@ namespace AnimationEditor.Editing;
 /// <summary>Channels to change on a frame's color; a null channel is left as it is.</summary>
 public readonly record struct FrameColorEdit(int? Red = null, int? Green = null, int? Blue = null, int? Alpha = null, ColorOperation? Operation = null);
 
+/// <summary>Parts of a frame's pixel region to change; a null part is left as it is.</summary>
+public readonly record struct FrameRegionEdit(int? X = null, int? Y = null, int? Width = null, int? Height = null);
+
 /// <summary>
 /// Sets chain flags, frame properties and the file's time unit (#1811). Never touches selection; each
 /// change is one undo step. A value already in place is a successful no-op with no
@@ -136,28 +139,135 @@ public static class PropertyEdit
     /// so the frame's texture must be a PNG that exists next to (or at the stored path of) the animation file.
     /// </summary>
     public static EditResult SetFrameRegion(
-        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FramePixelRegion region)
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FramePixelRegion region) =>
+        SetFrameRegion(projectManager, commands, chain, frame, new FrameRegionEdit(region.X, region.Y, region.Width, region.Height));
+
+    /// <summary>
+    /// Sets parts of the pixel rectangle one frame shows: x and y move it and keep its size, width and height keep its top-left
+    /// corner. The resulting rectangle must lie inside the texture. In a .tsx a new size applies to every frame of the chain,
+    /// since they share one, and every frame that changed is in <see cref="EditResult.ChangedItems"/>.
+    /// </summary>
+    public static EditResult SetFrameRegion(
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, FrameRegionEdit edit)
     {
         var check = CheckFrame(chain, frame);
         if (check is not null) return check;
+        if (edit == default) return Fail(EditErrorCode.InvalidValue, "A region edit needs x, y, width, height or several of them.");
 
-        var folder = string.IsNullOrEmpty(projectManager.FileName) ? string.Empty : Path.GetDirectoryName(projectManager.FileName) ?? string.Empty;
-        var absolute = TexturePathHelper.ResolveDisplayPath(frame.TextureName ?? string.Empty, folder);
-        if (!File.Exists(absolute))
-            return Fail(EditErrorCode.TextureNotFound, $"Could not load image: {absolute}");
+        if (FrameTextureEdit.FindTexture(projectManager, Address(chain, frame), frame, out var absolute) is { } missing) return missing;
 
         var size = TextureCoordinateConverter.TryReadPngSize(absolute);
         if (size is null)
             return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
 
-        var (w, h) = size.Value;
-        if (region.X < 0 || region.Y < 0 || region.Width <= 0 || region.Height <= 0 || region.X > w - region.Width || region.Y > h - region.Height)
-            return Fail(EditErrorCode.InvalidValue,
-                $"The region {region.X},{region.Y},{region.Width},{region.Height} is not inside the {w}x{h} texture.");
+        var region = new FramePixelRegion(
+            edit.X ?? FrameDisplayValues.GetPixelX(frame), edit.Y ?? FrameDisplayValues.GetPixelY(frame),
+            edit.Width ?? FrameDisplayValues.GetPixelWidth(frame), edit.Height ?? FrameDisplayValues.GetPixelHeight(frame));
+        if (CheckInside(region, size.Value) is { } outside) return outside;
 
-        var before = Coordinates(frame);
-        commands.SetFramePixelRegion([frame], region.X, region.Y, region.Width, region.Height);
-        return Coordinates(frame) == before ? Ok() : Ok(Address(chain, frame));
+        var before = chain.Frames.Select(Coordinates).ToList();
+        commands.SetFramePixelRegion([frame], Whole(edit.X), Whole(edit.Y), Whole(edit.Width), Whole(edit.Height));
+        return Ok([.. chain.Frames.Where((f, i) => Coordinates(f) != before[i]).Select(f => Address(chain, f))]);
+
+        static NumericEdit? Whole(int? value) => value is { } v ? (NumericEdit)v : null;
+    }
+
+    /// <summary>Takes a frame's texture away, keeping its region for the next one. No change when it has none.</summary>
+    public static EditResult ClearFrameTexture(IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame)
+    {
+        var check = CheckFrame(chain, frame);
+        if (check is not null) return check;
+        if (string.IsNullOrEmpty(frame.TextureName)) return Ok();
+
+        commands.SetFrameTextureName(frame, string.Empty);
+        return Ok(Address(chain, frame));
+    }
+
+    /// <summary>
+    /// Sets a frame's region to the bounds of the connected visible pixels at <paramref name="point"/> of its texture, as the
+    /// editor's Magic Wand does (<see cref="FloodFillBoundsCalculator"/>). A null point starts from the visible pixel nearest the
+    /// middle of the frame's current region; what the new region then leaves out of the old one, or takes in from outside it, is a warning.
+    /// </summary>
+    public static EditResult FitRegionToPixels(
+        IProjectManager projectManager, IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame, (int X, int Y)? point, ITexturePixels pixels)
+    {
+        var check = CheckFrame(chain, frame);
+        if (check is not null) return check;
+        var address = Address(chain, frame);
+        if (FrameTextureEdit.FindTexture(projectManager, address, frame, out var texture) is { } missing) return missing;
+        if (pixels.ReadVisible(texture) is not { } image)
+            return Fail(EditErrorCode.TextureUndecodable, $"Texture '{frame.TextureName}' could not be read as an image.");
+
+        int left = FrameDisplayValues.GetPixelX(frame), top = FrameDisplayValues.GetPixelY(frame);
+        var old = new PixelBounds(left, top, left + FrameDisplayValues.GetPixelWidth(frame), top + FrameDisplayValues.GetPixelHeight(frame));
+        var whole = new PixelBounds(0, 0, image.Width, image.Height);
+        (int X, int Y) start;
+        if (point is { } given)
+        {
+            if (given.X < 0 || given.Y < 0 || given.X >= image.Width || given.Y >= image.Height)
+                return Fail(EditErrorCode.InvalidValue, $"The pixel {given.X},{given.Y} is not in the {image.Width}x{image.Height} texture '{frame.TextureName}'.");
+            if (!image.IsVisible(given.X, given.Y))
+                return Fail(EditErrorCode.InvalidValue, $"The pixel {given.X},{given.Y} of '{frame.TextureName}' is transparent"
+                    + (NearestVisible(image, whole, given.X, given.Y) is { } near ? $"; the nearest visible one is x={near.X} y={near.Y}." : ", as is the whole texture."));
+            start = given;
+        }
+        else if (NearestVisible(image, old, (old.Left + old.Right - 1) / 2f, (old.Top + old.Bottom - 1) / 2f) is { } nearest)
+            start = nearest;
+        else
+            return Fail(EditErrorCode.InvalidValue,
+                $"Frame {address} has no visible pixels in its region {Text(old)}; give the x and y of a pixel of the sprite.");
+
+        FloodFillBoundsCalculator.TryGetBounds(start.X, start.Y, image.Width, image.Height, image.IsVisible,
+            out int minX, out int minY, out int maxX, out int maxY);
+        var found = new PixelBounds(minX, minY, maxX, maxY);
+        var result = SetFrameRegion(projectManager, commands, chain, frame, new FramePixelRegion(minX, minY, maxX - minX, maxY - minY));
+        if (!result.Success || point is not null) return result;
+
+        var notes = new List<string>();
+        if (AnyVisibleOutside(image, old, found))
+            notes.Add($"{address}: the old region {Text(old)} also has visible pixels outside the new one, {Text(found)}. For a sprite in several pieces set the region yourself (set-frame-region).");
+        if (found.Left < old.Left || found.Top < old.Top || found.Right > old.Right || found.Bottom > old.Bottom)
+            notes.Add($"{address}: the art goes on outside the old region {Text(old)}, so the new one is {Text(found)}. If it touches another sprite, set the region yourself (set-frame-region).");
+        return result with { Warnings = notes };
+
+        static string Text(PixelBounds b) => $"{b.Left},{b.Top},{b.Right - b.Left},{b.Bottom - b.Top}";
+    }
+
+    /// <summary>The visible pixel of <paramref name="area"/> nearest to a point, the first in reading order of several; null when there is none.</summary>
+    private static (int X, int Y)? NearestVisible(VisiblePixels image, PixelBounds area, float x, float y)
+    {
+        (int X, int Y)? nearest = null;
+        var least = float.MaxValue;
+        for (int py = Math.Max(area.Top, 0); py < Math.Min(area.Bottom, image.Height); py++)
+            for (int px = Math.Max(area.Left, 0); px < Math.Min(area.Right, image.Width); px++)
+            {
+                var distance = (px - x) * (px - x) + (py - y) * (py - y);
+                if (distance >= least || !image.IsVisible(px, py)) continue;
+                least = distance;
+                nearest = (px, py);
+            }
+        return nearest;
+    }
+
+    private static bool AnyVisibleOutside(VisiblePixels image, PixelBounds area, PixelBounds excluded)
+    {
+        for (int y = Math.Max(area.Top, 0); y < Math.Min(area.Bottom, image.Height); y++)
+            for (int x = Math.Max(area.Left, 0); x < Math.Min(area.Right, image.Width); x++)
+                if ((x < excluded.Left || x >= excluded.Right || y < excluded.Top || y >= excluded.Bottom) && image.IsVisible(x, y)) return true;
+        return false;
+    }
+
+    /// <summary>Why a region does not fit a texture of <paramref name="size"/>, with the values that would; null when it fits.</summary>
+    internal static EditResult? CheckInside(FramePixelRegion region, (int Width, int Height) size)
+    {
+        var (w, h) = size;
+        if (region.X >= 0 && region.Y >= 0 && region.Width > 0 && region.Height > 0 && region.X <= w - region.Width && region.Y <= h - region.Height)
+            return null;
+        var allowed = region.Width > 0 && region.Height > 0 && region.Width <= w && region.Height <= h
+            ? $"At that size x can be 0 to {w - region.Width} and y 0 to {h - region.Height}."
+            : $"The width can be 1 to {w} and the height 1 to {h}.";
+        return Fail(EditErrorCode.InvalidValue,
+            $"The region {region.X},{region.Y},{region.Width},{region.Height} is not inside the {w}x{h} texture. {allowed}");
     }
 
     /// <summary>
