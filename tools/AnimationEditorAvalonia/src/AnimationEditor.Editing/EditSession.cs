@@ -65,7 +65,7 @@ public sealed class EditSession
     {
         var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         if (ext != ".achx" && ext != ".achj" && ext != ".tsx")
-            return Fail($"Only .achx, .achj and .tsx files can be edited: {path}", EditErrorCode.UnsupportedFile);
+            return Fail($"Only .achx, .achj, .tsx, .seqj and .tokens.json files can be edited: {path}", EditErrorCode.UnsupportedFile);
         if (!File.Exists(path))
             return Fail($"File not found: {path}", EditErrorCode.NotFound);
 

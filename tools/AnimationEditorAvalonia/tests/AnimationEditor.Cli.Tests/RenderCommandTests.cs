@@ -232,6 +232,18 @@ public class RenderCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task ShapeNames_ThatNeedMoreRoomThanTheSprite_MakeThePictureTaller()
+    {
+        // Four names of 14 pixels each, beside a sprite that is 32 high at this scale.
+        string[] add = [.. "ABCD".SelectMany(name => new[] { "--op", $"add-shape Walk/0 type=rect name={name}", "--op", $"set-rect Walk/0/rect/{name} scaleX=2 scaleY=2" })];
+        (await _w.RunAsync(["edit", _w.PathOf("hero.achj"), .. add])).Code.ShouldBe(0);
+
+        await Rendered("--chain", "Walk", "--frame", "0", "--shapes", "--scale", "1");
+
+        PngSize(_w.PathOf("out/Walk_frame0.png")).Height.ShouldBe(4 * 14);
+    }
+
+    [Fact]
     public async Task ShapeNames_CoverNothingOfTheArt()
     {
         // The same boxes with other names: only what is past the 16 pixels of the sprite can differ.
