@@ -36,7 +36,6 @@ public class FrameLengthUnitGuardTests
         "Editing/AnimationCompare.cs", // converts both sides to the new file's unit via FrameLengthUnit
         "Editing/EditOps.cs", // reads the raw value a relative edit starts from; both are in the file's unit
         "Editing/CheckReport.cs", // only compares the raw value with zero
-        "Editing/SequenceFileReader.cs", // compares with the unit's own maximum and converts via FrameLengthUnit
         "Editing/TsxOpPolicy.cs", // only compares the raw value before and after the ops
         "Editing/TokenCheck.cs", // range-checks via FrameLengthUnit
         "Core/Tokens/TokenProperties.cs", // a number token is unitless: it sets the stored length in the file's own unit

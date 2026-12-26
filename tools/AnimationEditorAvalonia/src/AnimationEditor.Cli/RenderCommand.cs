@@ -68,7 +68,7 @@ internal static class RenderCommand
         }
 
         if (columns && NotForColumns.FirstOrDefault(values.ContainsKey) is { } other)
-            return Usage(other == "--before" ? "--before takes one file, or one folder with its old folder. To see several files side by side, give the old one as another file: render <old> <new> ... Columns do not pair renamed chains; render <new> --before <old> does."
+            return Usage(other == "--before" ? "--before takes one file, or one folder with its old folder. To see several files side by side, give the old one as another file: render <old> <new> ... Columns do not pair renamed chains; render <new> --before <old> --renamed <old name>=<new name> does."
                 : $"{other} is for one file without --columns, which draws one image with a column per file or chain.");
         if (gif && webp) return Usage("give --gif or --webp, not both.");
         if (gif || webp)

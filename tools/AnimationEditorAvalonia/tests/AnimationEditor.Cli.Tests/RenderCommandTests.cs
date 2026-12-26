@@ -87,18 +87,16 @@ public class RenderCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task SequenceInAnotherCase_IsUsedOnlyWhenOneSequenceMatches()
+    public async Task ANameInAnotherCase_IsRefused_WithDidYouMean()
     {
         var file = WriteSequence();
-        var single = await _w.RunAsync("render", file, "--sequence", "RUN", "--out", _w.PathOf("out"));
-        var save = SequenceListSave.FromFile(file);
-        save.Sequences.Add(new SequenceSave { Name = "run" });
-        save.Save(file);
-        var ambiguous = await _w.RunAsync("render", file, "--sequence", "RUN", "--out", _w.PathOf("out"));
+        foreach (var command in new[] { new[] { "render", file, "--out", _w.PathOf("out") }, ["at", file, "--time", "0"] })
+        {
+            var r = await _w.RunAsync([.. command, "--sequence", "RUN"]);
 
-        single.Code.ShouldBe(0, single.Err);
-        ambiguous.Code.ShouldBe(1);
-        ambiguous.Err.ShouldContain("No sequence named 'RUN'");
+            r.Code.ShouldBe(1);
+            r.Err.ShouldContain("No sequence named 'RUN'. Did you mean 'Run'?");
+        }
     }
 
     [Fact]

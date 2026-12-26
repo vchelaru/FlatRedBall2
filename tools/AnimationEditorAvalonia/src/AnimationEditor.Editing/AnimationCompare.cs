@@ -47,35 +47,27 @@ public sealed record FramePair(FrameRef? Before, FrameRef? After, IReadOnlyList<
 /// <summary>A chain that is in either file, with every frame of it. One of the chains is null when it was added or removed.</summary>
 public sealed record ChainPair(string Name, AnimationChainSave? Before, AnimationChainSave? After, IReadOnlyList<FieldChange> Fields, IReadOnlyList<FramePair> Frames)
 {
-    /// <summary>True when the chain has another name in the new file. No file says so: the caller does, or it is told from the frames.</summary>
+    /// <summary>True when the chain has another name in the new file. No file says so: the caller does.</summary>
     public bool Renamed => Before is not null && After is not null && Before.Name != After.Name;
-
-    /// <summary>True for a rename told from the pictures only, because the frames differ in something else.</summary>
-    public bool Guessed { get; init; }
 }
 
 /// <summary>What differs between two animation files, in the values <c>describe</c> shows.</summary>
 /// <param name="File">Differences in the file's own settings and the order of its chains.</param>
 /// <param name="Chains">Every chain of the new file in its order, then the ones that are gone.</param>
 /// <param name="SameData">True when the files hold the same data, also what <c>describe</c> does not show.</param>
-public sealed record AnimationComparison(IReadOnlyList<FieldChange> File, IReadOnlyList<ChainPair> Chains, bool SameData)
-{
-    /// <summary>Old and new chain names that could be renames of each other in more than one way, so none is taken for one.</summary>
-    public IReadOnlyList<(IReadOnlyList<string> Before, IReadOnlyList<string> After)> Unclear { get; init; } = [];
-}
+public sealed record AnimationComparison(IReadOnlyList<FieldChange> File, IReadOnlyList<ChainPair> Chains, bool SameData);
 
 /// <summary>
-/// Compares two animation files: chains by name, then the ones left over by their frames, for a chain that was renamed; frames in order. Frames at the start and the end of a chain that are the same in both
+/// Compares two animation files: chains by name, or by the renames the caller gives; frames in order. Frames at the start and the end of a chain that are the same in both
 /// are matched first, so a frame added in the middle does not make every later one count as changed.
 /// </summary>
 public static class AnimationCompare
 {
-    /// <param name="pictureOf">Identifies what a frame shows of its texture: equal for equal pixels, empty when there are none to see, null when it cannot be read.</param>
     /// <param name="imageOf">Identifies the whole image a frame's texture path leads to: equal for equal images, null when it cannot be read.</param>
     /// <param name="only">The chain names to compare; null for all, and the order of the chains.</param>
     /// <param name="renamed">Old and new chain names known to be renames. One is ignored when the old name is not only in the old file, or the new one not only in the new file.</param>
     public static AnimationComparison Run(string oldPath, EditorAnimationFile oldFile, string newPath, EditorAnimationFile newFile,
-        Func<FrameRef, string?> pictureOf, Func<FrameRef, string?> imageOf, IReadOnlyCollection<string>? only = null, IReadOnlyList<(string Old, string New)>? renamed = null)
+        Func<FrameRef, string?> imageOf, IReadOnlyCollection<string>? only = null, IReadOnlyList<(string Old, string New)>? renamed = null)
     {
         bool SameImage(FrameRef o, FrameRef n) => imageOf(o) is { } image && image == imageOf(n);
         var (before, after) = (oldFile.List, newFile.List);
@@ -83,93 +75,46 @@ public static class AnimationCompare
         var unit = FrameLengthUnit.Of(after);
         var (oldValues, newValues) = (Values(oldPath, oldFile, unit), Values(newPath, newFile, unit));
         var file = Differences(oldValues.File, newValues.File);
-        var (renames, unclear) = Renames(before, oldValues, after, newValues, pictureOf, SameImage, renamed ?? []);
+        var renames = Renames(before, after, renamed ?? []);
         if (only is null)
         {
-            var (oldNames, names) = (before.AnimationChains.Select(c => renames.FirstOrDefault(r => r.Value.Old == c).Key?.Name ?? c.Name).ToList(), after.AnimationChains.Select(c => c.Name).ToList());
+            var (oldNames, names) = (before.AnimationChains.Select(c => renames.FirstOrDefault(r => r.Value == c).Key?.Name ?? c.Name).ToList(), after.AnimationChains.Select(c => c.Name).ToList());
             var (oldOrder, newOrder) = (oldNames.Where(names.Contains).Distinct().ToList(), names.Where(oldNames.Contains).Distinct().ToList());
             if (!oldOrder.SequenceEqual(newOrder)) file.Add(new("chain order", string.Join(", ", oldOrder), string.Join(", ", newOrder)));
         }
 
         var gone = before.AnimationChains.ToList();
-        gone.RemoveAll(c => renames.Values.Any(r => r.Old == c));
+        gone.RemoveAll(renames.ContainsValue);
         var chains = new List<ChainPair>();
         foreach (var chain in after.AnimationChains)
         {
-            var rename = renames.GetValueOrDefault(chain);
-            var old = rename.Old ?? gone.FirstOrDefault(c => c.Name == chain.Name);
+            var old = renames.GetValueOrDefault(chain) ?? gone.FirstOrDefault(c => c.Name == chain.Name);
             if (old is not null) gone.Remove(old);
             if (!Wanted(chain) && !(old is not null && Wanted(old))) continue;
             chains.Add(new(chain.Name, old, chain,
                 old is null ? [] : Differences(oldValues.Chains[old], newValues.Chains[chain]),
-                old is null ? chain.Frames.Select(f => new FramePair(null, new(chain, f), [])).ToList() : Pair(old, oldValues, chain, newValues, SameImage)) { Guessed = rename.Guessed });
+                old is null ? chain.Frames.Select(f => new FramePair(null, new(chain, f), [])).ToList() : Pair(old, oldValues, chain, newValues, SameImage)));
         }
         chains.AddRange(gone.Where(Wanted).Select(c => new ChainPair(c.Name, c, null, [], c.Frames.Select(f => new FramePair(new(c, f), null, [])).ToList())));
         // Every frame of a sheet that moved has the new path, which is one change.
         file.AddRange(chains.SelectMany(c => c.Frames).Where(p => p is { Before: { } o, After: { } n } && o.Frame.TextureName != n.Frame.TextureName && p.Fields.All(f => f.Field != Texture.Field))
             .Select(p => (Before: p.Before!.Frame.TextureName, After: p.After!.Frame.TextureName)).Distinct()
             .Select(path => new FieldChange(Texture.Field, path.Before, path.After) { SamePicture = true }));
-        return new(file, chains, before.ToJsonString() == after.ToJsonString())
-        {
-            Unclear = unclear.Where(u => only is null || u.Before.Concat(u.After).Any(only.Contains)).ToList(),
-        };
+        return new(file, chains, before.ToJsonString() == after.ToJsonString());
 
         bool Wanted(AnimationChainSave chain) => only is null || only.Contains(chain.Name);
     }
 
-    // For each new chain that was renamed, the old one: those the caller names, then the chains only one file names, matched when their
-    // frames are the same in everything, then (a guess) when they show the same pictures in the same order. More than one fit on either side is no match.
-    private static (Dictionary<AnimationChainSave, (AnimationChainSave Old, bool Guessed)> Renames, List<(IReadOnlyList<string> Before, IReadOnlyList<string> After)> Unclear) Renames(
-        AnimationChainListSave before, FileValues oldValues, AnimationChainListSave after, FileValues newValues,
-        Func<FrameRef, string?> pictureOf, Func<FrameRef, FrameRef, bool> sameImage, IReadOnlyList<(string Old, string New)> known)
+    // For each new chain the caller says was renamed, the old one.
+    private static Dictionary<AnimationChainSave, AnimationChainSave> Renames(
+        AnimationChainListSave before, AnimationChainListSave after, IReadOnlyList<(string Old, string New)> known)
     {
-        static List<AnimationChainSave> OnlyIn(AnimationChainListSave of, AnimationChainListSave other) =>
-            of.AnimationChains.Where(c => c.Frames.Count > 0 && other.AnimationChains.All(o => o.Name != c.Name)).ToList();
-        static AnimationChainSave? OnlyOne(AnimationChainListSave of, AnimationChainListSave other, string name) =>
+        static AnimationChainSave? OnlyIn(AnimationChainListSave of, AnimationChainListSave other, string name) =>
             other.AnimationChains.Exists(c => c.Name == name) ? null : of.AnimationChains.Find(c => c.Name == name);
-        var (gone, added) = (OnlyIn(before, after), OnlyIn(after, before));
-        var renames = new Dictionary<AnimationChainSave, (AnimationChainSave Old, bool Guessed)>(ReferenceEqualityComparer.Instance);
-        var unclear = new List<(IReadOnlyList<string>, IReadOnlyList<string>)>();
+        var renames = new Dictionary<AnimationChainSave, AnimationChainSave>(ReferenceEqualityComparer.Instance);
         foreach (var (oldName, newName) in known)
-            if (OnlyOne(before, after, oldName) is { } old && OnlyOne(after, before, newName) is { } now) renames[now] = (old, false);
-        gone.RemoveAll(c => renames.Values.Any(r => r.Old == c));
-        added.RemoveAll(renames.ContainsKey);
-
-        // The new path of each old one that leads to the same image, so a sheet that moved does not make a sure rename a guess.
-        static Dictionary<string, FrameRef> ByTexture(AnimationChainListSave list) => list.AnimationChains.SelectMany(c => c.Frames, (c, f) => new FrameRef(c, f))
-            .Where(f => !string.IsNullOrEmpty(f.Frame.TextureName)).DistinctBy(f => f.Frame.TextureName).ToDictionary(f => f.Frame.TextureName);
-        var moved = new Dictionary<string, string>();
-        if (gone.Count > 0 && added.Count > 0)
-        {
-            var (oldTextures, newTextures) = (ByTexture(before), ByTexture(after));
-            foreach (var (path, frame) in oldTextures.Where(t => !newTextures.ContainsKey(t.Key)))
-                if (newTextures.FirstOrDefault(t => !oldTextures.ContainsKey(t.Key) && sameImage(frame, t.Value)).Key is { } now) moved[path] = now;
-        }
-        foreach (bool guess in new[] { false, true })
-        {
-            if (gone.Count == 0 || added.Count == 0) break;
-            string? Frames(AnimationChainSave chain, FileValues values) => guess ? Pictures(chain)
-                : string.Join("\n", chain.Frames.Select(f => string.Join("|", values.Frames[f].Select(v => $"{v.Key}={(v.Key == Texture ? moved.GetValueOrDefault(v.Value, v.Value) : v.Value)}").Order(StringComparer.Ordinal))));
-            var byFrames = added.ToLookup(c => Frames(c, newValues));
-            foreach (var old in gone.GroupBy(c => Frames(c, oldValues)).Where(g => g.Key is not null).ToList())
-            {
-                var fits = byFrames[old.Key].ToList();
-                if (fits.Count == 0) continue;
-                if (old.Count() == 1 && fits.Count == 1) renames[fits[0]] = (old.First(), guess);
-                else if (guess) unclear.Add((old.Select(c => c.Name).ToList(), fits.Select(c => c.Name).ToList()));
-            }
-            gone.RemoveAll(c => renames.Values.Any(r => r.Old == c));
-            added.RemoveAll(renames.ContainsKey);
-        }
-        return (renames, unclear);
-
-        // Null when a picture cannot be read, or there is none to see in any frame: that says nothing about which chain it was.
-        string? Pictures(AnimationChainSave chain)
-        {
-            var pictures = chain.Frames.Select(f => pictureOf(new(chain, f))).ToList();
-            return pictures.Contains(null) || pictures.All(p => p!.Length == 0) ? null
-                : string.Join("\n", chain.Frames.Zip(pictures, (f, p) => p!.Length == 0 ? "" : $"{p} {f.FlipHorizontal} {f.FlipVertical} {f.FlipDiagonal}"));
-        }
+            if (OnlyIn(before, after, oldName) is { } old && OnlyIn(after, before, newName) is { } now) renames[now] = old;
+        return renames;
     }
 
     private static List<FramePair> Pair(AnimationChainSave old, FileValues oldValues, AnimationChainSave chain, FileValues newValues, Func<FrameRef, FrameRef, bool> sameImage)

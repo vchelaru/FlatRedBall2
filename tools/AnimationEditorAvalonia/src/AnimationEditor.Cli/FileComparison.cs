@@ -89,8 +89,7 @@ internal sealed class FileComparison : IComparison
     public IEnumerable<string> Renames => _data.Chains.Where(c => c.Renamed).Select(RenameLine);
 
     private string RenameLine(ChainPair chain) => $"{chain.Name}: renamed from {chain.Before!.Name}"
-        + (chain.Guessed ? " (a guess: it shows the same pictures in the same order)"
-            : chain.Frames.Any(f => f.Before is null || f.After is null || f.Fields.Count > 0) ? ""
+        + (chain.Frames.Any(f => f.Before is null || f.After is null || f.Fields.Count > 0) ? ""
             : chain.Frames.All(f => _drawn[f].Pixels == 0) ? " (every frame is the same)" : " (every frame has the same fields)");
 
     /// <summary>Compares the files, or returns null with <paramref name="error"/>. <paramref name="chain"/> is a name or glob either file has; null for everything.</summary>
@@ -129,7 +128,6 @@ internal sealed class FileComparison : IComparison
             return problem is null;
         }
         using var textures = new SkiaTexturePixels();
-        string? PictureOf(FrameRef frame) => Resolve(frame.Frame) is not { } path ? "" : Readable(frame) ? textures.PictureOf(path, frame.Frame) : null;
         var images = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         string? ImageOf(FrameRef frame)
         {
@@ -137,7 +135,7 @@ internal sealed class FileComparison : IComparison
             if (!images.TryGetValue(path, out var image)) images[path] = image = textures.ImageOf(path);
             return image;
         }
-        var data = AnimationCompare.Run(before ?? after!, oldFile, after ?? before!, newFile, PictureOf, ImageOf, only, renamed);
+        var data = AnimationCompare.Run(before ?? after!, oldFile, after ?? before!, newFile, ImageOf, only, renamed);
         // A file that is not there has no unit or format to differ in.
         if (before is null || after is null) data = data with { File = [] };
 
@@ -147,11 +145,7 @@ internal sealed class FileComparison : IComparison
         var pairs = data.Chains.SelectMany(c => c.Frames).Select(p => new ComparedFrame(p, Draw(p.Before, oldList), Draw(p.After, newList), null)).ToList();
         // Both textures are looked at, so each one that is missing is named.
         var countable = pairs.Where(p => p.Pair is { Before: { } o, After: { } n } && Readable(o) & Readable(n)).ToList();
-        var warnings = data.Unclear.Select(u => $"{Listed(u.Before, "and")} may have been renamed to {Listed(u.After, "or")}, which show the same pictures. More than one fits, so they count as removed and added. "
-            + $"To compare two of them, say so with --renamed {Argument($"{u.Before[0]}={u.After[0]}")}, or rename one in a copy: aecli edit <old> --op \"rename-chain {Quoted(u.Before[0])} to={Quoted(u.After[0])}\" --out <copy>").ToList();
-        // A look for renames reads the textures of other chains too.
-        var used = pairs.SelectMany(p => new[] { p.Pair.Before, p.Pair.After }).OfType<FrameRef>().Select(f => Resolve(f.Frame)).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        warnings.AddRange(problems.Where(p => used.Contains(p.Key)).Select(p => p.Value).OfType<string>().Select(p => $"{p}, so the pixels of the frames that use it were not compared."));
+        var warnings = problems.Values.OfType<string>().Select(p => $"{p}, so the pixels of the frames that use it were not compared.").ToList();
         IReadOnlyList<int> counts;
         try { counts = StillImageRenderer.CountChangedPixels(countable.Select(p => (p.Before, p.After)).ToList(), Resolve); }
         catch (InvalidOperationException ex)
@@ -165,11 +159,6 @@ internal sealed class FileComparison : IComparison
         foreach (var pair in pairs) drawn[pair.Pair] = pair;
         foreach (var (pair, count) in countable.Zip(counts)) drawn[pair.Pair] = pair with { Pixels = count };
         return new(data, drawn, Resolve, warnings);
-
-        static string Argument(string text) => text.Contains(' ') ? $"\"{text}\"" : text;
-        static string Quoted(string name) => name.Contains(' ') ? $"\\\"{name}\\\"" : name;
-        static string Listed(IReadOnlyList<string> names, string last) =>
-            names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} {last} {names[^1]}";
     }
 
     /// <summary><see cref="Load"/> of two files, where a rename in <paramref name="renamed"/> that does not fit them is an error.</summary>
@@ -288,7 +277,6 @@ internal sealed class FileComparison : IComparison
             w.WriteString("name", chain.Name);
             w.WriteString("change", chain.Renamed ? "renamed" : Kind(chain.Before, chain.After));
             if (chain.Renamed) w.WriteString("before", chain.Before!.Name);
-            if (chain.Guessed) w.WriteBoolean("guess", true);
             WriteFields(w, "fields", chain.Fields);
             w.WriteStartArray("frames");
             foreach (var frame in frames)

@@ -237,11 +237,11 @@ public static class EditOps
             new("fromTexture", "string", false, "Only frames that show this texture now, relative to the animation file or absolute."),
             new("copy", "string", false, CopyDescription, CopyValues),
         ]),
-        new("fit-region-to-pixels", "Sets a frame's region to the bounds of the connected visible pixels (alpha above 0) of its texture, as the editor's Magic Wand does. Without x and y each frame starts from the visible pixel nearest the middle of its current region, and a warning says when the new region leaves out visible pixels of the old one or reaches outside it. The offset stays, and a sprite is drawn centered on it, so follow with justify-offsets-bottom to put the feet back on the ground.",
+        new("fit-region-to-pixels", "Sets a frame's region to the bounds of the visible pixels (alpha above 0) of its texture that are connected to the one at x, y, as the editor's Magic Wand does. The offset stays, and a sprite is drawn centered on it, so follow with justify-offsets-bottom to put the feet back on the ground.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
-            new("x", "integer", false, "Texture pixel to start from, with y."),
-            new("y", "integer", false, "Texture pixel to start from, with x."),
+            new("x", "integer", true, "Texture pixel to start from. It must be a visible one."),
+            new("y", "integer", true, "Texture pixel to start from."),
         ]),
         new("set-frame-offset", "Sets a frame's relative offset, which moves its sprite. Give x, y or both; an omitted axis is left as it is. The frame's shapes stay where they are, because a shape's position is relative to the entity and not to the sprite; withShapes=true moves them too.",
         [
@@ -1168,10 +1168,8 @@ public static class EditOps
     private static EditResult FitRegionToPixels(EditSession session, EditOp op, ITexturePixels? pixels)
     {
         if (pixels is null) return NoPixels;
-        var (x, y) = (Integer(op, "x"), Integer(op, "y"));
-        if (x is null != y is null) return Fail("Give both x and y, or neither to start from the middle of each frame.", EditErrorCode.InvalidValue);
         return WithFrame(session.Document, op, (chain, frame) => PropertyEdit.FitRegionToPixels(
-            session.ProjectManager, session.Commands, chain, frame, x is { } px && y is { } py ? (px, py) : null, pixels));
+            session.ProjectManager, session.Commands, chain, frame, (Integer(op, "x")!.Value, Integer(op, "y")!.Value), pixels));
     }
 
     private static (FramePixelRegion? Region, string? Error) ParseRegion(string text)

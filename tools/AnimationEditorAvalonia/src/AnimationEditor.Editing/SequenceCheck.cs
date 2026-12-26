@@ -7,14 +7,11 @@ namespace AnimationEditor.Editing;
 /// Errors, which a game would trip on: missing-source (a library source whose file is missing or unreadable, or a block
 /// using a source not in the library), missing-chain, missing-reference-target, reference-cycle, duplicate-sequence-name,
 /// duplicate-track-name. Warnings, which are legal but suspect: continuous-ignored (a continuous reference track whose target cannot carry across the wrap), cut-short (the next block on the track starts before
-/// this one reaches its length), long-block (a block with no length of its own whose chain holds a frame longer than the editor lets one be set to, a minute), unreachable-block (the next block starts at the same time, so this one never plays), missing-texture (a source names a texture that is not there), and a source's stale-token and broken-token.
+/// this one reaches its length), unreachable-block (the next block starts at the same time, so this one never plays), missing-texture (a source names a texture that is not there), and a source's stale-token and broken-token.
 /// </summary>
 public static class SequenceCheck
 {
     private const double Tolerance = 1e-6;
-
-    /// <summary>The code of the warning about a block that waits for a frame longer than the editor lets one be set to.</summary>
-    internal const string LongBlock = "long-block";
 
     public static CheckReport Run(SequenceListSave save, string path)
     {
@@ -103,9 +100,6 @@ public static class SequenceCheck
                         issues.Add(new(CheckSeverity.Warning, "unreachable-block", $"{where} never plays: the next block on the track starts at the same time."));
                     else if (played < full - Tolerance * Math.Max(1, full))
                         issues.Add(new(CheckSeverity.Warning, "cut-short", $"{where} is cut short: it plays {Num(played)} of {Num(full)} seconds."));
-                    else if (block.Length is null && sources.HeldFrame(block) is { } held)
-                        issues.Add(new(CheckSeverity.Warning, LongBlock,
-                            $"{where} lasts {Num(full)} seconds: it has no length of its own, and frame {block.Chain}/{held.Index} is {Num(held.Seconds)} seconds long. Give the block one with length= (add-block or set-block-length)."));
                 }
             }
         }

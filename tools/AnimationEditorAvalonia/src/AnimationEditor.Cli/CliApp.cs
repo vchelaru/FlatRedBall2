@@ -20,7 +20,7 @@ public static class CliApp
               --pixels adds where each frame's visible pixels are drawn (offset units, Y up), with offset, scale and flips applied; with --summary, the largest visible size per chain and of all, to choose one box size
           diff <old> <new> [--chain <name|glob>] [--renamed <old name>=<new name>,...] [--json]  which fields and how many drawn pixels differ between two .achx/.achj files, or what differs between two .seqj or two .tokens.json; exit 0 either way
               two folders: every animation, sequence and token file in them, with added and removed ones and what is in a new or removed sequence or token file; exit 1 when one could not be compared
-              --renamed Walk=Run  the chain Walk of <old> is Run in <new>; without it a rename is told from the frames
+              --renamed Walk=Run  the chain Walk of <old> is Run in <new>; without it Walk counts as removed and Run as added
           check <file> [--json]                  validate an animation, sequence or token file; exit 1 on errors
           new <file> [--json]                    create an empty .achx/.achj/.seqj/.tokens.json
           refresh-tokens <file|folder> [--json]  write the current design token values into an .achx/.achj, or into every one of a folder; check says which are out of date

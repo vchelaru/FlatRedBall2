@@ -192,67 +192,35 @@ public class DiffCommandTests : InlineBatchTests
     }
 
     [Fact]
-    public async Task ARenamedChain_IsComparedWithItsOldSelf()
+    public async Task ARenamedChain_IsRemovedAndAdded_UnlessTheCallerNamesIt()
     {
         await Ok("hero.achj", "rename-chain Walk to=Run");
-        (await Diff()).ShouldBe(["Run: renamed from Walk (every frame is the same)", "0 frame(s) changed, 0 of them look different; 0 added, 0 removed."]);
 
-        await Ok("hero.achj", "set-frame-length Run/1 length=0.5", "reorder-chain Run index=1");
-        string[] expected = ["chain order Run, Idle -> Idle, Run", "Run: renamed from Walk (a guess: it shows the same pictures in the same order)", "Run/1: length 0.1 -> 0.5; no pixels changed"];
-        (await Diff()).Take(3).ShouldBe(expected);
+        (await Diff()).ShouldBe(["Run: chain added (3 frames)", "Walk: chain removed (3 frames)", "0 frame(s) changed, 0 of them look different; 3 added, 3 removed."]);
+        (await Diff("--renamed", "Walk=Run")).ShouldBe(["Run: renamed from Walk (every frame is the same)", "0 frame(s) changed, 0 of them look different; 0 added, 0 removed."]);
+        var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--out", PathOf("out"));
+        r.Code.ShouldBe(0, r.Out + r.Err);
+        r.Err.ShouldNotContain("renamed");
+    }
+
+    [Fact]
+    public async Task ARenamedChain_IsComparedWithItsOldSelf()
+    {
+        await Ok("hero.achj", "rename-chain Walk to=Run", "set-frame-length Run/1 length=0.5", "reorder-chain Run index=1");
+        string[] expected = ["chain order Run, Idle -> Idle, Run", "Run: renamed from Walk", "Run/1: length 0.1 -> 0.5; no pixels changed"];
+        (await Diff("--renamed", "Walk=Run")).Take(3).ShouldBe(expected);
 
         // Either name finds it.
-        foreach (var name in new[] { "Walk", "Run" }) (await Diff("--chain", name)).Take(2).ShouldBe(expected.Skip(1));
+        foreach (var name in new[] { "Walk", "Run" }) (await Diff("--renamed", "Walk=Run", "--chain", name)).Take(2).ShouldBe(expected.Skip(1));
 
-        using var doc = JsonDocument.Parse(string.Concat(await Diff("--json")));
+        using var doc = JsonDocument.Parse(string.Concat(await Diff("--renamed", "Walk=Run", "--json")));
         var chain = doc.RootElement.GetProperty("chains").EnumerateArray().Single();
-        (chain.GetProperty("name").GetString(), chain.GetProperty("before").GetString(), chain.GetProperty("change").GetString(), chain.GetProperty("guess").GetBoolean())
-            .ShouldBe(("Run", "Walk", "renamed", true));
+        (chain.GetProperty("name").GetString(), chain.GetProperty("before").GetString(), chain.GetProperty("change").GetString())
+            .ShouldBe(("Run", "Walk", "renamed"));
 
-        var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--out", PathOf("out"));
-        r.Err.ShouldContain("Run: renamed from Walk (a guess");
+        var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--renamed", "Walk=Run", "--out", PathOf("out"));
+        r.Err.ShouldContain("Run: renamed from Walk");
         r.Out.Trim().ShouldEndWith("hero_before_after.png");
-    }
-
-    [Fact]
-    public async Task AChainThatCouldBeTwo_IsNotTakenForEither()
-    {
-        await Ok("hero.achj", "duplicate-chain Walk name=Run", "set-frame-length Run/0 length=0.5", "rename-chain Walk to=Jog", "set-frame-length Jog/0 length=0.4");
-
-        var lines = await Diff();
-
-        lines.ShouldContain("Walk: chain removed (3 frames)");
-        lines.ShouldContain("Run: chain added (3 frames)");
-        lines.Single(l => l.StartsWith("warning: ")).ShouldContain("Walk may have been renamed to Jog or Run");
-        lines.Single(l => l.StartsWith("warning: ")).ShouldContain("--op \"rename-chain Walk to=Jog\" --out <copy>");
-    }
-
-    [Fact]
-    public async Task TheRenameHint_CanBePasted_WhenANameHasASpace()
-    {
-        await Ok("old.achj", "rename-chain Walk to=\"Walk Left\"");
-        await Ok("hero.achj", "duplicate-chain Walk name=\"Run Left\"", "set-frame-length \"Run Left/0\" length=0.5", "rename-chain Walk to=Jog", "set-frame-length Jog/0 length=0.4");
-
-        (await Diff()).ShouldContain(l => l.Contains("--renamed \"Walk Left=Jog\", or") || l.Contains("--renamed \"Walk Left=Run Left\", or"));
-    }
-
-    [Fact]
-    public async Task OfTwoThatShowTheSamePictures_TheOneThatIsTheSame_IsTheRename()
-    {
-        await Ok("hero.achj", "duplicate-chain Walk name=Jog", "set-frame-length Jog/0 length=0.5", "rename-chain Walk to=Run");
-
-        var lines = await Diff();
-
-        lines[0].ShouldBe("Run: renamed from Walk (every frame is the same)");
-        lines.ShouldContain("Jog: chain added (3 frames)");
-    }
-
-    [Fact]
-    public async Task AMirroredChain_IsNoRename()
-    {
-        await Ok("hero.achj", "flip-chain Walk axis=horizontal", "rename-chain Walk to=WalkLeft");
-
-        (await Diff()).ShouldContain("Walk: chain removed (3 frames)");
     }
 
     [Fact]
@@ -264,53 +232,10 @@ public class DiffCommandTests : InlineBatchTests
         await Ok("hero.achj", "rename-chain Walk to=Run");
         WriteArt("sheet.png", (2, 4, SKColors.Blue), (22, 20, SKColors.Green));
 
-        var r = await Run("diff", PathOf("then/old.achj"), PathOf("hero.achj"));
+        var r = await Run("diff", PathOf("then/old.achj"), PathOf("hero.achj"), "--renamed", "Walk=Run");
 
         r.Out.ShouldContain("Run: renamed from Walk (every frame has the same fields)");
         r.Out.ShouldContain("Run/0, Idle/0: same fields, other art; 16 pixels changed in each");
-    }
-
-    /// <summary>A chain in place of Walk, drawn from the same place of another image with the same file name.</summary>
-    private async Task ReplaceWalk(params (int X, int Y, SKColor Color)[] blocks)
-    {
-        WriteArt("mage/sheet.png", blocks);
-        await Ok("hero.achj", "duplicate-chain Walk name=Mage", "delete-chain Walk", "set-frame-texture Mage/* texture=mage/sheet.png", "set-frame-length Mage/0 length=0.5");
-    }
-
-    [Fact]
-    public async Task OtherArt_InAFileOfTheSameName_IsNoRename()
-    {
-        await ReplaceWalk((2, 4, SKColors.Blue), (22, 20, SKColors.Green));
-
-        var lines = await Diff();
-
-        lines.ShouldContain("Walk: chain removed (3 frames)");
-        lines.ShouldContain("Mage: chain added (3 frames)");
-        lines.ShouldNotContain(l => l.Contains("renamed"));
-    }
-
-    [Fact]
-    public async Task TheSameArt_InAnotherFile_IsAGuess()
-    {
-        await ReplaceWalk((2, 4, SKColors.Red), (22, 20, SKColors.Green));
-
-        (await Diff()).ShouldContain("Mage: renamed from Walk (a guess: it shows the same pictures in the same order)");
-    }
-
-    [Theory]
-    [InlineData("clear-frame-texture")]
-    [InlineData("set-frame-region", "x=32")]
-    public async Task ChainsThatShowNothing_AreNoRename(string op, string more = "")
-    {
-        // No texture, or a part of it with no art, so any two such chains would be the same.
-        await Ok("old.achj", $"{op} Walk/* {more}");
-        File.Copy(PathOf("old.achj"), PathOf("hero.achj"), true);
-        await Ok("hero.achj", "rename-chain Walk to=Run", "set-frame-length Run/0 length=0.5");
-
-        var lines = await Diff();
-
-        lines.ShouldContain("Walk: chain removed (3 frames)");
-        lines.ShouldNotContain(l => l.Contains("renamed"));
     }
 
     // ---- folders and sequence files ----
@@ -489,7 +414,7 @@ public class DiffCommandTests : InlineBatchTests
         WriteArt("moved/sheet.png", (2, 4, SKColors.Red), (22, 20, SKColors.Green));
         await Ok("hero.achj", "set-frame-texture */* texture=moved/sheet.png", "set-frame-length Walk/1 length=0.5", "rename-chain Idle to=Stand");
 
-        (await Diff()).ShouldBe([
+        (await Diff("--renamed", "Idle=Stand")).ShouldBe([
             "texture sheet.png -> moved/sheet.png (the path changed, the picture is the same)",
             "Stand: renamed from Idle (every frame is the same)",
             "Walk/1: length 0.1 -> 0.5; no pixels changed",
@@ -514,7 +439,7 @@ public class DiffCommandTests : InlineBatchTests
     }
 
     [Fact]
-    public async Task ARenameTheCallerNames_IsNoGuess()
+    public async Task ARenameTheCallerNames_IsComparedFrameByFrame()
     {
         await Ok("hero.achj", "rename-chain Walk to=Run", "set-frame-length Run/0 length=0.5", "set-frame-region Run/1 x=20");
 
@@ -542,14 +467,13 @@ public class DiffCommandTests : InlineBatchTests
     [Fact]
     public async Task ATextureOfChainsThatWereNotAskedFor_IsNoWarning()
     {
-        // The look for renames reads the pictures of every chain that only one file has.
         await Ok("hero.achj", "rename-chain Idle to=Stand", "set-frame-length Stand/0 length=0.5");
         WriteArt("gone.png", (2, 4, SKColors.Red));
         await Ok("hero.achj", "set-frame-texture Stand/0 texture=gone.png");
         File.Delete(PathOf("gone.png"));
 
-        (await Diff()).ShouldContain(l => l.StartsWith("warning: ") && l.Contains("gone.png"));
-        (await Diff("--chain", "Walk")).ShouldNotContain(l => l.Contains("gone.png"));
+        (await Diff("--renamed", "Idle=Stand")).ShouldContain(l => l.StartsWith("warning: ") && l.Contains("gone.png"));
+        (await Diff("--renamed", "Idle=Stand", "--chain", "Walk")).ShouldNotContain(l => l.Contains("gone.png"));
     }
 
     [Fact]
