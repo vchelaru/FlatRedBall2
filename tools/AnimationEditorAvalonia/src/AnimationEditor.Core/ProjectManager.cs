@@ -28,6 +28,12 @@ namespace AnimationEditor.Core
 
         public FilePath[] ReferencedPngs { get; set; } = new FilePath[0];
 
+        /// <summary>
+        /// When false, opening an animation does not collect its project's textures into <see cref="ReferencedPngs"/>, which
+        /// only the editor's texture list shows. For headless callers (the CLI).
+        /// </summary>
+        public bool SearchesProjectFolder { get; init; } = true;
+
         public string? FileName { get; set; }
 
         /// <summary>The open native <c>.tsx</c> project's state (issue #1140), or <see langword="null"/> for an achx/achj project.</summary>
@@ -157,7 +163,7 @@ namespace AnimationEditor.Core
             // Same reused-instance hazard as the tsx state just above: ReferencedPngs is driven
             // entirely by the *current* achx's own ProjectFile reference, so a file with none must
             // clear whatever a previously loaded achx populated here rather than leaving it stale.
-            if (!string.IsNullOrEmpty(acls.ProjectFile))
+            if (SearchesProjectFolder && !string.IsNullOrEmpty(acls.ProjectFile))
                 TryLoadProjectFile(new FilePath(TexturePathHelper.ResolveDisplayPath(acls.ProjectFile, fileName.GetDirectoryContainingThis().FullPath)));
             else
                 ReferencedPngs = new FilePath[0];
