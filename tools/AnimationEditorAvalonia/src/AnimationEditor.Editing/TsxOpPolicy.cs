@@ -48,6 +48,9 @@ internal static class TsxOpPolicy
         if (name == "duplicate-chain" && op.Values.ContainsKey("flip"))
             return Fail(EditErrorCode.NotSupportedInTsx, $"{TsxEdit.Stores}, so a copy in a .tsx cannot be flipped; leave out flip.");
 
+        if (name == "rename-chain" && op.Values.GetValueOrDefault("updateSequences") == "true")
+            return Fail(EditErrorCode.NotSupportedInTsx, "No sequence can play a .tsx, so there is none to update; leave out updateSequences.");
+
         if (name is "add-frame" or "add-frames-grid")
         {
             if (name == "add-frame" && !op.Values.ContainsKey("region"))
