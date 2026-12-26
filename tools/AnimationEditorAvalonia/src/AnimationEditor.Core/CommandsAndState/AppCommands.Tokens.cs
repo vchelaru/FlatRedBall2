@@ -31,7 +31,7 @@ namespace AnimationEditor.Core.CommandsAndState
             }
 
             var document = new TokenDocument(save, _pm.FileName);
-            _tokenFilePaths = TokenFileFinder.Find(_pm.ProjectFolderPath, document);
+            _tokenFilePaths = SearchesProjectFolder ? TokenFileFinder.Find(_pm.ProjectFolderPath, document) : TokenFileFinder.FindListed(document);
             Tokens = TokenLibrary.Load(_tokenFilePaths);
             HotReloadWatcher.UpdateSourceList(_tokenFilePaths);
 

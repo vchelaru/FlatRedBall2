@@ -10,6 +10,9 @@ namespace AnimationEditor.Core.IO;
 /// </summary>
 public static class FolderWalk
 {
+    /// <summary>Raised with each folder a walk lists, so a test can count what a command searches.</summary>
+    internal static event Action<string>? FolderListed;
+
     /// <summary>Paths of the files in <paramref name="folder"/> and everything below it, spelled as <paramref name="folder"/> is.</summary>
     /// <param name="enters">Whether to list the subfolder at a path; null lists every one.</param>
     public static IEnumerable<string> Files(string folder, Func<string, bool>? enters = null)
@@ -32,6 +35,7 @@ public static class FolderWalk
 
     private static FileSystemInfo[] List(string folder)
     {
+        FolderListed?.Invoke(folder);
         try
         {
             return new DirectoryInfo(folder).GetFileSystemInfos();
