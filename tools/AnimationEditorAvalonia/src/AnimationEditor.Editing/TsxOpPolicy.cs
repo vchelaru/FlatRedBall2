@@ -17,7 +17,7 @@ internal static class TsxOpPolicy
     [
         "rename-chain", "add-chain", "delete-chain", "duplicate-chain",
         "add-frame", "add-frames-grid", "delete-frame", "duplicate-frame", "reorder-frame",
-        "set-frame-length", "set-chain-length", "invert-frame-order", "set-frame-region", "set-chain-owner-tile",
+        "set-frame-length", "set-chain-length", "invert-frame-order", "set-frame-region", "replace-region", "set-chain-owner-tile",
     ];
 
     /// <summary>Why <paramref name="op"/> cannot run on this file, or null when it can.</summary>
@@ -47,6 +47,9 @@ internal static class TsxOpPolicy
 
         if (name == "duplicate-chain" && op.Values.ContainsKey("flip"))
             return Fail(EditErrorCode.NotSupportedInTsx, $"{TsxEdit.Stores}, so a copy in a .tsx cannot be flipped; leave out flip.");
+
+        if (name == "replace-region" && op.Values.ContainsKey("texture"))
+            return Fail(EditErrorCode.NotSupportedInTsx, "A Tiled tileset has one image, so a frame's texture cannot change; leave out texture.");
 
         if (name is "add-frame" or "add-frames-grid")
         {

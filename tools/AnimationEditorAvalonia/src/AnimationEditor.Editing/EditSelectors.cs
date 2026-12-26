@@ -30,6 +30,13 @@ public static class EditSelectors
     /// <summary>True when <paramref name="address"/> has a shape address's four parts, for an op that takes a frame or a shape.</summary>
     public static bool IsShapeAddress(string address) => address.Count(c => c == '/') == 3;
 
+    /// <summary>
+    /// The items of a list of frame addresses, in order (<c>Walk/0,3,Idle/1</c> is <c>Walk/0,3</c> and <c>Idle/1</c>): a comma
+    /// starts a new one when what follows has its own '/'. One address is a list of one.
+    /// </summary>
+    internal static IReadOnlyList<string> SplitFrames(string addresses) =>
+        addresses.Count(c => c == '/') < 2 ? [addresses] : Regex.Split(addresses, @",\s*(?=[^,/]*/)");
+
     public static SelectorExpansion ExpandChains(AnimationChainListSave doc, string pattern)
     {
         if (pattern.Length == 0) return Fail("A chain address cannot be empty.", EditErrorCode.InvalidAddress);
@@ -203,6 +210,17 @@ internal static class SelectorExpander
                 expansion = new SelectorExpansion(HighestFirst(expansion.Targets!), null);
             return Build(op, "frame", expansion, t => t);
         }
+        if (!isBlock && name == "duplicate-frame" && EditSelectors.SplitFrames(op.Values["frame"]) is { Count: > 1 } list)
+        {
+            var targets = new List<string>();
+            foreach (var item in list)
+            {
+                var expansion = EditSelectors.ExpandFrames(doc, item);
+                if (!expansion.Ok) return (null, expansion.Error, expansion.Code);
+                targets.AddRange(expansion.Targets!);
+            }
+            return Build(op, "frame", new SelectorExpansion(HighestFirst(targets), null), t => t);
+        }
 
         if (EventOps.Contains(name))
         {
@@ -248,6 +266,19 @@ internal static class SelectorExpander
             return EditSelectors.IsGlob(parts[0]) && !doc.AnimationChains.Any(c => c.Name == parts[0])
                 || parts.Length > 1 && EditSelectors.IsIndexSelector(parts[1]);
         }
+    }
+
+    /// <summary>The frames a list of frame addresses and selectors names, in the order written; one written twice is in it twice.</summary>
+    public static (IReadOnlyList<FrameRef>? Frames, string? Error, EditErrorCode Code) ResolveFrameList(AnimationChainListSave doc, string addresses)
+    {
+        var frames = new List<FrameRef>();
+        foreach (var item in EditSelectors.SplitFrames(addresses))
+        {
+            var picked = ResolveFrames(doc, item);
+            if (picked.Frames is null) return picked;
+            frames.AddRange(picked.Frames);
+        }
+        return (frames, null, EditErrorCode.Unspecified);
     }
 
     /// <summary>The frames a frame address or frame selector names, in selector order.</summary>

@@ -236,10 +236,9 @@ public class CheckWarningTests : IDisposable
     [Fact]
     public async Task Edit_TextureChangeThatLeavesARegionOutside_IsReported()
     {
-        _w.Copy("other.png"); // 48x32
-        var bytes = File.ReadAllBytes(_w.PathOf("other.png"));
-        bytes[19] = 16; // 16 pixels wide
-        File.WriteAllBytes(_w.PathOf("other.png"), bytes);
+        using (var narrow = new SkiaSharp.SKBitmap(16, 32))
+        using (var data = narrow.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+            File.WriteAllBytes(_w.PathOf("other.png"), data.ToArray());
 
         // Walk/2 has no texture yet, so its 32,0,16,32 region could not be compared with anything.
         var path = _w.PathOf("hero.achx");

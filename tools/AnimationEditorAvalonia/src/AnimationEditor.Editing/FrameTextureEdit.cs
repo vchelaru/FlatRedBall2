@@ -10,6 +10,9 @@ namespace AnimationEditor.Editing;
 public interface ITextureProbe
 {
     bool CanDecode(string absolutePath);
+
+    /// <summary>Why <see cref="CanDecode"/> says no, for the error message; null when it is not known.</summary>
+    string? Problem(string absolutePath) => null;
 }
 
 /// <summary>Answers the copy-into-project prompt. A non-interactive caller returns a fixed choice.</summary>
@@ -168,7 +171,7 @@ public static class FrameTextureEdit
         if (frames is not null && !frames.Any(f => FrameRegion.IsUnset(f, commands.GetTextureSize))) return null;
         return commands.GetTextureSize(absolutePath) is null
             ? Fail(EditErrorCode.UnsupportedFile,
-                $"A frame showing the whole texture needs the texture's size, which could not be read: {absolutePath}. Use a PNG.")
+                $"A frame showing the whole texture needs the texture's size, which could not be read: {absolutePath}.")
             : null;
     }
 
@@ -179,7 +182,8 @@ public static class FrameTextureEdit
             return Fail(EditErrorCode.TextureNotFound, $"Could not load image: {absolutePath}");
         return probe.CanDecode(absolutePath)
             ? null
-            : Fail(EditErrorCode.TextureUndecodable, $"Could not load image: {absolutePath}");
+            : Fail(EditErrorCode.TextureUndecodable, $"Could not load image: {absolutePath}"
+                + (probe.Problem(absolutePath) is { } problem ? $" ({problem})" : ""));
     }
 
     /// <summary>Finds the file of a frame's texture, or says why there is none.</summary>
@@ -191,6 +195,10 @@ public static class FrameTextureEdit
         absolutePath = TexturePathHelper.ResolveDisplayPath(frame.TextureName, AchxFolder(projectManager));
         return File.Exists(absolutePath) ? null : Fail(EditErrorCode.TextureNotFound, $"Could not load image: {absolutePath}");
     }
+
+    /// <summary>The refusal when an op needs a texture's size and it could not be read.</summary>
+    internal static EditResult UnknownSize(string what, string absolutePath) =>
+        Fail(EditErrorCode.UnsupportedFile, $"{what} needs the texture's size, which could not be read: {absolutePath}.");
 
     private static string AchxFolder(IProjectManager projectManager) =>
         string.IsNullOrEmpty(projectManager.FileName)

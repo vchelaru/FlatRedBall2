@@ -133,7 +133,7 @@ namespace AnimationEditor.Core
         string? ResolveFilesPanelRoot();
 
         /// <summary>
-        /// Resolves a frame's texture name to its pixel size (PNG header read), relative to the
+        /// Resolves a frame's texture name to its pixel size (<see cref="IO.ImageFileSize"/>), relative to the
         /// loaded .achx directory. Returns <c>null</c> when the name is empty or unreadable.
         /// </summary>
         (int Width, int Height)? GetTextureSizeInPixels(string textureName);

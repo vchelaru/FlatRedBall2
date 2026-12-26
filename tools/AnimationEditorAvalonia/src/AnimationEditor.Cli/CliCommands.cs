@@ -15,6 +15,9 @@ internal sealed record CliOption(string Name, string? Needs = null, bool? ForSeq
 /// <summary>A command and every option it takes. <paramref name="TakesArgument"/> is whether it takes one argument besides its name: a file, or a topic for the schema and help. Parsing and the error text both read this, so an option not listed here is refused.</summary>
 internal sealed record CliCommand(string Name, bool TakesArgument, params CliOption[] Options)
 {
+    /// <summary>True for a command that takes two files.</summary>
+    public bool TakesSecond { get; init; }
+
     public CliOption? Find(string option) => Options.FirstOrDefault(o => o.Name == option);
 
     public string Refusal(string option) =>
@@ -51,7 +54,8 @@ internal static class CliCommands
 
     private static readonly CliCommand[] All =
     [
-        new("describe", true, Chain, Sequence, Track, Flag("--summary"), Json),
+        new("describe", true, Chain, Sequence, Track, Flag("--summary"), new CliOption("--pixels", null, false, "--pixels is for .achx, .achj and .tsx files."), Json),
+        new("diff", true, Value("--chain"), Json) { TakesSecond = true },
         new("check", true, Json),
         new("new", true, Json),
         new("convert", true, new CliOption("--to", "--to needs achj or achx."),
@@ -65,7 +69,7 @@ internal static class CliCommands
             Value("--chain", false, "--chain is for .achx/.achj; use --sequence with a .seqj."),
             Value("--at"), Value("--frame", false, RenderPlanner.FrameIsForChains), Pass, Value("--scale"), Value("--background"), Value("--bounds"),
             Flag("--grid"), Flag("--shapes"), Flag("--sheet"),
-            Flag("--gif"), Flag("--webp"), Json),
+            Flag("--gif"), Flag("--webp"), Value("--before", false, "--before compares .achx/.achj files."), Json),
         new("at", true, Value("--time"), Sequence, Track, Chain, Pass, Flag("--shapes-only"), Json),
         new("--schema", true, Json),
         new("schema", true, Json),

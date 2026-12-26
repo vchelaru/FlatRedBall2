@@ -89,7 +89,7 @@ public static class StructureEdit
 
     /// <summary>
     /// Appends copies of the chains of the .achx/.achj <paramref name="sourcePath"/> that <paramref name="pattern"/> (a name
-    /// or glob) matches, in that file's order and as one undo step. Textures are referenced where they are, and lengths are
+    /// or glob, or a comma list of them) matches, as one undo step: a glob in that file's order, a list in the order written. Textures are referenced where they are, and lengths are
     /// converted to the receiving file's unit. <paramref name="newName"/> renames a single copy. A name already in use fails
     /// the whole import. The source file is only read.
     /// </summary>
@@ -100,27 +100,32 @@ public static class StructureEdit
         if (ReadImportSource(projectManager, sourcePath, "Chains", "use duplicate-chain to copy a chain inside one file", out var source) is { } unreadable)
             return unreadable;
 
-        List<AnimationChainSave> chains;
-        if (EditSelectors.IsGlob(pattern))
+        var chains = new List<AnimationChainSave>();
+        // A chain's name can have a comma in it.
+        foreach (var item in source.AnimationChains.Any(c => c.Name == pattern) ? [pattern] : pattern.Split(',', StringSplitOptions.TrimEntries))
         {
-            var names = EditSelectors.ExpandChains(source, pattern);
-            if (!names.Ok) return Fail(names.Code, $"{sourceName}: {names.Error}");
-            chains = source.AnimationChains.Where(c => names.Targets!.Contains(c.Name)).ToList();
-            var twice = chains.GroupBy(c => c.Name).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
-            if (twice.Count > 0)
-                return Fail(EditErrorCode.Ambiguous, $"{sourceName}: more than one chain is named {Quoted(twice)}; rename them in the editor first.");
-        }
-        else
-        {
-            var chain = EditAddress.ResolveChain(source, pattern);
-            if (!chain.Ok) return Fail(chain.Code, $"{sourceName}: {chain.Error}");
-            chains = [chain.Value!];
+            if (EditSelectors.IsGlob(item))
+            {
+                var names = EditSelectors.ExpandChains(source, item);
+                if (!names.Ok) return Fail(names.Code, $"{sourceName}: {names.Error}");
+                var matches = source.AnimationChains.Where(c => names.Targets!.Contains(c.Name)).ToList();
+                var twice = matches.GroupBy(c => c.Name).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+                if (twice.Count > 0)
+                    return Fail(EditErrorCode.Ambiguous, $"{sourceName}: more than one chain is named {Quoted(twice)}; rename them in the editor first.");
+                chains.AddRange(matches.Except(chains));
+            }
+            else
+            {
+                var chain = EditAddress.ResolveChain(source, item);
+                if (!chain.Ok) return Fail(chain.Code, $"{sourceName}: {chain.Error}");
+                if (!chains.Contains(chain.Value!)) chains.Add(chain.Value!);
+            }
         }
 
         if (newName is not null)
         {
             if (chains.Count > 1)
-                return Fail(EditErrorCode.InvalidValue, $"name is for a single chain, but '{pattern}' matches {chains.Count} chains.");
+                return Fail(EditErrorCode.InvalidValue, $"name is for a single chain, but '{pattern}' names {chains.Count} chains.");
             newName = newName.Trim();
             if (CheckNewChainName(projectManager, newName) is { } refused) return refused;
             chains[0].Name = newName;
@@ -141,8 +146,8 @@ public static class StructureEdit
     }
 
     /// <summary>
-    /// Inserts copies of the frames of the .achx/.achj <paramref name="sourcePath"/> that <paramref name="address"/> (a frame
-    /// address or frame selector) names, in selector order and as one block, at zero-based <paramref name="index"/> of
+    /// Inserts copies of the frames of the .achx/.achj <paramref name="sourcePath"/> that <paramref name="address"/> (a list of
+    /// frame addresses and frame selectors) names, in the order written and as one block, at zero-based <paramref name="index"/> of
     /// <paramref name="to"/> (null: at the end). Textures and lengths are carried over as <see cref="ImportChains"/> does. The
     /// source file is only read.
     /// </summary>
@@ -155,11 +160,11 @@ public static class StructureEdit
 
         if (ReadImportSource(projectManager, sourcePath, "Frames", "use duplicate-frame with its to field to copy frames inside one file", out var source) is { } unreadable)
             return unreadable;
-        var picked = SelectorExpander.ResolveFrames(source, address);
+        var picked = SelectorExpander.ResolveFrameList(source, address);
         if (picked.Frames is null) return Fail(picked.Code, $"{Path.GetFileName(sourcePath)}: {picked.Error}");
 
         var frames = picked.Frames.Select(f => f.Frame).ToList();
-        if (AdaptImported(projectManager, source, sourcePath, [new AnimationChainSave { Frames = frames }]) is { } unconvertible) return unconvertible;
+        if (AdaptImported(projectManager, source, sourcePath, [new AnimationChainSave { Frames = frames.Distinct().ToList() }]) is { } unconvertible) return unconvertible;
         var tokenFiles = TokenPaste.CarriedFiles(new TokenDocument(source, sourcePath), frames);
         if (CheckTokenAliases(projectManager, source, Path.GetFileName(sourcePath), tokenFiles) is { } clash) return clash;
         commands.PasteFrames(to, frames, slot, tokenFiles);
@@ -261,7 +266,7 @@ public static class StructureEdit
     /// <summary>
     /// Appends a frame showing <paramref name="absoluteTexture"/>, stored relative to the .achx. The file must
     /// exist and pass <paramref name="probe"/>. Without <paramref name="region"/> the frame shows the whole texture, whose
-    /// size must be readable; a region needs the texture's size, which is only known for PNG files. Without <paramref name="length"/> the
+    /// size must be readable, with a region or without. Without <paramref name="length"/> the
     /// frame gets the default length of the file's own time unit; a given length is in that unit and
     /// in <see cref="PropertyEdit.SetFrameLength"/>'s range.
     /// </summary>
@@ -277,9 +282,8 @@ public static class StructureEdit
 
         if (region is { } r)
         {
-            var read = TextureCoordinateConverter.TryReadPngSize(absoluteTexture);
-            if (read is null)
-                return Fail(EditErrorCode.UnsupportedFile, "A region needs the texture's size, which is only read from PNG files.");
+            var read = commands.GetTextureSize(absoluteTexture);
+            if (read is null) return FrameTextureEdit.UnknownSize("A region", absoluteTexture);
             if (PropertyEdit.CheckInside(r, read.Value) is { } outside) return outside;
         }
         else if (FrameTextureEdit.CheckTexture(projectManager, commands, absoluteTexture, probe) is { } refused)
@@ -308,7 +312,7 @@ public static class StructureEdit
     /// Appends a frame for each cell of a sprite sheet grid (#1811), row by row from the top-left, starting at
     /// cell <paramref name="start"/> and taking <paramref name="count"/> cells (null: to the end of the grid). Cells are
     /// <paramref name="cellWidth"/> by <paramref name="cellHeight"/> pixels, on a .tsx spaced by the tileset's margin and
-    /// spacing; the whole grid must lie inside the PNG texture. Everything is validated before the first frame is added. Each frame goes through
+    /// spacing; the whole grid must lie inside the texture. Everything is validated before the first frame is added. Each frame goes through
     /// <see cref="AddFrame"/>, so the texture checks, stored path and length rules are the same.
     /// </summary>
     public static EditResult AddFramesGrid(
@@ -320,9 +324,8 @@ public static class StructureEdit
             return Fail(EditErrorCode.InvalidValue, "cellWidth, cellHeight, columns and rows must all be greater than zero.");
         if (FrameTextureEdit.CheckImage(absoluteTexture, probe) is { } notAnImage) return notAnImage;
 
-        var size = TextureCoordinateConverter.TryReadPngSize(absoluteTexture);
-        if (size is null)
-            return Fail(EditErrorCode.UnsupportedFile, "A grid needs the texture's size, which is only read from PNG files.");
+        var size = commands.GetTextureSize(absoluteTexture);
+        if (size is null) return FrameTextureEdit.UnknownSize("A grid", absoluteTexture);
         // A .tsx's cells follow the tileset's margin and spacing; any other sheet's touch, starting at 0.
         var (margin, spacing) = projectManager.TsxTileGrid is { } grid ? (grid.Margin, grid.Spacing) : (0, 0);
         long strideX = (long)cellWidth + spacing, strideY = (long)cellHeight + spacing;

@@ -149,24 +149,13 @@ public static class ShapeEdit
 
         if (FrameTextureEdit.FindTexture(projectManager, address, frame, out var texture) is { } missing) return missing;
 
-        int left = FrameDisplayValues.GetPixelX(frame), top = FrameDisplayValues.GetPixelY(frame);
-        int width = FrameDisplayValues.GetPixelWidth(frame), height = FrameDisplayValues.GetPixelHeight(frame);
-        if (!pixels.TryFindVisible(texture, new PixelBounds(left, top, left + width, top + height), out var found))
+        if (!pixels.TryFindVisible(texture, DrawnPixels.Region(frame), out var found))
             return Fail(EditErrorCode.TextureUndecodable, $"Texture '{frame.TextureName}' could not be read as an image.");
         if (found is not { } visible)
             return Fail(EditErrorCode.InvalidValue, $"Frame {address} has no visible pixels to fit '{rect.Name}' to.");
 
-        // From the frame's center, Y down as in the image, then placed as the sprite is drawn: diagonal flip, H and V flips, scale, offset.
-        var (x0, x1) = (visible.Left - left - width / 2f, visible.Right - left - width / 2f);
-        var (y0, y1) = (visible.Top - top - height / 2f, visible.Bottom - top - height / 2f);
-        if (frame.FlipDiagonal) (x0, x1, y0, y1) = (y0, y1, x0, x1);
-        if (frame.FlipHorizontal) (x0, x1) = (-x1, -x0);
-        if (frame.FlipVertical) (y0, y1) = (-y1, -y0);
-        var drawn = KeyframeSampler.Sample(chain, FrameLengthUnit.Of(projectManager.AnimationChainListSave), chain.Frames.IndexOf(frame), 0);
-
-        return SetRect(commands, finder, rect,
-            drawn.OffsetX + (x0 + x1) / 2f * drawn.ScaleX, drawn.OffsetY - (y0 + y1) / 2f * drawn.ScaleY,
-            (x1 - x0) / 2f * Math.Abs(drawn.ScaleX), (y1 - y0) / 2f * Math.Abs(drawn.ScaleY));
+        var box = DrawnPixels.Place(chain, chain.Frames.IndexOf(frame), FrameLengthUnit.Of(projectManager.AnimationChainListSave), visible);
+        return SetRect(commands, finder, rect, box.CenterX, box.CenterY, box.HalfWidth, box.HalfHeight);
     }
 
     /// <summary>Sets any of a circle's center and radius; a null field is left as it is.</summary>

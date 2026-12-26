@@ -336,7 +336,7 @@ namespace AnimationEditor.Core.CommandsAndState
         Func<string, (int Width, int Height)?>? DecodedTextureSize { get; set; }
 
         /// <summary>
-        /// The pixel size of a texture named relative to the open document (or by absolute path): its PNG header, else
+        /// The pixel size of a texture named relative to the open document (or by absolute path): its header, else
         /// <see cref="DecodedTextureSize"/>. <c>null</c> when neither can read it.
         /// </summary>
         (int Width, int Height)? GetTextureSize(string textureName);

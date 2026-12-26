@@ -1,3 +1,4 @@
+using AnimationEditor.Core.Utilities;
 using FlatRedBall2.AnimationEditorCommon;
 using FilePath = AnimationEditor.Core.Paths.FilePath;
 
@@ -6,17 +7,19 @@ namespace AnimationEditor.Core.IO;
 /// <summary>An <c>.achx</c>/<c>.achj</c> in the editor's in-memory form.</summary>
 /// <param name="List">The file's chains, with frame coordinates in pixels whatever the file stores.</param>
 /// <param name="OnDiskCoordinateType">The coordinate format the file was written in, so a save can write it back the same way.</param>
-public sealed record EditorAnimationFile(AnimationChainListSave List, TextureCoordinateType OnDiskCoordinateType);
+/// <param name="UnsizedRegions">The UV regions, as stored, of the frames that have none in pixels because their texture's size can't be read.</param>
+public sealed record EditorAnimationFile(
+    AnimationChainListSave List, TextureCoordinateType OnDiskCoordinateType, IReadOnlyDictionary<AnimationFrameSave, FrameRegion> UnsizedRegions);
 
 /// <summary>
 /// Reads an <c>.achx</c>/<c>.achj</c> into the form the editor draws and edits: pixel frame coordinates. A UV file is
-/// converted using each texture's PNG header. Use it for any file the editor reads besides the open document, such as a
+/// converted using each texture's size (<see cref="ImageFileSize"/>). Use it for any file the editor reads besides the open document, such as a
 /// sequence's sources; <see cref="ProjectManager.LoadAnimationChain"/> goes through the same steps.
 /// </summary>
 public static class AnimationFileLoader
 {
     /// <summary>Reads <paramref name="path"/> and converts it to pixels.</summary>
-    /// <remarks>A UV frame whose texture size can't be read gets an unset region (<see cref="Utilities.FrameRegion.Unset"/>).</remarks>
+    /// <remarks>A UV frame whose texture size can't be read gets an unset region (<see cref="FrameRegion.Unset"/>).</remarks>
     /// <param name="readingTexture">Called with the path of each texture whose size is about to be read.</param>
     /// <exception cref="FileNotFoundException">The file does not exist.</exception>
     /// <exception cref="InvalidDataException">The file contains merge conflict markers.</exception>
@@ -25,8 +28,8 @@ public static class AnimationFileLoader
         var filePath = new FilePath(path);
         var list = Read(filePath);
         var onDisk = list.CoordinateType;
-        TextureCoordinateConverter.ToPixels(list, SizesBeside(filePath, readingTexture));
-        return new EditorAnimationFile(list, onDisk);
+        var unsized = TextureCoordinateConverter.ToPixels(list, SizesBeside(filePath, readingTexture));
+        return new EditorAnimationFile(list, onDisk, unsized);
     }
 
     /// <summary>Parses the file as stored, without converting coordinates.</summary>

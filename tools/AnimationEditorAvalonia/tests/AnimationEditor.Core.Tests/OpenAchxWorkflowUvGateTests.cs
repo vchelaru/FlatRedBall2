@@ -93,6 +93,29 @@ public class OpenAchxWorkflowUvGateTests : IDisposable
     }
 
     [Fact]
+    public async Task OpenAchxWorkflowAsync_UvFileOnABmp_Opens_AndSavesTheSameRegions()
+    {
+        // 64 x 64, stored from the top.
+        byte[] bmp = [0x42, 0x4D, .. new byte[12], 40, 0, 0, 0, 64, 0, 0, 0, 0xC0, 0xFF, 0xFF, 0xFF, .. new byte[28]];
+        File.WriteAllBytes(Path.Combine(_dir.Path, "sheet.bmp"), bmp);
+        var achxPath = WriteUvAchx("Walk", "sheet.bmp");
+        _ctx.AppCommands.ConfirmAsync = (_, _) => Task.FromResult(true);
+
+        await _ctx.AppCommands.OpenAchxWorkflowAsync(achxPath);
+        foreach (var format in new[] { TextureCoordinateType.Pixel, TextureCoordinateType.UV })
+        {
+            _ctx.ProjectManager.SaveAnimationChainList(_ctx.ProjectManager.AnimationChainListSave!, achxPath, format);
+
+            var saved = AnimationChainListSave.FromFile(achxPath);
+            float size = format == TextureCoordinateType.Pixel ? 64 : 1;
+            var frame = saved.AnimationChains[0].Frames[0];
+            Assert.Equal(format, saved.CoordinateType);
+            Assert.Equal((0.25f * size, 0f, 0.5f * size, 0.25f * size),
+                (frame.LeftCoordinate, frame.TopCoordinate, frame.RightCoordinate, frame.BottomCoordinate));
+        }
+    }
+
+    [Fact]
     public async Task OpenAchxWorkflowAsync_UvFile_AllPresent_UserConfirms_SetsOnDiskCoordinateTypeToPixel()
     {
         File.WriteAllBytes(Path.Combine(_dir.Path, "sheet.png"), MakeFakePng());

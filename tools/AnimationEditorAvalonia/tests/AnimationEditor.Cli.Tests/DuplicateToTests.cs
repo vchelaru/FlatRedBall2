@@ -51,6 +51,8 @@ public abstract class InlineBatchTests : IDisposable
         return error.GetProperty("message").GetString()!;
     }
 
+    protected Task<CliOutput> Run(params string[] args) => _w.RunAsync(args);
+
     protected async Task<string> Describe(string file) => (await _w.RunAsync("describe", _w.PathOf(file))).Out;
 
     /// <summary>The batch is refused before it runs (exit 2) and the file is untouched; returns the error message.</summary>
