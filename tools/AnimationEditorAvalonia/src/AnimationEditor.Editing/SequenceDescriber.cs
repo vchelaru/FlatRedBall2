@@ -72,11 +72,12 @@ public static class SequenceDescriber
         return sb.ToString();
     }
 
-    public static void WriteJson(Utf8JsonWriter w, SequenceListSave save, string path, Filter? filter = null)
+    public static void WriteJson(Utf8JsonWriter w, SequenceListSave save, string path, Filter? filter = null, IReadOnlyList<string>? warnings = null)
     {
         filter ??= new Filter();
         var sources = new SequenceSources(save, path);
         w.WriteStartObject();
+        w.WriteWarnings(warnings);
         w.WriteString("kind", "sequences");
         w.WriteString("file", Path.GetFileName(path));
         if (filter.Summary)

@@ -723,7 +723,7 @@ public static class EditOps
         var token = TokenBindings.Find(kept.Owner, kept.Property)!;
         var file = doc.TokenFiles.FirstOrDefault(f => f.Alias == token.Alias)?.Path ?? $"the token file '{token.Alias}'";
         return Fail($"{BoundTo(doc, kept)}, so this op cannot change it. "
-            + $"Change {token.Path} in {file}, which the next edit of this file picks up, or unbind the field with unbind-token.", EditErrorCode.TokenBound);
+            + $"Change {token.Path} in {file} with that file's set-token, or unbind the field with unbind-token.", EditErrorCode.TokenBound);
     }
 
     /// <summary>The run's result when an op failed: each error prefixed with the op and <paramref name="where"/>.</summary>

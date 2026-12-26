@@ -129,10 +129,11 @@ public static class AtReport
         return sb.ToString();
     }
 
-    public static void WriteJson(Utf8JsonWriter w, AtResult result)
+    public static void WriteJson(Utf8JsonWriter w, AtResult result, IReadOnlyList<string>? warnings = null)
     {
         w.WriteStartObject();
         w.WriteBoolean("success", true);
+        w.WriteWarnings(warnings);
         w.WriteString(result.Kind, result.Name);
         if (result.Pass > 0) w.WriteNumber("pass", result.Pass);
         w.WriteStartArray("times");

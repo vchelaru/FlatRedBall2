@@ -58,6 +58,7 @@ internal static class CliCommands
         new("diff", true, Value("--chain"), Json) { TakesSecond = true },
         new("check", true, Json),
         new("new", true, Json),
+        new("refresh-tokens", true, Json),
         new("convert", true, new CliOption("--to", "--to needs achj or achx."),
             new CliOption("--project", "--project needs a folder."), Flag("--recycle"), Json),
         new("copy", true, new CliOption("--to", CopyNeeds), Json),
