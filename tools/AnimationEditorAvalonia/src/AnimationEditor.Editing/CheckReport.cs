@@ -152,5 +152,9 @@ public sealed record CheckReport(IReadOnlyList<CheckIssue> Issues)
         from warnings in after.Warnings.GroupBy(i => i.Code)
         let was = before.Warnings.Count(i => i.Code == warnings.Key)
         where warnings.Count() > was
-        select $"The edit raised check warnings [{warnings.Key}] from {was} to {warnings.Count()}; run `aecli check`.";
+        // This one says what to do about it, so it is given whole.
+        from text in warnings.Key == SequenceCheck.LongBlock
+            ? warnings.Select(i => i.Message).Except(before.Warnings.Select(i => i.Message))
+            : [$"The edit raised check warnings [{warnings.Key}] from {was} to {warnings.Count()}; run `aecli check`."]
+        select text;
 }

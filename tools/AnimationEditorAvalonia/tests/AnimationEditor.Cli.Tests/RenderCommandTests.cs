@@ -223,12 +223,32 @@ public class RenderCommandTests : IDisposable
     [Fact]
     public async Task Shapes_InsideTheSprite_AddOnlyTheRoomTheirNamesNeed()
     {
-        // Walk/2 is 16x32 with both shapes inside it; only the names reach past the sprite, by a fixed number of pixels.
+        // Walk/2 is 16x32 with both shapes inside it; only the names are past the sprite, in a column whose width the scale does not change.
         await Rendered("--chain", "Walk", "--frame", "2", "--shapes", "--scale", "8");
 
         var (width, height) = PngSize(_w.PathOf("out/Walk_frame2.png"));
-        width.ShouldBeInRange(16 * 8, 16 * 8 + 16);
+        width.ShouldBeInRange(16 * 8 + 20, 16 * 8 + 80);
         height.ShouldBe(32 * 8);
+    }
+
+    [Fact]
+    public async Task ShapeNames_CoverNothingOfTheArt()
+    {
+        // The same boxes with other names: only what is past the 16 pixels of the sprite can differ.
+        async Task<SkiaSharp.SKBitmap> Drawn()
+        {
+            await Rendered("--chain", "Walk", "--frame", "2", "--shapes", "--scale", "4");
+            return SkiaSharp.SKBitmap.Decode(_w.PathOf("out/Walk_frame2.png"));
+        }
+        using var before = await Drawn();
+        (await _w.RunAsync("edit", _w.PathOf("hero.achj"), "--op", "rename-shape Walk/2/rect/Hitbox to=Wwwwww")).Code.ShouldBe(0);
+        using var after = await Drawn();
+
+        before.Bytes.ShouldNotBe(after.Bytes);
+        // The boxes reach to at most x 9 of the sprite's 8, and a line leads on from there.
+        for (int y = 0; y < 32 * 4; y++)
+            for (int x = 0; x < 16 * 4; x++)
+                after.GetPixel(x, y).ShouldBe(before.GetPixel(x, y), $"{x},{y}");
     }
 
     [Fact]

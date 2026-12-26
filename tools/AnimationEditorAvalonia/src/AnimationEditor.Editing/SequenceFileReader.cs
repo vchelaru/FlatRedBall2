@@ -63,4 +63,12 @@ internal sealed class SequenceSources(SequenceListSave save, string sequencePath
         var chain = list?.AnimationChains.FirstOrDefault(c => c.Name == reference.Chain);
         return ChainClock.CycleLength(chain, FrameLengthUnit.Of(list));
     }
+
+    /// <summary>The longest frame of the block's chain, which must be there; null when the chain has no frames.</summary>
+    public (int Index, double Seconds)? LongestFrame(SequenceChainReferenceSave reference)
+    {
+        var list = Chains(reference.Source)!;
+        var frames = list.AnimationChains.First(c => c.Name == reference.Chain).Frames;
+        return frames.Count == 0 ? null : frames.Select((f, i) => (i, FrameLengthUnit.Of(list).PlaybackSeconds(f.FrameLength))).MaxBy(f => f.Item2);
+    }
 }

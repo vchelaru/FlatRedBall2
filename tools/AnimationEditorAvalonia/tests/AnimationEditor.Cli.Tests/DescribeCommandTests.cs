@@ -135,6 +135,34 @@ public class DescribeCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Text_WritesWhatSeveralFramesShare_Once()
+    {
+        (await _w.RunAsync("edit", _w.PathOf("hero.achj"), "--op", "add-shape Walk/* type=rect name=Body", "--op", "set-frame-offset Walk/0-1 y=5",
+            "--op", "duplicate-frame Walk/0 to=Walk")).Code.ShouldBe(0);
+
+        var lines = (await _w.RunAsync("describe", _w.PathOf("hero.achj"), "--chain", "Walk")).Out.Split('\n').Select(l => l.TrimEnd()).ToList();
+
+        lines.Where(l => l.Contains("rect/Body")).ShouldHaveSingleItem().ShouldStartWith("       Walk/0-3/rect/Body  at ");
+        lines.Where(l => l.Contains("offset 0,5")).ShouldHaveSingleItem().ShouldBe("       0-1,3: offset 0,5");
+        // The copy is the same in everything.
+        lines.Count(l => l.StartsWith("  0,3  sheet.png")).ShouldBe(1);
+        lines.Count(l => l.StartsWith("  1  sheet.png")).ShouldBe(1);
+        lines.Where(l => l.Contains("/rect/Hitbox")).ShouldHaveSingleItem().ShouldStartWith("       Walk/2/rect/Hitbox");
+    }
+
+    [Theory]
+    [InlineData("describe")]
+    [InlineData("check")]
+    public async Task AnUnsupportedFile_IsToldEveryKindThatWorks(string command)
+    {
+        var r = await _w.RunAsync(command, _w.Write("notes.txt", ""), "--json");
+
+        r.Code.ShouldBe(1);
+        r.Out.ShouldContain("Only .achx, .achj, .tsx, .seqj and .tokens.json files are supported");
+        r.Out.ShouldContain("\"code\":\"UnsupportedFile\"");
+    }
+
+    [Fact]
     public async Task MissingFile_ExitsNonZeroWithMessage()
     {
         var r = await _w.RunAsync("describe", _w.PathOf("nope.achx"));

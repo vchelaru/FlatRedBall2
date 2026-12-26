@@ -259,13 +259,7 @@ internal sealed class FileComparison : IComparison
             {
                 if (chain.Any(p => p.Index is null)) { parts.Add(chain.Key); continue; }
                 var stayed = chain.Where(p => p.Index == p.Was).Select(p => p.Index!.Value).ToList();
-                var ranges = new List<string>();
-                for (int i = 0, end; i < stayed.Count; i = end + 1)
-                {
-                    for (end = i; end + 1 < stayed.Count && stayed[end + 1] == stayed[end] + 1; end++) { }
-                    ranges.Add(end == i ? $"{stayed[i]}" : $"{stayed[i]}-{stayed[end]}");
-                }
-                if (ranges.Count > 0) parts.Add($"{chain.Key}/{string.Join(",", ranges)}");
+                if (stayed.Count > 0) parts.Add($"{chain.Key}/{FrameRanges.Text(stayed)}");
                 parts.AddRange(chain.Where(p => p.Index != p.Was).Select(p => $"{p.Chain}/{p.Index} (was {p.Was})"));
             }
             return string.Join(", ", parts);

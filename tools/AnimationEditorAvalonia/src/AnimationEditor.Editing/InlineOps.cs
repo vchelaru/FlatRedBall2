@@ -80,8 +80,14 @@ public static class InlineOps
 
         var primary = Primary(spec);
         bool primaryGiven = false;
+        Token? before = null;
         foreach (var token in tokens.Skip(1))
         {
+            // "x=- 1": the shell took the quotes, or there were none, so the number is on its own.
+            if (before is { Key: { } unquoted, Value: "+" or "-" or "*" or "/" } && token.Key is null && spec.Fields.Any(f => f.Name == unquoted && f.Relative))
+                return (null, At($"unexpected '{token.Text}'. A value with a space in it needs quotes: {unquoted}='{before.Value} {token.Text}'. Expected: {Form(spec)}"));
+            before = token;
+
             OpField? field;
             string valueText;
             if (token.Key is not null && spec.Fields.FirstOrDefault(f => f.Name == token.Key) is { } named)

@@ -58,6 +58,21 @@ public class TokenOpsTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task BindToken_SeveralProperties_AllFollowTheToken_OrNoneDoes()
+    {
+        (await Ok("hero.achj", "bind-token Walk/2/rect/Hitbox property=ScaleY,Y token=Eye.Drop file=Boss.tokens.json")).ShouldBe(["Walk/2/rect/Hitbox"]);
+
+        var rect = Frames("hero.achj", "Walk")[2].ShapesSave!.AARectSaves.Single();
+        (rect.ScaleY, rect.Y).ShouldBe((7, 7));
+        // Once more changes nothing, also when only the first is new.
+        (await Ok("hero.achj", "bind-token Walk/2/rect/Hitbox property=ScaleY,Y token=Boss:Eye.Drop")).ShouldBeEmpty();
+        (await Ok("hero.achj", "bind-token Walk/2/rect/Hitbox property=ScaleX,Y token=Boss:Eye.Drop")).ShouldBe(["Walk/2/rect/Hitbox"]);
+
+        (await Fails("hero.achj", "InvalidValue", "bind-token Walk/0 property=RelativeX,Width token=Boss:Eye.Drop")).ShouldContain("'Width' is not a field");
+        (await Fails("hero.achj", "InvalidValue", "bind-token Walk/0 property=Width,RelativeX token=Boss:Eye.Drop")).ShouldContain("'Width' is not a field");
+    }
+
+    [Fact]
     public async Task BindToken_AgainToTheSameToken_LeavesTheFileAlone()
     {
         await Ok("hero.achj", BindSpread, "bind-token Walk/0 property=RelativeY token=Boss:Eye.Drop");

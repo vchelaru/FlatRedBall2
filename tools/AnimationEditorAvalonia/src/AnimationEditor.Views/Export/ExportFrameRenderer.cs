@@ -36,6 +36,8 @@ internal static class ExportFrameRenderer
     /// <param name="fixedCanvas">Replaces the fitted canvas when set; sprites that fall outside are cropped.</param>
     /// <param name="overlay">Drawn over every frame with the frame's index and the output pixel position of the entity origin (x, y).</param>
     /// <param name="extraExtent">Also kept inside a fitted canvas (offset space), for what the overlay draws beyond the sprites.</param>
+    /// <param name="roomAtRight">Output pixels added at the right of a fitted canvas, past the sprites and the extent.</param>
+    /// <param name="minHeight">The least height of a fitted canvas, in output pixels; what is added goes at the bottom.</param>
     /// <exception cref="InvalidOperationException">Nothing drawable, or the result would be too large.</exception>
     public static RenderedAnimation Render(
         IReadOnlyList<ExportTimelineFrame> timeline,
@@ -45,7 +47,9 @@ internal static class ExportFrameRenderer
         int maxDimension,
         CanvasRect? fixedCanvas = null,
         Action<SKCanvas, int, float, float>? overlay = null,
-        CanvasRect? extraExtent = null)
+        CanvasRect? extraExtent = null,
+        int roomAtRight = 0,
+        int minHeight = 0)
     {
         if (options.Scale < 1 || options.Scale > AnimationExportOptions.MaxScale)
             throw new ArgumentOutOfRangeException(nameof(options), $"Scale must be 1 to {AnimationExportOptions.MaxScale}.");
@@ -105,6 +109,8 @@ internal static class ExportFrameRenderer
                     minLeft = newLeft;
                     minTop = newTop;
                 }
+                width += roomAtRight;
+                height = Math.Max(height, minHeight);
             }
             if (width > maxDimension || height > maxDimension)
                 throw new InvalidOperationException($"The image would be {width} x {height} pixels, over this format's {maxDimension} pixel limit. Lower the scale.");

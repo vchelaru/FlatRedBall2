@@ -18,14 +18,15 @@ public static class AnimationFileReader
         AnimationChainListSave? Document,
         string? Error,
         IReadOnlyDictionary<AnimationChainSave, uint>? OwnerTiles = null,
-        IReadOnlyList<CheckIssue>? Issues = null);
+        IReadOnlyList<CheckIssue>? Issues = null,
+        EditErrorCode Code = EditErrorCode.Unspecified);
 
     public static ReadResult Read(string path)
     {
         var name = Path.GetFileName(path);
         var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext != ".achx" && ext != ".achj" && ext != ".tsx")
-            return new(null, $"Only .achx, .achj and .tsx files are supported: {path}");
+            return new(null, $"Only .achx, .achj, .tsx, .seqj and .tokens.json files are supported: {path}", Code: EditErrorCode.UnsupportedFile);
         if (!File.Exists(path))
             return new(null, $"File not found: {path}");
         if (ext == ".tsx") return ReadTsx(Path.GetFullPath(path), name);

@@ -22,7 +22,13 @@ public static class AnimationDescriber
         if (summary)
         {
             foreach (var chain in Selected(doc, only))
-                sb.AppendLine(FormattableString.Invariant($"{chain.Name}  {chain.Frames.Count} frames  length {Seconds(doc, chain)}s{(chain.IsLocked ? "  locked" : "")}"));
+                sb.AppendLine(FormattableString.Invariant($"{chain.Name}  {chain.Frames.Count} frames  length {Seconds(doc, chain)}s{(chain.IsLocked ? "  locked" : "")}")
+                    + (pixels is null ? "" : $"  pixels {VisibleSize.Of(chain.Frames, pixels)}"));
+            if (pixels is not null)
+            {
+                var all = Selected(doc, only).SelectMany(c => c.Frames).ToList();
+                sb.AppendLine($"all  {all.Count} frames  pixels {VisibleSize.Of(all, pixels)}");
+            }
             return sb.ToString();
         }
         sb.AppendLine(FormattableString.Invariant(
@@ -38,30 +44,106 @@ public static class AnimationDescriber
             if (chain.IsLocked) flags.Add("locked");
             sb.AppendLine(FormattableString.Invariant(
                 $"{chain.Name}  ({chain.Frames.Count} frames, length {Seconds(doc, chain)}s{(flags.Count > 0 ? ", " + string.Join(" ", flags) : "")}{(ownerTiles is not null && ownerTiles.TryGetValue(chain, out var owner) ? $", owner tile {owner}" : "")})"));
+            var frames = new FrameLines(chain.Name);
             for (int i = 0; i < chain.Frames.Count; i++)
             {
                 var f = chain.Frames[i];
-                sb.AppendLine(FormattableString.Invariant(
-                    $"  {i}  {f.TextureName}  length {Num(f.FrameLength)}  region {Num(f.LeftCoordinate)},{Num(f.TopCoordinate)},{Difference(f.RightCoordinate, f.LeftCoordinate)},{Difference(f.BottomCoordinate, f.TopCoordinate)}"));
+                frames.Start(i, FormattableString.Invariant(
+                    $"{f.TextureName}  length {Num(f.FrameLength)}  region {Num(f.LeftCoordinate)},{Num(f.TopCoordinate)},{Difference(f.RightCoordinate, f.LeftCoordinate)},{Difference(f.BottomCoordinate, f.TopCoordinate)}"));
                 var placement = PlacementText(f);
-                if (placement.Length > 0) sb.AppendLine($"       {placement}");
-                if (pixels is not null) sb.AppendLine($"       pixels {PixelsText(pixels[f])}");
+                if (placement.Length > 0) frames.Add(placement);
+                if (pixels is not null) frames.Add($"pixels {PixelsText(pixels[f])}");
                 var color = ColorText(StoredColor(f));
-                if (color.Length > 0) sb.AppendLine($"       color {color}");
+                if (color.Length > 0) frames.Add($"color {color}");
                 var frameKeys = FrameKeyframeText(chain, f);
-                if (frameKeys.Length > 0) sb.AppendLine($"       keyframes {frameKeys}");
-                if (tokens.Contains(f)) sb.AppendLine($"       tokens {TokenText(tokens[f])}");
+                if (frameKeys.Length > 0) frames.Add($"keyframes {frameKeys}");
+                if (tokens.Contains(f)) frames.Add($"tokens {TokenText(tokens[f])}");
                 for (int e = 0; e < f.Events.Count; e++)
-                    sb.AppendLine($"       {chain.Name}/{i}/event/{e}  {EventText(f.Events[e])}");
+                    frames.Add($"  {EventText(f.Events[e])}", $"event/{e}");
                 foreach (var shape in Shapes(f))
                 {
                     var keys = ShapeKeyframeText(chain, shape);
-                    sb.AppendLine(FormattableString.Invariant($"       {chain.Name}/{i}/{EditAddress.TypeName(shape)}/{shape.Name}  {ShapeSummary(shape)}{(keys.Length > 0 ? "  " + keys : "")}"));
-                    if (tokens.Contains(shape)) sb.AppendLine($"         tokens {TokenText(tokens[shape])}");
+                    frames.Add($"  {ShapeSummary(shape)}{(keys.Length > 0 ? "  " + keys : "")}"
+                        + (tokens.Contains(shape) ? $"{Environment.NewLine}         tokens {TokenText(tokens[shape])}" : ""), $"{EditAddress.TypeName(shape)}/{shape.Name}");
+                }
+            }
+            frames.WriteTo(sb);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// The lines of a chain's frames. Frames that are the same in everything are one entry (<c>0,2</c>), and a line several entries have is
+    /// written once, at the first of them, with every frame it is about: <c>Walk/0-3/rect/Body</c>, or <c>0-3: offset 0,5</c>.
+    /// </summary>
+    private sealed class FrameLines(string chain)
+    {
+        private readonly List<(string Head, List<(string Text, string? Item, int Nth)> Details, List<int> Indices)> _frames = [];
+
+        public void Start(int index, string head) => _frames.Add((head, [], [index]));
+
+        /// <summary>A line of the frame started last. With <paramref name="item"/>, the end of an address in the frame, that address comes before the text.</summary>
+        public void Add(string text, string? item = null)
+        {
+            var details = _frames[^1].Details;
+            // Two equal lines in one frame stay two.
+            details.Add((text, item, details.Count(d => d.Text == text && d.Item == item)));
+        }
+
+        public void WriteTo(StringBuilder sb)
+        {
+            var entries = new List<(string Head, List<(string Text, string? Item, int Nth)> Details, List<int> Indices)>();
+            foreach (var frame in _frames)
+            {
+                var same = entries.Find(e => e.Head == frame.Head && e.Details.SequenceEqual(frame.Details));
+                if (same.Head is null) entries.Add(frame);
+                else same.Indices.AddRange(frame.Indices);
+            }
+
+            var written = new HashSet<(string, string?, int)>();
+            foreach (var entry in entries)
+            {
+                sb.AppendLine($"  {FrameRanges.Text(entry.Indices)}  {entry.Head}");
+                foreach (var detail in entry.Details.Where(written.Add))
+                {
+                    var having = entries.Where(e => e.Details.Contains(detail)).ToList();
+                    var indices = FrameRanges.Text(having.SelectMany(e => e.Indices).Order().ToList());
+                    sb.AppendLine($"       {(detail.Item is { } item ? $"{chain}/{indices}/{item}" : having.Count > 1 ? $"{indices}: " : "")}{detail.Text}");
                 }
             }
         }
-        return sb.ToString();
+    }
+
+    /// <summary>The largest visible size of any of some frames, which one box for all of them has to cover, and the area they are drawn in together.</summary>
+    private sealed record VisibleSize(float Width, float Height, DrawnBox? Area, int Unread, string? Problem)
+    {
+        public static VisibleSize Of(IEnumerable<AnimationFrameSave> frames, IReadOnlyDictionary<AnimationFrameSave, DrawnPixels> pixels)
+        {
+            var drawn = frames.Select(f => pixels[f]).ToList();
+            var boxes = drawn.Select(d => d.Box).OfType<DrawnBox>().ToList();
+            var problems = drawn.Select(d => d.Problem).OfType<string>().ToList();
+            if (boxes.Count == 0) return new(0, 0, null, problems.Count, problems.FirstOrDefault());
+            var (left, right, bottom, top) = (boxes.Min(b => b.Left), boxes.Max(b => b.Right), boxes.Min(b => b.Bottom), boxes.Max(b => b.Top));
+            return new(boxes.Max(b => b.Right - b.Left), boxes.Max(b => b.Top - b.Bottom),
+                new((left + right) / 2, (bottom + top) / 2, (right - left) / 2, (top - bottom) / 2), problems.Count, problems.FirstOrDefault());
+        }
+
+        public override string ToString() => (Area is null ? Unread > 0 ? "" : "none visible" : $"up to {Num(Width)}x{Num(Height)}, {PixelsText(new(Area))}")
+            + (Unread == 0 ? "" : $"{(Area is null ? "" : "; ")}{Unread} frame(s) not read: {Problem}");
+
+        public void WriteJson(Utf8JsonWriter w)
+        {
+            if (Area is { } area)
+            {
+                w.WriteStartObject("pixels");
+                w.WriteReal("maxWidth", Width);
+                w.WriteReal("maxHeight", Height);
+                WriteSides(w, area);
+                w.WriteEndObject();
+            }
+            else w.WriteNull("pixels");
+            if (Problem is not null) w.WriteString("pixelsProblem", Problem);
+        }
     }
 
     private static IEnumerable<AnimationChainSave> Selected(AnimationChainListSave doc, IReadOnlyCollection<string>? only) =>
@@ -88,6 +170,7 @@ public static class AnimationDescriber
             w.WriteEndArray();
         }
         var tokens = Tokens(doc, path);
+        if (summary && pixels is not null) VisibleSize.Of(Selected(doc, only).SelectMany(c => c.Frames), pixels).WriteJson(w);
         w.WriteStartArray("chains");
         foreach (var chain in Selected(doc, only))
         {
@@ -98,6 +181,7 @@ public static class AnimationDescriber
                 w.WriteNumber("frames", chain.Frames.Count);
                 w.WriteReal("length", Seconds(doc, chain));
                 w.WriteBoolean("locked", chain.IsLocked);
+                if (pixels is not null) VisibleSize.Of(chain.Frames, pixels).WriteJson(w);
                 w.WriteEndObject();
                 continue;
             }
@@ -235,14 +319,19 @@ public static class AnimationDescriber
         if (pixels.Box is { } box)
         {
             w.WriteStartObject("pixels");
-            w.WriteReal("left", PlainZero(box.Left));
-            w.WriteReal("right", PlainZero(box.Right));
-            w.WriteReal("bottom", PlainZero(box.Bottom));
-            w.WriteReal("top", PlainZero(box.Top));
+            WriteSides(w, box);
             w.WriteEndObject();
         }
         else w.WriteNull("pixels");
         if (pixels.Problem is not null) w.WriteString("pixelsProblem", pixels.Problem);
+    }
+
+    private static void WriteSides(Utf8JsonWriter w, DrawnBox box)
+    {
+        w.WriteReal("left", PlainZero(box.Left));
+        w.WriteReal("right", PlainZero(box.Right));
+        w.WriteReal("bottom", PlainZero(box.Bottom));
+        w.WriteReal("top", PlainZero(box.Top));
     }
 
     private static void WriteKeyframe(Utf8JsonWriter w, string name, bool isKeyframe, string? interpolation, string? easing)

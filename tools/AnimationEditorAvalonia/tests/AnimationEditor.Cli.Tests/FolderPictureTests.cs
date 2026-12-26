@@ -113,6 +113,26 @@ public class FolderPictureTests : InlineBatchTests
     }
 
     [Fact]
+    public async Task ASequence_ShowsItsBoxes_WhenItIsNew_OrOneChangedThere()
+    {
+        WriteSequence("is/new.seqj", ("Walk", 0), ("Walk", 0.25f));
+        PartsOf("new.seqj").Sections.ShouldNotContain(s => s.Shapes); // Walk/0 has none
+        foreach (var folder in new[] { "was", "is" })
+        {
+            WriteSequence(folder + "/s.seqj", ("Walk", 0));
+            await Ok(folder + "/hero.achj", "add-shape Walk/0 type=rect name=Body");
+        }
+        await Ok("is/hero.achj", "set-frame-offset Walk/0 x=2");
+        WriteSequence("is/s.seqj", ("Walk", 0), ("Idle", 5));
+
+        PartsOf("new.seqj").Sections.ShouldContain(s => s.Shapes);
+        PartsOf("s.seqj").Sections.Single(s => s.Group == 2).Shapes.ShouldBeFalse();
+
+        await Ok("is/hero.achj", "set-rect Walk/0/rect/Body scaleX=3");
+        PartsOf("s.seqj").Sections.Single(s => s.Group == 2).Shapes.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task AFileWhoseTextureIsMissing_IsAnError_AndTheOthersAreDrawn()
     {
         await Ok("is/hero.achj", "set-frame-offset Walk/0 x=2");

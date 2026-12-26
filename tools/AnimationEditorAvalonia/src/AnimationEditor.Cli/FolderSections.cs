@@ -44,13 +44,15 @@ internal static class FolderSections
 
         // A box shows only when shapes are drawn, and what changed is all there is to see here.
         bool shapes = frames.Any(f => f.Pair.Fields.Any(c => c.Subject.Contains('/') && !c.Subject.StartsWith("event/"))
-            || (f.Pair.Before is null || f.Pair.After is null) && f.Before.Layers.Concat(f.After.Layers).Any(l => l.Shapes is { Count: > 0 }));
+            || (f.Pair.Before is null || f.Pair.After is null) && HasShapes(f.Before, f.After));
         text = text with { Lines = [.. compared.Notes, .. warnings], ResolveTexture = compared.ResolveTexture, Shapes = shapes };
         // A file that is new or gone has one picture for each frame, not a pair with an empty side.
         return ([entry.Before is null || entry.After is null
             ? text with { Frames = frames.Select(f => entry.Before is null ? f.After : f.Before).ToList(), Labels = frames.Select(f => f.Pair.Address).ToList() }
             : text with { Frames = frames.SelectMany(f => new[] { f.Before, f.After }).ToList(), Labels = frames.SelectMany(f => new[] { f.BeforeLabel, f.AfterLabel }).ToList(), Group = 2 }], []);
     }
+
+    private static bool HasShapes(params IEnumerable<ExportTimelineFrame> frames) => frames.SelectMany(f => f.Layers).Any(l => l.Shapes is { Count: > 0 });
 
     // The times at which a block of the sequences that changed starts, when the change shows there: pairs, then the sequences that are new or gone.
     private static (IReadOnlyList<StillSection> Sections, IReadOnlyList<(string Code, string Message)> Errors) OfSequences(StillSection text, ItemComparison items, string? before, string? after)
@@ -60,6 +62,7 @@ internal static class FolderSections
         var errors = new List<(string Code, string Message)>();
         var (pairFrames, pairLabels) = (new List<ExportTimelineFrame>(), new List<string>());
         var (frames, labels) = (new List<ExportTimelineFrame>(), new List<string>());
+        bool shapesDiffer = false;
         var resolvers = new List<Func<AnimationFrameSave, string?>>();
         string? Resolve(AnimationFrameSave frame) => resolvers.Select(r => r(frame)).FirstOrDefault(path => path is not null);
 
@@ -88,12 +91,13 @@ internal static class FolderSections
             foreach (var ((time, count), pair) in times.Zip(counts).Zip(pairs).Where(p => p.First.Second > 0))
             {
                 pairFrames.AddRange([pair.First, pair.Second]);
+                shapesDiffer |= ShapesOf(pair.First) != ShapesOf(pair.Second);
                 pairLabels.AddRange([$"{name} {Seconds(time)} BEFORE", $"{name} {Seconds(time)} AFTER: {count} px changed"]);
             }
         }
-        var sections = new List<StillSection> { text with { Lines = lines, Frames = pairFrames, Labels = pairLabels, ResolveTexture = Resolve, Group = 2 } };
+        var sections = new List<StillSection> { text with { Lines = lines, Frames = pairFrames, Labels = pairLabels, ResolveTexture = Resolve, Group = 2, Shapes = shapesDiffer } };
         // Their own part, since single tiles would shift the pairs apart.
-        if (frames.Count > 0) sections.Add(new(null, [], frames, labels, Resolve));
+        if (frames.Count > 0) sections.Add(new(null, [], frames, labels, Resolve, Shapes: HasShapes(frames)));
         return (sections, errors.Distinct().ToList());
 
         bool Readable(IReadOnlyList<ExportTimelineFrame> shown, string what)
@@ -104,6 +108,7 @@ internal static class FolderSections
             return problems.Count == 0;
         }
 
+        static string ShapesOf(ExportTimelineFrame frame) => string.Join(";", frame.Layers.SelectMany(l => l.Shapes ?? []).Select(s => $"{s} {string.Join(",", s.Points ?? [])}"));
         static List<SequenceSave> Read(string? path) => path is null ? [] : SequenceFileReader.Read(path).Document?.Sequences ?? [];
         static string Seconds(double time) => time.ToString("0.###", CultureInfo.InvariantCulture) + "s";
         RenderPlan? Plan(string? path, SequenceSave? sequence, IReadOnlyList<double> times)
