@@ -76,6 +76,14 @@ aecli edit hero.achj --op "rename-chain Walk to=Run" --project .
 
 Each `.seqj` file that still plays the old name is listed as a warning. Without `--project`, only the folder that contains the animation file is searched.
 
+To rename the animation in those sequences too, add `updateSequences=true`:
+
+```bash
+aecli edit hero.achj --op "rename-chain Walk to=Run updateSequences=true" --project .
+```
+
+The output lists each `.seqj` file and block that changed. If one of the files can't be read or written, nothing is renamed.
+
 ## Reuse and Move Sequence Files
 
 To copy a sequence from another `.seqj` file, use `import-sequence`. The animation files it plays are added to the list of sources:

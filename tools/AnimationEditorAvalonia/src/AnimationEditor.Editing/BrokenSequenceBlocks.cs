@@ -20,21 +20,18 @@ internal static class BrokenSequenceBlocks
 
     /// <summary>
     /// One warning per .seqj with blocks playing one of <paramref name="chainsBefore"/> that <paramref name="document"/> no
-    /// longer has, and a note saying where was looked. Those looked at are the .seqj files of <paramref name="projectFolder"/> and around the file itself, or
-    /// without one only those beside <paramref name="animationPath"/>. Nothing is looked for when every chain is still there.
+    /// longer has, and a note saying where was looked. <paramref name="files"/> is not asked for when every chain is still there.
     /// </summary>
     public static (IReadOnlyList<string> Warnings, IReadOnlyList<string> Notes) Find(
-        AnimationChainListSave document, string animationPath, IReadOnlyList<string> chainsBefore, string? projectFolder)
+        AnimationChainListSave document, string animationPath, IEnumerable<string> chainsBefore, Lazy<SequenceFiles> files)
     {
         var missing = chainsBefore.Except(document.AnimationChains.Select(c => c.Name)).ToHashSet();
         if (missing.Count == 0) return ([], []);
 
         var name = Path.GetFileName(animationPath);
-        var search = projectFolder is null ? null : ProjectFileSearch.Under(Path.GetFullPath(projectFolder), AchxFolderScanner.IsSequencePath, around: [animationPath]);
-        var files = BrokenSequenceNotice.FilesToScan(animationPath, search?.Files);
         var warnings = new List<string>();
         int read = 0;
-        foreach (var seqj in files)
+        foreach (var seqj in files.Value.Paths)
         {
             var blocks = SeqjChainUsageScanner.FindMatches(seqj, sequences =>
             {
@@ -44,12 +41,9 @@ internal static class BrokenSequenceBlocks
             if (blocks.Count == 0) continue;
             var listed = string.Join(", ", blocks.Take(MaxListed).Select(b => $"{b.Address} '{b.Chain}'"))
                 + (blocks.Count > MaxListed ? $" and {blocks.Count - MaxListed} more" : "");
-            var file = projectFolder is null ? Path.GetFileName(seqj) : Path.GetRelativePath(projectFolder, seqj).Replace('\\', '/');
-            warnings.Add($"{file} now has {blocks.Count} block(s) playing a chain that {name} no longer has: {listed}.");
+            warnings.Add($"{files.Value.NameOf(seqj)} now has {blocks.Count} block(s) playing a chain that {name} no longer has: {listed}.");
         }
-        return (warnings, [search is null
-            ? $"Looked for sequences playing {name} only in its own folder. Add --project <folder> to look in the whole project."
-            : SearchNote(search, files.Count - read)]);
+        return (warnings, [files.Value.Note(files.Value.Paths.Count - read)]);
     }
 
     /// <summary>What a search for <paramref name="kind"/> files read, and what it left out.</summary>
