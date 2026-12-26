@@ -32,6 +32,17 @@ public class UsageErrorTests : IDisposable
         e.GetProperty("message").GetString().ShouldNotBeNullOrEmpty();
     }
 
+    [Theory]
+    [InlineData("dif", "unknown command 'dif'. Did you mean 'diff'?")]
+    [InlineData("info", "unknown command 'info'. Valid commands: describe, ")]
+    public async Task UnknownCommand_NamesTheNearestOne(string command, string expected)
+    {
+        var r = await _w.RunAsync(command, _w.PathOf("hero.achx"));
+
+        r.Code.ShouldBe(2);
+        r.Err.ShouldContain(expected);
+    }
+
     [Fact]
     public async Task UnknownOption_WithJson_IsJson()
     {

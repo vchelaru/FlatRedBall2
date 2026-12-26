@@ -265,7 +265,7 @@ public static class EditOps
             new("alpha", "integer", false, "Alpha, 0 to 255.", Relative: true),
             new("operation", "string", false, "How red, green and blue combine with the texture.", ColorOperationValues),
         ]),
-        new("set-frame-flip", "Sets a frame's flip flags to the given values (not a toggle). Give at least one; omitted ones are left as they are. A change also mirrors the frame's offset and shapes, as in the editor.",
+        new("set-frame-flip", "Sets a frame's flip flags to the given values (not a toggle). Give at least one; omitted ones are left as they are. A change also mirrors the frame's offset and shapes, as in the editor; a note gives the old and new offset of each frame it moves.",
         [
             new("frame", "string", true, "Frame address: Chain/frameIndex."),
             new("flipH", "boolean", false, "Flip horizontally."),

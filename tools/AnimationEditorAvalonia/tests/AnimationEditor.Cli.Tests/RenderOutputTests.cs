@@ -85,18 +85,45 @@ public class RenderOutputTests : InlineBatchTests
     [Fact]
     public async Task AfterTile_WithOnlyABoxChanged_DoesNotSayItLooksTheSame()
     {
-        // A label's width shows what it says: the same picture with a longer label is wider.
+        // A label's height shows what it says: the same picture with a longer label, which wraps, is taller.
         File.Copy(PathOf("hero.achj"), PathOf("old.achj"));
-        async Task<int> Width()
+        async Task<(int Width, int Height)> Size()
         {
             var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--chain", "Walk", "--scale", "1", "--out", PathOf("out"));
             using var image = SkiaSharp.SKBitmap.Decode(r.Out.Trim());
-            return image.Width;
+            return (image.Width, image.Height);
         }
-        var same = await Width();
+        var same = await Size();
 
         await Ok("hero.achj", "set-frame-length Walk/2 length=0.5", "set-rect Walk/2/rect/Hitbox x=3", "set-circle Walk/2/circle/Foot radius=5");
 
-        (await Width()).ShouldBeGreaterThan(same);
+        (await Size()).Height.ShouldBeGreaterThan(same.Height);
     }
+
+    [Fact]
+    public async Task ALongLabel_WrapsAndDoesNotWidenItsColumn()
+    {
+        async Task<SkiaSharp.SKBitmap> Sheet(params string[] ops)
+        {
+            File.Copy(PathOf("hero.achj"), PathOf("old.achj"), true);
+            await Ok("hero.achj", ops);
+            var r = await Run("render", PathOf("hero.achj"), "--before", PathOf("old.achj"), "--scale", "8", "--out", PathOf("out"));
+            return SkiaSharp.SKBitmap.Decode(r.Out.Trim());
+        }
+        using var small = await Sheet("set-frame-length Walk/2 length=0.5");
+
+        using var large = await Sheet("set-frame-length Walk/2 length=0.3", "set-rect Walk/2/rect/Hitbox x=3 y=5 width=20", "set-circle Walk/2/circle/Foot radius=5");
+
+        large.Width.ShouldBe(small.Width);
+        large.Height.ShouldBeGreaterThan(small.Height);
+    }
+
+    [Theory]
+    [InlineData("length", "0.1", "0.083333336", false, "length 0.1 -> 0.083")]
+    [InlineData("length", "0.1", "0.1000001", false, "length 0.1 -> 0.1000001")]
+    [InlineData("texture", null, "a.png", false, "texture none -> a.png")]
+    [InlineData("rect/Body", null, "x=0 y=8 width=14 height=16", true, "rect/Body added")]
+    [InlineData("rect/Body", "x=0 y=8 width=14 height=16", null, true, "rect/Body removed")]
+    public void AChangeInALabel_ShowsItsValues(string field, string? before, string? after, bool whole, string expected) =>
+        new AnimationEditor.Editing.FieldChange(field, before, after) { WholeItem = whole }.Short.ShouldBe(expected);
 }

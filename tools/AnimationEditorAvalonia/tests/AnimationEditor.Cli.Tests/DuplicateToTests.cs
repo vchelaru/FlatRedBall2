@@ -3,6 +3,7 @@ using FlatRedBall2.Animation;
 using FlatRedBall2.AnimationEditorCommon;
 using AnimationEditor.Editing;
 using Shouldly;
+using SkiaSharp;
 using Xunit;
 
 namespace AnimationEditor.Cli.Tests;
@@ -17,6 +18,18 @@ public abstract class InlineBatchTests : IDisposable
     protected string PathOf(string file) => _w.PathOf(file);
 
     protected void Write(string file, string text) => _w.Write(file, text);
+
+    /// <summary>A transparent 48x32 image with a 4x4 block of each color.</summary>
+    protected void WriteArt(string file, params (int X, int Y, SKColor Color)[] blocks)
+    {
+        using var art = new SKBitmap(48, 32, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        art.Erase(SKColors.Transparent);
+        foreach (var (left, top, color) in blocks)
+            for (int i = 0; i < 16; i++) art.SetPixel(left + i % 4, top + i / 4, color);
+        using var data = art.Encode(SKEncodedImageFormat.Png, 100);
+        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(file))!);
+        File.WriteAllBytes(PathOf(file), data.ToArray());
+    }
 
     protected string Raw(string file) => File.ReadAllText(_w.PathOf(file));
 

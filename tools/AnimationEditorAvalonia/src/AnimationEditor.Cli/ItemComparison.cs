@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AnimationEditor.Core.Tokens;
 using AnimationEditor.Editing;
+using FlatRedBall2.AnimationEditorCommon;
 
 namespace AnimationEditor.Cli;
 
@@ -13,16 +14,22 @@ internal sealed class ItemComparison(IReadOnlyList<ItemChange> changes) : ICompa
 
     public IReadOnlyList<string> Warnings => [];
 
-    public static ItemComparison? LoadSequences(string before, string after, out string? error)
+    /// <summary>What differs, a line each.</summary>
+    public IReadOnlyList<ItemChange> Changes => changes;
+
+    /// <summary>A file that is null is not there, so everything in the other one is added or removed.</summary>
+    public static ItemComparison? LoadSequences(string? before, string? after, out string? error)
     {
-        var (old, @new) = (SequenceFileReader.Read(before), SequenceFileReader.Read(after));
+        static SequenceFileReader.ReadResult Read(string? path) => path is null ? new(new SequenceListSave(), null) : SequenceFileReader.Read(path);
+        var (old, @new) = (Read(before), Read(after));
         error = old.Error ?? @new.Error;
         return error is null ? new(SequenceCompare.Run(old.Document!, @new.Document!)) : null;
     }
 
     public static bool IsTokenFile(string path) => path.EndsWith(TokenFileFinder.Extension, StringComparison.OrdinalIgnoreCase);
 
-    public static ItemComparison? LoadTokens(string before, string after, out string? error) =>
+    /// <inheritdoc cref="LoadSequences"/>
+    public static ItemComparison? LoadTokens(string? before, string? after, out string? error) =>
         TokenFileCompare.Run(before, after, out error) is { } changes ? new(changes) : null;
 
     public void WriteText(TextWriter o)

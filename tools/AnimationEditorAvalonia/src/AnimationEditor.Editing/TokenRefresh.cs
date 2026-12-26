@@ -47,7 +47,7 @@ public static class TokenRefresh
     internal static async Task<(EditResult Result, int Unreadable)> UpdateAsync(
         IReadOnlyList<string> files, Func<string, string> nameOf, UnsavedTokenFile? tokenFile = null)
     {
-        var stale = new List<(string Path, int Fields)>();
+        var stale = new List<(string Path, int Fields, string Sizes)>();
         var warnings = new List<string>();
         var errors = new List<(EditErrorCode Code, string Message)>();
         int unreadable = 0;
@@ -66,7 +66,7 @@ public static class TokenRefresh
             var plan = TokenCheck.Plan(doc, file, tokenFile);
             if (plan.Errors.Count > 0) warnings.Add($"{nameOf(file)}: {TokenCheck.BrokenText(doc, plan.Errors)}");
             if (plan.Changes.Count == 0) continue;
-            stale.Add((file, plan.Changes.Count));
+            stale.Add((file, plan.Changes.Count, tokenFile is null ? "" : RectSizes(plan.Changes)));
             // One is enough to act on: the other fields of the file mostly follow the same token.
             if (plan.Changes.Select(change => TokenCheck.OutOfRange(doc, change)).FirstOrDefault(problem => problem is not null) is { } outOfRange)
                 errors.Add((EditErrorCode.InvalidValue, $"{nameOf(file)}: {outOfRange} Nothing was written."));
@@ -91,8 +91,22 @@ public static class TokenRefresh
         if (failed is not null) return (failed with { ChangedItems = [], Warnings = [.. warnings, .. rollback.Restore()] }, unreadable);
         return (new EditResult(stale.Select(s => nameOf(s.Path)).ToList(), [], warnings)
         {
-            Notes = stale.Select(s => $"Updated {nameOf(s.Path)}: {s.Fields} field(s).").ToList(),
+            Notes = stale.Select(s => $"Updated {nameOf(s.Path)}: {s.Fields} field(s).{s.Sizes}").ToList(),
         }, unreadable);
+    }
+
+    // " Body 16x22 -> 14x22 (stored as half: 8x11 -> 7x11).": a rect stores half its size, so its token's number is not the size it gets.
+    private static string RectSizes(IReadOnlyList<TokenRebakeChange> changes)
+    {
+        var sizes = changes.Where(c => c.Owner is AARectSave && c.Property is "ScaleX" or "ScaleY").GroupBy(c => (AARectSave)c.Owner).Select(rect =>
+        {
+            var (x, y) = ((double)rect.Key.ScaleX, (double)rect.Key.ScaleY);
+            double New(string property, double old) => rect.LastOrDefault(c => c.Property == property)?.NewValue ?? old;
+            var (newX, newY) = (New("ScaleX", x), New("ScaleY", y));
+            static string Size(double width, double height) => $"{TokenCheck.Num(width)}x{TokenCheck.Num(height)}";
+            return $"{rect.Key.Name} {Size(2 * x, 2 * y)} -> {Size(2 * newX, 2 * newY)} (stored as half: {Size(x, y)} -> {Size(newX, newY)})";
+        }).Distinct().ToList();
+        return sizes.Count == 0 ? "" : $" {TokenCheck.Listed(sizes, s => s)}.";
     }
 
     /// <summary>Writes the token file and then the animation files, which read it from disk. Returns the first failure, or null.</summary>

@@ -5,8 +5,11 @@ namespace AnimationEditor.Editing;
 /// <summary>Compares what two <c>.tokens.json</c> files store: tokens by path, each with its value, type and description.</summary>
 public static class TokenFileCompare
 {
-    /// <summary>Every difference, in the new file's order with what is gone after it; null with <paramref name="error"/> when a file cannot be read.</summary>
-    public static IReadOnlyList<ItemChange>? Run(string before, string after, out string? error)
+    /// <summary>
+    /// Every difference, in the new file's order with what is gone after it; null with <paramref name="error"/> when a file cannot be read.
+    /// A path that is null is a file that is not there, so everything in the other one is added or removed.
+    /// </summary>
+    public static IReadOnlyList<ItemChange>? Run(string? before, string? after, out string? error)
     {
         if (Read(before, out error) is not { } old || Read(after, out error) is not { } @new) return null;
         var none = new Dictionary<string, string>();
@@ -19,9 +22,10 @@ public static class TokenFileCompare
         }).Where(change => change.Fields.Count > 0).ToList();
     }
 
-    private static Dictionary<string, (string Kind, Dictionary<string, string> Fields)>? Read(string file, out string? error)
+    private static Dictionary<string, (string Kind, Dictionary<string, string> Fields)>? Read(string? file, out string? error)
     {
         error = null;
+        if (file is null) return [];
         try
         {
             using var json = JsonDocument.Parse(File.ReadAllText(file), new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });

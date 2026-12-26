@@ -50,12 +50,14 @@ internal static class CliCommands
     private static readonly CliOption Project = new("--project", "--project needs a folder.", false,
         "--project finds the sequences that play an .achx/.achj; editing a .seqj breaks no other file, so leave it out.");
 
+    private static readonly CliOption Renamed = new("--renamed", "--renamed needs <old name>=<new name>[,<old>=<new> ...].", false, "--renamed is for the chains of .achx/.achj files.");
+
     private const string CopyNeeds = "--to needs a folder or a new .seqj path.";
 
     private static readonly CliCommand[] All =
     [
         new("describe", true, Chain, Sequence, Track, Flag("--summary"), new CliOption("--pixels", null, false, "--pixels is for .achx, .achj and .tsx files."), Json),
-        new("diff", true, Value("--chain"), Json) { MaxFiles = 2 },
+        new("diff", true, Value("--chain"), Renamed, Json) { MaxFiles = 2 },
         new("check", true, Json),
         new("new", true, Json),
         new("refresh-tokens", true, Json),
@@ -70,7 +72,7 @@ internal static class CliCommands
             Value("--chain", false, "--chain is for .achx/.achj; use --sequence with a .seqj."),
             Value("--at"), Value("--frame", false, RenderPlanner.FrameIsForChains), Pass, Value("--scale"), Value("--background"), Value("--bounds"),
             Flag("--grid"), Flag("--shapes"), Flag("--sheet"), new CliOption("--columns", null, false, "--columns is for .achx/.achj files."),
-            Flag("--gif"), Flag("--webp"), Value("--before", false, "--before compares .achx/.achj files."), Json) { MaxFiles = int.MaxValue },
+            Flag("--gif"), Flag("--webp"), Value("--before", false, "--before compares .achx/.achj files."), Renamed, Json) { MaxFiles = int.MaxValue },
         new("at", true, Value("--time"), Sequence, Track, Chain, Pass, Flag("--shapes-only"), Json),
         new("--schema", true, Json),
         new("schema", true, Json),
@@ -87,6 +89,25 @@ internal static class CliCommands
 
     /// <summary>The option of that name in any command, or null.</summary>
     public static CliOption? FindOption(string name) => OptionsByName.GetValueOrDefault(name);
+
+    /// <summary>The commands that are words, for a hint.</summary>
+    public static IEnumerable<string> Names => All.Select(c => c.Name).Where(n => !n.StartsWith('-'));
+
+    /// <summary>The old and new chain names of <c>--renamed</c> (none when not given), or false with the usage error.</summary>
+    public static bool TryRenamed(string? text, out IReadOnlyList<(string Old, string New)> renamed, out string? error)
+    {
+        var pairs = (text is null ? [] : text.Split(',', StringSplitOptions.TrimEntries)).Select(p => p.Split('=', StringSplitOptions.TrimEntries)).ToList();
+        renamed = [];
+        if (pairs.Exists(p => p.Length != 2 || p[0].Length == 0 || p[1].Length == 0)) error = Renamed.Needs;
+        else if (pairs.Select(p => p[0]).Distinct().Count() < pairs.Count || pairs.Select(p => p[1]).Distinct().Count() < pairs.Count)
+            error = "--renamed names a chain twice.";
+        else
+        {
+            renamed = pairs.Select(p => (p[0], p[1])).ToList();
+            error = null;
+        }
+        return error is null;
+    }
 
     /// <summary>The <c>--pass</c> value (0 when not given), or false with the usage error.</summary>
     public static bool TryPass(IReadOnlyDictionary<string, string> values, out int pass, out string? error)

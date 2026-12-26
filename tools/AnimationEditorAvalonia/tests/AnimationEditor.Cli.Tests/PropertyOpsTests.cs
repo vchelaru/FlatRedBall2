@@ -65,6 +65,17 @@ public class PropertyOpsTests : IDisposable
     }
 
     [Fact]
+    public async Task SetFrameFlip_SaysWhichOffsetsItMirrored()
+    {
+        (await Edit("hero.achj", """{"op":"set-frame-offset","frame":"Walk/0","x":0,"y":8}""")).Code.ShouldBe(0);
+
+        var r = await Edit("hero.achj", """{"op":"set-frame-flip","frame":"Walk/0-1","flipDiagonal":true}""");
+
+        r.Out.ShouldContain("Walk/0: the flip mirrored its offset 0,8 -> 8,0.");
+        r.Out.ShouldNotContain("Walk/1: the flip"); // it has no offset
+    }
+
+    [Fact]
     public async Task TwoOpsTouchingSameFrame_ListEachAddressOnce()
     {
         var r = await Edit("hero.achx", """

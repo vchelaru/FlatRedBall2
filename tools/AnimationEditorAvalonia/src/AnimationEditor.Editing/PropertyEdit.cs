@@ -396,8 +396,16 @@ public static class PropertyEdit
             return Fail(EditErrorCode.InvalidValue, "A flip edit needs flipH, flipV, flipDiagonal or several of them.");
 
         var before = (frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal);
+        var offset = (X: frame.RelativeX, Y: frame.RelativeY);
         commands.SetFrameFlip([frame], flipH, flipV, flipDiagonal);
-        return (frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal) == before ? Ok() : Ok(Address(chain, frame));
+        if ((frame.FlipHorizontal, frame.FlipVertical, frame.FlipDiagonal) == before) return Ok();
+        // Plus zero, so a mirrored 0 does not read -0.
+        static string Text(float x, float y) => $"{AnimationDescriber.Num(x + 0f)},{AnimationDescriber.Num(y + 0f)}";
+        return Ok(Address(chain, frame)) with
+        {
+            Notes = offset == (frame.RelativeX, frame.RelativeY) ? []
+                : [$"{Address(chain, frame)}: the flip mirrored its offset {Text(offset.X, offset.Y)} -> {Text(frame.RelativeX, frame.RelativeY)}."],
+        };
     }
 
     // ---- file ----

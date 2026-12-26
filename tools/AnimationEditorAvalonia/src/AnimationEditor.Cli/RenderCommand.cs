@@ -45,8 +45,29 @@ internal static class RenderCommand
         if (values.TryGetValue("--background", out var bg) && !TryParseBackground(bg, out transparent, out background))
             return Usage("--background must be 'transparent', a name (black, white, gray) or #RRGGBB.");
 
+        values.TryGetValue("--before", out var before);
+        if (!CliCommands.TryRenamed(values.GetValueOrDefault("--renamed"), out var renamed, out var renamedError)) return Usage(renamedError!);
+        if (renamed.Count > 0 && before is null) return Usage("--renamed is for a comparison; give the old file or folder with --before.");
+
+        StillBounds? bounds = null;
+        if (values.TryGetValue("--bounds", out var boundsText) && !boundsText.Equals("auto", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TryParseBounds(boundsText, out var parsed)) return Usage("--bounds must be 'auto' or x,y,w,h with w and h above 0.");
+            bounds = parsed;
+        }
+        var stillOptions = new StillRenderOptions(scale, transparent, background, grid, bounds, shapes);
+
+        if (files.Append(before).Any(Directory.Exists))
+        {
+            if (files.Count > 1 || before is null) return Usage("a folder is drawn against its old version: render <folder> --before <old folder> --out <picture.png>.");
+            if (NotForFolders.FirstOrDefault(values.ContainsKey) is { } one) return Usage($"{one} is for one file; two folders are drawn as one picture of everything that differs.");
+            if (new[] { before, file }.FirstOrDefault(f => !Path.Exists(f)) is { } absent) return Failed(EditErrorCode.NotFound, $"Folder not found: {absent}");
+            if (new[] { before, file }.FirstOrDefault(File.Exists) is { } single) return Usage($"{single} is a file and the other is a folder; give two files or two folders.");
+            return RenderFolders(before, file, renamed, stillOptions, outDir);
+        }
+
         if (columns && NotForColumns.FirstOrDefault(values.ContainsKey) is { } other)
-            return Usage(other == "--before" ? "--before takes one file; to see several side by side, give the old one as another file: render <old> <new> ..."
+            return Usage(other == "--before" ? "--before takes one file, or one folder with its old folder. To see several files side by side, give the old one as another file: render <old> <new> ... Columns do not pair renamed chains; render <new> --before <old> does."
                 : $"{other} is for one file without --columns, which draws one image with a column per file or chain.");
         if (gif && webp) return Usage("give --gif or --webp, not both.");
         if (gif || webp)
@@ -63,18 +84,11 @@ internal static class RenderCommand
             return RenderAnimated(file, chainName, format, options, outDir);
         }
 
-        StillBounds? bounds = null;
-        if (values.TryGetValue("--bounds", out var boundsText) && !boundsText.Equals("auto", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!TryParseBounds(boundsText, out var parsed)) return Usage("--bounds must be 'auto' or x,y,w,h with w and h above 0.");
-            bounds = parsed;
-        }
-
-        if (values.TryGetValue("--before", out var before))
+        if (before is not null)
         {
             if (values.ContainsKey("--at") || values.ContainsKey("--frame"))
                 return Usage("--before shows every frame that differs, or every frame of --chain; leave out --at and --frame.");
-            return RenderPairs(before, file, values.GetValueOrDefault("--chain"), new StillRenderOptions(scale, transparent, background, grid, bounds, shapes), outDir);
+            return RenderPairs(before, file, values.GetValueOrDefault("--chain"), renamed, stillOptions, outDir);
         }
 
         IReadOnlyList<double>? times = null;
@@ -84,7 +98,7 @@ internal static class RenderCommand
                 return Usage("--at must be a comma list of times in seconds, 0 or more (0,2.15,4.2).");
         }
         if (columns)
-            return RenderColumns(files, values.GetValueOrDefault("--chain"), times, values.GetValueOrDefault("--frame"), new StillRenderOptions(scale, transparent, background, grid, bounds, shapes), outDir);
+            return RenderColumns(files, values.GetValueOrDefault("--chain"), times, values.GetValueOrDefault("--frame"), stillOptions, outDir);
 
         bool isSequence = SequenceFileReader.IsSequenceFile(file);
         // A sheet with no frames named shows the whole chain, since one tile is no contact sheet.
@@ -102,10 +116,9 @@ internal static class RenderCommand
         StillImages images;
         try
         {
-            var options = new StillRenderOptions(scale, transparent, background, grid, bounds, shapes);
             images = sheet
-                ? StillImageRenderer.RenderSheet(plan.Frames, plan.Labels, plan.ResolveTexture, options)
-                : StillImageRenderer.Render(plan.Frames, plan.ResolveTexture, options);
+                ? StillImageRenderer.RenderSheet(plan.Frames, plan.Labels, plan.ResolveTexture, stillOptions)
+                : StillImageRenderer.Render(plan.Frames, plan.ResolveTexture, stillOptions);
         }
         catch (InvalidOperationException ex)
         {
@@ -121,6 +134,8 @@ internal static class RenderCommand
 
     // The options a still takes that mean nothing for a whole-chain animation.
     private static readonly string[] StillOnly = ["--frame", "--at", "--pass", "--sheet", "--shapes", "--grid", "--bounds", "--before"];
+
+    private static readonly string[] NotForFolders = ["--chain", "--sequence", "--at", "--frame", "--pass", "--columns", "--gif", "--webp"];
 
     private static readonly string[] NotForColumns = ["--gif", "--webp", "--before", "--sequence", "--pass"];
 
@@ -143,9 +158,9 @@ internal static class RenderCommand
     }
 
     // One sheet of BEFORE and AFTER tiles, a pair for each frame that differs, or for each frame of the chains asked for.
-    private static RenderOutcome RenderPairs(string before, string after, string? chain, StillRenderOptions options, string outDir)
+    private static RenderOutcome RenderPairs(string before, string after, string? chain, IReadOnlyList<(string Old, string New)> renamed, StillRenderOptions options, string outDir)
     {
-        if (FileComparison.Load(before, after, chain, "render --before", out var error) is not { } comparison) return Failed(RenderPlanner.CodeOf(error!), error!);
+        if (FileComparison.LoadRenamed(before, after, chain, "render --before", renamed, out var error) is not { } comparison) return Failed(RenderPlanner.CodeOf(error!), error!);
         var pairs = comparison.Frames.Where(f => chain is not null || f.Differs).ToList();
         if (pairs.Count == 0) return new RenderOutcome([], []) { Warnings = [.. comparison.Renames, .. comparison.Warnings, chain is null ? "no frame differs, so nothing was drawn." : "the chains asked for have no frames, so nothing was drawn."] };
 
@@ -156,6 +171,41 @@ internal static class RenderCommand
         {
             var sheet = StillImageRenderer.RenderSheet(plan.Frames, plan.Labels, plan.ResolveTexture, options, group: 2);
             return Write(outDir, [(plan.Name + "_before_after.png", sheet.Pngs[0])], [.. comparison.Renames, .. comparison.Warnings], before, after);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Failed(EditErrorCode.Unspecified, ex.Message);
+        }
+    }
+
+    // One picture with a section for each file of the folders that differs, in the order diff lists them.
+    private static RenderOutcome RenderFolders(string before, string after, IReadOnlyList<(string Old, string New)> renamed, StillRenderOptions options, string outDir)
+    {
+        if (FolderComparison.Load(before, after, renamed, out var error) is not { } folders) return Failed(EditErrorCode.NotFound, error!);
+        var errors = new List<(string Code, string Message)>();
+        var warnings = new List<string>();
+        var sections = new List<StillSection>();
+        foreach (var entry in folders.Entries.Where(e => e.Change != "same"))
+        {
+            var part = FolderSections.Of(entry);
+            var section = part.Section;
+            if (section.Frames.Count > 0 && TextureErrors(new RenderPlan("", [], [], section.Frames, section.ResolveTexture, [])) is { Count: > 0 } textureErrors)
+            {
+                section = section with { Frames = [], Labels = [], Lines = [.. section.Lines, .. textureErrors.Select(e => $"not drawn: {e.Message}")] };
+                // Frames that have no texture are nothing wrong; a texture that is missing is.
+                errors.AddRange(textureErrors.Where(e => e.Code != nameof(EditErrorCode.Unspecified)).Select(e => (e.Code, $"{entry.File}: {e.Message}")));
+            }
+            if (part.Error is { } failure) errors.Add((RenderPlanner.CodeOf(failure).ToString(), $"{entry.File}: {failure}"));
+            sections.Add(section);
+            warnings.AddRange((entry.Comparison?.Warnings ?? []).Concat(entry.After is null || ItemComparison.IsTokenFile(entry.File) ? [] : TokenCheck.Warnings(entry.After)).Select(w => $"{entry.File}: {w}"));
+        }
+        if (sections.Count == 0) return new RenderOutcome([], []) { Warnings = ["no file differs, so nothing was drawn."] };
+        try
+        {
+            var picture = StillImageRenderer.RenderSections(sections, options);
+            var name = RenderPlanner.FileName(Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(after)))) + "_before_after.png";
+            var written = Write(outDir, [(name, picture.Pngs[0])], warnings, folders.Entries.SelectMany(e => new[] { e.Before, e.After }).OfType<string>().ToArray());
+            return written with { Errors = [.. written.Errors, .. errors] };
         }
         catch (InvalidOperationException ex)
         {
@@ -201,7 +251,8 @@ internal static class RenderCommand
 
     // Every texture of the file, or of the files a sequence file plays.
     private static IEnumerable<string> ArtOf(string file) => SequenceFileReader.IsSequenceFile(file)
-        ? (SequenceFileReader.Read(file).Document?.Sources ?? []).SelectMany(source => ArtOf(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, source)))
+        // A source that is a sequence file itself, which the editor refuses, plays nothing, and may be this file.
+        ? (SequenceFileReader.Read(file).Document?.Sources ?? []).Where(source => !SequenceFileReader.IsSequenceFile(source)).SelectMany(source => ArtOf(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, source)))
         : (AnimationFileReader.Read(file).Document?.AnimationChains ?? []).SelectMany(c => c.Frames).Select(f => RenderPlanner.TextureOf(file, f)).OfType<string>();
 
     /// <param name="outDir">The folder, or for a single picture its file.</param>

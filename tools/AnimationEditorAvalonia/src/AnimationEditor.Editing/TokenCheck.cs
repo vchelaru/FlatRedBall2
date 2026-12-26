@@ -76,8 +76,8 @@ public static class TokenCheck
         $"{broken.Count} field(s) keep their stored numbers because their token cannot be read: "
         + Listed(broken, r => $"{EditOps.AddressOf(doc, r.Owner)} {r.Reference?.Property ?? r.Text}: {r.Error!.Message.TrimEnd('.')}") + ".";
 
-    private static string Listed<T>(IReadOnlyList<T> items, Func<T, string> text) =>
+    internal static string Listed<T>(IReadOnlyList<T> items, Func<T, string> text) =>
         string.Join("; ", items.Take(MaxListed).Select(text)) + (items.Count > MaxListed ? $"; and {items.Count - MaxListed} more" : "");
 
-    private static string Num(double? value) => value is { } v ? ((float)v).ToString(CultureInfo.InvariantCulture) : "not set";
+    internal static string Num(double? value) => value is { } v ? ((float)v).ToString(CultureInfo.InvariantCulture) : "not set";
 }

@@ -8,7 +8,9 @@ namespace AnimationEditor.Cli;
 internal sealed class FolderComparison : IComparison
 {
     /// <param name="Change"><c>added</c>, <c>removed</c>, <c>changed</c>, <c>same</c>, <c>partlyCompared</c> when what could be compared is the same, or <c>failed</c> with the reason in <paramref name="Note"/>.</param>
-    private sealed record Entry(string File, string Change, IComparison? Comparison = null, string? Note = null);
+    /// <param name="Before">The full path of the old file; null when it was added.</param>
+    /// <param name="After">The full path of the new file; null when it was removed.</param>
+    internal sealed record Entry(string File, string Change, IComparison? Comparison = null, string? Note = null, string? Before = null, string? After = null);
 
     private readonly List<Entry> _entries;
     private readonly int _skippedCheckouts;
@@ -24,11 +26,21 @@ internal sealed class FolderComparison : IComparison
     /// <summary>True when a file could not be compared.</summary>
     public bool Failed => _entries.Any(e => e.Change == "failed");
 
-    public static FolderComparison Load(string before, string after)
+    /// <summary>Every file of either folder, by its path inside the folder.</summary>
+    public IReadOnlyList<Entry> Entries => _entries;
+
+    /// <summary>Compares the folders, or returns null with <paramref name="error"/> when no file has a chain of <paramref name="renamed"/>.</summary>
+    public static FolderComparison? Load(string before, string after, IReadOnlyList<(string Old, string New)> renamed, out string? error)
     {
         var ((old, oldSkipped), (@new, newSkipped)) = (FilesOf(before, after), FilesOf(after, before));
-        return new(old.Keys.Union(@new.Keys).Order(StringComparer.OrdinalIgnoreCase)
-            .Select(file => !old.TryGetValue(file, out var o) ? new Entry(file, "added") : !@new.TryGetValue(file, out var n) ? new Entry(file, "removed") : Compare(file, o, n)).ToList(), oldSkipped + newSkipped);
+        var entries = old.Keys.Union(@new.Keys).Order(StringComparer.OrdinalIgnoreCase).Select(file =>
+        {
+            var (o, n) = (old.GetValueOrDefault(file), @new.GetValueOrDefault(file));
+            return Compare(file, o, n, renamed) with { Before = o, After = n };
+        }).ToList();
+        error = renamed.Where(told => !entries.Any(e => e.Comparison is FileComparison file && file.HasRename(told)))
+            .Select(told => $"No file has a chain '{told.Old}' only in {before} and a chain '{told.New}' only in {after}.").FirstOrDefault();
+        return error is null ? new(entries, oldSkipped + newSkipped) : null;
     }
 
     // An old copy is often kept inside the folder it is compared with, and is not part of it.
@@ -42,14 +54,24 @@ internal sealed class FolderComparison : IComparison
             .ToDictionary(f => Path.GetRelativePath(folder, f).Replace('\\', '/')), search.SkippedCheckouts);
     }
 
-    private static Entry Compare(string file, string before, string after)
+    private static Entry Compare(string file, string? before, string? after, IReadOnlyList<(string Old, string New)> renamed)
     {
         // One file that cannot be read does not keep the others from being compared.
-        try { return CompareFiles(file, before, after); }
+        try { return before is null || after is null ? OneSided(file, before, after) : CompareFiles(file, before, after, renamed); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new(file, "failed", Note: ex.Message); }
     }
 
-    private static Entry CompareFiles(string file, string before, string after)
+    // An animation file that is new or gone is only named: describe shows what is in it.
+    private static Entry OneSided(string file, string? before, string? after)
+    {
+        string change = before is null ? "added" : "removed";
+        string? error = null;
+        var held = SequenceFileReader.IsSequenceFile(file) ? ItemComparison.LoadSequences(before, after, out error)
+            : ItemComparison.IsTokenFile(file) ? ItemComparison.LoadTokens(before, after, out error) : null;
+        return new(file, change, held, error is null ? null : $"{change}, and could not be read: {error}");
+    }
+
+    private static Entry CompareFiles(string file, string before, string after, IReadOnlyList<(string Old, string New)> renamed)
     {
         if (file.EndsWith(".tsx", StringComparison.OrdinalIgnoreCase))
             return File.ReadAllBytes(before).AsSpan().SequenceEqual(File.ReadAllBytes(after)) ? new(file, "same")
@@ -58,7 +80,7 @@ internal sealed class FolderComparison : IComparison
         IComparison? comparison = SequenceFileReader.IsSequenceFile(file)
             ? ItemComparison.LoadSequences(before, after, out var error)
             : ItemComparison.IsTokenFile(file) ? ItemComparison.LoadTokens(before, after, out error)
-            : FileComparison.Load(before, after, null, "diff", out error);
+            : FileComparison.Load(before, after, null, "diff", out error, renamed);
         if (comparison is null) return new(file, "failed", Note: error);
         return new(file, !comparison.Same || !comparison.SameData ? "changed" : comparison.Warnings.Count > 0 ? "partlyCompared" : "same", comparison);
     }
@@ -72,7 +94,9 @@ internal sealed class FolderComparison : IComparison
                 o.WriteLine($"{entry.File}: {(entry.Change == "failed" ? $"could not be compared: {entry.Note}" : entry.Note ?? entry.Change)}");
                 continue;
             }
-            o.WriteLine($"{entry.File}:");
+            bool whole = entry.Before is null || entry.After is null;
+            o.WriteLine($"{entry.File}:{(whole ? $" {entry.Change}" : "")}");
+            if (whole && entry.Comparison.Same) continue;
             var text = new StringWriter();
             entry.Comparison.WriteText(text);
             foreach (var line in text.ToString().ReplaceLineEndings("\n").TrimEnd('\n').Split('\n')) o.WriteLine($"  {line}");
@@ -95,7 +119,7 @@ internal sealed class FolderComparison : IComparison
             w.WriteString("file", entry.File);
             w.WriteString("change", entry.Change);
             if (entry.Note is not null) w.WriteString("note", entry.Note);
-            if (entry is { Change: "changed" or "partlyCompared", Comparison: { } comparison })
+            if (entry is { Change: not "same", Comparison: { } comparison })
             {
                 w.WritePropertyName("diff");
                 comparison.WriteJson(w);
