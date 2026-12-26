@@ -101,6 +101,10 @@ public static class EditOps
             new("texture", "string", true, "Texture path, relative to the animation file or absolute."),
             new("copy", "string", false, CopyDescription, CopyValues),
         ]),
+        new("clear-frame-texture", "Takes a frame's texture away, so it draws nothing. Its region, offset and shapes stay.",
+        [
+            new("frame", "string", true, "Frame address: Chain/frameIndex."),
+        ]),
         new("add-chain", "Appends an empty chain. The name must be unique in the file and cannot contain '/'.",
         [
             new("name", "string", true, "New chain name."),
@@ -761,6 +765,8 @@ public static class EditOps
             }
             case "set-frame-texture":
                 return Task.FromResult(SetFrameTexture(session, op));
+            case "clear-frame-texture":
+                return Task.FromResult(WithFrame(doc, op, (chain, frame) => PropertyEdit.ClearFrameTexture(session.Commands, chain, frame)));
             case "add-chain":
                 return Task.FromResult(StructureEdit.AddChain(session.ProjectManager, session.Commands, op.Values["name"]));
             case "delete-chain":

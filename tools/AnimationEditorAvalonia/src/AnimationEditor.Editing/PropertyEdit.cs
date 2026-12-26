@@ -172,6 +172,17 @@ public static class PropertyEdit
         static NumericEdit? Whole(int? value) => value is { } v ? (NumericEdit)v : null;
     }
 
+    /// <summary>Takes a frame's texture away, keeping its region for the next one. No change when it has none.</summary>
+    public static EditResult ClearFrameTexture(IAppCommands commands, AnimationChainSave chain, AnimationFrameSave frame)
+    {
+        var check = CheckFrame(chain, frame);
+        if (check is not null) return check;
+        if (string.IsNullOrEmpty(frame.TextureName)) return Ok();
+
+        commands.SetFrameTextureName(frame, string.Empty);
+        return Ok(Address(chain, frame));
+    }
+
     /// <summary>
     /// Sets a frame's region to the bounds of the connected visible pixels at <paramref name="point"/> of its texture, as the
     /// editor's Magic Wand does (<see cref="FloodFillBoundsCalculator"/>). A null point starts from the visible pixel nearest the

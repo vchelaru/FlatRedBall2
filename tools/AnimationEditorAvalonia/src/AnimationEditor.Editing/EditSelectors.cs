@@ -166,7 +166,7 @@ internal static class SelectorExpander
     [
         "set-frame-length", "set-frame-region", "set-frame-offset", "set-frame-scale", "set-frame-color", "set-frame-flip", "set-frame-texture",
         "delete-frame", "duplicate-frame", "add-frame-event", "set-frame-keyframe", "set-frame-keyframe-curve",
-        "clear-frame-color", "add-shape", "fit-region-to-pixels",
+        "clear-frame-color", "clear-frame-texture", "add-shape", "fit-region-to-pixels",
     ];
 
     /// <summary>Frame ops that shift the indexes after the target, so targets run from the highest index down.</summary>
