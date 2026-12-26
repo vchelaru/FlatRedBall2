@@ -80,6 +80,7 @@ internal static class RenderCommand
 
         var plan = RenderPlanner.Plan(new RenderRequest(file, name, times, frames, pass), out var error, out var usage);
         if (plan is null) return usage ? Usage(error!) : Failed(RenderPlanner.CodeOf(error!), error!);
+        if (!sheet && SharedFile(plan) is { } shared) return Failed(EditErrorCode.Refused, shared);
         if (TextureErrors(plan) is { Count: > 0 } textureErrors) return new RenderOutcome([], textureErrors);
 
         StillImages images;
@@ -178,6 +179,15 @@ internal static class RenderCommand
         if (errors.Count == 0 && layers.All(l => plan.ResolveTexture(l.Frame) is null))
             errors.Add((nameof(EditErrorCode.Unspecified), "Nothing to draw: the frames shown have no texture."));
         return errors;
+    }
+
+    // Chain names that differ only by case, or by characters a file name cannot hold, would overwrite each other's image.
+    private static string? SharedFile(RenderPlan plan)
+    {
+        var clash = plan.Stems.Zip(plan.Labels).GroupBy(p => p.First, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(g => g.Select(p => p.Second).Distinct().Count() > 1);
+        return clash is null ? null
+            : $"{string.Join(" and ", clash.Select(p => $"'{p.Second}'").Distinct())} would both be written to {clash.Key}.png. Use --sheet, or render each chain into its own --out folder.";
     }
 
     private static RenderOutcome Usage(string message) => new([], [], message);

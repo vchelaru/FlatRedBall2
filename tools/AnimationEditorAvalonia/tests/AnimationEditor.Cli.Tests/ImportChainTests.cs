@@ -301,4 +301,20 @@ public class ImportChainTests : InlineBatchTests
     [Fact]
     public async Task ImportFrames_OnATsx_IsNotSupported() =>
         await Fails("tiles.tsx", "NotSupportedInTsx", "import-frames Walk/0 from=hero.achx to=Walk");
+
+    [Fact]
+    public async Task ImportFrames_IntoALockedChain_IsRefused()
+    {
+        Write(Source, Doc("Second", "Pixel", Chain("Run", Frame("../sheet.png"))));
+
+        await Refused("Locked", "add-chain Mix", "set-chain-locked Mix value=true", "import-frames Run/0 from=../art/a.achx to=Mix");
+    }
+
+    [Fact]
+    public async Task ImportFrames_FromAnotherKindOfFile_SpeaksOfFrames()
+    {
+        Write(Into, Doc("Second", "Pixel", Chain("Here", Frame("../sheet.png"))));
+
+        (await Fails(Into, "UnsupportedFile", "import-frames Run/0 from=../sheet.png to=Here")).ShouldContain("Frames can only be imported");
+    }
 }

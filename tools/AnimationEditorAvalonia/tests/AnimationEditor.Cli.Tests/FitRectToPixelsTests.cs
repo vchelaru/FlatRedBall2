@@ -73,4 +73,13 @@ public class FitRectToPixelsTests : InlineBatchTests
         var code = await CliApp.RunAsync(["render", PathOf("hero.achj"), "--out", PathOf("out"), .. options], o, e);
         return new CliOutput(code, o.ToString(), e.ToString());
     }
+
+    [Fact]
+    public async Task Fit_WithTheTextureGone_FailsNamingIt()
+    {
+        await Ok("hero.achj", Frame, Fit[0]);
+        File.Delete(PathOf("art.png"));
+
+        (await Fails("hero.achj", "TextureNotFound", Fit[1])).ShouldEndWith($"Could not load image: {PathOf("art.png")}");
+    }
 }

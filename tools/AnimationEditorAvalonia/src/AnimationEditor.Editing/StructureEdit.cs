@@ -72,7 +72,7 @@ public static class StructureEdit
         IProjectManager projectManager, IAppCommands commands, string sourcePath, string pattern, string? newName)
     {
         var sourceName = Path.GetFileName(sourcePath);
-        if (ReadImportSource(projectManager, sourcePath, "use duplicate-chain to copy a chain inside one file", out var source) is { } unreadable)
+        if (ReadImportSource(projectManager, sourcePath, "Chains", "use duplicate-chain to copy a chain inside one file", out var source) is { } unreadable)
             return unreadable;
 
         List<AnimationChainSave> chains;
@@ -126,7 +126,7 @@ public static class StructureEdit
         var slot = index ?? to.Frames.Count;
         if (slot < 0 || slot > to.Frames.Count) return OutOfRange(slot, to.Frames.Count + 1, "frame");
 
-        if (ReadImportSource(projectManager, sourcePath, "use duplicate-frame with its to field to copy frames inside one file", out var source) is { } unreadable)
+        if (ReadImportSource(projectManager, sourcePath, "Frames", "use duplicate-frame with its to field to copy frames inside one file", out var source) is { } unreadable)
             return unreadable;
         var picked = SelectorExpander.ResolveFrames(source, address);
         if (picked.Frames is null) return Fail(picked.Code, $"{Path.GetFileName(sourcePath)}: {picked.Error}");
@@ -138,13 +138,14 @@ public static class StructureEdit
     }
 
     /// <summary>Reads the file to import from, or says why it cannot be.</summary>
+    /// <param name="what">What is imported, to start the message with.</param>
     /// <param name="insideOneFile">What to do instead when it is the file being edited.</param>
     private static EditResult? ReadImportSource(
-        IProjectManager projectManager, string sourcePath, string insideOneFile, out AnimationChainListSave source)
+        IProjectManager projectManager, string sourcePath, string what, string insideOneFile, out AnimationChainListSave source)
     {
         source = null!;
         if (Path.GetExtension(sourcePath).ToLowerInvariant() is not (".achx" or ".achj"))
-            return Fail(EditErrorCode.UnsupportedFile, $"Chains can only be imported from an .achx or .achj: {sourcePath}");
+            return Fail(EditErrorCode.UnsupportedFile, $"{what} can only be imported from an .achx or .achj: {sourcePath}");
         if (!File.Exists(sourcePath)) return Fail(EditErrorCode.NotFound, $"File not found: {sourcePath}");
         if (projectManager.FileName is { } current && new FilePath(sourcePath) == new FilePath(current))
             return Fail(EditErrorCode.Refused, $"{Path.GetFileName(sourcePath)} is the file being edited; {insideOneFile}.");

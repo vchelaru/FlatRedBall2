@@ -241,4 +241,19 @@ public class RenderCommandTests : IDisposable
         using var clear = SkiaSharp.SKBitmap.Decode(_w.PathOf("out/Walk_frame0.png"));
         clear.GetPixel(0, 0).Alpha.ShouldBe((byte)0);
     }
+
+    [Fact]
+    public async Task ChainGlob_ChainsThatShareAFileName_AreRefusedUnlessOnASheet()
+    {
+        var file = _w.PathOf("hero.achj");
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"Idle\"", "\"walk\""));
+
+        var r = await _w.RunAsync("render", file, "--chain", "*", "--frame", "0", "--out", _w.PathOf("out"));
+
+        r.Code.ShouldBe(1, r.Out);
+        r.Err.ShouldContain("Walk_frame0.png");
+        r.Err.ShouldContain("--sheet");
+        Directory.Exists(_w.PathOf("out")).ShouldBeFalse();
+        (await Rendered("--chain", "*", "--sheet")).ShouldBe(["hero_sheet.png"]);
+    }
 }

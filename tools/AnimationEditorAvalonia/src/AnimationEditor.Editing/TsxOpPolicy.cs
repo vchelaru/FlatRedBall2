@@ -25,7 +25,7 @@ internal static class TsxOpPolicy
     {
         var name = op.Spec.Name;
         if (!session.IsNativeTsx && name is "import-chain" or "import-frames" && Path.GetExtension(op.Values["from"]).Equals(".tsx", StringComparison.OrdinalIgnoreCase))
-            return Fail(EditErrorCode.WrongFileKind, $"{name} reads an .achx or .achj; chains cannot be imported from a Tiled .tsx.");
+            return Fail(EditErrorCode.WrongFileKind, $"{name} reads an .achx or .achj, not a Tiled .tsx.");
 
         if (!session.IsNativeTsx)
             return name == "set-chain-owner-tile"
@@ -37,7 +37,7 @@ internal static class TsxOpPolicy
             {
                 "set-chain-locked" => "Locking is editor state that a Tiled .tsx cannot store, so set-chain-locked has no effect on the file.",
                 "set-unit" => "A Tiled .tsx stores durations in milliseconds and has no time unit setting.",
-                "import-chain" or "import-frames" => $"{name} works between .achx/.achj files; chains cannot be imported into a Tiled .tsx.",
+                "import-chain" or "import-frames" => $"{name} works between .achx/.achj files, not into a Tiled .tsx.",
                 "set-frame-texture" => "A Tiled tileset has one image, so a frame's texture cannot change.",
                 _ => $"{TsxEdit.Stores}, so {name} cannot be kept in a .tsx (the editor disables it for tilesets too).",
             });
