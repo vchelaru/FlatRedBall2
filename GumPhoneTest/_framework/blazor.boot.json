@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "KniGumInCode",
   "resources": {
-    "hash": "sha256-hqhOrtfstYhFnaqEmItR9NlVBF2nVsD0+DFdQ0yzzqU=",
+    "hash": "sha256-SnUSmvBmQ7n8DV5ynw7Lhjo3+vYXAkvjcC0hbzPllG0=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-bw+U7Jha3YpBJEodb+vJePM4ECcoX5lr1Q9sfkzL1ew="
     },
@@ -21,7 +21,7 @@
       "Apos.Shapes.KNI.wasm": "sha256-cV8HPaAZaMnhcT/b65H+2IMoh1jw7okDMWLp2vmAyBA=",
       "FlatRedBall.InterpolationCore.wasm": "sha256-5kLerC2rl6P0YWGvYR2B6OpPrm3GedBnwHqCoD8j2s4=",
       "FreeTypeSharp.wasm": "sha256-DXPXIq/uDNJcec1rNagDOPZB+VIWVI1i4myUjIQ07qs=",
-      "GumCommon.wasm": "sha256-qwFYTm44qv4hVmmuT9RTrmFRZ1gQFH+wECgEA3pJNvU=",
+      "GumCommon.wasm": "sha256-89sBFEOiuWGOXRBOnEAXLQrorRZ8O3XAf4+Ehw7a6mw=",
       "GumExpressions.wasm": "sha256-T62aURkPfYPJv6LCqhAqQHOPsUSdJMWfbBPXCcnGlEw=",
       "KNI.Extended.wasm": "sha256-JkwF0j9kJLcx8aRPa5tu94j9Msxe2oGCQRH2RoJbyEg=",
       "KernSmith.GumCommon.wasm": "sha256-oqpHTAK5KsHmw6vibCJ3LqTRd8JAWRJoj3vE6i2rRiI=",
